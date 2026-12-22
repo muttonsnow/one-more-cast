@@ -151,6 +151,9 @@ function advanceKeys(dt){
   drive=.92*(+(keys.has('ArrowDown')||keys.has('KeyD'))- +(keys.has('ArrowUp')||keys.has('KeyA')));
   if(drive)rotateReel(drive*fullSpeed*dt)
  }
+ if(drive<-.1&&S.feedAge>=.4&&wheel.dataset.input!=='feed'&&(!S.finished)){
+  S.feedAge=0;S.feedForce=.55-.45*drive
+ }
  if(current()==='fight')pushLine(drive);
  const mode=drive<-.04?'feed':drive>.04?'haul':'';
  if(wheel.dataset.input!==mode)wheel.dataset.input=mode

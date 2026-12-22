@@ -47,7 +47,7 @@ function toast(text,ms=1850){clearTimeout(toastTimer);$('toast').innerHTML=text;
 function buzz(n){try{if(navigator.vibrate)navigator.vibrate(n)}catch{}}
 function resetState(aim=0){
  clearControls();
- S={phase:'ready',age:0,aim,target:aim,fx:.5,dir:1,fish:null,distance:9,initial:9,tension:0,tries:0,limit:0,castingBait:0,follow:0,chased:false};
+ S={phase:'ready',age:0,aim,target:aim,fx:.5,dir:1,fish:null,distance:9,initial:9,tension:0,tries:0,limit:0,castingBait:0,feedAge:1,feedForce:0,follow:0,chased:false};
 }
 function enter(kind,seed=randomSeed()){
  let season=cnSeason();
@@ -168,9 +168,11 @@ function cast(){
  if(P.bait&&P.stock[P.bait]<=0)P.bait=0;
  $('toast').hidden=true;didCast=true;S.castingBait=P.bait;if(P.bait)P.stock[P.bait]--;
  S.target=S.aim;S.fx=.5+S.target*.28;S.distance=7+Number(E.depth)*.54;S.initial=S.distance;S.tries=0;
- save();audio.play('cast');phase('casting',.72)
+ if(S.stow)S.stow.start=S.age;
+ save();audio.play('pickup');phase('casting',.82)
 }
 function waitFish(){
+ S.landing=current()==='casting';
  const delay=(1.7+Math.random()*2.4)*(S.castingBait===3?.56:1)*(has(0)?.65:1)*(E.poor?3.7:1);
  phase('waiting',!P.total&&!S.tries?1.65:delay)
 }
@@ -181,7 +183,10 @@ function approach(){
  S.fish=makeFish(id);phase('approach',1.22+Math.random()*.76)
 }
 function releaseLine(msg){
- let aim=S.aim;resetState(aim);if(P.bait&&!P.stock[P.bait])P.bait=0;save();sync();if(msg)toast(msg)
+ const stow=current()==='waiting'||current()==='approach'?
+  {target:S.target,depth:.49+clamp((S.initial-S.distance)*.011,-.072,.082)}:null;
+ resetState(S.aim);S.stow=stow;
+ if(P.bait&&!P.stock[P.bait])P.bait=0;save();sync();if(msg)toast(msg)
 }
 function land(){
  if(current()!=='fight'||S.stamina!==0||!S.finished||S.finishTime<.66)return;
@@ -219,7 +224,8 @@ function encounter(){
 }
 function tick(dt){
  if(page)return;
- S.age+=dt;
+ S.age+=dt;S.feedAge+=dt;
+ if(current()==='casting'&&S.age>=.34&&S.age-dt<.34)audio.play('cast');
  if(current()==='landed'&&S.slip&&S.age>1.4){phase('escaped');audio.play('splash');showEscape();return}
  if(current()==='landed'||current()==='escaped')return;
  E.played+=dt;weather(dt);
@@ -232,7 +238,7 @@ function tick(dt){
  if(current()==='bite')moveQTE(dt);
  if(S.age<S.limit)return;
  switch(current()){
- case 'casting':audio.play('splash');waitFish();break;
+ case 'casting':S.stow=null;audio.play('plop');waitFish();break;
  case 'waiting':approach();break;
  case 'approach':
  if(!S.willBite){waitFish();break}
@@ -247,7 +253,7 @@ function sizeScene(){
 let lastFrame=-1;
 function drawFrame(now){
  requestAnimationFrame(drawFrame);if(document.hidden)return;
- let gap=now-lastFrame,fast=['fight','casting','bite','landed'].includes(current());
+ let gap=now-lastFrame,fast=S.feedAge<.4||S.stow&&S.age<.42||['fight','casting','bite','landed'].includes(current());
  if(gap<(bookPreview?31:page?48:fast?14:31))return;
  let dt=lastFrame<0?0:Math.min(.12,gap*.001);lastFrame=now;T+=dt;
  if(!page)advanceKeys(dt);

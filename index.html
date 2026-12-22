@@ -1005,6 +1005,8 @@ function play(id){
  else if(id==='eddy'){stream(650,.58,'bandpass',.23,.46);tone(395,168,.25,.065)}
  else if(id==='bite'){tone(1160,450,.16,.18);tone(780,1350,.21,.15,.1);stream(1100,.9,'bandpass',.19,.19)}
  else if(id==='land'){[523,659,784,1046].forEach((v,i)=>tone(v,v,.55,.11,.095*i,'triangle'))}
+ else if(id==='pickup'){stream(510,.6,'bandpass',.17,.14);tone(305,210,.08,.045,0,'triangle')}
+ else if(id==='plop'){stream(1850,.7,'bandpass',.23,.34);tone(305,640,.115,.11);tone(470,880,.1,.045,.064)}
  else if(id==='cast'){stream(670,.5,'bandpass',.32,.5);tone(490,150,.24,.05)}
  else if(id==='snap'){tone(420,84,.33,.13,0,'triangle');stream(1800,.5,'highpass',.19,.14)}
  else tone(540,780,.095,.055)
@@ -1088,7 +1090,7 @@ function rings(x,y,w,t,strength=1){
  for(let i=0;i<3;i++){let k=(t*.62+i/3)%1;oval(x,y,(.018+.102*k)*w*strength,(.004+.022*k)*w*strength,null,'rgba(245,255,235,'+(1-k)*.78+')',1.3)}
 }
 // Painted balsa float. Keep the surface level while the antenna dips.
-function bobber(x,y,surface,z,t,afloat,ready){
+function bobber(x,y,surface,z,t,afloat,ready,tilt){
  c.save();c.translate(x,surface);c.scale(z,z);
  const dip=(y-surface)/z;
  if(afloat){
@@ -1099,7 +1101,7 @@ function bobber(x,y,surface,z,t,afloat,ready){
   }
   c.beginPath();c.rect(-28,-70,56,72);c.clip()
  }
- c.save();c.translate(0,dip);c.rotate(.065*Math.sin(t*2.8));
+ c.save();c.translate(0,dip);c.rotate(tilt);
  if(ready){
   line('#fffbdd',.95,0,11,0,25);
   c.beginPath();c.arc(-3.5,25,3.5,0,Math.PI*1.14);c.strokeStyle='#172f3b';c.lineWidth=1.65;c.stroke();
@@ -1126,13 +1128,13 @@ function bobber(x,y,surface,z,t,afloat,ready){
  c.restore()
 }
 // Build the blank as continuous tapered facets along a quadratic spine.
-function drawPole(w,h,z,tx,ty,aim,load,swing,side){
- const bx=w*.50,by=h-.142*h;
+function drawPole(w,h,z,tx,ty,load,side,pose){
+ const bx=pose?.bx??w*.50,by=pose?.by??h*.858;
  // Bow the middle away from the pull, keeping the grip anchored.
  const bend=load*(.34+.66*load);
  const heat=load>=.81?'#ff5434':load>=.66?'#ffc259':'';
- const cx=side?clamp((bx+tx)*.5-side*w*.34*bend,.07*w,.93*w):bx+(tx-bx)*.38;
- const cy=side?(by+ty)*.5-h*.171*bend:h*(.60-.17*swing);
+ const cx=pose?pose.cx:side?clamp((bx+tx)*.5-side*w*.34*bend,.07*w,.93*w):bx+(tx-bx)*.38;
+ const cy=pose?pose.cy:side?(by+ty)*.5-h*.171*bend:h*.60;
  const angle=Math.atan2(cx-bx,by-cy);
  const point=k=>{
   let f=1-k,dx=(cx-bx)*f+(tx-cx)*k,dy=(cy-by)*f+(ty-cy)*k;
@@ -1156,7 +1158,7 @@ function drawPole(w,h,z,tx,ty,aim,load,swing,side){
  }
  // Thread the line through the eyes on the water side.
  const eyes=[.14,.41,.65,.84,.985].map(point);
- c.beginPath();c.moveTo(bx-17*z,by+43*z);
+ c.beginPath();c.moveTo(bx-z*(17*Math.cos(angle)+43*Math.sin(angle)),by+z*(43*Math.cos(angle)-17*Math.sin(angle)));
  for(let p of eyes)c.lineTo(p.x-p.nx*p.r*2.15,p.y-p.ny*p.r*2.15);
  c.lineTo(tx,ty);c.strokeStyle='#fffee299';c.lineWidth=.86*z;c.stroke();
  for(let p of eyes){
@@ -1173,7 +1175,7 @@ function drawPole(w,h,z,tx,ty,aim,load,swing,side){
  }
  c.save();c.translate(bx,by);c.rotate(angle);c.scale(z,z);
  // Cork, dark reel seat, brass ferrules and braided trim.
- const end=h*.18/z+24;
+ const end=Math.max(h*.18/z+24,((h-by)/Math.cos(angle)+15)/z);
  function barrel(y,b,r,R,palette){
   let stops=[-1,-.82,-.54,.14,.64,1];
   for(let i=0;i<5;i++){
@@ -1268,11 +1270,122 @@ function rodGuide(s,tx,ty,z,t){
  }
  c.restore()
 }
+// The rest stays bolted to the pier when the rod is lifted.
+function cradle(w,h,z,front){
+ c.save();c.translate(w*.417,h*.817);c.scale(z,z);
+ if(!front){
+  const base=.047*h/z;
+  oval(4,base+3,19,4,'#4d251c73');
+  poly('#432e28',-10,base-5,9,base-6,14,base+2,13,base+5,-12,base+5,-13,base+2);
+  poly('#b97538',-10,base-5,9,base-6,14,base+2,-13,base+2);
+  oval(9,base,1.5,1.3,'#ffe293');
+  line('#502d21',10,0,base,0,4,12,-9);
+  line('#c88743',7,-1,base-1,-1,4,11,-10);
+  line('#f4c273',2,-3,base-2,-3,4,10,-10);
+  line('#374c49',9,8,-5,14,-12);
+  line('#65a497',3,6,-6,12,-12)
+ }else{
+  line('#573121',10,0,10,-11,-3,-12,-9);
+  line('#c87e39',7,0,9,-11,-4,-12,-9);
+  line('#ffcf7c',2,-3,8,-13,-4);
+  line('#254545',10,-10,-2,-13,-10);
+  line('#619488',4,-12,-2,-15,-10);
+  for(let i=0;i<3;i++)line('#ffe09c',1.7,-6,10+2.6*i,5,9+2.6*i)
+ }
+ c.restore()
+}
+function stillWater(w,h,s,t,alpha){
+ // Minnows below the surface, with only a small wake where a cast will land.
+ const x=w*(.46+s.aim*.28),y=h*.49;
+ c.save();
+ for(let i=0;i<3;i++){
+  let k=(t*.04+i*.064)%1,flip=Math.floor(t*.04+i*.064)%2===1;
+  let ax=w*(flip?1.2-1.4*k:1.4*k-.2);
+  let ay=h*(.65+.027*Math.sin(k*7)+.022*Math.cos(i*2.76));
+  c.globalAlpha=alpha*.15*Math.min(1,Math.sin(Math.PI*k)*2);
+  drawFish(c,0,ax,ay,w*(.088+.02*i),t*1.1+i,flip,true)
+ }
+ c.globalAlpha=.7*alpha;
+ for(let i=0;i<2;i++){
+  const k=(t*.48+i*.18)%1;
+  if(k<.73)oval(x,y,w*(.009+k*.14),w*(.003+k*.033),null,'rgba(245,255,234,'+(.85-k)+')',1.3)
+ }
+ c.restore()
+}
+const ease=u=>{u=clamp(u);return u*u*(3-2*u)};
+function restPose(w,h,t){
+ return {bx:w*.49,by:h*.89,cx:w*.345,cy:h*.755,tx:w*.19,ty:h*.606,
+  fx:w*(.19+.009*Math.sin(t*1.9)),fy:h*.606+w*.146}
+}
+// Keyed grip and tip positions: pick up, load behind the shoulder, snap, recover.
+// Values are fractions of the viewport. Interpolate with continuous velocity.
+const castPoses=[
+ [0,.49,.89,.345,.755,.19,.606],
+ [.18,.506,.833,.41,.608,.254,.437],
+ [.36,.593,.786,.871,.506,.95,.155],
+ [.44,.59,.792,.863,.515,1.142,.18],
+ [.55,.491,.809,.446,.518,.804,.22],
+ [.67,.471,.855,.529,.56,.508,.449],
+ [.81,.511,.867,.621,.62,.692,.358],
+ [1,.50,.858,.557,.60,.65,.364]
+];
+function castingPose(w,h,s,t,k){
+ let i=0;while(i<castPoses.length-2&&castPoses[i+1][0]<k)i++;
+ const a=castPoses[i],b=castPoses[i+1],p=castPoses[i-1],q=castPoses[i+2];
+ const d=b[0]-a[0],u=(k-a[0])/d;
+ const at=j=>lerp(a[j],b[j],ease(u))+u*(1-u)*d*(
+  (p?(1-u)*(b[j]-p[j])/(b[0]-p[0]):0)-(q?u*(q[j]-a[j])/(q[0]-a[0]):0));
+ const forward=ease((k-.44)/.26),settle=ease((k-.72)/.28);
+ const offset=s.aim*.29*forward+.016*Math.sin(t*1.2)*settle;
+ const pose={bx:w*at(1),by:h*at(2),cx:w*(at(3)+offset*.38),cy:h*at(4),
+  tx:w*(at(5)+offset),ty:h*at(6)+Math.sin(t*2)*2*settle};
+ const start=restPose(w,h,t),lift=ease(k/.45),arc=clamp((k-.45)/.55);
+ const arcX=lerp(.998,.46+s.aim*.28,arc*(1.5-.5*arc));
+ pose.fx=lerp(start.fx,w*arcX,lift);
+ pose.fy=lerp(start.fy,h*(.306-.50*arc+.684*arc*arc)+Math.sin(t*2.6)*2*arc,lift);
+ return pose
+}
+// Ease back onto the fork after retrieving an empty line. A quick second
+// tap continues from the same pose instead of locking out the next cast.
+function stowPose(p,w,h,s,t,amount){
+ const a=1-ease(amount),lift=Math.sin(Math.PI*amount);
+ const tip=w*(.65+s.aim*.29+.016*Math.sin(t*1.2));
+ p.bx=lerp(p.bx,w*.5,a);
+ p.by=lerp(p.by,h*.858,a)-lift*h*.035;
+ p.cx=lerp(p.cx,w*.5+(tip-w*.5)*.38,a);
+ p.cy=lerp(p.cy,h*.60,a)-lift*h*.06;
+ p.tx=lerp(p.tx,tip,a);
+ p.ty=lerp(p.ty,h*.364+Math.sin(t*2)*2,a)-lift*h*.11;
+ p.fx=lerp(p.fx,w*(.46+s.stow.target*.28),a);
+ p.fy=lerp(p.fy,h*s.stow.depth+Math.sin(t*2.6)*2,a)-lift*h*.18
+}
+function splashAt(x,y,z,k){
+ c.save();c.translate(x,y);c.scale(z,z);c.globalAlpha=1-k;
+ oval(0,1,6+56*k,2+12*k,null,'#e4ffef',2.5-k);
+ for(let j=0;j<12;j++){
+  const a=j*2.4,r=5+38*k;
+  oval(Math.cos(a)*r,Math.sin(a)*r*.21-(.5+.45*Math.sin(j*4))*110*k*(1-k),1.5,3,'#edffff',null,1,Math.cos(a)*k)
+ }
+ c.restore()
+}
 function rod(w,h,s,t){
  let fight=s.phase==='fight',ready=s.phase==='ready',cast=s.phase==='casting',age=s.age,scale=w/396;
- let tension=s.tension/100,progress=clamp(1-s.distance/s.initial),swing=cast?Math.sin(Math.PI*clamp(age/.72)):0;
- let fx=w*(fight?s.fx:.46+s.target*.28),fy=h*(fight?.394+progress*.094:.49)+Math.sin(t*2.6)*2;
- let tx=w*(.65+s.aim*.29+.016*Math.sin(t*1.2)-.13*swing),ty=h*((ready?.387:.364)+.09*tension-.242*swing)+Math.sin(t*2)*2;
+ let tension=s.tension/100,progress=clamp(1-s.distance/s.initial),k=cast?clamp(age/s.limit):0;
+ let fx=w*(fight?s.fx:.46+s.target*.28),fy=h*.49+Math.sin(t*2.6)*2;
+ let tx=w*(.65+s.aim*.29+.016*Math.sin(t*1.2)),ty=h*.364+Math.sin(t*2)*2;
+ const stow=s.stow?clamp(((cast?s.stow.start:0)+age)/.42):1;
+ let pose=null;
+ if(ready||cast){
+  pose=ready?restPose(w,h,t):castingPose(w,h,s,t,k);
+  if(stow<1)stowPose(pose,w,h,s,t,stow);
+  if(k<.35)stillWater(w,h,s,t,stow*(1-ease(k/.35)));
+  if(k<.16){
+   c.save();c.globalAlpha=(1-ease(k/.16))*ease((stow-.78)/.22);
+   line('#45231561',18*scale,w*.466,h*.851,w*.67,h*1.02);
+   oval(w*.485,h*.948,24*scale,6*scale,'#50291666');c.restore()
+  }
+  ({tx,ty,fx,fy}=pose);
+ }
  if(fight){
   const stress=clamp((s.tension-67)/30);
   const run=s.rushing&&s.stamina>0;
@@ -1290,29 +1403,40 @@ function rod(w,h,s,t){
   if(run){fy+=Math.sin(t*12)*5;ty+=Math.sin(t*19)*7}
   if(s.finished){let lift=clamp(s.finishTime/.66);ty-=h*.15*lift;fx=lerp(fx,w*.45,lift);fy-=h*.18*lift*lift}
  }
- if(cast){let k=clamp(age/.72);fx=lerp(w*(.46+s.aim*.28),fx,k);fy-=h*.23*swing}
- if(ready){fx=w*(.46+s.aim*.28);fy-=h*.01;fx+=Math.cos(t*1.85)*3}
+ if(!cast&&!ready&&s.feedAge<.4&&!s.finished){
+  const a=s.feedAge/.4,whip=Math.sin(a*Math.PI*2)*(1-a)*s.feedForce;
+  tx+=(fx-tx)*whip*.20;
+  ty+=whip*h*(fight?.038:.069);
+  if(!fight)pose={bx:.50*w,by:h*(.858+.019*whip),cx:w*.5+(tx-.5*w)*.38+w*.085*whip,cy:h*(.60-.026*whip)}
+ }
  if(!ready&&!fight&&!cast)fy+=h*clamp((s.initial-s.distance)*.011,-.072,.082);
  let waterline=fy;
  if(s.phase==='approach')fy+=scale*Math.pow(Math.max(0,Math.sin(age*10)),3)*8;
  if(s.phase==='bite')fy+=scale*(22+3*Math.sin(age*15))*clamp(age*9);
- if(!ready&&(!cast||age>.69))rings(fx,waterline,w,t,fight?1.36:1);
+ if(!ready&&!cast)rings(fx,waterline,w,t,fight?1.36:1);
  if(fight)fightingFish(s,fx,fy,w,t,progress);
- const afloat=!ready&&(!cast||age>.69);
+ const afloat=!ready&&!cast;
+ if(s.phase==='waiting'&&s.landing&&age<.43)splashAt(fx,waterline,scale,age/.43);
  const slack=fight?clamp((40-s.tension)/26):0;
  const strain=fight?clamp((s.tension-60)/24):0;
  const hookOffset=fight?w*(.245+.13*progress)*s.facing*.32:0;
- const hookX=fight?fx+hookOffset*Math.cos(s.pitch):fx;
- const hookY=fight?waterline+4*scale+Math.abs(hookOffset)*Math.sin(s.pitch):fy-14*scale;
+ const fly=cast?Math.sin(Math.PI*clamp((k-.42)/.58)):0;
+ const tilt=.065*Math.sin(t*2.8)-fly*1.24+(cast?.65*Math.sin(Math.PI*clamp(k/.42)):0);
+ const hookX=fight?fx+hookOffset*Math.cos(s.pitch):fx+14*scale*Math.sin(tilt);
+ const hookY=fight?waterline+4*scale+Math.abs(hookOffset)*Math.sin(s.pitch):fy-14*scale*Math.cos(tilt);
  c.beginPath();c.moveTo(tx,ty);
- c.quadraticCurveTo((tx+hookX)/2+(fight?scale*slack*32:-10),lerp(ty,hookY,.5)+(fight?scale*(4+slack*124):9),hookX,hookY);
+ c.quadraticCurveTo((tx+hookX)/2+(fight?scale*slack*32:ready?0:-10+fly*w*.19),lerp(ty,hookY,.5)+(fight?scale*(4+slack*124):9-fly*h*.119),hookX,hookY);
  if(fight){
   c.strokeStyle=strain>=.875?'#722a266b':'#06354259';c.lineWidth=scale*(3.1+strain);c.stroke()
  }
  c.strokeStyle=strain>=.875?'#ff6643':strain>.23?'#ffcb68':slack>.6?'#cbf6ff':'#fffde7f2';
  c.lineWidth=(fight?1.7+strain:1.2)*scale;c.stroke();
- if(!fight)bobber(fx,fy,waterline,scale,t,afloat,ready);
- drawPole(w,h,scale,tx,ty,s.aim,tension,swing,fight?s.bendSide:0);
+ if(!fight)bobber(fx,fy,waterline,scale,t,afloat,ready||cast,tilt);
+ const resting=stow>.89&&(ready||cast&&k<.055);
+ cradle(w,h,scale,false);
+ if(!resting)cradle(w,h,scale,true);
+ drawPole(w,h,scale,tx,ty,tension,fight?s.bendSide:0,pose);
+ if(resting)cradle(w,h,scale,true);
  if(fight)rodGuide(s,tx,ty,scale,t)
 }
 function focus(w,h,s,t){
@@ -1394,7 +1518,7 @@ function toast(text,ms=1850){clearTimeout(toastTimer);$('toast').innerHTML=text;
 function buzz(n){try{if(navigator.vibrate)navigator.vibrate(n)}catch{}}
 function resetState(aim=0){
  clearControls();
- S={phase:'ready',age:0,aim,target:aim,fx:.5,dir:1,fish:null,distance:9,initial:9,tension:0,tries:0,limit:0,castingBait:0,follow:0,chased:false};
+ S={phase:'ready',age:0,aim,target:aim,fx:.5,dir:1,fish:null,distance:9,initial:9,tension:0,tries:0,limit:0,castingBait:0,feedAge:1,feedForce:0,follow:0,chased:false};
 }
 function enter(kind,seed=randomSeed()){
  let season=cnSeason();
@@ -1515,9 +1639,11 @@ function cast(){
  if(P.bait&&P.stock[P.bait]<=0)P.bait=0;
  $('toast').hidden=true;didCast=true;S.castingBait=P.bait;if(P.bait)P.stock[P.bait]--;
  S.target=S.aim;S.fx=.5+S.target*.28;S.distance=7+Number(E.depth)*.54;S.initial=S.distance;S.tries=0;
- save();audio.play('cast');phase('casting',.72)
+ if(S.stow)S.stow.start=S.age;
+ save();audio.play('pickup');phase('casting',.82)
 }
 function waitFish(){
+ S.landing=current()==='casting';
  const delay=(1.7+Math.random()*2.4)*(S.castingBait===3?.56:1)*(has(0)?.65:1)*(E.poor?3.7:1);
  phase('waiting',!P.total&&!S.tries?1.65:delay)
 }
@@ -1528,7 +1654,10 @@ function approach(){
  S.fish=makeFish(id);phase('approach',1.22+Math.random()*.76)
 }
 function releaseLine(msg){
- let aim=S.aim;resetState(aim);if(P.bait&&!P.stock[P.bait])P.bait=0;save();sync();if(msg)toast(msg)
+ const stow=current()==='waiting'||current()==='approach'?
+  {target:S.target,depth:.49+clamp((S.initial-S.distance)*.011,-.072,.082)}:null;
+ resetState(S.aim);S.stow=stow;
+ if(P.bait&&!P.stock[P.bait])P.bait=0;save();sync();if(msg)toast(msg)
 }
 function land(){
  if(current()!=='fight'||S.stamina!==0||!S.finished||S.finishTime<.66)return;
@@ -1566,7 +1695,8 @@ function encounter(){
 }
 function tick(dt){
  if(page)return;
- S.age+=dt;
+ S.age+=dt;S.feedAge+=dt;
+ if(current()==='casting'&&S.age>=.34&&S.age-dt<.34)audio.play('cast');
  if(current()==='landed'&&S.slip&&S.age>1.4){phase('escaped');audio.play('splash');showEscape();return}
  if(current()==='landed'||current()==='escaped')return;
  E.played+=dt;weather(dt);
@@ -1579,7 +1709,7 @@ function tick(dt){
  if(current()==='bite')moveQTE(dt);
  if(S.age<S.limit)return;
  switch(current()){
- case 'casting':audio.play('splash');waitFish();break;
+ case 'casting':S.stow=null;audio.play('plop');waitFish();break;
  case 'waiting':approach();break;
  case 'approach':
  if(!S.willBite){waitFish();break}
@@ -1594,7 +1724,7 @@ function sizeScene(){
 let lastFrame=-1;
 function drawFrame(now){
  requestAnimationFrame(drawFrame);if(document.hidden)return;
- let gap=now-lastFrame,fast=['fight','casting','bite','landed'].includes(current());
+ let gap=now-lastFrame,fast=S.feedAge<.4||S.stow&&S.age<.42||['fight','casting','bite','landed'].includes(current());
  if(gap<(bookPreview?31:page?48:fast?14:31))return;
  let dt=lastFrame<0?0:Math.min(.12,gap*.001);lastFrame=now;T+=dt;
  if(!page)advanceKeys(dt);
@@ -2597,6 +2727,9 @@ function advanceKeys(dt){
  }else{
   drive=.92*(+(keys.has('ArrowDown')||keys.has('KeyD'))- +(keys.has('ArrowUp')||keys.has('KeyA')));
   if(drive)rotateReel(drive*fullSpeed*dt)
+ }
+ if(drive<-.1&&S.feedAge>=.4&&wheel.dataset.input!=='feed'&&(!S.finished)){
+  S.feedAge=0;S.feedForce=.55-.45*drive
  }
  if(current()==='fight')pushLine(drive);
  const mode=drive<-.04?'feed':drive>.04?'haul':'';
