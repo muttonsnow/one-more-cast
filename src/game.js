@@ -73,7 +73,6 @@ function sync(){
  let p=current(),ready=p==='ready',catching=p==='landed'||p==='escaped',fight=p==='fight';
  $('hud').hidden=catching;$('landed').hidden=!catching;$('hud').dataset.phase=p;
  wheel.hidden=!(fight||p==='waiting'||p==='approach');
- if(!fight)wheel.dataset.action='';
  if(catching){$('toast').hidden=true;return}
  $('place').innerHTML=icon('pin');showClimate();
  $('coins').innerHTML=icon('coin')+P.coins;
@@ -83,7 +82,7 @@ function sync(){
  $('basketBtn').setAttribute('aria-label','鱼篮，'+P.basket.length+' 条鱼');
  let b=ready?P.bait:S.castingBait;
  $('qte').hidden=p!=='bite';
- $('pressure').hidden=$('control').hidden=$('advice').hidden=!fight;
+ $('advice').hidden=!fight;
  $('conditions').hidden=!ready;
  if(p==='bite')qteHUD();
  if(ready&&!P.total&&!didCast)showCue('intro',icon('tap'),'轻点水面抛竿');
@@ -98,50 +97,16 @@ function sync(){
  $('conditions').innerHTML=tags.join('');
 }
 function battleHUD(){
- const tired=S.stamina===0,near=tired&&S.distance<=1.6;
- const held=braced(),danger=S.tension>=84||S.tension<=15;
- const box=$('control'),advice=$('advice');
- box.hidden=tired||!!S.follow;
  wheel.hidden=S.finished;
- box.dataset.dir=held?'ok':S.aim>S.aimCenter?'left':'right';
- $('zone').style.left=(S.aimCenter+1-S.band)*50+'%';
- $('zone').style.width=S.band*100+'%';
- $('rodPin').style.left=(S.aim+1)*50+'%';
- const read=waterRead(S),first=!P.total;
- const act=read==='tight'||read==='run'?'feed':['wind','slack','land'].includes(read)?'haul':'';
- let msg='',urgency='';
- if(S.finished){msg=''}
- else if(tired){msg=near?'继续收线或点水面':'力竭 · 收鱼'}
- else if(S.follow){msg='大鱼追来 · 松手 1 秒换钓'}
- else if(read==='tight'){msg='线紧 · 放线';urgency='red'}
- else if(read==='slack'){msg='线松 · 收线';urgency='red'}
- else if(read==='run'&&first){msg='猛冲 · 放线';urgency='amber'}
- else if(read==='charge'&&first){msg='蓄力 · 停转';urgency='amber'}
+ const advice=$('advice');
+ // Only exceptional events interrupt the water view. Normal cues live on the rod.
+ let msg='';
+ if(S.follow)msg='大鱼追来 · 松手 1 秒换钓';
  else if(S.age<S.noticeUntil&&S.notice==='大鱼抢钩！')msg=S.notice;
- else if(first&&!held&&S.swim==='pull'&&S.noControl>.55)msg='顺着竿尖箭头横拖';
- else if(first&&read==='wind'&&S.swim==='return')msg='回游 · 收线';
- else if(!S.heldRuns&&S.stamina<=8&&S.swim==='pull')msg='等猛冲时放线';
+ else if(S.stamina>0&&S.maxDistance-S.distance<3)msg='余线不足 3 米';
  if(advice.textContent!==msg)advice.textContent=msg;
- advice.hidden=!msg;advice.dataset.tone=urgency;
- if(wheel.dataset.action!==act)wheel.dataset.action=act;
- $('pressure').dataset.mode=tired?'finish':danger?'danger':'';
- const left=S.maxDistance-S.distance;
- const dist=(S.distance>1.6&&S.distance<1.65?'1.7':S.distance.toFixed(1))+' m';
- const remains=left<4&&!tired?'余 '+Math.max(0,left).toFixed(1)+' m':'';
- if($('range').textContent!==dist)$('range').textContent=dist;
- if($('spare').textContent!==remains)$('spare').textContent=remains;
- updateMeter('energy',S.stamina);
- updateMeter('track',S.tension);
- $('track').firstElementChild.style.background=danger?'#ff815f':S.tension>70||S.tension<23?'#ffe08d':'#80edbf';
+ advice.hidden=!msg
 }
-function updateMeter(id,v){
- let el=$(id),p=Math.ceil(clamp(v,0,100));
- if(el.getAttribute('aria-valuenow')!==String(p)){
-  el.firstElementChild.style.transform='scaleX('+p*.01+')';el.setAttribute('aria-valuenow',p)
- }
-}
-
-
 function weather(dt){
  let a=E.played/39,i=Math.floor(a),f=clamp((a-i-.47)/.53);f=f*f*(3-2*f);
  const sample=j=>{if(!j)return 0;let n=seeded(E.seed+j*307);if(j===1)return n>.4?2:1;if(j%4===0)return 0;return n<.23?0:n<({春:.52,夏:.48,秋:.68,冬:.6}[E.season])?1:2};

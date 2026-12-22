@@ -104,8 +104,65 @@ function bobber(x,y,surface,z,t,afloat,ready,tilt){
  if(afloat){oval(0,1,10,.95,'#effff0cf');oval(-13,.4,2,.6,'#fffada')}
  c.restore()
 }
+// Right hand in the handle's local frame. Draw palm behind the cork, then
+// wrap the fingers across it. The sleeve follows only part of the rod angle.
+function grip(front,angle,tight){
+ const shade='#98482e',mid='#cf7042',skin='#ec945c',sun='#ffc187',light='#ffdbab';
+ if(!front){
+  c.save();c.translate(15,61);c.rotate(-angle*.64-.19);
+  poly('#0d303d',-26,3,24,-4,38,35,55,210,-37,210,-30,48);
+  poly('#286268',-23,7,12,6,32,132,-32,195,-27,42);
+  poly('#408580',-25,34,7,16,-13,46,-29,77);
+  poly('#173e4a',-17,52,27,25,34,73,8,46);
+  poly('#0c303d',-32,2,24,-6,30,15,-30,27);
+  poly('#376763',-29,4,21,-3,25,12,-28,21);
+  line('#edb768',2,-28,17,25,8);
+  for(let j=-23;j<23;j+=6)line('#1a4446',1.6,j,6-j*.14,j+1,13-j*.14);
+  c.restore();
+  poly(shade,-20,5,-9,-6,13,-8,27,7,36,29,34,48,40,65,0,72,-12,54,-24,38);
+  poly(skin,6,-5,23,4,33,27,31,46,37,62,5,69,-9,51);
+  poly(mid,4,58,31,39,35,62,5,69);
+  return
+ }
+ // Fingers curl around the left edge; the lower two sit in the palm shadow.
+ c.save();c.translate(tight*1.8,0);
+ for(let j=3;j>=0;j--){
+  c.save();c.translate(-20+(j===3?4:0),j*14-3);c.rotate(-.15+j*.055);
+  const end=14-j*1.9;
+  poly(shade,-5,3,0,-1,end,-2,end+5,3,end+5,11,end,16,-1,17,-6,11);
+  poly(j>1?mid:skin,-4,4,1,0,end,-1,end+4,4,end+3,11,end-2,14,-2,13);
+  poly(j<2?sun:skin,-4,4,1,0,end,-1,end+3,4,4,5,-3,10);
+  poly(j<2?light:sun,end-3,2,end+1,2,end+3,5,end+2,9,end-3,9,end-5,6);
+  line('#b56743',.85,1,6,2,11);c.restore()
+ }
+ c.restore();
+ // Thumb crosses the front of the handle. Keep the nail on the lit plane.
+ c.save();c.translate(-tight*2,1+tight*2);
+ poly(shade,-6,1,-7,-9,-2,-15,7,-15,15,-8,19,4,31,17,34,32,27,47,11,49,3,39,3,22);
+ poly(skin,-4,0,-5,-8,0,-13,7,-13,13,-7,18,6,30,19,34,31,25,44,12,42,5,30,6,20);
+ poly(sun,-4,0,-5,-8,0,-13,7,-13,12,-7,16,5,12,14,5,17);
+ poly('#f5a568',6,18,16,7,29,20,23,28,9,31);
+ poly(mid,9,32,23,28,34,24,34,34,25,45,12,43);
+ poly('#ffe2bd',-3,-7,0,-11,6,-11,10,-7,10,0,2,3,-2,1);
+ line('#fff1cf',1.2,-2,-7,1,-10,6,-10);
+ line('#bc6845',1,6,17,11,15,14,12);c.restore()
+}
+function strengthWrap(point,z,s){
+ for(let i=0;i<5;i++){
+  const p=point(.465+.036*i),left=clamp(s.stamina/20-i);
+  c.save();c.translate(p.x,p.y);c.rotate(Math.atan2(p.ny,p.nx));c.scale(z,z);
+  const r=p.r/z+2.9;
+  c.fillStyle='#0c2630';c.fillRect(-r,-3.5,2*r,7);
+  c.fillStyle='#426067';c.fillRect(-r,-2,2*r,4);
+  c.fillStyle=s.stamina?'#ffce60':'#65ffcc';
+  c.fillRect(-r,-2.3,2*r*(s.stamina?left:1),4.6);
+  if(left>.5||!s.stamina)line('#ffffd1',1.3,-r*.68,-1,-r*.22,-1);
+  c.restore()
+ }
+}
 // Build the blank as continuous tapered facets along a quadratic spine.
-function drawPole(w,h,z,tx,ty,load,side,pose){
+function drawPole(w,h,z,tx,ty,load,side,pose,s,hand){
+ const fight=s.phase==='fight',tight=clamp(load+.18*Math.abs(s.power||0));
  const bx=pose?.bx??w*.50,by=pose?.by??h*.858;
  // Bow the middle away from the pull, keeping the grip anchored.
  const bend=load*(.34+.66*load);
@@ -133,6 +190,7 @@ function drawPole(w,h,z,tx,ty,load,side,pose){
   for(let i=17;i<spine.length;i++)c.lineTo(spine[i].x,spine[i].y);
   c.strokeStyle=heat;c.lineWidth=2.5*z;c.stroke()
  }
+ if(fight)strengthWrap(point,z,s);
  // Thread the line through the eyes on the water side.
  const eyes=[.14,.41,.65,.84,.985].map(point);
  c.beginPath();c.moveTo(bx-z*(17*Math.cos(angle)+43*Math.sin(angle)),by+z*(43*Math.cos(angle)-17*Math.sin(angle)));
@@ -151,6 +209,11 @@ function drawPole(w,h,z,tx,ty,load,side,pose){
   c.restore()
  }
  c.save();c.translate(bx,by);c.rotate(angle);c.scale(z,z);
+ function drawGrip(front){
+  if(!hand)return;
+  c.save();c.translate(42*(1-hand),154*(1-hand));grip(front,angle,tight);c.restore()
+ }
+ drawGrip(false);
  // Cork, dark reel seat, brass ferrules and braided trim.
  const end=Math.max(h*.18/z+24,((h-by)/Math.cos(angle)+15)/z);
  function barrel(y,b,r,R,palette){
@@ -175,19 +238,23 @@ function drawPole(w,h,z,tx,ty,load,side,pose){
  barrel(30,36,12.2,12,brass);barrel(36,66,12,12.6,jade);
  barrel(65,70,13,13,brass);
  for(let j=0;j<4;j++)line('#97d9bd60',1,-9,42+j*5,8,39+j*5);
+ drawGrip(true);
  // Small side spool.
- line('#132e39',7,-5,57,-21,58,-21,40);
- barrel(76,79,12.4,12.6,brass);
+ c.translate(-5*hand,28*hand);
+ line('#132e39',7,-3,51,-21,56,-21,40);
  c.translate(-22,42);c.rotate(-.13);barrel(-8,9,9,10,jade);
  for(let j=-5;j<=5;j+=2)line('#c1e0c5',1.2,-9,j,9,j-1);
  for(let y of [-10,6])barrel(y,y+4,11,11,brass);
  barrel(11,16,9,6,jade);c.restore()
 }
 // Wake and body share a local frame. The V trails the tail, never the nose.
+function shadowLength(s,w,progress){
+ return w*(.157+.12*s.load+.027*s.tier+progress*(.076+.052*s.load))
+}
 function fightingFish(s,x,y,w,t,progress){
  const active=s.stamina>0&&!s.follow,run=active&&s.rushing,charge=active&&s.swim==='warn';
  const returning=active&&s.swim==='return',z=w/396;
- const len=w*(.245+.13*progress),heading=s.facing<0?-1:1;
+ const len=shadowLength(s,w,progress),heading=s.facing<0?-1:1;
  const u=charge?clamp(s.paceAge/s.runWarning):0;
  c.save();c.translate(x,y);
  if(charge){
@@ -228,15 +295,20 @@ function rodGuide(s,tx,ty,z,t){
  if(!s.stamina||s.follow)return;
  const diff=s.aimCenter-s.aim,steady=Math.abs(diff)<=s.band;
  c.save();c.translate(tx,ty);c.scale(z,z);
- if(steady&&s.tension>=81){
+ if(s.tension>=81){
   const r=9+1.6*Math.sin(t*16);
   oval(0,0,r,r,'#ff542fbb','#fff5c6',1.4);
   line('#fff8e4',2.2,0,-4,0,1);oval(0,4,1.25,1.25,'#fff8e4')
+ }else if(s.tension<=16){
+  const r=8+1.7*Math.sin(t*12);
+  oval(0,0,r,r,'#168edb','#efffff',1.5);
+  line('#eaffff',2,-4,-2,0,3,4,-2)
  }else if(steady){
   oval(0,0,9,9,'#6effce40');
   oval(0,0,4.8,4.8,'#65ffbc','#084d44',1.8);
   oval(-1,-1,1.6,1.6,'#f7ffdf')
- }else{
+ }
+ if(!steady){
   c.scale(Math.sign(diff),1);c.lineCap='round';c.lineJoin='round';
   const x=16+3*Math.sin(t*7);
   for(let i=0;i<(Math.abs(diff)>s.band+.24?2:1);i++){
@@ -396,7 +468,7 @@ function rod(w,h,s,t){
  if(s.phase==='waiting'&&s.landing&&age<.43)splashAt(fx,waterline,scale,age/.43);
  const slack=fight?clamp((40-s.tension)/26):0;
  const strain=fight?clamp((s.tension-60)/24):0;
- const hookOffset=fight?w*(.245+.13*progress)*s.facing*.32:0;
+ const hookOffset=fight?shadowLength(s,w,progress)*s.facing*.32:0;
  const fly=cast?Math.sin(Math.PI*clamp((k-.42)/.58)):0;
  const tilt=.065*Math.sin(t*2.8)-fly*1.24+(cast?.65*Math.sin(Math.PI*clamp(k/.42)):0);
  const hookX=fight?fx+hookOffset*Math.cos(s.pitch):fx+14*scale*Math.sin(tilt);
@@ -412,7 +484,8 @@ function rod(w,h,s,t){
  const resting=stow>.89&&(ready||cast&&k<.055);
  cradle(w,h,scale,false);
  if(!resting)cradle(w,h,scale,true);
- drawPole(w,h,scale,tx,ty,tension,fight?s.bendSide:0,pose);
+ const hand=ready?1-ease((stow-.58)/.42):cast?Math.max(1-ease((stow-.58)/.42),ease(k/.12)):1;
+ drawPole(w,h,scale,tx,ty,tension,fight?s.bendSide:0,pose,s,hand);
  if(resting)cradle(w,h,scale,true);
  if(fight)rodGuide(s,tx,ty,scale,t)
 }

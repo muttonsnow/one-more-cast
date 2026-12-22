@@ -67,14 +67,7 @@ game.addEventListener('pointerdown',e=>{
  }
  if(finger)return;
  finger={id:e.pointerId,x,startX:x,startY:y,phase:current(),start:performance.now(),drag:false,aim:S.aim,last:0,pointY:y};
- if(current()==='fight'){
-  let rail=$('aimTrack').getBoundingClientRect();
-  finger.range=rail.width*.5||W*.25;
-  // Start directly on the marker or use a relative drag on open water.
-  if(Math.abs(y-rail.top-rail.height/2)<22&&x>rail.left-4&&x<rail.right+4){
-   finger.aim=clamp((x-rail.left)/finger.range-1,-1,1)
-  }
- }
+ if(current()==='fight')finger.range=W*.225;
  game.setPointerCapture(e.pointerId);e.preventDefault()
 });
 function drag(e){
