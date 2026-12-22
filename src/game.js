@@ -102,16 +102,14 @@ function battleHUD(){
  const held=braced(),danger=S.tension>=84||S.tension<=15;
  const box=$('control'),advice=$('advice');
  box.hidden=tired||!!S.follow;
- if(near&&!wheel.hidden)clearControls();
- wheel.hidden=near;
+ wheel.hidden=S.finished;
  box.dataset.dir=held?'ok':S.aim>S.aimCenter?'left':'right';
  $('zone').style.left=(S.aimCenter+1-S.band)*50+'%';
  $('zone').style.width=S.band*100+'%';
  $('rodPin').style.left=(S.aim+1)*50+'%';
  let act='',msg='',urgency='';
  if(S.finished){msg=''}
- else if(near){msg='点水面收鱼'}
- else if(tired){msg='力竭 · 顺时针收至 1.6 米';act='haul'}
+ else if(tired){msg=near?'继续收线或点水面':'力竭 · 顺时针收鱼';act='haul'}
  else if(S.follow){msg='大鱼追来 · 松手 1 秒换钓'}
  else if(S.tension>=81){msg='线太紧！逆时针放线';act='feed';urgency='red'}
  else if(S.tension<=16){msg='线松了！顺时针收线';act='haul';urgency='red'}
@@ -131,8 +129,6 @@ function battleHUD(){
  advice.hidden=!msg;advice.dataset.tone=urgency;
  if(wheel.dataset.action!==act)wheel.dataset.action=act;
  $('pressure').dataset.mode=tired?'finish':danger?'danger':'';
- if(near&&!S.finished)showCue('finish',icon('tap'),'点水面收鱼');
- else if(!$('tip').hidden)showCue('','','');
  const left=S.maxDistance-S.distance;
  const dist=(S.distance>1.6&&S.distance<1.65?'1.7':S.distance.toFixed(1))+' m';
  const remains=left<4&&!tired?'余 '+Math.max(0,left).toFixed(1)+' m':'';

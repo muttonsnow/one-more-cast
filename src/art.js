@@ -66,18 +66,134 @@ function pier(w,h,ratio){
 function rings(x,y,w,t,strength=1){
  for(let i=0;i<3;i++){let k=(t*.62+i/3)%1;oval(x,y,(.018+.102*k)*w*strength,(.004+.022*k)*w*strength,null,'rgba(245,255,235,'+(1-k)*.78+')',1.3)}
 }
+// Painted balsa float. Keep the surface level while the antenna dips.
+function bobber(x,y,surface,z,t,afloat,ready){
+ c.save();c.translate(x,surface);c.scale(z,z);
+ const dip=(y-surface)/z;
+ if(afloat){
+  oval(0,1,13,2.8,'#103d5169');
+  for(let i=0;i<5;i++){
+   let k=i*3.5;
+   oval(Math.sin(t*3+i)*1.4,4+k,Math.max(1,6-i*1.4),1.1,i<2?'#ff64387a':'#ffdd8c88')
+  }
+  c.beginPath();c.rect(-28,-70,56,72);c.clip()
+ }
+ c.save();c.translate(0,dip);c.rotate(.065*Math.sin(t*2.8));
+ if(ready){
+  line('#fffbdd',.95,0,11,0,25);
+  c.beginPath();c.arc(-3.5,25,3.5,0,Math.PI*1.14);c.strokeStyle='#172f3b';c.lineWidth=1.65;c.stroke();
+  oval(-6.7,23.6,2.7,2.8,'#ffa545','#873712',.8)
+ }
+ // Lacquered antenna with alternating sight marks.
+ line('#163340',3.2,0,-36,0,14);
+ line('#ffdc62',3.4,0,-26,0,-22);
+ line('#fffad2',3.4,0,-19,0,-16);
+ oval(0,-33,2.5,5.8,'#ff4023','#74271f',.75);
+ line('#ffbe70',1,-.9,-36,-.9,-32);
+ poly('#142e37',-2,-15,2,-15,7,-9,8.6,-4,7.4,3,2,11,-2,11,-7.4,3,-8.6,-4,-7,-9);
+ poly('#ff5429',-1.7,-14,1.7,-14,6.3,-8.5,7.5,-4,-7.5,-4,-6.3,-8.5);
+ poly('#b72e20',1.7,-14,6.3,-8.5,7.5,-4,3,-4);
+ poly('#ff9752',-1.7,-14,-.5,-14,-3,-5,-7.2,-5,-6,-9);
+ poly('#fff4d5',-7.5,-3.2,7.5,-3.2,6.6,2,1.5,10,-1.5,10,-6.6,2);
+ poly('#a7c8bc',3,-3,7.5,-3,6.6,2,1.5,10);
+ line('#ffcf60',1.5,-7.6,-5,7.6,-5);
+ line('#263f42',1.8,-6,3.5,6,3.5);
+ line('#fff0ab',1.4,-2,-14,2,-14);
+ oval(-3.4,-9,1.25,2.5,'#ffefbb',null,1,.39);
+ c.restore();
+ if(afloat){oval(0,1,10,.95,'#effff0cf');oval(-13,.4,2,.6,'#fffada')}
+ c.restore()
+}
+// Build the blank as continuous tapered facets along a quadratic spine.
+function drawPole(w,h,z,tx,ty,aim,load,swing){
+ const bx=w*.50,by=h-.142*h;
+ const cx=bx+(tx-bx)*.38+w*(.035+.055*aim)*load;
+ const cy=h*(.60-.135*load-.17*swing);
+ const angle=Math.atan2(cx-bx,by-cy);
+ const point=k=>{
+  let f=1-k,dx=(cx-bx)*f+(tx-cx)*k,dy=(cy-by)*f+(ty-cy)*k;
+  let norm=Math.hypot(dx,dy)||1;
+  return {x:bx*f*f+2*cx*f*k+tx*k*k,y:by*f*f+2*cy*f*k+ty*k*k,
+          nx:-dy/norm,ny:dx/norm,r:z*(1.18+5.85*f*f+1.15*f)}
+ };
+ let spine=[];
+ for(let j=0;j<=24;j++)spine.push(point(j/24));
+ function facet(color,l,r){
+  c.beginPath();
+  for(let p of spine)c.lineTo(p.x+p.nx*p.r*l,p.y+p.ny*p.r*l);
+  for(let i=spine.length-1;i>=0;i--){let p=spine[i];c.lineTo(p.x+p.nx*p.r*r,p.y+p.ny*p.r*r)}
+  c.closePath();c.fillStyle=color;c.fill()
+ }
+ facet('#0b212d',-1,1);facet('#174950',-.85,.55);facet('#287775',-.78,-.08);facet('#90cdc0',-.68,-.49);
+ // Thread the line through the eyes on the water side.
+ const eyes=[.14,.41,.65,.84,.985].map(point);
+ c.beginPath();c.moveTo(bx-17*z,by+43*z);
+ for(let p of eyes)c.lineTo(p.x-p.nx*p.r*2.15,p.y-p.ny*p.r*2.15);
+ c.lineTo(tx,ty);c.strokeStyle='#fffee299';c.lineWidth=.86*z;c.stroke();
+ for(let p of eyes){
+  c.save();c.translate(p.x,p.y);c.rotate(Math.atan2(p.ny,p.nx));c.scale(z,z);
+  let r=p.r/z,g=Math.max(r*.75,1.6);
+  line('#122632',2,-r*.7,5,-r*2.15,0,-r*.7,-3);
+  oval(-r*2.15,0,g,g*.71,'#11353b44','#132934',2);
+  oval(-r*2.15,0,g,g*.71,null,'#ffe0a0',.8);
+  let hh=r*1.48;
+  c.fillStyle='#132732';c.fillRect(-r,-hh,r*2,hh*2);
+  line('#dc562c',r*.77,-r,-hh*.24,r,-hh*.24);
+  for(let off of [-hh,hh]){line('#d89b4b',1.55,-r-.3,off,r+.3,off);line('#ffefb7',1.55,-r*.76,off,0,off)}
+  c.restore()
+ }
+ c.save();c.translate(bx,by);c.rotate(angle);c.scale(z,z);
+ // Cork, dark reel seat, brass ferrules and braided trim.
+ const end=h*.18/z+24;
+ function barrel(y,b,r,R,palette){
+  let stops=[-1,-.82,-.54,.14,.64,1];
+  for(let i=0;i<5;i++){
+   const l=stops[i],q=stops[i+1];
+   poly(palette[i],l*r-.25,y,q*r+.25,y,q*R+.25,b,l*R-.25,b)
+  }
+ }
+ const brass=['#714020','#e9a34e','#ffecac','#dfa055','#8d4c25'];
+ const cork=['#5a321e','#c47d3c','#f4c275','#dd9851','#9b562f'];
+ const jade=['#101d2a','#1e4952','#3d807b','#1b5051','#0e303c'];
+ barrel(-16,end,8.6,14,jade);
+ barrel(-16,-12,9,9.4,brass);barrel(-10,-8,9,9,brass);
+ barrel(-4,2,9,11,cork);barrel(2,31,11,12,cork);
+ barrel(68,end,12,16,cork);
+ for(let j=0;j<26;j++){
+  let y=j*4+3;if(y>30)y+=37;
+  let x=6*Math.sin(j*67);
+  line('#6f351e85',1,x-2,y,x+1+j%4,y-.65)
+ }
+ barrel(30,36,12.2,12,brass);barrel(36,66,12,12.6,jade);
+ barrel(65,70,13,13,brass);
+ for(let j=0;j<4;j++)line('#97d9bd60',1,-9,42+j*5,8,39+j*5);
+ // Small side spool.
+ line('#132e39',7,-5,57,-21,58,-21,40);
+ barrel(76,79,12.4,12.6,brass);
+ c.translate(-22,42);c.rotate(-.13);barrel(-8,9,9,10,jade);
+ for(let j=-5;j<=5;j+=2)line('#c1e0c5',1.2,-9,j,9,j-1);
+ for(let y of [-10,6])barrel(y,y+4,11,11,brass);
+ barrel(11,16,9,6,jade);c.restore()
+}
 function rod(w,h,s,t){
  let fight=s.phase==='fight',ready=s.phase==='ready',cast=s.phase==='casting',age=s.age,scale=w/396;
  let tension=s.tension/100,progress=clamp(1-s.distance/s.initial),swing=cast?Math.sin(Math.PI*clamp(age/.72)):0;
- let fx=w*(fight?s.fx:.5+s.target*.28),fy=h*(fight?.394+progress*.094:.49)+Math.sin(t*2.6)*2;
- let tx=w*(.59+s.aim*.32+.016*Math.sin(t*1.2)-.13*swing),ty=h*((ready?.387:.364)+.09*tension-.242*swing)+Math.sin(t*2)*2;
+ let fx=w*(fight?s.fx:.46+s.target*.28),fy=h*(fight?.394+progress*.094:.49)+Math.sin(t*2.6)*2;
+ let tx=w*(.65+s.aim*.29+.016*Math.sin(t*1.2)-.13*swing),ty=h*((ready?.387:.364)+.09*tension-.242*swing)+Math.sin(t*2)*2;
  if(fight){
+  tx=w*(.50+s.aim*.40);
+  if(s.stamina===0){
+   const home=s.home||0;
+   tx=lerp(tx,w*.645,home);
+   fx=lerp(fx,w*.445,home);
+   fy+=h*.123*home
+  }
   ty+=Math.sin(t*15)*tension*5;tx=lerp(tx,fx,tension*.32);
   if(s.rushing){fy+=Math.sin(t*12)*5;ty+=Math.sin(t*19)*7}
-  if(s.finished){let lift=clamp(s.finishTime/.66);ty-=h*.19*lift;fx=lerp(fx,w*.5,lift)}
+  if(s.finished){let lift=clamp(s.finishTime/.66);ty-=h*.15*lift;fx=lerp(fx,w*.45,lift);fy-=h*.18*lift*lift}
  }
- if(cast){let k=clamp(age/.72);fx=lerp(w*(.5+s.aim*.28),fx,k);fy-=h*.23*swing}
- if(ready){fx=w*(.5+s.aim*.28);fy-=h*.01;fx+=Math.cos(t*1.85)*3}
+ if(cast){let k=clamp(age/.72);fx=lerp(w*(.46+s.aim*.28),fx,k);fy-=h*.23*swing}
+ if(ready){fx=w*(.46+s.aim*.28);fy-=h*.01;fx+=Math.cos(t*1.85)*3}
  if(!ready&&!fight&&!cast)fy+=h*clamp((s.initial-s.distance)*.011,-.072,.082);
  let waterline=fy;
  if(s.phase==='approach')fy+=scale*Math.pow(Math.max(0,Math.sin(age*10)),3)*8;
@@ -98,27 +214,12 @@ function rod(w,h,s,t){
  drawFish(c,s.fish.id,fx,fy+9*scale,w*(.21+.16*progress),t*(s.rushing?2.1:s.stamina>0?1.25:.35),s.dir<0,true);c.restore();
  if(s.stamina>0)for(let i=0;i<(s.rushing?21:13);i++){let k=(i/13+t*(1.6+tension))%1;oval(fx+Math.sin(i*23)*k*w*.12,fy-k*(1-k)*w*(.16+.23*tension)+4,1.1+2*k,1.7+k,'#e5ffffbb')}
  }
- c.beginPath();c.moveTo(tx,ty);c.quadraticCurveTo((tx+fx)/2+(fight?2:-10),lerp(ty,fy,.5)+(fight?0:9),fx,waterline);c.strokeStyle=tension>.72?'#ff9b6e':'#fffde7ec';c.lineWidth=1.18*scale;c.stroke();
- if(!fight){
- c.save();if(!ready&&(!cast||age>.69)){c.beginPath();c.rect(0,0,w,waterline+3);c.clip()}c.translate(fx,fy);c.scale(scale,scale);c.rotate(.07*Math.sin(t*3));if(ready){line('#fffde7d9',.8,0,7,0,21);c.beginPath();c.arc(-3,21,3.2,0,Math.PI*1.13);c.strokeStyle='#1b3542';c.lineWidth=1.55;c.stroke();oval(-6,20,2.5,2.5,'#e5a340')}
- line('#223740',2,0,-24,0,7);line('#ffdc65',2.5,0,-21,0,-16);line('#fa562c',2.8,0,-26,0,-21);
- oval(0,-3,5.5,10,'#fffadf','#193f4b',.85);c.beginPath();c.ellipse(0,-3,5.5,10,0,Math.PI,TAU);c.fillStyle='#fe552e';c.fill();line('#272f36',1.8,-5.5,-2,5.5,-2);oval(-2,-8,1,2,'#fff3c4');c.restore()
- }
- let bx=w*.705,by=h*.91;
- function pt(k){let f=1-k;return [f*f*bx+2*k*f*(w*(.62+s.aim*.085)+w*.08*tension)+k*k*tx,f*f*by+2*k*f*(h*(.61-.16*tension-.17*swing))+k*k*ty]}
- let a=pt(0);
- c.save();c.translate(bx,by);c.scale(scale,scale);c.rotate(-.127);
- poly('#152b34',-8,-1,8,-1,11,150,-11,150);poly('#ad6830',-7,5,7,5,8,150,-9,150);
- poly('#e1a756',-6,5,-1,5,2,150,-6,150);for(let j=0;j<9;j++){line('#744626',1.6,-7,j*13+10,8,j*13+14)}
- poly('#19303d',-9,20,9,20,10,31,-10,31);line('#ebc56c',2.2,-9,21,9,21);c.restore();
- for(let j=1;j<=44;j++){let b=pt(j/44),r=scale*(7.6-6.7*j/44),rr=r+.2*scale;
- let [x,y]=a,[u,v]=b;
- let gold=[1,2,9,10,21,32,40,44].includes(j),red=[3,11,22,33,41].includes(j);
- poly(gold?'#966131':red?'#863d2a':'#112934',x-rr,y+1,x+rr,y+1,u+r,v-1,u-r,v-1);
- poly(gold?'#ffc262':red?'#f25c29':'#284855',x-rr*.65,y+1,x+rr*.38,y+1,u+r*.38,v-1,u-r*.65,v-1);
- line(gold?'#fff5b0':'#acc7c4',Math.max(.46,r*.23),x-rr*.5,y,u-r*.5,v);
- if(gold&&j>2){let gr=Math.max(1.5,r*.88);oval(u-r-gr,v,gr,gr*.65,null,'#142c36',1.45*scale);oval(u-r-gr,v,gr-.3,gr*.65,null,'#f9dfb0',.52*scale)}
- a=b}
+ const afloat=!ready&&(!cast||age>.69);
+ c.beginPath();c.moveTo(tx,ty);
+ c.quadraticCurveTo((tx+fx)/2+(fight?2:-10),lerp(ty,fy,.5)+(fight?0:9),fx,fight?waterline:fy-14*scale);
+ c.strokeStyle=tension>.72?'#ff9366':'#fffde7df';c.lineWidth=1.2*scale;c.stroke();
+ if(!fight)bobber(fx,fy,waterline,scale,t,afloat,ready);
+ drawPole(w,h,scale,tx,ty,s.aim,tension,swing)
 }
 function focus(w,h,s,t){
  let bit=s.phase==='bite',k=bit?1:clamp(s.age/s.limit);

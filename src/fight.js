@@ -72,7 +72,7 @@ function setFish(f,bonus=0){
  const tier=bodyTier(f),profile=behavior[f.id],k=Math.sqrt(f.kg/species[f.id].max);
  S.tier=tier;S.profile=profile;
  S.effort=1+.21*tier+.24*k+.035*species[f.id].rarity;
- S.stamina=100-bonus;S.rushing=false;S.finished=false;S.finishTime=0;
+ S.stamina=100-bonus;S.rushing=false;S.finished=false;S.finishTime=0;S.home=0;
  S.tension=42;S.aim=0;S.command=0;S.power=0;
  S.dir=S.fx>.60?-1:S.fx<.40?1:Math.random()<.5?-1:1;
  S.turnAt=S.age+1.95;S.lastPull=S.age;
@@ -250,16 +250,16 @@ function tickFight(dt){
  S.spark=Math.max(0,S.spark-dt*3.6);S.pulse=Math.max(0,S.pulse-dt*1.85);
  S.power=lerp(S.power,S.command,1-Math.exp(-17*dt));
  if(Math.abs(S.power)<.018)S.power=0;
+ if(!S.stamina)S.home=lerp(S.home,S.finished?1:clamp((5-S.distance)/4.4),1-Math.exp(-8*dt));
  if(S.finished){
   S.finishTime+=dt;let k=clamp(S.finishTime/.66);
   S.distance=S.liftFrom*(1-k)**2;
   if(k>=1){land();return}
  }else if(S.stamina===0){
   S.tension=lerp(S.tension,24,dt*2.5);S.fx=lerp(S.fx,.5,dt*.92);
-  if(S.distance>1.6){
-   const rate=S.power>=0?5.8*(has(4)?1.25:1):1.85;
-   S.distance=clamp(S.distance-dt*S.power*rate,1.5,S.maxDistance);
-  }
+  const rate=S.power>=0?5.8*(has(4)?1.25:1):1.85;
+  S.distance=clamp(S.distance-dt*S.power*rate,.6,S.maxDistance);
+  if(S.distance<=.6&&S.command>0)beginLift();
  }else if(!followFish(dt)){
   advanceFish(dt);pullFish(dt);
   if(current()!=='fight')return
