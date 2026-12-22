@@ -1581,11 +1581,14 @@ function followFish(dt){
  return true
 }
 function checkLine(dt){
- S.tension=clamp(S.tension,0,105);
+ S.tension=clamp(S.tension,0,100);
  const high=S.tension>=97,low=S.tension<9;
- S.danger=clamp(S.danger+dt*(high?1:-1.9),0,.7);
+ // The rod flexes at peak load. Actively paying out line relieves it immediately.
+ const tolerance=P.rod?1.50:1.20;
+ const relieving=S.command<-.25&&S.power<-.10;
+ S.danger=Math.max(0,S.danger+dt*(relieving?-3:high?1:-2.4));
  S.slack=clamp(S.slack+dt*(low?1:-1.4),0,1.5);
- if(S.danger>.39){loseFish('断线了 · 张力过高');return false}
+ if(S.danger>=tolerance){loseFish('断线了 · 张力过高');return false}
  if(S.slack>1.06){loseFish('脱钩了 · 鱼线太松');return false}
  if(S.distance>=S.maxDistance){loseFish('鱼跑了 · 放线太远');return false}
  return true
@@ -1602,6 +1605,8 @@ function pullFish(dt){
  if(!rush){
   slope+=(29-S.tension)*.51+(held?-3:4)+Math.sin(S.age*3+S.drift)*4;
  }else if(held)slope-=6;
+ // Soften only rising peak loads, leaving ordinary reeling and release unchanged.
+ if(slope>0)slope*=1-.30*clamp((S.tension-70)/15);
  S.tension+=dt*slope;
  let gained=pull*(has(4)?1.25:1)*(P.rod?1.13:1)*(held?1.89:.62)/size;
  let drift=rush?1.28*S.runForce:relief?-.71:held?.11:.365;
