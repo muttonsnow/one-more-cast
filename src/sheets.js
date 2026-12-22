@@ -147,9 +147,9 @@ function openPage(kind,arg){
  html='<div class="guide">'+[
  ['tap','点水面抛竿、收竿','空格'],
  ['hook','咬钩时看中央滑块','↑ ↓','进绿区就按亮箭头滑，上下各一次'],
- ['leftRight','左手横拖，金标跟住绿区','← →'],
+ ['leftRight','顺竿尖箭头横拖，绿点表示控稳','← →'],
  ['reel','顺时针收线，逆时针放线','D / A','右手沿圆盘转动，转得越快收放越快'],
- ['warn','预警时准备放线','','猛冲放线，回游收线 · 太紧断线，太松脱钩'],
+ ['warn','摆尾蓄力时先停转','','浪花炸开、竿弯线红时放线，回游线垂时收线'],
  ['fish','力竭后持续收线即可上岸','空格','距岸 1.6 米内也可点水面收鱼'],
  ['pack','背包换饵 · 每 3 条鱼选一次强化']
  ].map(([k,n,v,tip])=>`<div>${icon(k)}<span>${n}</span>${v?'<kbd>'+v+'</kbd>':''}${tip?'<small>'+tip+'</small>':''}</div>`).join('')+'</div>'+(saveOK?'':'<div class="shade">无法存档</div>')+button('close',icon('check'),'wide','',false,'继续钓鱼');break;

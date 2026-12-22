@@ -105,10 +105,13 @@ function bobber(x,y,surface,z,t,afloat,ready){
  c.restore()
 }
 // Build the blank as continuous tapered facets along a quadratic spine.
-function drawPole(w,h,z,tx,ty,aim,load,swing){
+function drawPole(w,h,z,tx,ty,aim,load,swing,side){
  const bx=w*.50,by=h-.142*h;
- const cx=bx+(tx-bx)*.38+w*(.035+.055*aim)*load;
- const cy=h*(.60-.135*load-.17*swing);
+ // Bow the middle away from the pull, keeping the grip anchored.
+ const bend=load*(.34+.66*load);
+ const heat=load>=.81?'#ff5434':load>=.66?'#ffc259':'';
+ const cx=side?clamp((bx+tx)*.5-side*w*.34*bend,.07*w,.93*w):bx+(tx-bx)*.38;
+ const cy=side?(by+ty)*.5-h*.171*bend:h*(.60-.17*swing);
  const angle=Math.atan2(cx-bx,by-cy);
  const point=k=>{
   let f=1-k,dx=(cx-bx)*f+(tx-cx)*k,dy=(cy-by)*f+(ty-cy)*k;
@@ -125,6 +128,11 @@ function drawPole(w,h,z,tx,ty,aim,load,swing){
   c.closePath();c.fillStyle=color;c.fill()
  }
  facet('#0b212d',-1,1);facet('#174950',-.85,.55);facet('#287775',-.78,-.08);facet('#90cdc0',-.68,-.49);
+ if(heat){
+  c.beginPath();
+  for(let i=17;i<spine.length;i++)c.lineTo(spine[i].x,spine[i].y);
+  c.strokeStyle=heat;c.lineWidth=2.5*z;c.stroke()
+ }
  // Thread the line through the eyes on the water side.
  const eyes=[.14,.41,.65,.84,.985].map(point);
  c.beginPath();c.moveTo(bx-17*z,by+43*z);
@@ -175,21 +183,90 @@ function drawPole(w,h,z,tx,ty,aim,load,swing){
  for(let y of [-10,6])barrel(y,y+4,11,11,brass);
  barrel(11,16,9,6,jade);c.restore()
 }
+// Wake and body share a local frame. The V trails the tail, never the nose.
+function fightingFish(s,x,y,w,t,progress){
+ const active=s.stamina>0&&!s.follow,run=active&&s.rushing,charge=active&&s.swim==='warn';
+ const returning=active&&s.swim==='return',z=w/396;
+ const len=w*(.245+.13*progress),heading=s.facing<0?-1:1;
+ const u=charge?clamp(s.paceAge/s.runWarning):0;
+ c.save();c.translate(x,y);
+ if(charge){
+  oval(0,0,len*(.83-.44*u),len*(.21-.10*u),null,'rgba(255,225,142,'+(.34+.62*u)+')',(1+u)*z)
+ }
+ if(s.pulse>0)oval(0,0,w*(.13-.06*s.pulse),w*(.04-.02*s.pulse),null,'rgba(171,255,224,'+s.pulse+')',1.8*z);
+ if(s.follow){c.save();c.globalAlpha=.48;drawFish(c,5,(heading>0?-.19:.19)*w,21*z,w*.36,t,heading<0,true);c.restore()}
+ c.scale(heading,1);c.rotate(s.pitch+(charge?.105*Math.sin(23*s.paceAge):0));
+ const a=.55+.45*Math.abs(s.facing);
+ c.save();
+ c.scale(a*(1-u*.14),1);
+ c.globalAlpha=(run?.64:charge?.55:active?.46:.36)+.12*progress;
+ drawFish(c,s.fish.id,0,4*z,len,s.tailTime,false,true);
+ c.restore();
+ if(run||returning){
+  for(let side of [-1,1])for(let i=0;i<3;i++){
+   const k=(s.paceAge*(run?2.4:1.2)+i/3)%1;
+   const j=side*len,lead=len*(.38-.6*k);
+   c.globalAlpha=(1-k)*(run?.91:.49);
+   poly('#eafff5',lead,j*.055,lead-len*.38,j*.19,lead-len*(run?1.1:.57),j*(run?.34:.23),lead-len*.37,j*(run?.16:.17))
+  }
+  c.globalAlpha=1
+ }
+ if(run||charge){
+  const n=run?19:6;
+  for(let i=0;i<n;i++){
+   const k=(i/n+s.paceAge*(run?2.15:1.55))%1;
+   const dx=len*((run?.2:-.29)-k*(run?.87:.17)+Math.cos(i*14.3)*.19);
+   const dy=-(run?.5:.22)*len*4*k*(1-k)*(.59+.4*Math.sin(i*11));
+   c.globalAlpha=(1-k*k)*.95;
+   oval(dx,dy,(1.25+2.3*k)*z,(2.6+2*k)*z,'#eeffff',null,1,-.5)
+  }
+ }
+ c.restore()
+}
+// A short pair of chevrons on the tip replaces the need to track the upper gauge.
+function rodGuide(s,tx,ty,z,t){
+ if(!s.stamina||s.follow)return;
+ const diff=s.aimCenter-s.aim,steady=Math.abs(diff)<=s.band;
+ c.save();c.translate(tx,ty);c.scale(z,z);
+ if(steady&&s.tension>=81){
+  const r=9+1.6*Math.sin(t*16);
+  oval(0,0,r,r,'#ff542fbb','#fff5c6',1.4);
+  line('#fff8e4',2.2,0,-4,0,1);oval(0,4,1.25,1.25,'#fff8e4')
+ }else if(steady){
+  oval(0,0,9,9,'#6effce40');
+  oval(0,0,4.8,4.8,'#65ffbc','#084d44',1.8);
+  oval(-1,-1,1.6,1.6,'#f7ffdf')
+ }else{
+  c.scale(Math.sign(diff),1);c.lineCap='round';c.lineJoin='round';
+  const x=16+3*Math.sin(t*7);
+  for(let i=0;i<(Math.abs(diff)>s.band+.24?2:1);i++){
+   const a=x+i*10;
+   line('#12383bd9',6,a-5,-7,a+2,0,a-5,7);
+   line('#ffdb73',3.2,a-5,-7,a+2,0,a-5,7)
+  }
+ }
+ c.restore()
+}
 function rod(w,h,s,t){
  let fight=s.phase==='fight',ready=s.phase==='ready',cast=s.phase==='casting',age=s.age,scale=w/396;
  let tension=s.tension/100,progress=clamp(1-s.distance/s.initial),swing=cast?Math.sin(Math.PI*clamp(age/.72)):0;
  let fx=w*(fight?s.fx:.46+s.target*.28),fy=h*(fight?.394+progress*.094:.49)+Math.sin(t*2.6)*2;
  let tx=w*(.65+s.aim*.29+.016*Math.sin(t*1.2)-.13*swing),ty=h*((ready?.387:.364)+.09*tension-.242*swing)+Math.sin(t*2)*2;
  if(fight){
-  tx=w*(.50+s.aim*.40);
+  const stress=clamp((s.tension-67)/30);
+  const run=s.rushing&&s.stamina>0;
+  fy=h*(.445+progress*.07+s.surge)+Math.sin(t*2.6)*2;
+  tx=w*(.5+s.aim*.33)+scale*stress*Math.sin(t*46)*3;
+  ty=h*(.301+.148*tension)+Math.sin(t*33)*stress*scale*4;
+
   if(s.stamina===0){
    const home=s.home||0;
    tx=lerp(tx,w*.645,home);
    fx=lerp(fx,w*.445,home);
    fy+=h*.123*home
   }
-  ty+=Math.sin(t*15)*tension*5;tx=lerp(tx,fx,tension*.32);
-  if(s.rushing){fy+=Math.sin(t*12)*5;ty+=Math.sin(t*19)*7}
+  ty+=Math.sin(t*15)*tension*3;tx=lerp(tx,fx,tension*.42);
+  if(run){fy+=Math.sin(t*12)*5;ty+=Math.sin(t*19)*7}
   if(s.finished){let lift=clamp(s.finishTime/.66);ty-=h*.15*lift;fx=lerp(fx,w*.45,lift);fy-=h*.18*lift*lift}
  }
  if(cast){let k=clamp(age/.72);fx=lerp(w*(.46+s.aim*.28),fx,k);fy-=h*.23*swing}
@@ -199,27 +276,23 @@ function rod(w,h,s,t){
  if(s.phase==='approach')fy+=scale*Math.pow(Math.max(0,Math.sin(age*10)),3)*8;
  if(s.phase==='bite')fy+=scale*(22+3*Math.sin(age*15))*clamp(age*9);
  if(!ready&&(!cast||age>.69))rings(fx,waterline,w,t,fight?1.36:1);
- if(fight){
- if(s.swim==='warn'&&s.stamina>0){
-  const u=clamp(s.paceAge/s.runWarning);
-  oval(fx,fy,w*(.17-.093*u),w*(.049-.027*u),null,'rgba(255,215,112,'+(.36+.62*u)+')',scale*(1+2*u))
- }
- if(s.spark>0&&s.stamina>0){
-  const k=1-s.spark;
-  oval(fx,fy,w*(.07+.05*k),w*(.018+.023*k),null,'rgba(135,255,221,'+s.spark+')',1.5)
- }
- if(s.pulse>0)oval(fx,fy,w*(.13-.06*s.pulse),w*(.04-.02*s.pulse),null,'rgba(171,255,224,'+s.pulse+')',1.8);
- if(s.follow){c.save();c.globalAlpha=.48;drawFish(c,5,fx+(s.dir>0?-.19:.19)*w,fy+21*scale,w*.36,t,s.dir<0,true);c.restore()}
- c.save();c.globalAlpha=(s.rushing?.48:.33)+.14*progress;
- drawFish(c,s.fish.id,fx,fy+9*scale,w*(.21+.16*progress),t*(s.rushing?2.1:s.stamina>0?1.25:.35),s.dir<0,true);c.restore();
- if(s.stamina>0)for(let i=0;i<(s.rushing?21:13);i++){let k=(i/13+t*(1.6+tension))%1;oval(fx+Math.sin(i*23)*k*w*.12,fy-k*(1-k)*w*(.16+.23*tension)+4,1.1+2*k,1.7+k,'#e5ffffbb')}
- }
+ if(fight)fightingFish(s,fx,fy,w,t,progress);
  const afloat=!ready&&(!cast||age>.69);
+ const slack=fight?clamp((40-s.tension)/26):0;
+ const strain=fight?clamp((s.tension-60)/24):0;
+ const hookOffset=fight?w*(.245+.13*progress)*s.facing*.32:0;
+ const hookX=fight?fx+hookOffset*Math.cos(s.pitch):fx;
+ const hookY=fight?waterline+4*scale+Math.abs(hookOffset)*Math.sin(s.pitch):fy-14*scale;
  c.beginPath();c.moveTo(tx,ty);
- c.quadraticCurveTo((tx+fx)/2+(fight?2:-10),lerp(ty,fy,.5)+(fight?0:9),fx,fight?waterline:fy-14*scale);
- c.strokeStyle=tension>.72?'#ff9366':'#fffde7df';c.lineWidth=1.2*scale;c.stroke();
+ c.quadraticCurveTo((tx+hookX)/2+(fight?scale*slack*32:-10),lerp(ty,hookY,.5)+(fight?scale*(4+slack*124):9),hookX,hookY);
+ if(fight){
+  c.strokeStyle=strain>=.875?'#722a266b':'#06354259';c.lineWidth=scale*(3.1+strain);c.stroke()
+ }
+ c.strokeStyle=strain>=.875?'#ff6643':strain>.23?'#ffcb68':slack>.6?'#cbf6ff':'#fffde7f2';
+ c.lineWidth=(fight?1.7+strain:1.2)*scale;c.stroke();
  if(!fight)bobber(fx,fy,waterline,scale,t,afloat,ready);
- drawPole(w,h,scale,tx,ty,s.aim,tension,swing)
+ drawPole(w,h,scale,tx,ty,s.aim,tension,swing,fight?s.bendSide:0);
+ if(fight)rodGuide(s,tx,ty,scale,t)
 }
 function focus(w,h,s,t){
  let bit=s.phase==='bite',k=bit?1:clamp(s.age/s.limit);

@@ -114,26 +114,26 @@ h2,h3,p{margin:0}h2{font-size:clamp(20px,5.5cqw,26px);font-weight:800}h3{font-si
 #qSteps i{width:22px;height:6px;border-radius:6px;border:1px solid #fff4c0;background:#10333b99}
 #qSteps .hit{background:#ffcd63;box-shadow:0 0 6px #ffc568af}
 #qte[data-state=miss] #qCaption,#advice[data-tone=red]{background:#842f21eb;border-color:#ffc19d}
-#fightHUD{position:absolute;top:max(8.8cqh,calc(var(--safe) + 1.15cqh + clamp(44px,10cqw + 6px,53px)));width:78%;left:11%;display:flex;flex-direction:column;align-items:center;gap:7px}
-#pressure{position:static;width:100%;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:17px 17px;border-radius:19px;gap:3px 9px;padding:8px 13px}
+#fightHUD{--hud-top:max(8.8cqh,calc(var(--safe) + 1.15cqh + clamp(44px,10cqw + 6px,53px)));position:absolute;top:var(--hud-top);width:66%;left:17%;display:flex;flex-direction:column;align-items:center;gap:clamp(10px,4cqh,42px)}
+#pressure{position:static;width:100%;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:14px 14px;border-radius:15px;gap:2px 7px;padding:6px 11px;background:#10383dba;box-shadow:none;opacity:.82}
 #pressure .stat-title{font-size:clamp(12px,3.4cqw,16px);color:#fff6de;line-height:1.1}
 #pressure[data-mode=danger]{border-color:#ffab7e}
-#track,#energy{height:8px}
+#track,#energy{height:5px}
 #track{background:linear-gradient(to right,#f8775b88 0 10%,#e2b47466 10% 23%,#8aefc942 23% 74%,#e2b47466 74% 90%,#f8775b88 90%)}
 #track:after{content:"";position:absolute;inset:0 26% 0 23%;border-inline:1px solid #fffbcdce}
 #meter{min-width:4em;padding-left:9px}
-#advice{position:static;transform:none;padding:.35em .95em}
+#advice{position:absolute;top:max(calc(100% + 20px),calc(27cqh - var(--hud-top)));transform:translate(-50%,-50%);padding:.3em .8em;font-size:clamp(12px,3.5cqw,16px)}
 #advice[data-tone=amber]{color:#ffe09c;border-color:#ffd17e}
 #wheel{position:absolute;top:71%;transform:translateY(-50%)}
-#control{grid-column:1/-1;margin-top:3px;border-top:1px solid #e7ffff35;padding-top:4px}
-#steer{display:flex;align-items:center;width:100%;gap:4.6%;height:clamp(30px,4.4cqh,41px)}
-#aimTrack{flex:1;height:clamp(16px,2.25cqh,23px);position:relative}
+#control{grid-column:1/-1;margin-top:1px}
+#steer{display:flex;align-items:center;width:100%;gap:4.6%;height:22px}
+#aimTrack{flex:1;height:7px;position:relative;box-shadow:0 0 0 1px #fff8da6b}
 #aimTrack:before{inset:24% 5%;background:repeating-linear-gradient(90deg,#fff6 0 2px,transparent 2px 10%)}
-#zone{top:-2px;bottom:-2px;border-radius:7px}
-#rodPin{width:14px;height:175%;top:50%}
-#control[data-dir=ok] #zone{background:#5befac;box-shadow:0 0 13px #91ffad}
+#zone{top:0;bottom:0;border-radius:7px;border:none;box-shadow:none}
+#rodPin{width:8px;height:15px;top:50%;border:1px solid #fffde6;box-shadow:none}
+#control[data-dir=ok] #zone{background:#5befac;box-shadow:none}
 #steer svg{fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
-.toward{width:11%;height:auto;color:#ffffffaf;filter:drop-shadow(0 1px 2px #002324)}
+.toward{width:8%;height:auto;color:#ffffffaf;filter:drop-shadow(0 1px 2px #002324)}
 #goRight{transform:rotate(180deg)}
 #control[data-dir=left] #goLeft,#control[data-dir=right] #goRight{color:#ffd571;stroke-width:4}
 #wheel{right:4.5%;width:min(37cqw,21cqh);aspect-ratio:1;z-index:2;border-radius:50%;box-shadow:0 4px 12px #002a3460;pointer-events:auto;touch-action:none;cursor:grab}
@@ -143,8 +143,8 @@ h2,h3,p{margin:0}h2{font-size:clamp(20px,5.5cqw,26px);font-weight:800}h3{font-si
 .wheel-cue{color:#e9f3df;opacity:.84}
 .wheel-cue path{stroke:currentColor;stroke-width:3.7;stroke-linecap:round;stroke-linejoin:round;fill:none}
 .wheel-cue text{text-anchor:middle;fill:currentColor;font-size:17px;font-weight:800}
-#wheel[data-action=haul] .haul,#wheel[data-input=haul] .haul{color:#ffda77;opacity:1}
-#wheel[data-action=feed] .feed,#wheel[data-input=feed] .feed{color:#85ffd8;opacity:1}
+#wheel[data-action=haul] .haul,#wheel[data-action=""][data-input=haul] .haul{color:#ffda77;opacity:1}
+#wheel[data-action=feed] .feed,#wheel[data-action=""][data-input=feed] .feed{color:#85ffd8;opacity:1}
 #wheel[data-action=feed] .feed path,#wheel[data-action=haul] .haul path{stroke-width:5.5}
 #wheel[data-input=feed]{box-shadow:0 0 0 2px #8affcf,0 3px 15px #59ffb758}
 #wheel[data-input=haul]{box-shadow:0 0 0 2px #ffda77,0 3px 15px #ffe7a459}

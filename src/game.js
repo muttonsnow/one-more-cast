@@ -107,24 +107,20 @@ function battleHUD(){
  $('zone').style.left=(S.aimCenter+1-S.band)*50+'%';
  $('zone').style.width=S.band*100+'%';
  $('rodPin').style.left=(S.aim+1)*50+'%';
- let act='',msg='',urgency='';
+ const read=waterRead(S),first=!P.total;
+ const act=read==='tight'||read==='run'?'feed':['wind','slack','land'].includes(read)?'haul':'';
+ let msg='',urgency='';
  if(S.finished){msg=''}
- else if(tired){msg=near?'继续收线或点水面':'力竭 · 顺时针收鱼';act='haul'}
+ else if(tired){msg=near?'继续收线或点水面':'力竭 · 收鱼'}
  else if(S.follow){msg='大鱼追来 · 松手 1 秒换钓'}
- else if(S.tension>=81){msg='线太紧！逆时针放线';act='feed';urgency='red'}
- else if(S.tension<=16){msg='线松了！顺时针收线';act='haul';urgency='red'}
- else if(S.swim==='warn'){msg='要冲了 · 准备放线';urgency='amber';if(S.tension>62)act='feed'}
- else if(S.rushing){
-  if(S.tension<31){msg='放慢转速'}
-  else {msg='猛冲！逆时针放线';act='feed';urgency='amber'}
- }
- else if(S.age<S.noticeUntil){msg=S.notice;if(S.swim==='return')act='haul'}
- else if(S.swim==='return'&&S.tension<65){msg='回游 · 顺时针收线';act='haul'}
- else if(!S.heldRuns&&S.stamina<=8){msg='猛冲时逆时针放线'}
- else if(S.tension>=70){msg='暂停转轮'}
- else if(!held){msg=(S.aim>S.aimCenter?'向左':'向右')+'拖 · 对准绿区'}
- else if(S.tension<=58){msg='顺时针收线';act='haul'}
- else msg='保持张力';
+ else if(read==='tight'){msg='线紧 · 放线';urgency='red'}
+ else if(read==='slack'){msg='线松 · 收线';urgency='red'}
+ else if(read==='run'&&first){msg='猛冲 · 放线';urgency='amber'}
+ else if(read==='charge'&&first){msg='蓄力 · 停转';urgency='amber'}
+ else if(S.age<S.noticeUntil&&S.notice==='大鱼抢钩！')msg=S.notice;
+ else if(first&&!held&&S.swim==='pull'&&S.noControl>.55)msg='顺着竿尖箭头横拖';
+ else if(first&&read==='wind'&&S.swim==='return')msg='回游 · 收线';
+ else if(!S.heldRuns&&S.stamina<=8&&S.swim==='pull')msg='等猛冲时放线';
  if(advice.textContent!==msg)advice.textContent=msg;
  advice.hidden=!msg;advice.dataset.tone=urgency;
  if(wheel.dataset.action!==act)wheel.dataset.action=act;

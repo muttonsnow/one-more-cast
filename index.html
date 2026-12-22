@@ -121,26 +121,26 @@ h2,h3,p{margin:0}h2{font-size:clamp(20px,5.5cqw,26px);font-weight:800}h3{font-si
 #qSteps i{width:22px;height:6px;border-radius:6px;border:1px solid #fff4c0;background:#10333b99}
 #qSteps .hit{background:#ffcd63;box-shadow:0 0 6px #ffc568af}
 #qte[data-state=miss] #qCaption,#advice[data-tone=red]{background:#842f21eb;border-color:#ffc19d}
-#fightHUD{position:absolute;top:max(8.8cqh,calc(var(--safe) + 1.15cqh + clamp(44px,10cqw + 6px,53px)));width:78%;left:11%;display:flex;flex-direction:column;align-items:center;gap:7px}
-#pressure{position:static;width:100%;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:17px 17px;border-radius:19px;gap:3px 9px;padding:8px 13px}
+#fightHUD{--hud-top:max(8.8cqh,calc(var(--safe) + 1.15cqh + clamp(44px,10cqw + 6px,53px)));position:absolute;top:var(--hud-top);width:66%;left:17%;display:flex;flex-direction:column;align-items:center;gap:clamp(10px,4cqh,42px)}
+#pressure{position:static;width:100%;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:14px 14px;border-radius:15px;gap:2px 7px;padding:6px 11px;background:#10383dba;box-shadow:none;opacity:.82}
 #pressure .stat-title{font-size:clamp(12px,3.4cqw,16px);color:#fff6de;line-height:1.1}
 #pressure[data-mode=danger]{border-color:#ffab7e}
-#track,#energy{height:8px}
+#track,#energy{height:5px}
 #track{background:linear-gradient(to right,#f8775b88 0 10%,#e2b47466 10% 23%,#8aefc942 23% 74%,#e2b47466 74% 90%,#f8775b88 90%)}
 #track:after{content:"";position:absolute;inset:0 26% 0 23%;border-inline:1px solid #fffbcdce}
 #meter{min-width:4em;padding-left:9px}
-#advice{position:static;transform:none;padding:.35em .95em}
+#advice{position:absolute;top:max(calc(100% + 20px),calc(27cqh - var(--hud-top)));transform:translate(-50%,-50%);padding:.3em .8em;font-size:clamp(12px,3.5cqw,16px)}
 #advice[data-tone=amber]{color:#ffe09c;border-color:#ffd17e}
 #wheel{position:absolute;top:71%;transform:translateY(-50%)}
-#control{grid-column:1/-1;margin-top:3px;border-top:1px solid #e7ffff35;padding-top:4px}
-#steer{display:flex;align-items:center;width:100%;gap:4.6%;height:clamp(30px,4.4cqh,41px)}
-#aimTrack{flex:1;height:clamp(16px,2.25cqh,23px);position:relative}
+#control{grid-column:1/-1;margin-top:1px}
+#steer{display:flex;align-items:center;width:100%;gap:4.6%;height:22px}
+#aimTrack{flex:1;height:7px;position:relative;box-shadow:0 0 0 1px #fff8da6b}
 #aimTrack:before{inset:24% 5%;background:repeating-linear-gradient(90deg,#fff6 0 2px,transparent 2px 10%)}
-#zone{top:-2px;bottom:-2px;border-radius:7px}
-#rodPin{width:14px;height:175%;top:50%}
-#control[data-dir=ok] #zone{background:#5befac;box-shadow:0 0 13px #91ffad}
+#zone{top:0;bottom:0;border-radius:7px;border:none;box-shadow:none}
+#rodPin{width:8px;height:15px;top:50%;border:1px solid #fffde6;box-shadow:none}
+#control[data-dir=ok] #zone{background:#5befac;box-shadow:none}
 #steer svg{fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
-.toward{width:11%;height:auto;color:#ffffffaf;filter:drop-shadow(0 1px 2px #002324)}
+.toward{width:8%;height:auto;color:#ffffffaf;filter:drop-shadow(0 1px 2px #002324)}
 #goRight{transform:rotate(180deg)}
 #control[data-dir=left] #goLeft,#control[data-dir=right] #goRight{color:#ffd571;stroke-width:4}
 #wheel{right:4.5%;width:min(37cqw,21cqh);aspect-ratio:1;z-index:2;border-radius:50%;box-shadow:0 4px 12px #002a3460;pointer-events:auto;touch-action:none;cursor:grab}
@@ -150,8 +150,8 @@ h2,h3,p{margin:0}h2{font-size:clamp(20px,5.5cqw,26px);font-weight:800}h3{font-si
 .wheel-cue{color:#e9f3df;opacity:.84}
 .wheel-cue path{stroke:currentColor;stroke-width:3.7;stroke-linecap:round;stroke-linejoin:round;fill:none}
 .wheel-cue text{text-anchor:middle;fill:currentColor;font-size:17px;font-weight:800}
-#wheel[data-action=haul] .haul,#wheel[data-input=haul] .haul{color:#ffda77;opacity:1}
-#wheel[data-action=feed] .feed,#wheel[data-input=feed] .feed{color:#85ffd8;opacity:1}
+#wheel[data-action=haul] .haul,#wheel[data-action=""][data-input=haul] .haul{color:#ffda77;opacity:1}
+#wheel[data-action=feed] .feed,#wheel[data-action=""][data-input=feed] .feed{color:#85ffd8;opacity:1}
 #wheel[data-action=feed] .feed path,#wheel[data-action=haul] .haul path{stroke-width:5.5}
 #wheel[data-input=feed]{box-shadow:0 0 0 2px #8affcf,0 3px 15px #59ffb758}
 #wheel[data-input=haul]{box-shadow:0 0 0 2px #ffda77,0 3px 15px #ffe7a459}
@@ -1001,6 +1001,8 @@ function play(id){
  if(!ac||!enabled)return;
  if(id==='tick'){if(ac.currentTime-last<.042)return;last=ac.currentTime;stream(2800,1,'highpass',.11,.032);tone(1010,500,.038,.075,0,'triangle')}
  else if(id==='splash'||id==='strike'){stream(1150,.7,'bandpass',.34,.5);stream(3700,.75,'bandpass',.14,.65,.07);for(let j=0;j<6;j++)tone(270+Math.random()*530,1280,.1,.075,j*.052);if(id==='strike')tone(450,1450,.29,.15)}
+ else if(id==='strain'){tone(260,415,.35,.085,0,'triangle');tone(405,570,.23,.055,.12,'triangle');stream(2350,.65,'bandpass',.06,.32)}
+ else if(id==='eddy'){stream(650,.58,'bandpass',.23,.46);tone(395,168,.25,.065)}
  else if(id==='bite'){tone(1160,450,.16,.18);tone(780,1350,.21,.15,.1);stream(1100,.9,'bandpass',.19,.19)}
  else if(id==='land'){[523,659,784,1046].forEach((v,i)=>tone(v,v,.55,.11,.095*i,'triangle'))}
  else if(id==='cast'){stream(670,.5,'bandpass',.32,.5);tone(490,150,.24,.05)}
@@ -1124,10 +1126,13 @@ function bobber(x,y,surface,z,t,afloat,ready){
  c.restore()
 }
 // Build the blank as continuous tapered facets along a quadratic spine.
-function drawPole(w,h,z,tx,ty,aim,load,swing){
+function drawPole(w,h,z,tx,ty,aim,load,swing,side){
  const bx=w*.50,by=h-.142*h;
- const cx=bx+(tx-bx)*.38+w*(.035+.055*aim)*load;
- const cy=h*(.60-.135*load-.17*swing);
+ // Bow the middle away from the pull, keeping the grip anchored.
+ const bend=load*(.34+.66*load);
+ const heat=load>=.81?'#ff5434':load>=.66?'#ffc259':'';
+ const cx=side?clamp((bx+tx)*.5-side*w*.34*bend,.07*w,.93*w):bx+(tx-bx)*.38;
+ const cy=side?(by+ty)*.5-h*.171*bend:h*(.60-.17*swing);
  const angle=Math.atan2(cx-bx,by-cy);
  const point=k=>{
   let f=1-k,dx=(cx-bx)*f+(tx-cx)*k,dy=(cy-by)*f+(ty-cy)*k;
@@ -1144,6 +1149,11 @@ function drawPole(w,h,z,tx,ty,aim,load,swing){
   c.closePath();c.fillStyle=color;c.fill()
  }
  facet('#0b212d',-1,1);facet('#174950',-.85,.55);facet('#287775',-.78,-.08);facet('#90cdc0',-.68,-.49);
+ if(heat){
+  c.beginPath();
+  for(let i=17;i<spine.length;i++)c.lineTo(spine[i].x,spine[i].y);
+  c.strokeStyle=heat;c.lineWidth=2.5*z;c.stroke()
+ }
  // Thread the line through the eyes on the water side.
  const eyes=[.14,.41,.65,.84,.985].map(point);
  c.beginPath();c.moveTo(bx-17*z,by+43*z);
@@ -1194,21 +1204,90 @@ function drawPole(w,h,z,tx,ty,aim,load,swing){
  for(let y of [-10,6])barrel(y,y+4,11,11,brass);
  barrel(11,16,9,6,jade);c.restore()
 }
+// Wake and body share a local frame. The V trails the tail, never the nose.
+function fightingFish(s,x,y,w,t,progress){
+ const active=s.stamina>0&&!s.follow,run=active&&s.rushing,charge=active&&s.swim==='warn';
+ const returning=active&&s.swim==='return',z=w/396;
+ const len=w*(.245+.13*progress),heading=s.facing<0?-1:1;
+ const u=charge?clamp(s.paceAge/s.runWarning):0;
+ c.save();c.translate(x,y);
+ if(charge){
+  oval(0,0,len*(.83-.44*u),len*(.21-.10*u),null,'rgba(255,225,142,'+(.34+.62*u)+')',(1+u)*z)
+ }
+ if(s.pulse>0)oval(0,0,w*(.13-.06*s.pulse),w*(.04-.02*s.pulse),null,'rgba(171,255,224,'+s.pulse+')',1.8*z);
+ if(s.follow){c.save();c.globalAlpha=.48;drawFish(c,5,(heading>0?-.19:.19)*w,21*z,w*.36,t,heading<0,true);c.restore()}
+ c.scale(heading,1);c.rotate(s.pitch+(charge?.105*Math.sin(23*s.paceAge):0));
+ const a=.55+.45*Math.abs(s.facing);
+ c.save();
+ c.scale(a*(1-u*.14),1);
+ c.globalAlpha=(run?.64:charge?.55:active?.46:.36)+.12*progress;
+ drawFish(c,s.fish.id,0,4*z,len,s.tailTime,false,true);
+ c.restore();
+ if(run||returning){
+  for(let side of [-1,1])for(let i=0;i<3;i++){
+   const k=(s.paceAge*(run?2.4:1.2)+i/3)%1;
+   const j=side*len,lead=len*(.38-.6*k);
+   c.globalAlpha=(1-k)*(run?.91:.49);
+   poly('#eafff5',lead,j*.055,lead-len*.38,j*.19,lead-len*(run?1.1:.57),j*(run?.34:.23),lead-len*.37,j*(run?.16:.17))
+  }
+  c.globalAlpha=1
+ }
+ if(run||charge){
+  const n=run?19:6;
+  for(let i=0;i<n;i++){
+   const k=(i/n+s.paceAge*(run?2.15:1.55))%1;
+   const dx=len*((run?.2:-.29)-k*(run?.87:.17)+Math.cos(i*14.3)*.19);
+   const dy=-(run?.5:.22)*len*4*k*(1-k)*(.59+.4*Math.sin(i*11));
+   c.globalAlpha=(1-k*k)*.95;
+   oval(dx,dy,(1.25+2.3*k)*z,(2.6+2*k)*z,'#eeffff',null,1,-.5)
+  }
+ }
+ c.restore()
+}
+// A short pair of chevrons on the tip replaces the need to track the upper gauge.
+function rodGuide(s,tx,ty,z,t){
+ if(!s.stamina||s.follow)return;
+ const diff=s.aimCenter-s.aim,steady=Math.abs(diff)<=s.band;
+ c.save();c.translate(tx,ty);c.scale(z,z);
+ if(steady&&s.tension>=81){
+  const r=9+1.6*Math.sin(t*16);
+  oval(0,0,r,r,'#ff542fbb','#fff5c6',1.4);
+  line('#fff8e4',2.2,0,-4,0,1);oval(0,4,1.25,1.25,'#fff8e4')
+ }else if(steady){
+  oval(0,0,9,9,'#6effce40');
+  oval(0,0,4.8,4.8,'#65ffbc','#084d44',1.8);
+  oval(-1,-1,1.6,1.6,'#f7ffdf')
+ }else{
+  c.scale(Math.sign(diff),1);c.lineCap='round';c.lineJoin='round';
+  const x=16+3*Math.sin(t*7);
+  for(let i=0;i<(Math.abs(diff)>s.band+.24?2:1);i++){
+   const a=x+i*10;
+   line('#12383bd9',6,a-5,-7,a+2,0,a-5,7);
+   line('#ffdb73',3.2,a-5,-7,a+2,0,a-5,7)
+  }
+ }
+ c.restore()
+}
 function rod(w,h,s,t){
  let fight=s.phase==='fight',ready=s.phase==='ready',cast=s.phase==='casting',age=s.age,scale=w/396;
  let tension=s.tension/100,progress=clamp(1-s.distance/s.initial),swing=cast?Math.sin(Math.PI*clamp(age/.72)):0;
  let fx=w*(fight?s.fx:.46+s.target*.28),fy=h*(fight?.394+progress*.094:.49)+Math.sin(t*2.6)*2;
  let tx=w*(.65+s.aim*.29+.016*Math.sin(t*1.2)-.13*swing),ty=h*((ready?.387:.364)+.09*tension-.242*swing)+Math.sin(t*2)*2;
  if(fight){
-  tx=w*(.50+s.aim*.40);
+  const stress=clamp((s.tension-67)/30);
+  const run=s.rushing&&s.stamina>0;
+  fy=h*(.445+progress*.07+s.surge)+Math.sin(t*2.6)*2;
+  tx=w*(.5+s.aim*.33)+scale*stress*Math.sin(t*46)*3;
+  ty=h*(.301+.148*tension)+Math.sin(t*33)*stress*scale*4;
+
   if(s.stamina===0){
    const home=s.home||0;
    tx=lerp(tx,w*.645,home);
    fx=lerp(fx,w*.445,home);
    fy+=h*.123*home
   }
-  ty+=Math.sin(t*15)*tension*5;tx=lerp(tx,fx,tension*.32);
-  if(s.rushing){fy+=Math.sin(t*12)*5;ty+=Math.sin(t*19)*7}
+  ty+=Math.sin(t*15)*tension*3;tx=lerp(tx,fx,tension*.42);
+  if(run){fy+=Math.sin(t*12)*5;ty+=Math.sin(t*19)*7}
   if(s.finished){let lift=clamp(s.finishTime/.66);ty-=h*.15*lift;fx=lerp(fx,w*.45,lift);fy-=h*.18*lift*lift}
  }
  if(cast){let k=clamp(age/.72);fx=lerp(w*(.46+s.aim*.28),fx,k);fy-=h*.23*swing}
@@ -1218,27 +1297,23 @@ function rod(w,h,s,t){
  if(s.phase==='approach')fy+=scale*Math.pow(Math.max(0,Math.sin(age*10)),3)*8;
  if(s.phase==='bite')fy+=scale*(22+3*Math.sin(age*15))*clamp(age*9);
  if(!ready&&(!cast||age>.69))rings(fx,waterline,w,t,fight?1.36:1);
- if(fight){
- if(s.swim==='warn'&&s.stamina>0){
-  const u=clamp(s.paceAge/s.runWarning);
-  oval(fx,fy,w*(.17-.093*u),w*(.049-.027*u),null,'rgba(255,215,112,'+(.36+.62*u)+')',scale*(1+2*u))
- }
- if(s.spark>0&&s.stamina>0){
-  const k=1-s.spark;
-  oval(fx,fy,w*(.07+.05*k),w*(.018+.023*k),null,'rgba(135,255,221,'+s.spark+')',1.5)
- }
- if(s.pulse>0)oval(fx,fy,w*(.13-.06*s.pulse),w*(.04-.02*s.pulse),null,'rgba(171,255,224,'+s.pulse+')',1.8);
- if(s.follow){c.save();c.globalAlpha=.48;drawFish(c,5,fx+(s.dir>0?-.19:.19)*w,fy+21*scale,w*.36,t,s.dir<0,true);c.restore()}
- c.save();c.globalAlpha=(s.rushing?.48:.33)+.14*progress;
- drawFish(c,s.fish.id,fx,fy+9*scale,w*(.21+.16*progress),t*(s.rushing?2.1:s.stamina>0?1.25:.35),s.dir<0,true);c.restore();
- if(s.stamina>0)for(let i=0;i<(s.rushing?21:13);i++){let k=(i/13+t*(1.6+tension))%1;oval(fx+Math.sin(i*23)*k*w*.12,fy-k*(1-k)*w*(.16+.23*tension)+4,1.1+2*k,1.7+k,'#e5ffffbb')}
- }
+ if(fight)fightingFish(s,fx,fy,w,t,progress);
  const afloat=!ready&&(!cast||age>.69);
+ const slack=fight?clamp((40-s.tension)/26):0;
+ const strain=fight?clamp((s.tension-60)/24):0;
+ const hookOffset=fight?w*(.245+.13*progress)*s.facing*.32:0;
+ const hookX=fight?fx+hookOffset*Math.cos(s.pitch):fx;
+ const hookY=fight?waterline+4*scale+Math.abs(hookOffset)*Math.sin(s.pitch):fy-14*scale;
  c.beginPath();c.moveTo(tx,ty);
- c.quadraticCurveTo((tx+fx)/2+(fight?2:-10),lerp(ty,fy,.5)+(fight?0:9),fx,fight?waterline:fy-14*scale);
- c.strokeStyle=tension>.72?'#ff9366':'#fffde7df';c.lineWidth=1.2*scale;c.stroke();
+ c.quadraticCurveTo((tx+hookX)/2+(fight?scale*slack*32:-10),lerp(ty,hookY,.5)+(fight?scale*(4+slack*124):9),hookX,hookY);
+ if(fight){
+  c.strokeStyle=strain>=.875?'#722a266b':'#06354259';c.lineWidth=scale*(3.1+strain);c.stroke()
+ }
+ c.strokeStyle=strain>=.875?'#ff6643':strain>.23?'#ffcb68':slack>.6?'#cbf6ff':'#fffde7f2';
+ c.lineWidth=(fight?1.7+strain:1.2)*scale;c.stroke();
  if(!fight)bobber(fx,fy,waterline,scale,t,afloat,ready);
- drawPole(w,h,scale,tx,ty,s.aim,tension,swing)
+ drawPole(w,h,scale,tx,ty,s.aim,tension,swing,fight?s.bendSide:0);
+ if(fight)rodGuide(s,tx,ty,scale,t)
 }
 function focus(w,h,s,t){
  let bit=s.phase==='bite',k=bit?1:clamp(s.age/s.limit);
@@ -1379,24 +1454,20 @@ function battleHUD(){
  $('zone').style.left=(S.aimCenter+1-S.band)*50+'%';
  $('zone').style.width=S.band*100+'%';
  $('rodPin').style.left=(S.aim+1)*50+'%';
- let act='',msg='',urgency='';
+ const read=waterRead(S),first=!P.total;
+ const act=read==='tight'||read==='run'?'feed':['wind','slack','land'].includes(read)?'haul':'';
+ let msg='',urgency='';
  if(S.finished){msg=''}
- else if(tired){msg=near?'继续收线或点水面':'力竭 · 顺时针收鱼';act='haul'}
+ else if(tired){msg=near?'继续收线或点水面':'力竭 · 收鱼'}
  else if(S.follow){msg='大鱼追来 · 松手 1 秒换钓'}
- else if(S.tension>=81){msg='线太紧！逆时针放线';act='feed';urgency='red'}
- else if(S.tension<=16){msg='线松了！顺时针收线';act='haul';urgency='red'}
- else if(S.swim==='warn'){msg='要冲了 · 准备放线';urgency='amber';if(S.tension>62)act='feed'}
- else if(S.rushing){
-  if(S.tension<31){msg='放慢转速'}
-  else {msg='猛冲！逆时针放线';act='feed';urgency='amber'}
- }
- else if(S.age<S.noticeUntil){msg=S.notice;if(S.swim==='return')act='haul'}
- else if(S.swim==='return'&&S.tension<65){msg='回游 · 顺时针收线';act='haul'}
- else if(!S.heldRuns&&S.stamina<=8){msg='猛冲时逆时针放线'}
- else if(S.tension>=70){msg='暂停转轮'}
- else if(!held){msg=(S.aim>S.aimCenter?'向左':'向右')+'拖 · 对准绿区'}
- else if(S.tension<=58){msg='顺时针收线';act='haul'}
- else msg='保持张力';
+ else if(read==='tight'){msg='线紧 · 放线';urgency='red'}
+ else if(read==='slack'){msg='线松 · 收线';urgency='red'}
+ else if(read==='run'&&first){msg='猛冲 · 放线';urgency='amber'}
+ else if(read==='charge'&&first){msg='蓄力 · 停转';urgency='amber'}
+ else if(S.age<S.noticeUntil&&S.notice==='大鱼抢钩！')msg=S.notice;
+ else if(first&&!held&&S.swim==='pull'&&S.noControl>.55)msg='顺着竿尖箭头横拖';
+ else if(first&&read==='wind'&&S.swim==='return')msg='回游 · 收线';
+ else if(!S.heldRuns&&S.stamina<=8&&S.swim==='pull')msg='等猛冲时放线';
  if(advice.textContent!==msg)advice.textContent=msg;
  advice.hidden=!msg;advice.dataset.tone=urgency;
  if(wheel.dataset.action!==act)wheel.dataset.action=act;
@@ -1618,6 +1689,7 @@ function setFish(f,bonus=0){
  S.stamina=100-bonus;S.rushing=false;S.finished=false;S.finishTime=0;S.home=0;
  S.tension=42;S.aim=0;S.command=0;S.power=0;
  S.dir=S.fx>.60?-1:S.fx<.40?1:Math.random()<.5?-1:1;
+ S.tailTime=0;S.facing=S.dir;S.pitch=0;S.surge=0;S.bendSide=S.dir;S.creakAt=0;S.lastReading='';
  S.turnAt=S.age+1.95;S.lastPull=S.age;
  S.nextRun=S.age+profile[0]*(.80+.18*Math.random());
  S.swim='pull';S.paceAge=0;S.runs=0;
@@ -1667,7 +1739,7 @@ function beginLift(){
 function stage(mode){
  S.swim=mode;S.paceAge=0;S.rushing=mode==='rush';
  if(mode==='warn'){
-  S.runWarning=.61+.16*Math.random();S.fake=S.runs>0&&Math.random()<S.profile[3]&&S.fakeLast!==S.runs;
+  S.runWarning=.78+.16*Math.random();S.fake=S.runs>0&&Math.random()<S.profile[3]&&S.fakeLast!==S.runs;
   if(S.fake)S.fakeLast=S.runs;
   audio.play('bite');buzz([20,35,16])
  }else if(mode==='rush'){
@@ -1677,7 +1749,7 @@ function stage(mode){
   if(S.fx>.72&&S.dir>0||S.fx<.28&&S.dir<0)chooseSide();
   audio.play('splash');buzz(30)
  }else if(mode==='return'){
-  chooseSide();S.restTime=.9+Math.random()*.50;S.pulse=.95;
+  chooseSide();audio.play('eddy');S.restTime=.9+Math.random()*.50;S.pulse=.95;
   S.nextRun=S.age+S.profile[0]*(.9+.33*Math.random());
  }else if(mode==='pull'){
   S.turnAt=S.age+.76+Math.random()*.84
@@ -1699,10 +1771,10 @@ function advanceFish(dt){
   stage('return')
  }else if(S.swim==='return'&&S.paceAge>=S.restTime)stage('pull');
  const intensity=S.profile[2]*(1.08-.07*S.tier),wave=Math.sin(S.age*2.86*intensity+S.drift);
- const goal=-S.dir*clamp(S.aimGoal+.12*wave+.055*Math.sin(S.age*5.1),.28,1-S.band);
+ const goal=-S.dir*clamp(S.aimGoal+.09*wave+.038*Math.sin(S.age*5.1),.28,1-S.band);
  let speed=(S.swim==='return'?2.05:1.65)*intensity;
  S.aimCenter+=clamp(goal-S.aimCenter,-dt*speed,dt*speed);
- let v=(.152+.066*wave)*intensity*(S.rushing?1.85:braced()?.73:1.08);
+ let v=(.152+.066*wave)*intensity*(S.swim==='warn'?.18:S.rushing?2.35:braced()?.73:1.08);
  S.fx=clamp(S.fx+dt*S.dir*v*clamp(Math.abs((S.dir>0?.82:.18)-S.fx)/.14,0,1),.18,.82);
 }
 function followFish(dt){
@@ -1789,6 +1861,35 @@ function pullFish(dt){
  }
  S.distance=Math.max(.85+.026*S.stamina,S.distance)
 }
+// One shared reading for the line, the spool and the occasional safety cue.
+function waterRead(s){
+ if(s.finished||s.follow)return 'idle';
+ if(!s.stamina)return 'land';
+ if(s.tension>=81)return 'tight';
+ if(s.tension<=16)return 'slack';
+ if(s.rushing)return s.tension<31?'hold':'run';
+ if(s.swim==='warn')return 'charge';
+ if(s.tension>=68)return 'hold';
+ if(s.swim==='return'||s.tension<=58)return 'wind';
+ return 'hold'
+}
+function waterMotion(dt){
+ const active=S.stamina>0&&!S.follow;
+ const charge=active&&S.swim==='warn',run=active&&S.rushing,back=active&&S.swim==='return';
+ const blend=1-Math.exp(-10*dt);
+ // Keep tail beats continuous on acceleration and shorten the silhouette through a turn.
+ S.tailTime+=dt*(!active?.32:charge?3.6:run?4.35:back?.85:1.25);
+ S.facing+=clamp(S.dir-S.facing,-dt*8,dt*8);
+ S.pitch=lerp(S.pitch,charge?.29:run?-.31:back?.39:0,blend);
+ S.surge=lerp(S.surge,charge?.012:run?-.047:back?.052:0,blend*.68);
+ const side=clamp((S.fx-.5)*2.4-S.aim*.85+.32*S.dir,-1,1);
+ S.bendSide=lerp(S.bendSide,Math.abs(side)<.24?Math.sign(S.bendSide):Math.sign(side),blend*.68);
+ const state=waterRead(S);
+ if(state==='tight'&&S.lastReading!=='tight'&&S.age>=S.creakAt){
+  audio.play('strain');buzz([22,32,46]);S.creakAt=S.age+1.1
+ }
+ S.lastReading=state
+}
 function tickFight(dt){
  S.spark=Math.max(0,S.spark-dt*3.6);S.pulse=Math.max(0,S.pulse-dt*1.85);
  S.power=lerp(S.power,S.command,1-Math.exp(-17*dt));
@@ -1807,7 +1908,7 @@ function tickFight(dt){
   advanceFish(dt);pullFish(dt);
   if(current()!=='fight')return
  }
- battleHUD()
+ waterMotion(dt);battleHUD()
 }
 
 ;
@@ -2245,9 +2346,9 @@ function openPage(kind,arg){
  html='<div class="guide">'+[
  ['tap','点水面抛竿、收竿','空格'],
  ['hook','咬钩时看中央滑块','↑ ↓','进绿区就按亮箭头滑，上下各一次'],
- ['leftRight','左手横拖，金标跟住绿区','← →'],
+ ['leftRight','顺竿尖箭头横拖，绿点表示控稳','← →'],
  ['reel','顺时针收线，逆时针放线','D / A','右手沿圆盘转动，转得越快收放越快'],
- ['warn','预警时准备放线','','猛冲放线，回游收线 · 太紧断线，太松脱钩'],
+ ['warn','摆尾蓄力时先停转','','浪花炸开、竿弯线红时放线，回游线垂时收线'],
  ['fish','力竭后持续收线即可上岸','空格','距岸 1.6 米内也可点水面收鱼'],
  ['pack','背包换饵 · 每 3 条鱼选一次强化']
  ].map(([k,n,v,tip])=>`<div>${icon(k)}<span>${n}</span>${v?'<kbd>'+v+'</kbd>':''}${tip?'<small>'+tip+'</small>':''}</div>`).join('')+'</div>'+(saveOK?'':'<div class="shade">无法存档</div>')+button('close',icon('check'),'wide','',false,'继续钓鱼');break;
