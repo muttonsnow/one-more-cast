@@ -46,6 +46,7 @@ const has=i=>E.perks.includes(i),current=()=>S.phase;
 function toast(text,ms=1850){clearTimeout(toastTimer);$('toast').innerHTML=text;$('toast').hidden=false;toastTimer=setTimeout(()=>$('toast').hidden=true,ms)}
 function buzz(n){try{if(navigator.vibrate)navigator.vibrate(n)}catch{}}
 function resetState(aim=0){
+ clearControls();
  S={phase:'ready',age:0,aim,target:aim,fx:.5,dir:1,fish:null,distance:9,initial:9,tension:0,tries:0,limit:0,castingBait:0,follow:0,chased:false};
 }
 function enter(kind,seed=randomSeed()){
@@ -71,6 +72,8 @@ function showCue(key,value,label){
 function sync(){
  let p=current(),ready=p==='ready',catching=p==='landed'||p==='escaped',fight=p==='fight';
  $('hud').hidden=catching;$('landed').hidden=!catching;$('hud').dataset.phase=p;
+ wheel.hidden=!(fight||p==='waiting'||p==='approach');
+ if(!fight)wheel.dataset.action='';
  if(catching){$('toast').hidden=true;return}
  $('place').innerHTML=icon('pin');showClimate();
  $('coins').innerHTML=icon('coin')+P.coins;
@@ -98,8 +101,9 @@ function battleHUD(){
  const tired=S.stamina===0,near=tired&&S.distance<=1.6;
  const held=braced(),danger=S.tension>=84||S.tension<=15;
  const box=$('control'),advice=$('advice');
- box.hidden=near||!!S.follow;
- $('steer').hidden=tired;$('loosen').hidden=tired;
+ box.hidden=tired||!!S.follow;
+ if(near&&!wheel.hidden)clearControls();
+ wheel.hidden=near;
  box.dataset.dir=held?'ok':S.aim>S.aimCenter?'left':'right';
  $('zone').style.left=(S.aimCenter+1-S.band)*50+'%';
  $('zone').style.width=S.band*100+'%';
@@ -107,27 +111,25 @@ function battleHUD(){
  let act='',msg='',urgency='';
  if(S.finished){msg=''}
  else if(near){msg='点水面收鱼'}
- else if(tired){msg='鱼已力竭 · 收到 1.6 米';act='haul'}
+ else if(tired){msg='力竭 · 顺时针收至 1.6 米';act='haul'}
  else if(S.follow){msg='大鱼追来 · 松手 1 秒换钓'}
- else if(S.tension>=81){msg='线太紧！上推放线';act='feed';urgency='red'}
- else if(S.tension<=16){msg='线松了！下拉收线';act='haul';urgency='red'}
+ else if(S.tension>=81){msg='线太紧！逆时针放线';act='feed';urgency='red'}
+ else if(S.tension<=16){msg='线松了！顺时针收线';act='haul';urgency='red'}
  else if(S.swim==='warn'){msg='要冲了 · 准备放线';urgency='amber';if(S.tension>62)act='feed'}
  else if(S.rushing){
-  if(S.tension<31){msg='减轻放线力度'}
-  else {msg='猛冲！上推放线';act='feed';urgency='amber'}
+  if(S.tension<31){msg='放慢转速'}
+  else {msg='猛冲！逆时针放线';act='feed';urgency='amber'}
  }
  else if(S.age<S.noticeUntil){msg=S.notice;if(S.swim==='return')act='haul'}
- else if(S.swim==='return'&&S.tension<65){msg='回游 · 下拉收线';act='haul'}
- else if(!S.heldRuns&&S.stamina<=8){msg='等猛冲 · 上推放线'}
- else if(S.tension>=70){msg='松手缓一缓'}
+ else if(S.swim==='return'&&S.tension<65){msg='回游 · 顺时针收线';act='haul'}
+ else if(!S.heldRuns&&S.stamina<=8){msg='猛冲时逆时针放线'}
+ else if(S.tension>=70){msg='暂停转轮'}
  else if(!held){msg=(S.aim>S.aimCenter?'向左':'向右')+'拖 · 对准绿区'}
- else if(S.tension<=58){msg='稳住 · 下拉收线';act='haul'}
+ else if(S.tension<=58){msg='顺时针收线';act='haul'}
  else msg='保持张力';
  if(advice.textContent!==msg)advice.textContent=msg;
  advice.hidden=!msg;advice.dataset.tone=urgency;
- box.dataset.action=act;
- box.dataset.input=S.power<-.1?'feed':S.power>.1?'haul':'';
- box.style.setProperty('--force',Math.abs(S.power).toFixed(2));
+ if(wheel.dataset.action!==act)wheel.dataset.action=act;
  $('pressure').dataset.mode=tired?'finish':danger?'danger':'';
  if(near&&!S.finished)showCue('finish',icon('tap'),'点水面收鱼');
  else if(!$('tip').hidden)showCue('','','');
@@ -264,7 +266,7 @@ function drawFrame(now){
  if(refreshBack){let bg=$('backdrop');bg.hidden=window.innerWidth<=W+1;if(!bg.hidden){bg.width=160;bg.height=200;bg.getContext('2d').drawImage(scene,0,0,160,200)}refreshBack=false}
  }
   if(!$('hud').hidden&&!page){
-   if(current()==='waiting'&&S.cueUntil<T)$('tip').hidden=true;
+   if($('tip').className==='distance'&&S.cueUntil<T)$('tip').hidden=true;
  }
 }
 

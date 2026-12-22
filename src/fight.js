@@ -80,7 +80,7 @@ function setFish(f,bonus=0){
  S.swim='pull';S.paceAge=0;S.runs=0;
  S.danger=0;S.slack=0;S.controlled=0;S.noControl=0;S.follow=0;S.spark=0;S.pulse=0;
  S.aimCenter=-S.dir*.49;S.aimGoal=.49;S.drift=Math.random()*5;
- S.band=[.295,.252,.213][tier];S.roll=0;
+ S.band=[.295,.252,.213][tier];
  S.dashSolved=false;S.heldRuns=0;S.given=0;S.rodWork=0;
  S.notice=bonus>=8?'完美提竿！':'中鱼了';
  S.noticeUntil=S.age+.65;
@@ -168,7 +168,7 @@ function followFish(dt){
  }
  if(!S.follow)return false;
  S.follow=Math.max(0,S.follow-dt);
- S.rested=!finger&&Math.abs(S.command)<.1?S.rested+dt:0;
+ S.rested=!finger&&!reelFinger&&Math.abs(S.command)<.1?S.rested+dt:0;
  S.tension=lerp(S.tension,44,dt*3);S.turnAt+=dt;S.nextRun+=dt;
  if(S.rested>=.95){
   let options=fishPool().filter(i=>[3,4,5,6].includes(i)&&species[i].max>S.fish.kg+1.2);
@@ -256,13 +256,13 @@ function tickFight(dt){
   if(k>=1){land();return}
  }else if(S.stamina===0){
   S.tension=lerp(S.tension,24,dt*2.5);S.fx=lerp(S.fx,.5,dt*.92);
-  S.distance=Math.max(.65,S.distance-dt*Math.max(0,S.power)*5.8*(has(4)?1.25:1));
+  if(S.distance>1.6){
+   const rate=S.power>=0?5.8*(has(4)?1.25:1):1.85;
+   S.distance=clamp(S.distance-dt*S.power*rate,1.5,S.maxDistance);
+  }
  }else if(!followFish(dt)){
   advanceFish(dt);pullFish(dt);
   if(current()!=='fight')return
- }
- if(!S.finished&&Math.abs(S.power)>.15){
-  S.roll+=dt*(6+10*Math.abs(S.power));if(S.roll>=1){S.roll-=1;audio.play('tick')}
  }
  battleHUD()
 }

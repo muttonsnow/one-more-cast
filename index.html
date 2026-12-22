@@ -99,7 +99,7 @@ h2,h3,p{margin:0}h2{font-size:clamp(20px,5.5cqw,26px);font-weight:800}h3{font-si
 /* Shared visual language for striking and playing a fish */
 #hud:is([data-phase=bite],[data-phase=fight],[data-phase=approach]) :is(#deck button,#coins,#location){pointer-events:none}
 #hud:is([data-phase=bite],[data-phase=fight]) :is(#coins,#location){visibility:hidden}
-#qte,#control,#advice{position:absolute;left:50%;font-weight:700;transform:translateX(-50%);white-space:nowrap}
+#qte,#advice{position:absolute;left:50%;font-weight:700;transform:translateX(-50%);white-space:nowrap}
 #qte{top:40%;height:25%;width:clamp(23px,6.4cqw,29px)}
 .q-lane,#aimTrack{border-radius:24px;background:#0b363eec;box-shadow:0 0 0 2px #fff7d6d6,0 4px 12px #05273366,inset 0 0 6px #062533a8}
 .q-lane{position:absolute;inset:0}
@@ -130,29 +130,36 @@ h2,h3,p{margin:0}h2{font-size:clamp(20px,5.5cqw,26px);font-weight:800}h3{font-si
 #meter{min-width:4em;padding-left:9px}
 #advice{top:calc(max(8.8cqh,var(--safe) + 47px) + 64px);padding:.35em .95em}
 #advice[data-tone=amber]{color:#ffe09c;border-color:#ffd17e}
-#control{top:66%;width:77%;transform:translate(-50%,-50%);display:flex;gap:clamp(8px,1.5cqh,17px);flex-direction:column;align-items:center;font-size:clamp(14px,3.9cqw,18px)}
-#steer{display:flex;align-items:center;width:100%;gap:4.6%;height:34px}
+#control,#wheel{position:absolute;top:71%;transform:translateY(-50%)}
+#control{left:4%;width:51%}
+#steer{display:flex;align-items:center;width:100%;gap:4.6%;height:44px}
 #aimTrack{flex:1;height:clamp(16px,2.25cqh,23px);position:relative}
 #aimTrack:before{inset:24% 5%;background:repeating-linear-gradient(90deg,#fff6 0 2px,transparent 2px 10%)}
 #zone{top:-2px;bottom:-2px;border-radius:7px}
 #rodPin{width:14px;height:175%;top:50%}
 #control[data-dir=ok] #zone{background:#5befac;box-shadow:0 0 13px #91ffad}
-#steer svg,.power svg{fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
-.toward{width:9%;height:auto;color:#ffffffaf;filter:drop-shadow(0 1px 2px #002324)}
-#goRight,#haul svg{transform:rotate(180deg)}
+#steer svg{fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.toward{width:11%;height:auto;color:#ffffffaf;filter:drop-shadow(0 1px 2px #002324)}
+#goRight{transform:rotate(180deg)}
 #control[data-dir=left] #goLeft,#control[data-dir=right] #goRight{color:#ffd571;stroke-width:4}
-.power{display:flex;align-items:center;gap:.32em;background:#0b343ea6;border:1px solid #fffbe975;border-radius:2em;color:#fffbedee;line-height:1.2;padding:.34em .8em;position:relative}
-.power svg{width:1.24em;height:1.19em}
-#haul{flex-direction:row-reverse}
-#control[data-action=feed] #loosen,#control[data-action=haul] #haul{color:#ffe087;border-color:#ffdc87;background:#103840ed}
-#control[data-input=feed] #loosen,#control[data-input=haul] #haul{color:#103b40;background:#ffdb85;border-color:#ffedb2;transform:scale(calc(1 + .09 * var(--force)))}
+#wheel{right:4.5%;width:min(37cqw,21cqh);aspect-ratio:1;z-index:2;border-radius:50%;box-shadow:0 4px 12px #002a3460;pointer-events:auto;touch-action:none;cursor:grab}
+#wheel:active{cursor:grabbing}
+#wheel>svg{display:block;width:100%;height:100%;pointer-events:none}
+#rotor{transform-origin:80px 80px}
+.wheel-cue{color:#e9f3df;opacity:.84}
+.wheel-cue path{stroke:currentColor;stroke-width:3.7;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.wheel-cue text{text-anchor:middle;fill:currentColor;font-size:17px;font-weight:800}
+#wheel[data-action=haul] .haul,#wheel[data-input=haul] .haul{color:#ffda77;opacity:1}
+#wheel[data-action=feed] .feed,#wheel[data-input=feed] .feed{color:#85ffd8;opacity:1}
+#wheel[data-action=feed] .feed path,#wheel[data-action=haul] .haul path{stroke-width:5.5}
+#wheel[data-input=feed]{box-shadow:0 0 0 2px #8affcf,0 3px 15px #59ffb758}
+#wheel[data-input=haul]{box-shadow:0 0 0 2px #ffda77,0 3px 15px #ffe7a459}
 #landed .values{gap:3.2cqw;padding:.5em .83em;max-width:96%;white-space:nowrap}
 #landed .values b{font-size:.64em;line-height:1.25;border:1px solid #c2ebdc88;border-radius:7px;color:#d0f3e5;padding:.22em .4em}
 #landed .values[data-size="2"] b{color:#ffdb80;border-color:#ffdb8088}
 @media(max-height:660px){
  #pressure{top:calc(var(--safe) + 43px);padding-block:5px}
  #advice{top:calc(var(--safe) + 99px)}
- #control{top:67%;gap:7px}
  #qte{top:39%}
  #qCaption{top:calc(100% + 29px)}
 }
@@ -234,7 +241,7 @@ h2,h3,p{margin:0}h2{font-size:clamp(20px,5.5cqw,26px);font-weight:800}h3{font-si
 <body>
 <canvas id="backdrop" aria-hidden="true"></canvas>
 <main id="game" aria-label="再来一竿">
-<canvas id="scene" aria-label="点水面抛竿或收竿，咬钩时看箭头上下滑两次，左右拖动控竿，上推放线，下拉收线"></canvas>
+<canvas id="scene" aria-label="点水面抛竿或收竿，咬钩时看箭头上下滑两次。左右拖动控竿，顺时针转动线轮收线，逆时针放线"></canvas>
 <div id="hud">
 <div id="top">
 <button id="location" data-act="map" aria-label="选择钓场"><span id="place"></span><span id="climate"></span></button>
@@ -258,14 +265,49 @@ h2,h3,p{margin:0}h2{font-size:clamp(20px,5.5cqw,26px);font-weight:800}h3{font-si
  <span class="stat-title">张力</span><div id="track" class="gauge" role="meter" aria-label="鱼线张力" aria-valuemin="0" aria-valuemax="100"><i></i></div>
 </div>
 <div id="advice" role="status" hidden></div>
-<div id="control" aria-label="左右拖动控竿，上推放线，下拉收线" hidden>
- <div id="loosen" class="power"><svg viewBox="0 0 26 24"><path d="m4 19 9-8 9 8m-18-8 9-8 9 8"/></svg><span>放线</span></div>
+<div id="control" aria-label="左右拖动控竿" hidden>
  <div id="steer">
    <svg class="toward" id="goLeft" viewBox="0 0 28 28"><path d="M15 5l-9 9 9 9M24 5l-9 9 9 9"/></svg>
    <div id="aimTrack"><div id="zone"></div><div id="rodPin"></div></div>
    <svg class="toward" id="goRight" viewBox="0 0 28 28"><path d="M15 5l-9 9 9 9M24 5l-9 9 9 9"/></svg>
  </div>
- <div id="haul" class="power"><span>收线</span><svg viewBox="0 0 26 24"><path d="m4 19 9-8 9 8m-18-8 9-8 9 8"/></svg></div>
+</div>
+<div id="wheel" role="group" aria-label="线轮，顺时针收线，逆时针放线" hidden>
+ <svg viewBox="0 0 160 160" aria-hidden="true">
+  <defs>
+   <linearGradient id="brass" x2=".35" y2="1">
+    <stop stop-color="#fff4bd"/><stop offset=".46" stop-color="#f8c56d"/><stop offset="1" stop-color="#b67132"/>
+   </linearGradient>
+   <linearGradient id="spool" x2=".32" y2="1">
+    <stop stop-color="#59968c"/><stop offset="1" stop-color="#1d4b51"/>
+   </linearGradient>
+   <radialGradient id="grip" cx=".32" cy=".25" r=".85">
+    <stop stop-color="#fff2bb"/><stop offset=".46" stop-color="#ffa947"/><stop offset="1" stop-color="#b85921"/>
+   </radialGradient>
+   <g id="port"><circle cx="80" cy="49" r="8.8" fill="#092e35" stroke="#89b6a5" stroke-width="1.1"/><path d="M72 49a8 8 0 0 1 16 0" stroke="#0b242e" fill="none" stroke-width="2"/></g>
+  </defs>
+  <circle cx="80" cy="80" r="78.5" fill="#0c353ee8" stroke="#fff4c8c9" stroke-width="1.8"/>
+  <circle cx="80" cy="80" r="55" fill="#081f29" stroke="#7ab2a6" stroke-width="1.3"/>
+  <circle cx="80" cy="80" r="51.5" fill="url(#brass)"/>
+  <circle cx="80" cy="80" r="46.5" fill="url(#spool)" stroke="#633d1f" stroke-width="1.8"/>
+  <g id="rotor">
+   <circle cx="80" cy="80" r="43.5" stroke="#abd7c1" stroke-width="2.3" stroke-dasharray="1.5 4.194" fill="none"/>
+   <use href="#port"/><use href="#port" transform="rotate(45 80 80)"/><use href="#port" transform="rotate(90 80 80)"/>
+   <use href="#port" transform="rotate(135 80 80)"/><use href="#port" transform="rotate(180 80 80)"/>
+   <use href="#port" transform="rotate(225 80 80)"/><use href="#port" transform="rotate(270 80 80)"/><use href="#port" transform="rotate(315 80 80)"/>
+   <circle cx="80" cy="80" r="19" fill="#0d363a" stroke="#b9ddbd" stroke-width="1.4"/>
+   <path d="M80 82L110 106" stroke="#0a2a34b0" stroke-width="18" stroke-linecap="round"/>
+   <path d="M80 80L110 103" stroke="url(#brass)" stroke-width="13" stroke-linecap="round"/>
+   <circle cx="80" cy="80" r="13" fill="url(#brass)" stroke="#76401d" stroke-width="1.5"/>
+   <path d="m72 80 4-7h8l4 7-4 7h-8Z" fill="#17474c" stroke="#ffeeb6" stroke-width="1.3"/>
+   <path d="m77 78 6 4" stroke="#91b0a1" stroke-width="2.5" stroke-linecap="round"/>
+   <circle cx="110" cy="105" r="13.5" fill="#0b2935b0"/>
+   <circle cx="110" cy="102" r="12.5" fill="url(#grip)" stroke="#fff1bf" stroke-width="2.5"/>
+  </g>
+  <g class="wheel-cue feed"><path d="M71 15A66 66 0 0 0 15 91m-9-10 9 11 8-13"/><text x="39" y="136">放</text></g>
+  <g class="wheel-cue haul"><path d="M89 15A66 66 0 0 1 145 91m9-10-9 11-8-13"/><text x="121" y="136">收</text></g>
+  <path d="M59 142q21 7 42 0" stroke="#c9e3cf99" stroke-linecap="round" stroke-width="2" fill="none"/>
+ </svg>
 </div>
 <div id="deck">
 <button data-act="bag" id="packBtn" aria-label="背包"></button>
@@ -1172,6 +1214,7 @@ const has=i=>E.perks.includes(i),current=()=>S.phase;
 function toast(text,ms=1850){clearTimeout(toastTimer);$('toast').innerHTML=text;$('toast').hidden=false;toastTimer=setTimeout(()=>$('toast').hidden=true,ms)}
 function buzz(n){try{if(navigator.vibrate)navigator.vibrate(n)}catch{}}
 function resetState(aim=0){
+ clearControls();
  S={phase:'ready',age:0,aim,target:aim,fx:.5,dir:1,fish:null,distance:9,initial:9,tension:0,tries:0,limit:0,castingBait:0,follow:0,chased:false};
 }
 function enter(kind,seed=randomSeed()){
@@ -1197,6 +1240,8 @@ function showCue(key,value,label){
 function sync(){
  let p=current(),ready=p==='ready',catching=p==='landed'||p==='escaped',fight=p==='fight';
  $('hud').hidden=catching;$('landed').hidden=!catching;$('hud').dataset.phase=p;
+ wheel.hidden=!(fight||p==='waiting'||p==='approach');
+ if(!fight)wheel.dataset.action='';
  if(catching){$('toast').hidden=true;return}
  $('place').innerHTML=icon('pin');showClimate();
  $('coins').innerHTML=icon('coin')+P.coins;
@@ -1224,8 +1269,9 @@ function battleHUD(){
  const tired=S.stamina===0,near=tired&&S.distance<=1.6;
  const held=braced(),danger=S.tension>=84||S.tension<=15;
  const box=$('control'),advice=$('advice');
- box.hidden=near||!!S.follow;
- $('steer').hidden=tired;$('loosen').hidden=tired;
+ box.hidden=tired||!!S.follow;
+ if(near&&!wheel.hidden)clearControls();
+ wheel.hidden=near;
  box.dataset.dir=held?'ok':S.aim>S.aimCenter?'left':'right';
  $('zone').style.left=(S.aimCenter+1-S.band)*50+'%';
  $('zone').style.width=S.band*100+'%';
@@ -1233,27 +1279,25 @@ function battleHUD(){
  let act='',msg='',urgency='';
  if(S.finished){msg=''}
  else if(near){msg='点水面收鱼'}
- else if(tired){msg='鱼已力竭 · 收到 1.6 米';act='haul'}
+ else if(tired){msg='力竭 · 顺时针收至 1.6 米';act='haul'}
  else if(S.follow){msg='大鱼追来 · 松手 1 秒换钓'}
- else if(S.tension>=81){msg='线太紧！上推放线';act='feed';urgency='red'}
- else if(S.tension<=16){msg='线松了！下拉收线';act='haul';urgency='red'}
+ else if(S.tension>=81){msg='线太紧！逆时针放线';act='feed';urgency='red'}
+ else if(S.tension<=16){msg='线松了！顺时针收线';act='haul';urgency='red'}
  else if(S.swim==='warn'){msg='要冲了 · 准备放线';urgency='amber';if(S.tension>62)act='feed'}
  else if(S.rushing){
-  if(S.tension<31){msg='减轻放线力度'}
-  else {msg='猛冲！上推放线';act='feed';urgency='amber'}
+  if(S.tension<31){msg='放慢转速'}
+  else {msg='猛冲！逆时针放线';act='feed';urgency='amber'}
  }
  else if(S.age<S.noticeUntil){msg=S.notice;if(S.swim==='return')act='haul'}
- else if(S.swim==='return'&&S.tension<65){msg='回游 · 下拉收线';act='haul'}
- else if(!S.heldRuns&&S.stamina<=8){msg='等猛冲 · 上推放线'}
- else if(S.tension>=70){msg='松手缓一缓'}
+ else if(S.swim==='return'&&S.tension<65){msg='回游 · 顺时针收线';act='haul'}
+ else if(!S.heldRuns&&S.stamina<=8){msg='猛冲时逆时针放线'}
+ else if(S.tension>=70){msg='暂停转轮'}
  else if(!held){msg=(S.aim>S.aimCenter?'向左':'向右')+'拖 · 对准绿区'}
- else if(S.tension<=58){msg='稳住 · 下拉收线';act='haul'}
+ else if(S.tension<=58){msg='顺时针收线';act='haul'}
  else msg='保持张力';
  if(advice.textContent!==msg)advice.textContent=msg;
  advice.hidden=!msg;advice.dataset.tone=urgency;
- box.dataset.action=act;
- box.dataset.input=S.power<-.1?'feed':S.power>.1?'haul':'';
- box.style.setProperty('--force',Math.abs(S.power).toFixed(2));
+ if(wheel.dataset.action!==act)wheel.dataset.action=act;
  $('pressure').dataset.mode=tired?'finish':danger?'danger':'';
  if(near&&!S.finished)showCue('finish',icon('tap'),'点水面收鱼');
  else if(!$('tip').hidden)showCue('','','');
@@ -1390,7 +1434,7 @@ function drawFrame(now){
  if(refreshBack){let bg=$('backdrop');bg.hidden=window.innerWidth<=W+1;if(!bg.hidden){bg.width=160;bg.height=200;bg.getContext('2d').drawImage(scene,0,0,160,200)}refreshBack=false}
  }
   if(!$('hud').hidden&&!page){
-   if(current()==='waiting'&&S.cueUntil<T)$('tip').hidden=true;
+   if($('tip').className==='distance'&&S.cueUntil<T)$('tip').hidden=true;
  }
 }
 
@@ -1479,7 +1523,7 @@ function setFish(f,bonus=0){
  S.swim='pull';S.paceAge=0;S.runs=0;
  S.danger=0;S.slack=0;S.controlled=0;S.noControl=0;S.follow=0;S.spark=0;S.pulse=0;
  S.aimCenter=-S.dir*.49;S.aimGoal=.49;S.drift=Math.random()*5;
- S.band=[.295,.252,.213][tier];S.roll=0;
+ S.band=[.295,.252,.213][tier];
  S.dashSolved=false;S.heldRuns=0;S.given=0;S.rodWork=0;
  S.notice=bonus>=8?'完美提竿！':'中鱼了';
  S.noticeUntil=S.age+.65;
@@ -1567,7 +1611,7 @@ function followFish(dt){
  }
  if(!S.follow)return false;
  S.follow=Math.max(0,S.follow-dt);
- S.rested=!finger&&Math.abs(S.command)<.1?S.rested+dt:0;
+ S.rested=!finger&&!reelFinger&&Math.abs(S.command)<.1?S.rested+dt:0;
  S.tension=lerp(S.tension,44,dt*3);S.turnAt+=dt;S.nextRun+=dt;
  if(S.rested>=.95){
   let options=fishPool().filter(i=>[3,4,5,6].includes(i)&&species[i].max>S.fish.kg+1.2);
@@ -1655,13 +1699,13 @@ function tickFight(dt){
   if(k>=1){land();return}
  }else if(S.stamina===0){
   S.tension=lerp(S.tension,24,dt*2.5);S.fx=lerp(S.fx,.5,dt*.92);
-  S.distance=Math.max(.65,S.distance-dt*Math.max(0,S.power)*5.8*(has(4)?1.25:1));
+  if(S.distance>1.6){
+   const rate=S.power>=0?5.8*(has(4)?1.25:1):1.85;
+   S.distance=clamp(S.distance-dt*S.power*rate,1.5,S.maxDistance);
+  }
  }else if(!followFish(dt)){
   advanceFish(dt);pullFish(dt);
   if(current()!=='fight')return
- }
- if(!S.finished&&Math.abs(S.power)>.15){
-  S.roll+=dt*(6+10*Math.abs(S.power));if(S.roll>=1){S.roll-=1;audio.play('tick')}
  }
  battleHUD()
 }
@@ -2101,8 +2145,8 @@ function openPage(kind,arg){
  html='<div class="guide">'+[
  ['tap','点水面抛竿、收竿','空格'],
  ['hook','咬钩时看中央滑块','↑ ↓','进绿区就按亮箭头滑，上下各一次'],
- ['leftRight','左右拖，让金标跟住绿区','← →'],
- ['reel','上推放线，下拉收线','↑ ↓','单指斜拖，同时控竿和线'],
+ ['leftRight','左手横拖，金标跟住绿区','← →'],
+ ['reel','顺时针收线，逆时针放线','D / A','右手沿圆盘转动，转得越快收放越快'],
  ['warn','预警时准备放线','','猛冲放线，回游收线 · 太紧断线，太松脱钩'],
  ['fish','鱼力竭后，收至 1.6 米','空格','再点水面收鱼'],
  ['pack','背包换饵 · 每 3 条鱼选一次强化']
@@ -2200,10 +2244,52 @@ function act(a,v){
 
 ;
 // input
-const game=$('game'),heldKeys=new Set();
-let finger=null;
+const game=$('game'),wheel=$('wheel'),rotor=$('rotor'),heldKeys=new Set();
+// Fingers own their controls until release, even when their paths cross.
+let finger=null,reelFinger=null,rotorAngle=0,clickTravel=0;
+const fullSpeed=TAU*.85;
 function clearControls(){
- finger=null;heldKeys.clear();if(S)S.command=0
+ finger=reelFinger=null;heldKeys.clear();
+ if(S){S.command=0;S.power=0}
+ wheel.dataset.input=''
+}
+function rotateReel(delta){
+ rotorAngle=(rotorAngle+delta)%TAU;
+ rotor.style.transform='rotate('+rotorAngle+'rad)';
+ clickTravel+=Math.abs(delta);
+ if(clickTravel>=TAU/14){clickTravel%=TAU/14;audio.play('tick')}
+ if(current()==='waiting'||current()==='approach'){
+  const gain=delta>0&&has(4)?1.25:1;
+  S.distance=clamp(S.distance-1.8*delta/TAU*gain,3,19);
+  const dist=S.distance.toFixed(1);
+  if(dist!==S.shownDistance||$('tip').hidden){
+   showCue('distance',dist+' m','距岸 '+dist+' 米');S.shownDistance=dist
+  }
+  S.cueUntil=T+.95
+ }
+}
+function trackReel(e){
+ const p=reelFinger;
+ if(page||!p||e.pointerId!==p.id||wheel.hidden)return;
+ const x=e.clientX-p.cx,y=e.clientY-p.cy,r=Math.hypot(x,y);
+ if(r<p.radius*.23||r>p.radius*1.85){
+  p.angle=null;p.travel=0;return
+ }
+ const a=Math.atan2(y,x),prev=p.angle;
+ p.angle=a;
+ if(prev===null)return;
+ // Screen y increases downwards. Unwrap across the left rim and reject
+ // one-frame jumps through the hub instead of winding half a turn.
+ let delta=a-prev;
+ if(delta>Math.PI)delta-=TAU;
+ if(delta<-Math.PI)delta+=TAU;
+ if(Math.abs(delta)>Math.PI*.72){p.travel=0;return}
+ if(!delta)return;
+ rotateReel(delta);
+ // Queue angular travel, not pointer events. Drop the old direction on
+ // reversal and cap the buffer so that stopping immediately brakes the reel.
+ if(delta*p.travel<0)p.travel=0;
+ p.travel=clamp(p.travel+delta/fullSpeed,-.11,.11)
 }
 function lakeTap(){
  if(page)return;
@@ -2217,13 +2303,20 @@ function lakeTap(){
 game.addEventListener('pointerdown',e=>{
  if(e.button!==0)return;
  audio.init();
- if(page||current()==='landed'||e.target.closest('button')||finger)return;
+ if(page||current()==='landed'||e.target.closest('button'))return;
  let x=e.clientX,y=e.clientY;
- finger={id:e.pointerId,x,y,startX:x,startY:y,phase:current(),start:performance.now(),drag:false,aim:S.aim,last:0,pointY:y,distance:S.distance};
+ if(!wheel.hidden&&e.target.closest('#wheel')){
+  if(reelFinger)return;
+  const box=wheel.getBoundingClientRect();
+  reelFinger={id:e.pointerId,cx:box.left+box.width/2,cy:box.top+box.height/2,radius:box.width/2,angle:null,travel:0};
+  game.setPointerCapture(e.pointerId);e.preventDefault();trackReel(e);return
+ }
+ if(finger)return;
+ finger={id:e.pointerId,x,startX:x,startY:y,phase:current(),start:performance.now(),drag:false,aim:S.aim,last:0,pointY:y};
  if(current()==='fight'){
   let rail=$('aimTrack').getBoundingClientRect();
   finger.range=rail.width*.5||W*.25;
-  // A thumb may start at the marker, the grip, or on unobstructed water.
+  // Start directly on the marker or use a relative drag on open water.
   if(Math.abs(y-rail.top-rail.height/2)<22&&x>rail.left-4&&x<rail.right+4){
    finger.aim=clamp((x-rail.left)/finger.range-1,-1,1)
   }
@@ -2231,6 +2324,7 @@ game.addEventListener('pointerdown',e=>{
  game.setPointerCapture(e.pointerId);e.preventDefault()
 });
 function drag(e){
+ if(reelFinger?.id===e.pointerId){trackReel(e);return}
  let p=finger;
  if(!p||e.pointerId!==p.id||page||current()!==p.phase)return;
  let dx=e.clientX-p.startX,dy=e.clientY-p.startY;
@@ -2244,37 +2338,34 @@ function drag(e){
    p.last=d;p.pointY=y;p.x=e.clientX;flick(d)
   }
  }else if(p.phase==='fight'){
-  // Recenter at each travel limit so reversing never requires a long empty drag.
+  // The reel owns line length. Vertical drift of the steering thumb is ignored.
   if(Math.abs(dx)>4||Math.abs(p.aim-S.aim)>.05){
    let value=p.aim+dx/p.range;
    if(Math.abs(value)>1){p.startX=e.clientX;p.aim=Math.sign(value)}
    moveRod(value)
   }
-  let r=clamp(H*.073,40,74);
-  if(Math.abs(dy)>r+6)p.startY=e.clientY-Math.sign(dy)*(r+6);
-  pushLine(Math.sign(dy)*clamp((Math.abs(dy)-6)/r))
  }else if(p.phase==='ready'||p.phase==='waiting'){
   moveRod(p.aim+dx/(W*.29));
-  if(p.phase==='waiting'&&Math.abs(dy)>8){
-   S.distance=clamp(p.distance-dy*14/H,3,19);
-   showCue('distance',S.distance.toFixed(1)+' m','距岸 '+S.distance.toFixed(1)+' 米')
-  }
  }
 }
 game.addEventListener('pointermove',drag);
 function endPointer(e){
+ if(reelFinger?.id===e.pointerId){
+  if(e.type==='pointerup')trackReel(e);
+  reelFinger=null;wheel.dataset.input='';
+  if(current()==='fight'){pushLine(0);S.power=0}
+  return
+ }
  const p=finger;if(!p||p.id!==e.pointerId)return;
  if(e.type==='pointerup'&&p.phase==='bite')drag(e);
  if(p!==finger)return;
  finger=null;
- if(current()==='fight')pushLine(0);
  if(e.type!=='pointerup'||p.drag||performance.now()-p.start>490||page)return;
  if(Math.hypot(e.clientX-p.startX,e.clientY-p.startY)>9)return;
  if(p.phase===current()||p.phase==='waiting'&&current()==='approach')lakeTap()
 }
 for(let ev of ['pointerup','pointercancel','lostpointercapture'])game.addEventListener(ev,endPointer);
 game.addEventListener('click',e=>{
-
  if(e.target===$('overlay')||e.target===$('study'))return closePage();
  let btn=e.target.closest('[data-act]');if(!btn||btn.disabled)return;
  let a=btn.dataset.act;
@@ -2294,18 +2385,26 @@ window.addEventListener('keydown',e=>{
  heldKeys.add(e.code)
 });
 function advanceKeys(dt){
- if(finger)return;
  const keys=heldKeys,dx=+keys.has('ArrowRight')- +keys.has('ArrowLeft');
- if(dx&&['fight','ready','waiting'].includes(current()))moveRod(S.aim+dx*dt*2.85);
- if(current()==='fight'){
-  const y=+(keys.has('ArrowDown')||keys.has('KeyD'))- +(keys.has('ArrowUp')||keys.has('KeyA'));
-  pushLine(y*.92)
+ if(!finger&&dx&&['fight','ready','waiting'].includes(current()))moveRod(S.aim+dx*dt*2.85);
+ if(wheel.hidden)return;
+ let drive=0;
+ if(reelFinger){
+  drive=clamp(reelFinger.travel/Math.max(.04,dt),-1,1);
+  reelFinger.travel-=drive*dt;
+  if(Math.abs(reelFinger.travel)<.001)reelFinger.travel=0
+ }else{
+  drive=.92*(+(keys.has('ArrowDown')||keys.has('KeyD'))- +(keys.has('ArrowUp')||keys.has('KeyA')));
+  if(drive)rotateReel(drive*fullSpeed*dt)
  }
+ if(current()==='fight')pushLine(drive);
+ const mode=drive<-.04?'feed':drive>.04?'haul':'';
+ if(wheel.dataset.input!==mode)wheel.dataset.input=mode
 }
 window.addEventListener('keyup',e=>heldKeys.delete(e.code));
 window.addEventListener('blur',clearControls);
 document.addEventListener('visibilitychange',()=>{clearControls();lastFrame=-1;if(document.hidden)audio.sleep();else audio.init()});
-window.addEventListener('resize',sizeScene);
+window.addEventListener('resize',()=>{clearControls();sizeScene()});
 document.addEventListener('contextmenu',e=>e.preventDefault());
 sizeScene();enter(0);requestAnimationFrame(drawFrame);
 </script>

@@ -1,7 +1,49 @@
-const game=$('game'),heldKeys=new Set();
-let finger=null;
+const game=$('game'),wheel=$('wheel'),rotor=$('rotor'),heldKeys=new Set();
+// Fingers own their controls until release, even when their paths cross.
+let finger=null,reelFinger=null,rotorAngle=0,clickTravel=0;
+const fullSpeed=TAU*.85;
 function clearControls(){
- finger=null;heldKeys.clear();if(S)S.command=0
+ finger=reelFinger=null;heldKeys.clear();
+ if(S){S.command=0;S.power=0}
+ wheel.dataset.input=''
+}
+function rotateReel(delta){
+ rotorAngle=(rotorAngle+delta)%TAU;
+ rotor.style.transform='rotate('+rotorAngle+'rad)';
+ clickTravel+=Math.abs(delta);
+ if(clickTravel>=TAU/14){clickTravel%=TAU/14;audio.play('tick')}
+ if(current()==='waiting'||current()==='approach'){
+  const gain=delta>0&&has(4)?1.25:1;
+  S.distance=clamp(S.distance-1.8*delta/TAU*gain,3,19);
+  const dist=S.distance.toFixed(1);
+  if(dist!==S.shownDistance||$('tip').hidden){
+   showCue('distance',dist+' m','距岸 '+dist+' 米');S.shownDistance=dist
+  }
+  S.cueUntil=T+.95
+ }
+}
+function trackReel(e){
+ const p=reelFinger;
+ if(page||!p||e.pointerId!==p.id||wheel.hidden)return;
+ const x=e.clientX-p.cx,y=e.clientY-p.cy,r=Math.hypot(x,y);
+ if(r<p.radius*.23||r>p.radius*1.85){
+  p.angle=null;p.travel=0;return
+ }
+ const a=Math.atan2(y,x),prev=p.angle;
+ p.angle=a;
+ if(prev===null)return;
+ // Screen y increases downwards. Unwrap across the left rim and reject
+ // one-frame jumps through the hub instead of winding half a turn.
+ let delta=a-prev;
+ if(delta>Math.PI)delta-=TAU;
+ if(delta<-Math.PI)delta+=TAU;
+ if(Math.abs(delta)>Math.PI*.72){p.travel=0;return}
+ if(!delta)return;
+ rotateReel(delta);
+ // Queue angular travel, not pointer events. Drop the old direction on
+ // reversal and cap the buffer so that stopping immediately brakes the reel.
+ if(delta*p.travel<0)p.travel=0;
+ p.travel=clamp(p.travel+delta/fullSpeed,-.11,.11)
 }
 function lakeTap(){
  if(page)return;
@@ -15,13 +57,20 @@ function lakeTap(){
 game.addEventListener('pointerdown',e=>{
  if(e.button!==0)return;
  audio.init();
- if(page||current()==='landed'||e.target.closest('button')||finger)return;
+ if(page||current()==='landed'||e.target.closest('button'))return;
  let x=e.clientX,y=e.clientY;
- finger={id:e.pointerId,x,y,startX:x,startY:y,phase:current(),start:performance.now(),drag:false,aim:S.aim,last:0,pointY:y,distance:S.distance};
+ if(!wheel.hidden&&e.target.closest('#wheel')){
+  if(reelFinger)return;
+  const box=wheel.getBoundingClientRect();
+  reelFinger={id:e.pointerId,cx:box.left+box.width/2,cy:box.top+box.height/2,radius:box.width/2,angle:null,travel:0};
+  game.setPointerCapture(e.pointerId);e.preventDefault();trackReel(e);return
+ }
+ if(finger)return;
+ finger={id:e.pointerId,x,startX:x,startY:y,phase:current(),start:performance.now(),drag:false,aim:S.aim,last:0,pointY:y};
  if(current()==='fight'){
   let rail=$('aimTrack').getBoundingClientRect();
   finger.range=rail.width*.5||W*.25;
-  // A thumb may start at the marker, the grip, or on unobstructed water.
+  // Start directly on the marker or use a relative drag on open water.
   if(Math.abs(y-rail.top-rail.height/2)<22&&x>rail.left-4&&x<rail.right+4){
    finger.aim=clamp((x-rail.left)/finger.range-1,-1,1)
   }
@@ -29,6 +78,7 @@ game.addEventListener('pointerdown',e=>{
  game.setPointerCapture(e.pointerId);e.preventDefault()
 });
 function drag(e){
+ if(reelFinger?.id===e.pointerId){trackReel(e);return}
  let p=finger;
  if(!p||e.pointerId!==p.id||page||current()!==p.phase)return;
  let dx=e.clientX-p.startX,dy=e.clientY-p.startY;
@@ -42,37 +92,34 @@ function drag(e){
    p.last=d;p.pointY=y;p.x=e.clientX;flick(d)
   }
  }else if(p.phase==='fight'){
-  // Recenter at each travel limit so reversing never requires a long empty drag.
+  // The reel owns line length. Vertical drift of the steering thumb is ignored.
   if(Math.abs(dx)>4||Math.abs(p.aim-S.aim)>.05){
    let value=p.aim+dx/p.range;
    if(Math.abs(value)>1){p.startX=e.clientX;p.aim=Math.sign(value)}
    moveRod(value)
   }
-  let r=clamp(H*.073,40,74);
-  if(Math.abs(dy)>r+6)p.startY=e.clientY-Math.sign(dy)*(r+6);
-  pushLine(Math.sign(dy)*clamp((Math.abs(dy)-6)/r))
  }else if(p.phase==='ready'||p.phase==='waiting'){
   moveRod(p.aim+dx/(W*.29));
-  if(p.phase==='waiting'&&Math.abs(dy)>8){
-   S.distance=clamp(p.distance-dy*14/H,3,19);
-   showCue('distance',S.distance.toFixed(1)+' m','距岸 '+S.distance.toFixed(1)+' 米')
-  }
  }
 }
 game.addEventListener('pointermove',drag);
 function endPointer(e){
+ if(reelFinger?.id===e.pointerId){
+  if(e.type==='pointerup')trackReel(e);
+  reelFinger=null;wheel.dataset.input='';
+  if(current()==='fight'){pushLine(0);S.power=0}
+  return
+ }
  const p=finger;if(!p||p.id!==e.pointerId)return;
  if(e.type==='pointerup'&&p.phase==='bite')drag(e);
  if(p!==finger)return;
  finger=null;
- if(current()==='fight')pushLine(0);
  if(e.type!=='pointerup'||p.drag||performance.now()-p.start>490||page)return;
  if(Math.hypot(e.clientX-p.startX,e.clientY-p.startY)>9)return;
  if(p.phase===current()||p.phase==='waiting'&&current()==='approach')lakeTap()
 }
 for(let ev of ['pointerup','pointercancel','lostpointercapture'])game.addEventListener(ev,endPointer);
 game.addEventListener('click',e=>{
-
  if(e.target===$('overlay')||e.target===$('study'))return closePage();
  let btn=e.target.closest('[data-act]');if(!btn||btn.disabled)return;
  let a=btn.dataset.act;
@@ -92,17 +139,25 @@ window.addEventListener('keydown',e=>{
  heldKeys.add(e.code)
 });
 function advanceKeys(dt){
- if(finger)return;
  const keys=heldKeys,dx=+keys.has('ArrowRight')- +keys.has('ArrowLeft');
- if(dx&&['fight','ready','waiting'].includes(current()))moveRod(S.aim+dx*dt*2.85);
- if(current()==='fight'){
-  const y=+(keys.has('ArrowDown')||keys.has('KeyD'))- +(keys.has('ArrowUp')||keys.has('KeyA'));
-  pushLine(y*.92)
+ if(!finger&&dx&&['fight','ready','waiting'].includes(current()))moveRod(S.aim+dx*dt*2.85);
+ if(wheel.hidden)return;
+ let drive=0;
+ if(reelFinger){
+  drive=clamp(reelFinger.travel/Math.max(.04,dt),-1,1);
+  reelFinger.travel-=drive*dt;
+  if(Math.abs(reelFinger.travel)<.001)reelFinger.travel=0
+ }else{
+  drive=.92*(+(keys.has('ArrowDown')||keys.has('KeyD'))- +(keys.has('ArrowUp')||keys.has('KeyA')));
+  if(drive)rotateReel(drive*fullSpeed*dt)
  }
+ if(current()==='fight')pushLine(drive);
+ const mode=drive<-.04?'feed':drive>.04?'haul':'';
+ if(wheel.dataset.input!==mode)wheel.dataset.input=mode
 }
 window.addEventListener('keyup',e=>heldKeys.delete(e.code));
 window.addEventListener('blur',clearControls);
 document.addEventListener('visibilitychange',()=>{clearControls();lastFrame=-1;if(document.hidden)audio.sleep();else audio.init()});
-window.addEventListener('resize',sizeScene);
+window.addEventListener('resize',()=>{clearControls();sizeScene()});
 document.addEventListener('contextmenu',e=>e.preventDefault());
 sizeScene();enter(0);requestAnimationFrame(drawFrame);
