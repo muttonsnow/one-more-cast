@@ -1981,6 +1981,7 @@ function pushLine(power){Fight.pushLine(power)}
 function beginLift(){Fight.beginLift()}
 function tickFight(dt){Fight.tickFight(dt)}
 function fishLoad(f){return Fight.fishLoad(f)}
+function missBite(reason){Fight.missBite(reason)}
 
 ;
 // fight
@@ -2313,7 +2314,7 @@ function tickFight(dt){
  }
  waterMotion(dt);fx.battleHUD()
 }
-return {beginBite,moveQTE,flick,strike,moveRod,pushLine,beginLift,tickFight,fishLoad,setFish,waterRead,advanceFish,pullFish,checkLine};
+return {beginBite,moveQTE,flick,strike,moveRod,pushLine,beginLift,tickFight,fishLoad,setFish,waterRead,advanceFish,pullFish,checkLine,missBite};
 }
 
 ;

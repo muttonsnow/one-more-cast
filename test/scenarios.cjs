@@ -143,6 +143,90 @@ function menus(seed) {
   return { out };
 }
 
+// Mistake paths: skip the submerged strike (提竿晚了) on odd attempts and strike but
+// never flick (没钩稳) on even ones, so the timeout branches of tick() must run.
+function miss(seed, seconds) {
+  const cur = () => (typeof State !== 'undefined') ? State : { P: P, S: S, E: E };
+  const dt = 1 / 60;
+  let a = (0x51ed270b ^ seed) | 0;
+  Math.random = function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  try { Object.defineProperty(Document.prototype, 'hidden', { get() { return true; }, configurable: true }); } catch (e) {}
+  const audioLog = [];
+  audio.play = function (n) { audioLog.push(n); };
+  function fnv(str) { let h = 0x811c9dc5; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); } return h >>> 0; }
+  T = 0;
+  enter(0, 4242);
+  T = 0;
+  const trace = [], errors = [];
+  const counts = { casts: 0, skips: 0, lateStrikes: 0 };
+  let attempts = 0, prevPhase = '';
+  const N = Math.round(seconds / dt);
+  for (let i = 0; i < N; i++) {
+    const s = cur().S, ph = s.phase;
+    if (ph === 'submerged' && prevPhase !== 'submerged') attempts++;
+    prevPhase = ph;
+    try {
+      if (page) act('close');
+      else if (ph === 'ready') { if (s.age > 0.1) { cast(); counts.casts++; } }
+      else if (ph === 'submerged') {
+        // odd attempts: never strike; even attempts: strike at once but never flick
+        if (attempts % 2 === 0 && s.age < 0.05) { beginBite(); counts.lateStrikes++; }
+        else if (attempts % 2 === 1 && s.age > s.limit - 0.02) counts.skips++;
+      }
+      tick(dt);
+    } catch (e) { errors.push('tick ' + i + ': ' + (e && e.name) + ': ' + (e && e.message)); break; }
+    const now = cur();
+    const dom = [page, $('tip').innerHTML, $('tip').className, $('tip').hidden, $('advice').textContent, $('advice').hidden,
+      $('qte').dataset.state || '', $('toast').innerHTML, $('toast').hidden, $('hud').dataset.phase, $('hud').hidden, $('overlay').hidden];
+    trace.push(fnv(JSON.stringify([now.S, now.P, now.E, dom, audioLog])));
+  }
+  const end = cur();
+  return { trace, counts, errors, audio: audioLog.join(','), final: JSON.stringify([end.P, end.S, end.E, page, $('toast').innerHTML, $('toast').hidden]) };
+}
+
+// Site mechanics without angling input: tick() alone must drive the patrol encounter,
+// the paid pond's per-minute fee, and the "not enough coins" kick back to the free site.
+function sites(seed) {
+  const cur = () => (typeof State !== 'undefined') ? State : { P: P, S: S, E: E };
+  const dt = 1 / 60;
+  let a = (0x9e3779b9 ^ seed) | 0;
+  Math.random = function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  try { Object.defineProperty(Document.prototype, 'hidden', { get() { return true; }, configurable: true }); } catch (e) {}
+  const audioLog = [];
+  audio.play = function (n) { audioLog.push(n); };
+  function fnv(str) { let h = 0x811c9dc5; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); } return h >>> 0; }
+  const out = [], info = {};
+  function snap(tag, extra) {
+    const now = cur();
+    const dom = [page, pageArg, $('toast').innerHTML, $('toast').hidden, $('overlay').hidden, $('panel').innerHTML,
+      $('climate').innerHTML, $('location').getAttribute('aria-label'), $('hud').dataset.phase, $('hud').hidden, audioLog.join(',')];
+    out.push([tag, fnv(JSON.stringify([now.P, now.E, now.S, dom, extra === undefined ? null : extra]))]);
+  }
+  // 1. patrolled site: seed 47 makes the first risk roll at 15 s succeed.
+  T = 0; enter(1, 47); T = 0;
+  let guard = 0;
+  while (page !== 'notice' && guard++ < 60 * 40) tick(dt);
+  info.patrolGuard = guard; info.patrolKind = cur().E.kind; info.patrolPage = page; info.patrolCoins = cur().P.coins;
+  snap('patrol', guard);
+  act('close');
+  snap('afterClose');
+  // 2. paid pond: 100 coins lasts two fees (at 60 s and 120 s).
+  let save0 = cur().P; save0.coins = 100;
+  enter(2, 5);
+  guard = 0;
+  while (cur().E.played < 125 && guard++ < 60 * 140) tick(dt);
+  info.feeCoins = cur().P.coins; info.feeNext = cur().E.nextFee; info.feePlayed = Math.round(cur().E.played * 100) / 100;
+  snap('fee2', guard);
+  // 3. paid pond with 4 coins: kicked back to the free site at the first fee.
+  save0 = cur().P; save0.coins = 4; save0.bait = 0; save0.stock = [0, 4, 2, 1];
+  enter(2, 5);
+  guard = 0;
+  while (page !== 'notice' && guard++ < 60 * 70) tick(dt);
+  info.poorKind = cur().E.kind; info.poorPage = page; info.poorCoins = cur().P.coins;
+  snap('feePoor', guard);
+  return { out, info };
+}
+
 // Real-time boot check: leave the requestAnimationFrame loop running for a while and
 // confirm the live game ticks, paints and stays exception-free.
 async function boot(ms) {
@@ -159,4 +243,4 @@ async function boot(ms) {
   };
 }
 
-module.exports = { play, menus, boot };
+module.exports = { play, menus, miss, sites, boot };

@@ -13,7 +13,7 @@ const root = path.resolve(__dirname, '..');
 function arg(name, fallback) { const i = process.argv.indexOf('--' + name); return i < 0 ? fallback : process.argv[i + 1]; }
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'omc-check-'));
 const scenario = arg('scenario', 'play');
-const args = arg('args', scenario === 'play' ? '[1,120,1,-1,-1]' : scenario === 'boot' ? '[1500]' : '[7]');
+const args = arg('args', scenario === 'play' ? '[1,120,1,-1,-1]' : scenario === 'boot' ? '[1500]' : scenario === 'miss' ? '[1,40]' : scenario === 'sites' ? '[47]' : '[7]');
 let base = arg('base');
 if (!base) {
   base = path.join(tmp, 'base.html');
@@ -44,6 +44,23 @@ if (scenario === 'boot') {
   for (const k of Object.keys(ra.renders)) if (ra.renders[k] !== rb.renders[k]) fail(`canvas render differs: ${k}`);
   if (ra.final !== rb.final) fail('final state differs');
   console.log(`play: ${ra.trace.length} frames, events ${JSON.stringify(ra.counts)}, renders ${Object.keys(ra.renders).length}, audio ${ra.audio.split(',').filter(Boolean).length}`);
+} else if (scenario === 'miss') {
+  if ((ra.errors || []).join('|') !== (rb.errors || []).join('|')) fail('runtime errors: ' + JSON.stringify(ra.errors) + ' vs ' + JSON.stringify(rb.errors));
+  if (ra.trace.length !== rb.trace.length) fail('trace length ' + ra.trace.length + ' vs ' + rb.trace.length);
+  let diff = 0, first = -1;
+  for (let i = 0; i < Math.min(ra.trace.length, rb.trace.length); i++) if (ra.trace[i] !== rb.trace[i]) { diff++; if (first < 0) first = i; }
+  if (diff) fail(`${diff} frames differ, first at tick ${first} (t=${(first / 60).toFixed(2)}s)`);
+  for (const k of Object.keys(ra.counts)) if (ra.counts[k] !== rb.counts[k]) fail(`counts.${k}: ${ra.counts[k]} vs ${rb.counts[k]}`);
+  if (ra.audio !== rb.audio) fail('audio event log differs');
+  if (ra.final !== rb.final) fail('final state differs');
+  console.log(`miss: ${ra.trace.length} frames, events ${JSON.stringify(ra.counts)}, audio ${ra.audio.split(',').filter(Boolean).length}`);
+} else if (scenario === 'sites') {
+  const sa = new Map(ra.out.map(x => [x[0], x[1]])), sb = new Map(rb.out.map(x => [x[0], x[1]]));
+  for (const [tag, va] of sa) if (sb.get(tag) !== va) fail(`sites.${tag}: ${va} vs ${sb.get(tag)}`);
+  if (sa.size !== sb.size) fail('snapshot count ' + sa.size + ' vs ' + sb.size);
+  console.log(`sites: ${sa.size} snapshots compared (${[...sa.keys()].join(', ')})`);
+  if (JSON.stringify(ra.info) !== JSON.stringify(rb.info)) fail('sites info differs: ' + JSON.stringify(ra.info) + ' vs ' + JSON.stringify(rb.info));
+  console.log('sites: ' + JSON.stringify(ra.info));
 } else if (scenario === 'menus') {
   const ma = new Map(ra.out.map(x => [x[0], x.join(':')])), mb = new Map(rb.out.map(x => [x[0], x.join(':')]));
   for (const [tag, va] of ma) {

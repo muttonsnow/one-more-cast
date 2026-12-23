@@ -236,3 +236,4 @@ function pushLine(power){Fight.pushLine(power)}
 function beginLift(){Fight.beginLift()}
 function tickFight(dt){Fight.tickFight(dt)}
 function fishLoad(f){return Fight.fishLoad(f)}
+function missBite(reason){Fight.missBite(reason)}
