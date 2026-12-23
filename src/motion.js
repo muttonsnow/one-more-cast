@@ -12,5 +12,11 @@ const Motion = (() => {
   if (!s.willBite) return .21 * dip(.47, .82);
   return .38 * dip(dipBeats[0], .30) + .61 * dip(dipBeats[1], .33) + clamp((u - .79) / .21) ** 1.65
  }
- return { dipBeats, floatDip };
+ // 遛鱼画面透视：distance 是已放出的线长（鱼离岸距离），放线越多画面位置越高、越小（更远），
+ // 收线越多位置越低、越大（更近）。绝对映射，不再用相对 initial 的进度，避免超过起钓距离后卡住。
+ function fightLayout(s,h){
+  const span=Math.max(8,(s.maxDistance||20)-1),far=clamp((s.distance-1)/span,0,1);
+  return {far,y:h*(.56-.16*far),scale:1-.36*far};
+ }
+ return { dipBeats, floatDip, fightLayout };
 })();

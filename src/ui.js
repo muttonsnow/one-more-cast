@@ -22,6 +22,7 @@ function sync(){
  let p=current(),ready=p==='ready',catching=p==='landed'||p==='escaped',fight=p==='fight';
  $('hud').hidden=catching;$('landed').hidden=!catching;$('hud').dataset.phase=p;
  wheel.hidden=!(fight||p==='waiting'||p==='approach'||p==='submerged');
+ spoolHUD();
  if(catching){$('toast').hidden=true;return}
  $('place').innerHTML=icon('pin');showClimate();
  $('coins').innerHTML=icon('coin')+State.P.coins;
@@ -32,7 +33,6 @@ function sync(){
  let b=ready?State.P.bait:State.S.castingBait;
  $('qte').hidden=p!=='bite';
  $('advice').hidden=!fight;
- $('lineGauge').hidden=!(fight&&State.S.maxDistance>0);
  $('conditions').hidden=!ready;
  if(p==='bite')qteHUD();
  if(ready&&!State.P.total&&!Rules.didCast)showCue('intro',icon('tap'),'轻点水面抛竿');
@@ -47,24 +47,30 @@ function sync(){
    icon('fish')+`<span class="pips">${[0,1,2].map(i=>`<i class="${i<State.E.caught%3?'on':''}"></i>`).join('')}</span>`+(State.E.perks.length?icon('spark')+State.E.perks.length:'')));
  $('conditions').innerHTML=tags.join('');
 }
-// 放线 = 鱼距岸的已放出线长（米），收线变小、放线变大。遛鱼时显示在左下，与右侧线轮对称。
-// 可用线余量（maxDistance − distance）低于 3 米时与 advice 的“余线不足 3 米”同步转红。
-let lineKey='',linePct=-1,lineLow=null;
-function lineHUD(){
- const s=State.S,out=Math.max(0,s.distance),total=s.maxDistance,left=Math.max(0,total-out),low=left<3;
- const key=out.toFixed(1)+'/'+total.toFixed(1);
- if(key!==lineKey||low!==lineLow){
-  lineKey=key;lineLow=low;
-  $('lineLeft').innerHTML=out.toFixed(1)+'<small>m</small>';
-  $('lineGauge').toggleAttribute('data-low',low);
-  $('lineGauge').setAttribute('aria-label','放线 '+out.toFixed(1)+' 米，上限 '+total.toFixed(1)+' 米');
- }
- const pct=Math.round(clamp(out/total,0,1)*1000)/10;
- if(pct!==linePct){linePct=pct;$('lineFill').style.width=pct+'%'}
+// 线轮缠线厚度直接表示余线：内径 20，满线厚 24.5，线越放越薄，余量 <3 米时转红。
+// 不再在左侧显示米数，遛鱼时随 distance 每帧收放；非遛鱼阶段恢复满轮。
+const SPOOL_INNER=20,SPOOL_MAX=24.5,SPOOL_MIN=2.5;
+let spoolKey='';
+function spoolHUD(){
+ const s=State.S,fight=s.phase==='fight'&&s.maxDistance>0;
+ const left=fight?Math.max(0,s.maxDistance-s.distance):0;
+ const frac=fight?clamp(left/s.maxDistance,0,1):1;
+ const low=fight&&left<3;
+ const thick=SPOOL_MIN+(SPOOL_MAX-SPOOL_MIN)*frac;
+ const width=thick.toFixed(2),r=(SPOOL_INNER+thick/2).toFixed(2),edge=(SPOOL_INNER+thick-.7).toFixed(2);
+ const label=fight?'线轮，余线约 '+left.toFixed(1)+' 米，顺时针收线，逆时针放线':'线轮，顺时针收线，逆时针放线';
+ const key=width+'|'+r+'|'+edge+'|'+(low?1:0)+'|'+label;
+ if(key===spoolKey)return;
+ spoolKey=key;
+ $('woundLine').setAttribute('stroke-width',width);
+ $('woundLine').setAttribute('r',r);
+ $('woundEdge').setAttribute('r',edge);
+ wheel.toggleAttribute('data-low',low);
+ wheel.setAttribute('aria-label',label);
 }
 function battleHUD(){
  wheel.hidden=State.S.finished;
- lineHUD();
+ spoolHUD();
  const advice=$('advice');
  // Only exceptional events interrupt the water view. Normal cues live on the rod.
  let msg='';

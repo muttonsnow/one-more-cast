@@ -244,8 +244,9 @@ async function boot(ms) {
 }
 
 
-// New-build only: verify the 放线 gauge mirrors distance (line out) every frame during a fight,
-// stays hidden in every other phase, flags <3 m of spare line, and updates the bar/text/low state together.
+// New-build only: verify the reel spool shows remaining line as wound thickness.
+// Wound ring thickness = 2.5 + 22 * (maxDistance - distance) / maxDistance during fights,
+// full outside fights, and the wheel turns red under 3 m of spare line.
 function gauge(seed, seconds) {
   const cur = () => (typeof State !== 'undefined') ? State : { P: P, S: S, E: E };
   const dt = 1 / 60;
@@ -256,16 +257,20 @@ function gauge(seed, seconds) {
   audio.play = function (n) { audioLog.push(n); };
   T = 0; enter(0, 4242); T = 0;
   const N = Math.round(seconds / dt);
-  const gEl = $('lineGauge'), leftEl = $('lineLeft'), fillEl = $('lineFill'), hudEl = $('hud');
+  const wheelEl = $('wheel'), woundEl = $('woundLine'), edgeEl = $('woundEdge'), hudEl = $('hud');
+  const oldGaugeGone = !document.getElementById('lineGauge') && !document.getElementById('lineLeft');
   const errs = [];
-  let prevTuple = null, fights = 0, fightFrames = 0, lowFrames = 0, minOut = Infinity, maxOut = 0, prevPhase = '', samples = [];
+  let prevPhase = '', fights = 0, fightFrames = 0, lowFrames = 0, minLeft = Infinity, maxLeft = 0, minThick = Infinity, maxThick = 0, samples = [];
   function expected(s) {
-    const out = Math.max(0, s.distance), left = Math.max(0, s.maxDistance - out);
-    const pct = Math.round(Math.min(1, Math.max(0, out / s.maxDistance)) * 1000) / 10;
-    return { left, out, tuple: [out.toFixed(1) + 'm', pct + '%', left < 3 ? '1' : '0', '放线 ' + out.toFixed(1) + ' 米，上限 ' + s.maxDistance.toFixed(1) + ' 米'].join('|') };
+    const fight = s.phase === 'fight' && s.maxDistance > 0;
+    const left = fight ? Math.max(0, s.maxDistance - s.distance) : 0;
+    const frac = fight ? clamp(left / s.maxDistance, 0, 1) : 1;
+    const thick = 2.5 + 22 * frac, r = 20 + thick / 2, edge = 20 + thick - .7, low = fight && left < 3;
+    const label = fight ? '线轮，余线约 ' + left.toFixed(1) + ' 米，顺时针收线，逆时针放线' : '线轮，顺时针收线，逆时针放线';
+    return { left, thick, tuple: [thick.toFixed(2), r.toFixed(2), edge.toFixed(2), low ? '1' : '0', label].join('|') };
   }
   function actual() {
-    return [$('lineLeft').textContent, $('lineFill').style.width, gEl.hasAttribute('data-low') ? '1' : '0', gEl.getAttribute('aria-label')].join('|');
+    return [woundEl.getAttribute('stroke-width'), woundEl.getAttribute('r'), edgeEl.getAttribute('r'), wheelEl.hasAttribute('data-low') ? '1' : '0', wheelEl.getAttribute('aria-label')].join('|');
   }
   for (let i = 0; i < N; i++) {
     const s = cur().S;
@@ -302,36 +307,32 @@ function gauge(seed, seconds) {
     }
     tick(dt);
     const now = cur(), ph = now.S.phase;
-    const visible = !hudEl.hidden && !gEl.hidden;
-    if (visible !== (ph === 'fight')) {
-      if (errs.length < 20) errs.push('visibility@' + i + ' phase=' + ph + ' visible=' + visible);
+    const e = expected(now.S);
+    // Spool should match state every frame (full when not fighting, draining when fighting).
+    if (actual() !== e.tuple) {
+      if (errs.length < 20) errs.push('spool@' + i + ' phase=' + ph + ' exp=' + e.tuple + ' got=' + actual());
     }
-    if (ph === 'fight') {
+    if (ph === 'fight' && !hudEl.hidden) {
       fightFrames++;
-      const e = expected(now.S);
-      const act = actual();
-      if (act !== e.tuple && act !== prevTuple) {
-        if (errs.length < 20) errs.push('value@' + i + ' exp=' + e.tuple + ' got=' + act);
-      }
-      prevTuple = e.tuple;
-      if (e.out < minOut) minOut = e.out;
-      if (e.out > maxOut) maxOut = e.out;
+      if (e.left < minLeft) minLeft = e.left;
+      if (e.left > maxLeft) maxLeft = e.left;
+      if (e.thick < minThick) minThick = e.thick;
+      if (e.thick > maxThick) maxThick = e.thick;
       if (e.left < 3) lowFrames++;
-      if (i % 180 === 0 && samples.length < 8) samples.push([i, Math.round(e.out * 10) / 10]);
-    } else {
-      prevTuple = null;
+      if (i % 180 === 0 && samples.length < 8) samples.push([i, Math.round(e.left * 10) / 10, Math.round(e.thick * 100) / 100]);
     }
-    if (page) { /* opening overlays is allowed; hud is hidden by CSS while a page is open */ }
   }
-  // Synthetic thresholds at a fixed state: 20 m capacity, no fish motion.
-  const s0 = cur().S, saved = { maxDistance: s0.maxDistance, distance: s0.distance };
-  s0.maxDistance = 20; s0.distance = 18.43; lineHUD();
+  // Synthetic thresholds at a fixed state: 20 m capacity, 1.6 m spare -> red; 3.0 m spare -> normal.
+  const s0 = cur().S, saved = { phase: s0.phase, maxDistance: s0.maxDistance, distance: s0.distance };
+  s0.phase = 'fight'; s0.maxDistance = 20; s0.distance = 18.43; spoolHUD();
   const low = actual();
-  s0.distance = 17; lineHUD();
+  s0.distance = 17; spoolHUD();
   const edge = actual();
-  s0.maxDistance = saved.maxDistance; s0.distance = saved.distance;
+  Object.assign(s0, saved); spoolHUD();
   return {
-    frames: N, fights, fightFrames, lowFrames, minOut: Math.round(minOut * 100) / 100, maxOut: Math.round(maxOut * 100) / 100,
+    frames: N, oldGaugeGone, fights, fightFrames, lowFrames,
+    minLeft: Math.round(minLeft * 100) / 100, maxLeft: Math.round(maxLeft * 100) / 100,
+    minThick: Math.round(minThick * 100) / 100, maxThick: Math.round(maxThick * 100) / 100,
     samples, errCount: errs.length, errors: errs,
     synthetic: { low: low, edge: edge },
   };

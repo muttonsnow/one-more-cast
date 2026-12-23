@@ -555,4 +555,16 @@ function startGame(opts) {
   restoreRandom();
 }
 
+// --- 13. 遛鱼透视：放线越多，画面上的鱼/浮漂越高、越小（更远） --------------------
+{
+  const layout = vm.runInContext('Motion.fightLayout', sandbox);
+  const at = d => layout({ distance: d, maxDistance: 20 }, 800);
+  const near = at(2), mid = at(10), far = at(18);
+  assert.ok(near.far < mid.far && mid.far < far.far, 'distance must grow monotonically with line out');
+  assert.ok(near.y > mid.y && mid.y > far.y, 'paying out line should move the float up/away');
+  assert.ok(near.scale > mid.scale && mid.scale > far.scale, 'paying out line should shrink the float');
+  assert.ok(at(12).y < at(8).y, 'feeding from 8 to 12 m moves farther, never closer');
+  assert.ok(at(1).far === 0 && at(20).far === 1, 'distance maps onto the 0..1 far range');
+}
+
 console.log('rules.test.cjs: all assertions passed');

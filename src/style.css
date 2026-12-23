@@ -131,16 +131,8 @@ h2,h3,p{margin:0}h2{font-family:"Songti SC","STSong","SimSun",serif;letter-spaci
 #wheel[data-input=feed] .feed{color:#85ffd8;opacity:1}
 #wheel[data-input=feed] .feed,#wheel[data-input=haul] .haul{filter:drop-shadow(0 0 4px currentColor)}
 #landed .values{gap:5cqw;padding:.5em .4em;max-width:96%;white-space:nowrap}
-#lineGauge{position:absolute;left:4.5%;top:71%;transform:translateY(-50%);width:min(31cqw,22cqh);display:grid;gap:5px;isolation:isolate;color:#fffced;text-shadow:0 1px 3px #062834,0 2px 8px #072532b3;pointer-events:none}
-#lineGauge:before{content:"";position:absolute;inset:-52% -16%;background:radial-gradient(ellipse,#042634c4 8%,transparent 72%);z-index:-1}
-#lineRead{display:flex;align-items:baseline;gap:5px;font-weight:750;line-height:1.1;white-space:nowrap}
-#lineRead .lbl{font-size:clamp(11px,2.9cqw,14px);font-weight:650;letter-spacing:.08em;opacity:.86}
-#lineLeft{font-size:clamp(19px,5.6cqw,25px);font-variant-numeric:tabular-nums}
-#lineLeft small{font-size:.52em;font-weight:600;opacity:.82;margin-left:2px}
-#lineTrack{height:6px;border-radius:3px;background:#05222d99;box-shadow:0 0 0 1px #d8f3ea2e,inset 0 1px 2px #00141c;overflow:hidden}
-#lineFill{display:block;height:100%;width:100%;border-radius:3px;background:linear-gradient(90deg,#ffc75f,#fff0b8);box-shadow:0 0 6px #ffd27880}
-#lineGauge[data-low] #lineLeft{color:#ffb097;text-shadow:0 1px 5px #521800}
-#lineGauge[data-low] #lineFill{background:linear-gradient(90deg,#ff6a45,#ffb097);box-shadow:0 0 7px #ff7b57a8}
+#wheel[data-low] #woundLine{stroke:#ff8f66}
+#wheel[data-low] #woundEdge{stroke:#ffd0bb}
 #landed .values b{font-size:.72em;line-height:1.25;color:#d0f3e5}
 #landed .values[data-size="2"] b{color:#ffdb80}
 @media(max-height:660px){

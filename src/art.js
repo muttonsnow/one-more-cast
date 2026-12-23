@@ -276,34 +276,27 @@ function drawPole(w,h,z,tx,ty,load,side,pose,s,hand){
  }
  leftGrip(true);c.restore()
 }
-// Wake and body share a local frame. The V trails the tail, never the nose.
-function shadowLength(s,w,progress){
- return w*(.157+.12*s.load+.027*s.tier+progress*(.076+.052*s.load))
-}
-function fightingFish(s,x,y,w,t,progress){
+// 遛鱼时湖面只画浮漂、水花与波纹，不再常驻整条鱼影。
+// 只有用力拉（鱼猛冲 / 竿线绷紧 / 持续收线）时才偶尔把一小截鱼背拉出水面。
+function fightingWater(s,x,y,w,t,persp){
  const active=s.stamina>0&&!s.follow,run=active&&s.rushing,charge=active&&s.swim==='warn';
- const returning=active&&s.swim==='return',z=w/396;
- const len=shadowLength(s,w,progress),heading=s.facing<0?-1:1;
+ const returning=active&&s.swim==='return',z=(w/396)*persp;
+ const size=w*(.19+.10*s.load+.025*s.tier)*persp,heading=s.facing<0?-1:1;
  const u=charge?clamp(s.paceAge/s.runWarning):0;
  c.save();c.translate(x,y);
- if(charge){
-  oval(0,0,len*(.83-.44*u),len*(.21-.10*u),null,'rgba(255,225,142,'+(.34+.62*u)+')',(1+u)*z)
+ if(charge)oval(0,0,size*(.95-.5*u),size*(.34-.17*u),null,'rgba(255,225,142,'+(.34+.62*u)+')',(1+u)*z);
+ if(s.pulse>0)oval(0,0,w*(.13-.06*s.pulse)*persp,w*(.04-.02*s.pulse)*persp,null,'rgba(171,255,224,'+s.pulse+')',1.8*z);
+ if(s.follow){
+  const k=clamp(1-s.follow/2.05);
+  oval(-heading*size*(.35+.3*k),2*z,size*(.34+.2*k),size*(.12+.05*k),'#0b2b3566',null,1);
+  oval(-heading*size*(.35+.3*k),2*z,size*(.30+.2*k),size*(.09+.045*k),null,'rgba(214,255,243,'+(.25+.35*k)+')',1.6*z);
  }
- if(s.pulse>0)oval(0,0,w*(.13-.06*s.pulse),w*(.04-.02*s.pulse),null,'rgba(171,255,224,'+s.pulse+')',1.8*z);
- if(s.follow){c.save();c.globalAlpha=.48;drawFish(c,5,(heading>0?-.19:.19)*w,21*z,w*.36,t,heading<0,true);c.restore()}
- c.scale(heading,1);c.rotate(s.pitch+(charge?.105*Math.sin(23*s.paceAge):0));
- const a=.55+.45*Math.abs(s.facing);
- c.save();
- c.scale(a*(1-u*.14),1);
- c.globalAlpha=(run?.64:charge?.55:active?.46:.36)+.12*progress;
- drawFish(c,s.fish.id,0,4*z,len,s.tailTime,false,true);
- c.restore();
- if(run||returning){
+ if(run||returning||charge){
   for(let side of [-1,1])for(let i=0;i<3;i++){
-   const k=(s.paceAge*(run?2.4:1.2)+i/3)%1;
-   const j=side*len,lead=len*(.38-.6*k);
-   c.globalAlpha=(1-k)*(run?.91:.49);
-   poly('#eafff5',lead,j*.055,lead-len*.38,j*.19,lead-len*(run?1.1:.57),j*(run?.34:.23),lead-len*.37,j*(run?.16:.17))
+   const k=(s.paceAge*(run?2.4:charge?2:1.2)+i/3)%1;
+   const j=side*size*.9,lead=size*(.34-.55*k);
+   c.globalAlpha=(1-k)*(run?.85:charge?.55:.42);
+   poly('#eafff5',lead,j*.09,lead-size*(run?.42:.3),j*.28,lead-size*(run?1.05:.62),j*(run?.48:.34),lead-size*.36,j*(run?.22:.24));
   }
   c.globalAlpha=1
  }
@@ -311,11 +304,34 @@ function fightingFish(s,x,y,w,t,progress){
   const n=run?19:6;
   for(let i=0;i<n;i++){
    const k=(i/n+s.paceAge*(run?2.15:1.55))%1;
-   const dx=len*((run?.2:-.29)-k*(run?.87:.17)+Math.cos(i*14.3)*.19);
-   const dy=-(run?.5:.22)*len*4*k*(1-k)*(.59+.4*Math.sin(i*11));
+   const dx=size*((run?.22:-.24)-k*(run?.82:.18)+Math.cos(i*14.3)*.18);
+   const dy=-(run?.46:.2)*size*3.4*k*(1-k)*(.6+.4*Math.sin(i*11));
    c.globalAlpha=(1-k*k)*.95;
    oval(dx,dy,(1.25+2.3*k)*z,(2.6+2*k)*z,'#eeffff',null,1,-.5)
   }
+  c.globalAlpha=1
+ }
+ // 偶尔破水：用力拉时，用正弦脉冲间歇露出一小截鱼背/背鳍剪影。
+ const strain=active?clamp((s.tension-62)/24):0;
+ const haul=s.power>.4?clamp((s.power-.3)/.5)*clamp((s.tension-38)/22):0;
+ const effort=Math.max(run?1:0,strain,haul);
+ const pulse=Math.sin(s.age*3.3+s.drift*2.4)*2.6-1.55;
+ const peek=effort>0?clamp(pulse)*(effort*effort*(3-2*effort)):0;
+ if(peek>.02){
+  const len=size*(.95+1.25*peek);
+  const cut=len*.015,top=-len*(.12+.05*peek);
+  c.save();
+  c.beginPath();c.rect(-len*.6,top,len*1.2,cut-top);c.clip();
+  c.globalAlpha=.62*peek;
+  drawFish(c,s.fish.id,-heading*len*.05,len*(.10+.01*peek),len,s.tailTime,heading<0,true);
+  c.restore();
+  c.save();c.globalAlpha=.85*peek;
+  oval(0,cut,len*.24,len*.052,null,'rgba(232,255,244,.9)',1.5*z);
+  for(let i=0;i<5;i++){
+   const a=(i/5-.5)*2.6,r=len*(.16+.12*peek);
+   oval(Math.sin(a)*r,cut-Math.abs(Math.cos(a))*len*.05*peek,1.6*z,2.6*z,'#efffff',null,1,-.4)
+  }
+  c.restore()
  }
  c.restore()
 }
@@ -448,7 +464,7 @@ function splashAt(x,y,z,k){
 }
 function rod(w,h,s,t){
  let fight=s.phase==='fight',ready=s.phase==='ready',cast=s.phase==='casting',age=s.age,scale=w/396;
- let tension=s.tension/100,progress=clamp(1-s.distance/s.initial),k=cast?clamp(age/s.limit):0;
+ let tension=s.tension/100,k=cast?clamp(age/s.limit):0,view=null;
  let fx=w*(fight?s.fx:.46+s.target*.28),fy=h*.49+Math.sin(t*2.6)*2;
  let tx=w*(.65+s.aim*.29+.016*Math.sin(t*1.2)),ty=h*.364+Math.sin(t*2)*2;
  const stow=s.stow?clamp(((cast?s.stow.start:0)+age)/.42):1;
@@ -467,15 +483,15 @@ function rod(w,h,s,t){
  if(fight){
   const stress=clamp((s.tension-67)/30);
   const run=s.rushing&&s.stamina>0;
-  fy=h*(.445+progress*.07+s.surge)+Math.sin(t*2.6)*2;
+  view=Motion.fightLayout(s,h);
+  fy=view.y+h*s.surge+Math.sin(t*2.6)*2;
   tx=w*(.5+s.aim*.33)+scale*stress*Math.sin(t*46)*3;
   ty=h*(.301+.148*tension)+Math.sin(t*33)*stress*scale*4;
-
   if(s.stamina===0){
    const home=s.home||0;
    tx=lerp(tx,w*.645,home);
    fx=lerp(fx,w*.445,home);
-   fy+=h*.123*home
+   fy=lerp(fy,h*.60,home)
   }
   ty+=Math.sin(t*15)*tension*3;tx=lerp(tx,fx,tension*.42);
   if(run){
@@ -484,7 +500,7 @@ function rod(w,h,s,t){
    tx=lerp(tx,fx,drag*.25)
   }
   if(s.counterFlash>0)ty-=h*.051*Math.sin(s.counterFlash*Math.PI)*s.heavy;
-  if(s.finished){let lift=clamp(s.finishTime/.66);ty-=h*.15*lift;fx=lerp(fx,w*.45,lift);fy-=h*.18*lift*lift}
+  if(s.finished){let lift=clamp(s.finishTime/.66);ty-=h*.15*lift;fx=lerp(fx,w*.45,lift);fy-=h*.10*lift*lift}
  }
  if(!cast&&!ready&&s.feedAge<.4&&!s.finished){
   const a=s.feedAge/.4,whip=Math.sin(a*Math.PI*2)*(1-a)*s.feedForce;
@@ -504,7 +520,7 @@ function rod(w,h,s,t){
   tension=.29*lift+.26*kick;
   pose={bx:w*.5,by:h*(.858-.035*kick),cx:tx*.5+w*.25+w*.08*tension,cy:h*(.60-.09*kick-.07*lift)}
  }
- if(!ready&&!cast)rings(fx,waterline,w,t,fight?1.36:1+.55*dip);
+ if(!ready&&!cast)rings(fx,waterline,w,t,fight?(.95+.55*clamp(s.tension/100))*view.scale:1+.55*dip);
  if(s.phase==='submerged'&&age<.52)splashAt(fx,waterline,scale*.63,age/.52);
  if(s.phase==='approach'&&s.willBite){
   for(const at of Motion.dipBeats){
@@ -512,16 +528,15 @@ function rod(w,h,s,t){
    if(ripple>=0&&ripple<1)oval(fx,waterline,(9+38*ripple)*scale,(2+8*ripple)*scale,null,'rgba(240,255,245,'+(.9*(1-ripple))+')',1.7*scale)
   }
  }
- if(fight)fightingFish(s,fx,fy,w,t,progress);
+ if(fight)fightingWater(s,fx,fy,w,t,view.scale);
  const afloat=!ready&&!cast;
  if(s.phase==='waiting'&&s.landing&&age<.43)splashAt(fx,waterline,scale,age/.43);
  const slack=fight?clamp((40-s.tension)/26):0;
  const strain=fight?clamp((s.tension-60)/24):0;
- const hookOffset=fight?shadowLength(s,w,progress)*s.facing*.32:0;
  const fly=cast?Math.sin(Math.PI*clamp((k-.42)/.58)):0;
- const tilt=.065*Math.sin(t*2.8)-fly*1.24+(cast?.65*Math.sin(Math.PI*clamp(k/.42)):0);
- const hookX=fight?fx+hookOffset*Math.cos(s.pitch):fx+14*scale*Math.sin(tilt);
- const hookY=fight?waterline+4*scale+Math.abs(hookOffset)*Math.sin(s.pitch):Math.min(waterline,fy-14*scale*Math.cos(tilt));
+ const tilt=.065*Math.sin(t*2.8)-fly*1.24+(cast?.65*Math.sin(Math.PI*clamp(k/.42)):0)+(fight?s.surge*1.6:0);
+ const hookX=fight?fx+10*scale*view.scale*Math.sin(tilt):fx+14*scale*Math.sin(tilt);
+ const hookY=fight?waterline-12*scale*view.scale*Math.cos(tilt):Math.min(waterline,fy-14*scale*Math.cos(tilt));
  c.beginPath();c.moveTo(tx,ty);
  c.quadraticCurveTo((tx+hookX)/2+(fight?scale*slack*32:ready?0:-10+fly*w*.19),lerp(ty,hookY,.5)+(fight?scale*(4+slack*124):9-fly*h*.119),hookX,hookY);
  if(fight){
@@ -530,6 +545,10 @@ function rod(w,h,s,t){
  c.strokeStyle=strain>=.875?'#ff6643':strain>.23?'#ffcb68':slack>.6?'#cbf6ff':'#fffde7f2';
  c.lineWidth=(fight?1.7+strain:1.2)*scale;c.stroke();
  if(!fight&&!underwater)bobber(fx,fy,waterline,scale,t,afloat,ready||cast,tilt);
+ if(fight){
+  const drag=s.rushing&&s.stamina>0?7*Math.sin(Math.PI*clamp(s.paceAge/s.runLength)):0;
+  bobber(fx,waterline+drag*scale*view.scale,waterline,scale*view.scale,t,true,false,tilt)
+ }
  const resting=stow>.89&&(ready||cast&&k<.055);
  cradle(w,h,scale,false);
  if(!resting)cradle(w,h,scale,true);
