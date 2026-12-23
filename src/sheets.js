@@ -16,7 +16,7 @@ function button(action,label,cls='btn',arg='',off=false,aria=''){
 }
 function row(title,desc,actions='',pic=''){return `<div class="row">${pic?'<span class="menu-pic">'+pic+'</span>':''}<div><strong>${title}</strong>${desc?'<small>'+desc+'</small>':''}</div>${actions}</div>`}
 function tile(act,ico,title){return button(act,icon(ico)+`<b>${title}</b>`,'tile','',false,title)}
-function owned(key){return key==='rod'||key==='hook'?!!P[key]:false}
+function owned(key){return key==='rod'||key==='hook'?!!State.P[key]:false}
 const matIcon=m=>icon({'麦粉':'flour','玉米粉':'corn','虾粉':'shrimp','秘制香料':'spice','韧线纤维':'line','润滑油':'oil',rod:'rod',hook:'hook'}[m]||'gear');
 const matShort=m=>({'秘制香料':'香料','韧线纤维':'韧线'}[m]||m);
 function material(m,n){return `<span class="item-pill" aria-label="${m} × ${n}">${matIcon(m)}${matShort(m)} <b>${n}</b></span>`}
@@ -26,7 +26,7 @@ function smallFish(id,tier){
 }
 function sizeGuide(id){
  const f=species[id],[medium,large]=sizeLimits[id],lo=[f.min,medium,large],hi=[medium-.01,large-.01,f.max];
- return `<div class="size-guide${P.records[id]?'':' unseen'}">${bodyLabels.map((name,tier)=>
+ return `<div class="size-guide${State.P.records[id]?'':' unseen'}">${bodyLabels.map((name,tier)=>
  `<button data-act="study" data-v="${id*3+tier}" aria-label="全屏预览${name}${f.name}">${smallFish(id,tier)}<b>${name}</b><small>${lo[tier].toFixed(2)}–${hi[tier].toFixed(2)}</small><svg class="inspect" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="8" cy="8" r="5.5"/><path d="M12 12l5 5M8 6v4m-2-2h4"/></svg></button>`).join('')}</div>`
 }
 function paintPreview(cv){
@@ -40,7 +40,7 @@ function perkBody(i){
  return `<span class="menu-pic">${perkSymbol(i)}</span><span><strong>${traits[i][0]}</strong><small>${effect}</small></span>`
 }
 function siteBadge(i){return icon(['leaf','shield','clock'][i])}
-function mapWeather(){return icon(E.weather==='晴'?'sun':E.weather==='多云'?'cloud':E.season==='冬'?'snow':'rain')}
+function mapWeather(){return icon(State.E.weather==='晴'?'sun':State.E.weather==='多云'?'cloud':State.E.season==='冬'?'snow':'rain')}
 function shopSymbol(i){return i<3?baitIcon(i+1):matIcon(shopGoods[i][3])}
 // Use the same renderer as a landed fish, with no catch, price, or save operation.
 let bookPreview=null;
@@ -57,12 +57,12 @@ function previewBody(value){
   shown.innerHTML=`<div class="study-top"><div>${icon('book')} ${sp.name}</div>${button('unstudy',icon('x'),'round','',false,'返回图鉴')}</div><div class="study-bottom">${bodyLabels.map((label,k)=>button('study',`<strong>${label}</strong><small>${low[k].toFixed(2)}–${high[k].toFixed(2)} kg</small>`,'study-size',id*3+k)).join('')}</div>`
  }
  shown.querySelectorAll('.study-size').forEach((el,i)=>el.setAttribute('aria-pressed',String(i===tier)));
- art.paint(ctx,W,H,R,bookPreview,T,E)
+ art.paint(ctx,W,H,R,bookPreview,T,State.E)
 }
 function endPreview(){
  bookPreview=null;$('study').hidden=true;
  $('overlay').style.visibility='';$('hud').hidden=false;
- art.paint(ctx,W,H,R,S,T,E)
+ art.paint(ctx,W,H,R,State.S,T,State.E)
 }
 function closePage(){
  if(bookPreview)return endPreview();
@@ -71,7 +71,7 @@ function closePage(){
 }
 function offerTraits(){
  let ids=traits.map((_,i)=>i).filter(i=>!has(i));offers=[];
- if(!E.perks.length)offers.push(1);
+ if(!State.E.perks.length)offers.push(1);
  while(offers.length<Math.min(2,ids.length)){let pool=ids.filter(i=>!offers.includes(i));offers.push(pool[Math.floor(Math.random()*pool.length)])}
  openPage('offer')
 }
@@ -84,34 +84,34 @@ function openPage(kind,arg){
  switch(kind){
  case 'map':
  title='钓场';
- html=`<div class="menu-line">${icon('pin')} ${E.site} ${mapWeather()} ${E.season} ${icon('waves')} ${E.depth} m <small>#${E.seed}</small></div>`+
+ html=`<div class="menu-line">${icon('pin')} ${State.E.site} ${mapWeather()} ${State.E.season} ${icon('waves')} ${State.E.depth} m <small>#${State.E.seed}</small></div>`+
  row('野钓区',grade(0),button('travel',icon('pin'),'btn',0,false,'进入野钓区'),siteBadge(0))+
  row('保护区',`${icon('warn')} 巡查 · 没收钓具及鱼获<br>${cash('−35')}`,button('travel',icon('pin'),'btn',1,false,'进入保护区'),siteBadge(1))+
- row('收费钓场',`${cash(5)} / min · 偶有空塘`,button('travel',cash(15),'btn',2,P.coins<15,'15 币入场，每分钟 5 币'),siteBadge(2))+
+ row('收费钓场',`${cash(5)} / min · 偶有空塘`,button('travel',cash(15),'btn',2,State.P.coins<15,'15 币入场，每分钟 5 币'),siteBadge(2))+
  `<div class="menu-line muted">${icon('spark')} 换点重置强化</div>`;break;
  case 'bag':
  title='背包';
- html=`<div class="tiles">${button('bait',baitIcon(P.bait)+'<b>换饵</b>','tile','',false,'换饵，当前'+baitNames[P.bait])}${tile('craft','bowl','制饵')}${tile('shop','store','商店')}${tile('book','book','图鉴')}</div>
+ html=`<div class="tiles">${button('bait',baitIcon(State.P.bait)+'<b>换饵</b>','tile','',false,'换饵，当前'+baitNames[State.P.bait])}${tile('craft','bowl','制饵')}${tile('shop','store','商店')}${tile('book','book','图鉴')}</div>
  <div id="trays"></div>`;break;
  case 'shop':
  title='商店';back='bag';
  for(let i of [7,8,0,1,2,3,4,5,6]){
  let [name,note,price,k]=shopGoods[i],yes=owned(k);
  let hint=['','','巡查 '+cash('−55'),'','','',icon('bowl')+' +4',icon('reel')+' +13%　'+icon('line')+' −14%',icon('hook')+' +9%'][i];
- html+=row(name,hint,button('buy',yes?icon('check'):cash(price),'btn',i,yes||P.coins<price,yes?'已装配':'购买'+name+'，'+price+' 币。'+note),shopSymbol(i))
+ html+=row(name,hint,button('buy',yes?icon('check'):cash(price),'btn',i,yes||State.P.coins<price,yes?'已装配':'购买'+name+'，'+price+' 币。'+note),shopSymbol(i))
  }break;
  case 'bait':
  title='鱼饵';back='bag';
  baitNames.forEach((name,i)=>{
  let fans=species.map((s,id)=>s.bait===i?smallFish(id):'').join('');
- html+=row(name+` <span class="tag">${i?'× '+P.stock[i]:'∞'}</span>`,`<span class="bait-fans">${fans}</span>`,button('equip',icon(P.bait===i?'check':'hook'),P.bait===i?'sub':'btn',i,P.bait===i||i&&!P.stock[i],(P.bait===i?'已装备':'挂钩')+name),baitIcon(i))
+ html+=row(name+` <span class="tag">${i?'× '+State.P.stock[i]:'∞'}</span>`,`<span class="bait-fans">${fans}</span>`,button('equip',icon(State.P.bait===i?'check':'hook'),State.P.bait===i?'sub':'btn',i,State.P.bait===i||i&&!State.P.stock[i],(State.P.bait===i?'已装备':'挂钩')+name),baitIcon(i))
  });
  html+=`<div class="shade">${icon('warn')} 活饵巡查 · 没收钓具、活饵 ${cash('−55')}</div><div class="columns">`+button('craft',icon('bowl'),'sub','',false,'制饵')+button('shop',icon('store'),'btn','',false,'商店')+'</div>';break;
  case 'book':
  title='图鉴';back='bag';coins=false;
- html=`<div class="menu-line">${icon('book')} ${Object.keys(P.records).length}/8　${icon('basket')} ${P.total}　${icon('pin')} ${fishPool().length}</div>`;
+ html=`<div class="menu-line">${icon('book')} ${Object.keys(State.P.records).length}/8　${icon('basket')} ${State.P.total}　${icon('pin')} ${fishPool().length}</div>`;
  species.forEach((f,i)=>{
- html+=`<details class="species-row"><summary>${smallFish(i)}<span>${f.name} ${fishPool().includes(i)?icon('pin'):''}<br>${grade(f.rarity)}</span><small>${P.records[i]?icon('trophy')+' '+P.records[i].toFixed(2)+' kg':'—'}</small>${icon('down')}</summary>
+ html+=`<details class="species-row"><summary>${smallFish(i)}<span>${f.name} ${fishPool().includes(i)?icon('pin'):''}<br>${grade(f.rarity)}</span><small>${State.P.records[i]?icon('trophy')+' '+State.P.records[i].toFixed(2)+' kg':'—'}</small>${icon('down')}</summary>
  <div class="menu-line size-heading">${icon('weight')} 体重（kg）<span class="space"></span>${cash(f.price)}/kg</div>
  ${sizeGuide(i)}
  <div class="menu-line">${baitIcon(f.bait)} ${icon('hook')} ${f.chance}%　${f.seasons}　${f.sites.map(siteBadge).join('')}</div>
@@ -119,19 +119,19 @@ function openPage(kind,arg){
  });break;
  case 'traits':
  title='强化';coins=false;
- html=`<div class="menu-line">${icon('basket')} ${E.caught}　${icon('spark')} ${E.perks.length}/8</div>`+
- E.perks.map(i=>`<div class="choice perk">${perkBody(i)}</div>`).join('')+
+ html=`<div class="menu-line">${icon('basket')} ${State.E.caught}　${icon('spark')} ${State.E.perks.length}/8</div>`+
+ State.E.perks.map(i=>`<div class="choice perk">${perkBody(i)}</div>`).join('')+
  `<div class="menu-line muted">${icon('fish')} ×3 ${icon('arrow')} ${icon('spark')} +1　换点重置</div>`;break;
  case 'offer':
  title='选一项强化';coins=false;html=offers.map(i=>button('pick',perkBody(i)+icon('plus'),'choice perk',i,false,traits[i].join('，'))).join('');break;
  case 'basket':
  title='鱼篮';
- let sum=P.basket.reduce((a,b)=>a+b.price,0),kg=P.basket.reduce((a,b)=>a+b.kg,0);
+ let sum=State.P.basket.reduce((a,b)=>a+b.price,0),kg=State.P.basket.reduce((a,b)=>a+b.kg,0);
  html='<div id="trays"></div>';
- if(P.basket.length>1)html+=button('sellAll',icon('sell')+'全卖 · '+kg.toFixed(2)+' kg '+cash(sum),'wide','',false,'全部出售，获得 '+sum+' 币');
+ if(State.P.basket.length>1)html+=button('sellAll',icon('sell')+'全卖 · '+kg.toFixed(2)+' kg '+cash(sum),'wide','',false,'全部出售，获得 '+sum+' 币');
  break;
  case 'split':{
- let f=P.basket[arg],sp=species[f.id];title=bodyLabel(f)+sp.name;back='basket';html=`<div class="menu-line">${smallFish(f.id,bodyTier(f))}${icon('arrow')} ${material(sp.mat,2)} ${material(sp.gear,1)}</div><div class="menu-line">${icon('spice')} 香料 20%</div>`+button('salvage',icon('split')+'确认拆解','wide',arg);break}
+ let f=State.P.basket[arg],sp=species[f.id];title=bodyLabel(f)+sp.name;back='basket';html=`<div class="menu-line">${smallFish(f.id,bodyTier(f))}${icon('arrow')} ${material(sp.mat,2)} ${material(sp.gear,1)}</div><div class="menu-line">${icon('spice')} 香料 20%</div>`+button('salvage',icon('split')+'确认拆解','wide',arg);break}
  case 'craft':
  title='制饵';back='bag';if(prev!=='craft')mix={id:1,step:0,spice:false,amount:0};html=craftHTML();break;
  case 'notice':title='钓场';coins=false;html='<p>'+arg+'</p>'+button('close',icon('check'),'wide','',false,'确认');break;
@@ -146,11 +146,11 @@ function openPage(kind,arg){
  ['warn','摆尾蓄力时先停转','','猛冲时放线并稳住竿尖，回游时换边压竿、收线'],
  ['fish','力竭后持续收线即可上岸','空格','距岸 1.6 米内也可点水面收鱼'],
  ['pack','背包换饵 · 每 3 条鱼选一次强化']
- ].map(([k,n,v,tip])=>`<div>${icon(k)}<span>${n}</span>${v?'<kbd>'+v+'</kbd>':''}${tip?'<small>'+tip+'</small>':''}</div>`).join('')+'</div>'+(saveOK?'':'<div class="shade">无法存档</div>')+button('close',icon('check'),'wide','',false,'继续钓鱼');break;
+ ].map(([k,n,v,tip])=>`<div>${icon(k)}<span>${n}</span>${v?'<kbd>'+v+'</kbd>':''}${tip?'<small>'+tip+'</small>':''}</div>`).join('')+'</div>'+(State.saveOK?'':'<div class="shade">无法存档</div>')+button('close',icon('check'),'wide','',false,'继续钓鱼');break;
  default:return closePage()
  }
  $('overlay').hidden=false;
- panel.innerHTML=`<div class="bar">${back?button(back,icon('back'),'back','',false,'返回'):''}<h2>${title}</h2><span class="space"></span>${coins?cash(P.coins):''}${kind!=='offer'?'<button aria-label="关闭" data-act="close" class="x">'+icon('x')+'</button>':''}</div><div id="menuBody">${html}</div>`;
+ panel.innerHTML=`<div class="bar">${back?button(back,icon('back'),'back','',false,'返回'):''}<h2>${title}</h2><span class="space"></span>${coins?cash(State.P.coins):''}${kind!=='offer'?'<button aria-label="关闭" data-act="close" class="x">'+icon('x')+'</button>':''}</div><div id="menuBody">${html}</div>`;
  panel.querySelectorAll('[data-fish]').forEach(paintPreview);
  if(kind==='basket'||kind==='bag')mountStorage(kind==='basket');
  if(kind==='craft')bindBowl();
@@ -159,12 +159,12 @@ function openPage(kind,arg){
 function craftHTML(){
  let id=mix.id,mat=id===1?'玉米粉':'虾粉',step=mix.step;
  let html=`<div class="columns">${[1,2].map(i=>button('recipe',baitIcon(i),i===id?'btn':'sub',i,false,baitNames[i])).join('')}</div><canvas id="bowl" aria-label="大碗，加入配料后在碗里划圈揉饵"></canvas>
- <div class="supply-grid">${['麦粉',mat,'秘制香料'].map(m=>material(m,P.bag[m])).join('')}</div>`;
- if(!P.bag['麦粉']||!P.bag[mat])return html+button('shop',icon('store')+'补货','wide');
+ <div class="supply-grid">${['麦粉',mat,'秘制香料'].map(m=>material(m,State.P.bag[m])).join('')}</div>`;
+ if(!State.P.bag['麦粉']||!State.P.bag[mat])return html+button('shop',icon('store')+'补货','wide');
  if(step<3){
  let label=['麦粉','水',mat][step];
  html+=button('add',icon('plus')+(step===1?icon('drop'):matIcon(label)),'wide','',false,'加入'+label)
- }else if(step===3)html+='<div class="columns">'+button('add',icon('mix'),'sub','',false,'揉饵')+button('spice',icon('spice')+' +4','btn','',!P.bag['秘制香料'],'加香料，多做 4 份')+'</div>';
+ }else if(step===3)html+='<div class="columns">'+button('add',icon('mix'),'sub','',false,'揉饵')+button('spice',icon('spice')+' +4','btn','',!State.P.bag['秘制香料'],'加香料，多做 4 份')+'</div>';
  else if(step===4)html+=button('stir',icon('mix')+'<progress id="knead" value="0" max="100" aria-label="揉饵进度"></progress>','wide','',false,'在碗里划圈或点按揉饵');
  else html+=button('finish',icon('check')+baitIcon(id)+' × '+(mix.spice?10:6),'wide','',false,'装入背包');
  return html
@@ -198,37 +198,37 @@ function act(a,v){
  case 'study':return previewBody(i);
  case 'unstudy':return endPreview();
  case 'close':return closePage();
- case 'sound':audio.set(!audio.on);P.muted=!audio.on;save();sync();return;
+ case 'sound':audio.set(!audio.on);State.P.muted=!audio.on;State.save();sync();return;
 
  case 'keep':return keep();
  case 'travel':
- if(i===2&&P.coins<15)return;
- if(i===2)P.coins-=15;save();closePage();enter(i);toast(icon('pin')+' '+E.site);return;
+ if(i===2&&State.P.coins<15)return;
+ if(i===2)State.P.coins-=15;State.save();closePage();enter(i);toast(icon('pin')+' '+State.E.site);return;
  case 'buy':{
- let [name,,price,k]=shopGoods[i];if(owned(k)||P.coins<price)return;
- P.coins-=price;if(i>=7)P[k]=1;else if(i<3)P.stock[k]+=amounts[i];else P.bag[k]+=amounts[i];save();openPage('shop');sync();toast(shopSymbol(i)+' +'+amounts[i]+'　'+cash('−'+price));return}
+ let [name,,price,k]=shopGoods[i];if(owned(k)||State.P.coins<price)return;
+ State.P.coins-=price;if(i>=7)State.P[k]=1;else if(i<3)State.P.stock[k]+=amounts[i];else State.P.bag[k]+=amounts[i];State.save();openPage('shop');sync();toast(shopSymbol(i)+' +'+amounts[i]+'　'+cash('−'+price));return}
  case 'upgrade':{
- let m=v==='rod'?'韧线纤维':'润滑油';if(P[v]||P.bag[m]<2)return;
- P.bag[m]-=2;P[v]=1;save();openPage('bag');toast(matIcon(v)+icon('check'));return}
- case 'equip':if(!i||P.stock[i]){P.bait=i;save();closePage();toast(baitIcon(i)+icon('check'))}return;
- case 'pick':if(page==='offer'&&offers.includes(i)&&!has(i)){E.perks.push(i);page='';closePage();toast(icon('spark')+' '+traits[i][0])}return;
+ let m=v==='rod'?'韧线纤维':'润滑油';if(State.P[v]||State.P.bag[m]<2)return;
+ State.P.bag[m]-=2;State.P[v]=1;State.save();openPage('bag');toast(matIcon(v)+icon('check'));return}
+ case 'equip':if(!i||State.P.stock[i]){State.P.bait=i;State.save();closePage();toast(baitIcon(i)+icon('check'))}return;
+ case 'pick':if(page==='offer'&&offers.includes(i)&&!has(i)){State.E.perks.push(i);page='';closePage();toast(icon('spark')+' '+traits[i][0])}return;
  case 'sell':case 'sellAll':{
- let value=(a==='sell'?P.basket.splice(i,1):P.basket.splice(0)).reduce((s,f)=>s+f.price,0);
- P.coins+=value;save();sync();openPage('basket');toast(cash('+'+value));return}
+ let value=(a==='sell'?State.P.basket.splice(i,1):State.P.basket.splice(0)).reduce((s,f)=>s+f.price,0);
+ State.P.coins+=value;State.save();sync();openPage('basket');toast(cash('+'+value));return}
  case 'split':return openPage('split',i);
  case 'salvage':{
- let f=P.basket.splice(i,1)[0];if(!f)return;let sp=species[f.id];P.bag[sp.mat]+=2;P.bag[sp.gear]++;
- let bonus=Math.random()<.2;if(bonus)P.bag['秘制香料']++;
- save();sync();openPage('basket');toast(matIcon(sp.mat)+' +2　'+matIcon(sp.gear)+' +1'+(bonus?'　'+icon('spice')+' +1':''));return}
+ let f=State.P.basket.splice(i,1)[0];if(!f)return;let sp=species[f.id];State.P.bag[sp.mat]+=2;State.P.bag[sp.gear]++;
+ let bonus=Math.random()<.2;if(bonus)State.P.bag['秘制香料']++;
+ State.save();sync();openPage('basket');toast(matIcon(sp.mat)+' +2　'+matIcon(sp.gear)+' +1'+(bonus?'　'+icon('spice')+' +1':''));return}
  case 'recipe':mix={id:i,step:0,amount:0,spice:false};return openPage('craft');
  case 'spice':mix.spice=true;
  case 'add':mix.step++;return openPage('craft');
  case 'stir':return stir(3.4);
  case 'finish':{
  if(mix.step!==5)return;let mat=mix.id===1?'玉米粉':'虾粉';
- if(!P.bag['麦粉']||!P.bag[mat]||mix.spice&&!P.bag['秘制香料'])return;
- P.bag['麦粉']--;P.bag[mat]--;if(mix.spice)P.bag['秘制香料']--;
- P.stock[mix.id]+=mix.spice?10:6;save();openPage('bag');toast(baitIcon(mix.id)+' +'+(mix.spice?10:6));return}
+ if(!State.P.bag['麦粉']||!State.P.bag[mat]||mix.spice&&!State.P.bag['秘制香料'])return;
+ State.P.bag['麦粉']--;State.P.bag[mat]--;if(mix.spice)State.P.bag['秘制香料']--;
+ State.P.stock[mix.id]+=mix.spice?10:6;State.save();openPage('bag');toast(baitIcon(mix.id)+' +'+(mix.spice?10:6));return}
  default:openPage(a)
  }
 }

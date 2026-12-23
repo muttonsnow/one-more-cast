@@ -334,7 +334,123 @@ h2,h3,p{margin:0}h2{font-family:"Songti SC","STSong","SimSun",serif;letter-spaci
 <section id="study" role="dialog" aria-label="图鉴体态预览" hidden></section>
 <div id="toast" role="status" hidden></div>
 </main>
-<script>// species
+<script>// utils
+// utils.js — 无状态的通用工具：数学、随机种子、季节与 DOM 查询。
+// 不读写任何游戏状态，加载时不产生副作用。
+const TAU = Math.PI * 2;
+const clamp = (v, l = 0, h = 1) => Math.max(l, Math.min(v, h));
+const lerp = (a, b, f) => a + (b - a) * f;
+const $ = id => document.getElementById(id);
+function randomSeed() { return Math.floor(Math.random() * 900000) + 100000 }
+function seeded(n) { n = Math.imul(n ^ n >>> 16, 0x45d9f3b); n = Math.imul(n ^ n >>> 16, 0x45d9f3b); return ((n ^ n >>> 16) >>> 0) / 4294967296 }
+function cnSeason() { let m = new Date(Date.now() + 8 * 3600000).getUTCMonth() + 1; return ['冬', '春', '夏', '秋'][Math.floor(m % 12 / 3)] }
+
+;
+// data
+// data.js — 静态玩法数据：稀有度、鱼饵名、钓点与强化词条。只读。
+const rarity = ['常见', '少见', '稀有', '传说'], baitNames = ['麦香饵', '玉米饵', '鲜虾饵', '活饵'];
+const spots = [['松影湾', '听泉渡', '映霞湾', '青石滩', '杉溪口'], ['鹤鸣洲', '鹿隐湖', '月牙汀', '白鹭湾', '雾岚岛'], ['碧波塘', '竹溪苑', '云湖场', '镜水湾', '金泉塘']];
+const traits = [
+ ['聚鱼窝', '缩短等鱼时间，偏食鱼更容易咬钩。'],
+ ['大鱼追食', '小鱼引来大鱼时，松手 1 秒换钓。'],
+ ['强韧鱼线', '收线时张力增长减少 25%。'],
+ ['黄金水色', '金色鲤鱼出现权重变为原来的 6 倍。'],
+ ['顺滑线轮', '收线速度提高 25%。'],
+ ['观漂心得', '咬钩时多留 1.2 秒提竿。'],
+ ['丰收', '本钓点新钓到的鱼估价提高 30%。'],
+ ['深水钓法', '更容易遇到体型大的鱼。']
+];
+
+;
+// icons
+// icons.js — 图标词表（内联 SVG 片段）与图标/货币/鱼饵标签助手。所有图标的唯一定义处。
+const icons={
+ pin:'<path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1116 0z"/><circle cx="12" cy="10" r="2.8"/>',
+ down:'<path d="m6 9 6 6 6-6"/>',x:'<path d="m6 6 12 12M6 18 18 6"/>',
+ sound:'<path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8M19 5q7 7 0 14"/>',
+ mute:'<path d="M3 9h4l5-5v16l-5-5H3zM16 9l6 6m0-6-6 6"/>',
+ sun:'<circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/>',
+ cloud:'<path d="M6 17a4 4 0 110-8 6 6 0 0111.8-1A4.5 4.5 0 0118 17z"/>',
+ rain:'<path d="M6 15a4 4 0 010-8 6 6 0 0111.8 0A4 4 0 0118 15zM7 18l-1 2m6-2-1 3m6-3-1 2"/>',
+ snow:'<path d="M12 2v20M3 7l18 10M3 17 21 7M8 4l4 3 4-3m-8 16 4-3 4 3M3 11l4-2-1-4m12 14-1-4 4-2M6 19l1-4-4-2M18 5l-1 4 4 2"/>',
+ help:'<path d="M7.7 8a4.3 4.3 0 118 2.2c-1 1.95-3.7 1.85-3.7 4.8"/><circle cx="12" cy="19" r=".6" fill="currentColor"/>',
+ coin:'<circle cx="12" cy="12" r="10.6" fill="#ffca5b" stroke="#ffeaa8" stroke-width="1.4"/><circle cx="12" cy="12" r="7.5" stroke="#c47a21" stroke-width="1.3"/><path fill="#b57322" stroke="none" d="M8.5 8.5h7v7h-7z"/>',
+ bait:'<path d="M5 19C2 16 3 9 7 9s3 6 6 6 1-8 4-10 6 2 3 5M6 4l3 1m-5 0-2 2"/><circle cx="5" cy="18" r="1"/>',
+ cast:'<path d="M15 4v11a6 6 0 11-12 0v-4l4 4"/><circle cx="15" cy="4" r="2.1"/><path d="m19 9 2 2m-2 3 2 2"/>',
+ basket:'<path d="M3 9h18l-2 11H5L3 9zM6 9a6 6 0 0112 0M9 13v3m6-3v3"/>',
+ store:'<path d="M4 12v9h16v-9M2 10l3-7h14l3 7q-2.5 4-5 0-2.5 4-5 0-2.5 4-5 0-2.5 4-5 0zM9 21v-6h6v6"/>',
+ book:'<path d="M12 6q-5-4-10-2v15q5-2 10 2 5-4 10-2V4q-5-2-10 2v15"/>',
+ bowl:'<path d="M2 11h20q-2 9-10 9T2 11zM13 10l7-8M5 7h4M7 5v4"/>',
+ gear:'<path d="M4 19L17 6l4-1-1 4L7 22zM5 4l3 3m-6 4h4M12 2v4"/>',
+ fish:'<path d="M6 12Q14 1 22 12 14 23 6 12zM6 12 2 8v8z"/><circle cx="17" cy="11" r=".7"/>'
+};
+const icon=(n)=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${icons[n]}</svg>`;
+const cash=n=>`<span class="cash">${icon('coin')}${n}</span>`;
+Object.assign(icons,{
+ turn:'<path d="M4 11a8 8 0 0 1 14-5l2 3m0-6v6h-6"/><rect x="5" y="14" width="14" height="7" rx="2"/>',
+ cast:'<path d="M2 21 9 9Q14 1 20 6M20 6v6" stroke-width="1.75"/><path d="m2 21 3.8-6.5" stroke-width="3.2"/><circle cx="8.5" cy="16.5" r="2.5" fill="#fff4bc" stroke-width="1.55"/><path d="M20 13v7" stroke-width="1.55"/><ellipse cx="20" cy="16" rx="2" ry="3.1" fill="#fff8da" stroke-width="1.2"/><path d="M18 16a2 3 0 1 1 4 0" fill="#ef5c31" stroke="none"/>',
+ tap:'<path d="M4 9a6.2 6.2 0 1 1 12-2M7 8a3.1 3.1 0 1 1 6-1" stroke-width="1.45"/><path d="M9.3 14.4V7.6a1.55 1.55 0 0 1 3.1 0v4.5-1a1.48 1.48 0 0 1 3 0v1a1.4 1.4 0 0 1 2.8 0v1a1.35 1.35 0 0 1 2.7 0V16c0 2.6-1.2 3.7-2.3 5.5h-8.2l-5.2-6.3c-1.3-1.8.7-3.5 2-2.3z" fill="#fff7df" stroke-width="1.65"/>',
+ weight:'<circle cx="12" cy="5.5" r="3"/><path d="M6 9h12l3 12H3zM12 13v3"/>',
+ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+ star:'<path fill="currentColor" d="m12 2 3 6.4 7 1-5 5 1.2 7-6.2-3.3-6.2 3.3 1.2-7-5-5 7-1z" stroke-width="1"/>',
+ spark:'<path d="M9 3C8 11 8 11 1 13c7 1 7 1 8 9 2-8 2-8 9-9C11 11 11 11 9 3Z" fill="currentColor" stroke-width="1"/><path d="M19 2v6m3-3h-6"/>',
+ rod:'<path d="M3 21 14 6q5-6 7-2v9a2 2 0 0 1-4 0M4 20l4-5"/><circle cx="10" cy="17" r="2.6"/>',
+ reel:'<path d="M20.8 10a9 9 0 1 0-.6 6M16 9l5 2 1-5"/><circle cx="12" cy="12" r="3"/><path d="m14 14 4 4"/>',
+ rewind:'<path d="M3.2 10a9 9 0 1 1 .6 6M8 9l-5 2-1-5"/><circle cx="12" cy="12" r="3"/><path d="m10 14-4 4"/>',
+ shield:'<path d="M3 5q5 0 9-3 4 3 9 3v6q0 7-9 11-9-4-9-11zM12 8v4m0 4h.1"/>',
+ warn:'<path d="M2 19 11 3a1 1 0 0 1 2 0l9 16q.5 1.5-1.5 1.5h-17Q1.5 20.5 2 19Z"/><path d="M12 9v4m0 3h.1"/>',
+ trophy:'<path d="M6.5 3h11v5c0 10-11 10-11 0zM6 5H2c0 6 3 6 5 6m11-6h4c0 6-3 6-5 6m-5 5v5m-5 0h10"/>',
+ plus:'<path d="M12 4v16M4 12h16"/>',
+ check:'<path d="m4 13 5 5L21 6" stroke-width="2.8"/>',
+ sell:'<path d="M3 4h10l9 9-9 9-10-10z"/><circle cx="8" cy="9" r="1.4"/><path d="m11 15 4-4"/>',
+ split:'<circle cx="5.5" cy="18" r="3"/><circle cx="18.5" cy="18" r="3"/><path d="m8 16 12-13M16 16 4 3"/>',
+ drop:'<path d="M12 2Q5 11 5 14a7 7 0 0 0 14 0q0-3-7-12ZM8.5 14q0 3 3 3.5"/>',
+ arrow:'<path d="M4 12h16m-6-6 6 6-6 6"/>',back:'<path d="m15 5-7 7 7 7"/>',
+ pause:'<path d="M8 6v12m8-12v12" stroke-width="4.7"/>',
+ waves:'<path d="M2 7q2-3 5 0t5 0 5 0 5 0M2 12q2-3 5 0t5 0 5 0 5 0M2 17q2-3 5 0t5 0 5 0 5 0"/>',
+ leaf:'<path d="M6 18Q-3 6 20 3q3 21-14 15Zm-3 3 12-11"/>',
+ pack:'<path d="M9 5V2h6v3M4 19V9q0-4 5-4h6q5 0 5 4v10q0 2-2 2H6q-2 0-2-2ZM4 10h16M9 9v3m6-3v3M8 21v-5h8v5"/>',
+ flour:'<path d="M8 7q-1-3-2-4 6 1 12 0l-2 4M7 7h10M8 8C-1 19 3 21 12 21s13-2 4-13M9 15h6m-4-3h2"/>',
+ oil:'<path d="M3 8h11v12H3zM6 8V4h6v4m2 3 7-5m0 4q-3 5 0 5t0-5Z"/>',
+ line:'<path d="M5 3h14M5 21h14M7 3v18M17 3v18M7 10l10-4M7 14l10-4M7 18l10-4M17 17l5 3"/>',
+ spice:'<path d="m8 7-1-4h10l-1 4m-8 0-3 4v10h14V11l-3-4zM5 13h14M5 17h14"/>',
+ mix:'<path d="M3 13c-2-6 16-7 18-2s-13 7-14 2c0-2 6-3 7-1m0 0 7-9M3 13q2 8 9 8t9-10"/>',
+ shopBag:'<path d="M5 8h14l2 13H3zM8 10V6a4 4 0 0 1 8 0v4"/>',
+ leftRight:'<path d="m6 8-4 4 4 4m12-8 4 4-4 4M3 12h18"/>',
+ broken:'<path d="m8 2 3 6-5 2 4 3m4 1 4 2-3 6M4 17l2-2m10-6 3-2M4 12H2m18-1h2"/>',
+ recall:'<path d="M16 14V3m-4 4 4-4 4 4M16 13v2a6 6 0 0 1-12 0v-5l4 4"/>',
+ hook:'<path d="M16 6v9a6 6 0 0 1-12 0v-5l4 4"/><circle cx="16" cy="4" r="2.2"/>',
+ stash:'<path d="M3 11h18l-2 10H5zM2 11h20M9 14v4m6-4v4M12 2v6M9 5l3 3 3-3" stroke-width="1.9"/>',
+ bobber:'<path d="M12 2v18M3 18q2-1 4 0t5 0 5 0 4 0"/><ellipse cx="12" cy="11" rx="4" ry="6" fill="#fff9d9"/><path d="M8 11a4 6 0 0 1 8 0z" fill="#f86232" stroke="none"/>',
+ wheat:'<g stroke="#8b5927" stroke-width=".7" fill="#ffcc56"><path d="M13 19Q5 20 3 13q7-1 10 6Zm.5-5Q6 13 6 7q6 0 7.5 7Zm1-5C12 4 16 2 19 1q1 5-4.5 8Z" fill="#ffdd7b"/><path d="M13 19q1-7 9-6-1 7-9 6Zm1-5q1-7 8-7 0 6-8 7Z"/></g><path d="m12 18-3 4" stroke="#ebac41"/>',
+ corn:'<g transform="rotate(30 12 12)"><rect x="6.5" y="1.5" width="11" height="18" rx="5.5" fill="#ffcf4a" stroke="#b1711c" stroke-width="1"/><path d="M7 6h10M7 10h10M7 14h10M10 3v15m4-15v15" stroke="#db8b19" stroke-width="1"/><path d="M12 22Q2 19 3 10q8 2 9 10 2-7 9-10 0 9-9 12Z" stroke="#397851" fill="#94c867" stroke-width="1"/></g>',
+ shrimp:'<path d="M21 7Q16 1 9 3C-1 6 1 18 12 19L18 22l-1-4 3-3-6 1C7 17 8 11 11 10q6 2 10-3Z" fill="#ff9979" stroke="#ad4637" stroke-width="1.25"/><path d="m10 4 1 6m-5-4 3 5m-6 0 5 2m-3 3 4-1" stroke="#ffe1b4" stroke-width="1.2"/><circle cx="16" cy="6.5" r="1.3" fill="#3d3021" stroke="none"/>',
+ worm:'<path d="M3 19C10 24 14 12 8 11S5 19 12 16 14 3 20 5" stroke="#943d30" stroke-width="5"/><path d="M3 18C10 23 14 11 8 10S5 18 12 15 14 2 20 4" stroke="#ff946b" stroke-width="3"/><path d="m15 8 3 1M6 12l3 1" stroke-width="1" stroke="#af543a"/>'
+});
+function baitIcon(i){return icon(['wheat','corn','shrimp','worm'][i])}
+function badge(symbol,label){return `<span role="img" aria-label="${label}">${icon(symbol)}</span>`}
+
+;
+// motion
+// motion.js — 浮漂下沉曲线与提竿节奏的纯数学，不依赖任何状态容器。
+// 规则层（game.js 的等鱼/咬钩计时）与表现层（art.js 的漂尾）共用同一组关键点。
+const Motion = (() => {
+ // Share the two low points between the antenna, its wake and the sound.
+ const dipBeats = [.17, .535];
+ function floatDip(s) {
+  if (s.phase === 'submerged' || s.phase === 'bite') return 1;
+  if (s.phase === 'waiting') return (s.resurface || 0) * clamp(1 - s.age / .26) ** 2;
+  if (s.phase !== 'approach') return 0;
+  const u = clamp(s.age / s.limit);
+  const dip = (center, width) => Math.sin(Math.PI * clamp((u - center) / width + .5)) ** 2;
+  if (!s.willBite) return .21 * dip(.47, .82);
+  return .38 * dip(dipBeats[0], .30) + .61 * dip(dipBeats[1], .33) + clamp((u - .79) / .21) ** 1.65
+ }
+ return { dipBeats, floatDip };
+})();
+
+;
+// species
 // 数组下标对应绘图鱼种 ID。重量单位 kg，基础咬钩率单位 %，单价为每千克游戏币。
 // 饵料 0 麦香、1 玉米、2 鲜虾、3 活饵。场地 0 野钓、1 保护区、2 收费钓场。
 (() => {
@@ -1045,8 +1161,31 @@ return {init,play,update,get on(){return enabled},set(on){enabled=on;if(on)init(
 })();
 
 ;
+// state
+// state.js — 存档（State.P）、本次下竿（State.E）与当前一轮操作（State.S）的唯一持有者。
+// 只负责数据的生命周期与持久化；规则在 game.js / fight.js，界面在各 UI 模块。
+// 约定：State.S 对象身份保持不变，resetState 原地清空后重填，供战斗引擎长期引用。
+const State = (() => {
+ const blank = () => ({ coins: 100, stock: [0, 4, 2, 1], bait: 0, bag: { '麦粉': 3, '玉米粉': 2, '虾粉': 1, '秘制香料': 0, '韧线纤维': 0, '润滑油': 0 }, rod: 0, hook: 0, basket: [], records: {}, total: 0, muted: false });
+ const store = { P: blank(), S: {}, E: null, saveOK: true };
+ try {
+  const p = JSON.parse(localStorage.getItem('lake-v3'));
+  if (p && Array.isArray(p.basket) && p.bag && p.stock) store.P = { ...store.P, ...p };
+ } catch { store.saveOK = false }
+ return {
+  get P() { return store.P }, set P(v) { store.P = v },
+  get S() { return store.S },
+  get E() { return store.E }, set E(v) { store.E = v },
+  get saveOK() { return store.saveOK }, set saveOK(v) { store.saveOK = v },
+  blank,
+  save() { try { localStorage.setItem('lake-v3', JSON.stringify(store.P)) } catch { store.saveOK = false } },
+  has: i => store.E.perks.includes(i),
+  current: () => store.S.phase,
+ };
+})();
+
+;
 // art
-const TAU=Math.PI*2, clamp=(v,l=0,h=1)=>Math.max(l,Math.min(v,h)),lerp=(a,b,f)=>a+(b-a)*f;
 const art=(()=>{
 let c,deck,deckKey='';
 function poly(fill,...p){c.fillStyle=fill;c.beginPath();c.moveTo(p[0],p[1]);for(let j=2;j<p.length;j+=2)c.lineTo(p[j],p[j+1]);c.closePath();c.fill()}
@@ -1541,7 +1680,7 @@ function rod(w,h,s,t){
   if(!fight)pose={bx:.50*w,by:h*(.858+.019*whip),cx:w*.5+(tx-.5*w)*.38+w*.085*whip,cy:h*(.60-.026*whip)}
  }
  if(!ready&&!fight&&!cast)fy+=h*clamp((s.initial-s.distance)*.011,-.072,.082);
- const waterline=fy,dip=floatDip(s);
+ const waterline=fy,dip=Motion.floatDip(s);
  const underwater=s.phase==='submerged'||s.phase==='bite';
  fy+=scale*41.5*dip;
  if(s.phase==='bite'){
@@ -1555,7 +1694,7 @@ function rod(w,h,s,t){
  if(!ready&&!cast)rings(fx,waterline,w,t,fight?1.36:1+.55*dip);
  if(s.phase==='submerged'&&age<.52)splashAt(fx,waterline,scale*.63,age/.52);
  if(s.phase==='approach'&&s.willBite){
-  for(const at of dipBeats){
+  for(const at of Motion.dipBeats){
    const ripple=(age/s.limit-at)/.29;
    if(ripple>=0&&ripple<1)oval(fx,waterline,(9+38*ripple)*scale,(2+8*ripple)*scale,null,'rgba(240,255,245,'+(.9*(1-ripple))+')',1.7*scale)
   }
@@ -1603,72 +1742,32 @@ return {paint};
 
 ;
 // game
-const $=id=>document.getElementById(id),scene=$('scene'),ctx=scene.getContext('2d',{alpha:false});
-const icons={
- pin:'<path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1116 0z"/><circle cx="12" cy="10" r="2.8"/>',
- down:'<path d="m6 9 6 6 6-6"/>',x:'<path d="m6 6 12 12M6 18 18 6"/>',
- sound:'<path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8M19 5q7 7 0 14"/>',
- mute:'<path d="M3 9h4l5-5v16l-5-5H3zM16 9l6 6m0-6-6 6"/>',
- sun:'<circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/>',
- cloud:'<path d="M6 17a4 4 0 110-8 6 6 0 0111.8-1A4.5 4.5 0 0118 17z"/>',
- rain:'<path d="M6 15a4 4 0 010-8 6 6 0 0111.8 0A4 4 0 0118 15zM7 18l-1 2m6-2-1 3m6-3-1 2"/>',
- snow:'<path d="M12 2v20M3 7l18 10M3 17 21 7M8 4l4 3 4-3m-8 16 4-3 4 3M3 11l4-2-1-4m12 14-1-4 4-2M6 19l1-4-4-2M18 5l-1 4 4 2"/>',
- help:'<path d="M7.7 8a4.3 4.3 0 118 2.2c-1 1.95-3.7 1.85-3.7 4.8"/><circle cx="12" cy="19" r=".6" fill="currentColor"/>',
- coin:'<circle cx="12" cy="12" r="10.6" fill="#ffca5b" stroke="#ffeaa8" stroke-width="1.4"/><circle cx="12" cy="12" r="7.5" stroke="#c47a21" stroke-width="1.3"/><path fill="#b57322" stroke="none" d="M8.5 8.5h7v7h-7z"/>',
- bait:'<path d="M5 19C2 16 3 9 7 9s3 6 6 6 1-8 4-10 6 2 3 5M6 4l3 1m-5 0-2 2"/><circle cx="5" cy="18" r="1"/>',
- cast:'<path d="M15 4v11a6 6 0 11-12 0v-4l4 4"/><circle cx="15" cy="4" r="2.1"/><path d="m19 9 2 2m-2 3 2 2"/>',
- basket:'<path d="M3 9h18l-2 11H5L3 9zM6 9a6 6 0 0112 0M9 13v3m6-3v3"/>',
- store:'<path d="M4 12v9h16v-9M2 10l3-7h14l3 7q-2.5 4-5 0-2.5 4-5 0-2.5 4-5 0-2.5 4-5 0zM9 21v-6h6v6"/>',
- book:'<path d="M12 6q-5-4-10-2v15q5-2 10 2 5-4 10-2V4q-5-2-10 2v15"/>',
- bowl:'<path d="M2 11h20q-2 9-10 9T2 11zM13 10l7-8M5 7h4M7 5v4"/>',
- gear:'<path d="M4 19L17 6l4-1-1 4L7 22zM5 4l3 3m-6 4h4M12 2v4"/>',
- fish:'<path d="M6 12Q14 1 22 12 14 23 6 12zM6 12 2 8v8z"/><circle cx="17" cy="11" r=".7"/>'
-};
-const icon=(n)=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${icons[n]}</svg>`;
-const cash=n=>`<span class="cash">${icon('coin')}${n}</span>`;
-const rarity=['常见','少见','稀有','传说'],baitNames=['麦香饵','玉米饵','鲜虾饵','活饵'],siteNames=['野钓区','保护区域','收费钓场'];
-const spots=[['松影湾','听泉渡','映霞湾','青石滩','杉溪口'],['鹤鸣洲','鹿隐湖','月牙汀','白鹭湾','雾岚岛'],['碧波塘','竹溪苑','云湖场','镜水湾','金泉塘']];
-const traits=[
- ['聚鱼窝','缩短等鱼时间，偏食鱼更容易咬钩。'],
- ['大鱼追食','小鱼引来大鱼时，松手 1 秒换钓。'],
- ['强韧鱼线','收线时张力增长减少 25%。'],
- ['黄金水色','金色鲤鱼出现权重变为原来的 6 倍。'],
- ['顺滑线轮','收线速度提高 25%。'],
- ['观漂心得','咬钩时多留 1.2 秒提竿。'],
- ['丰收','本钓点新钓到的鱼估价提高 30%。'],
- ['深水钓法','更容易遇到体型大的鱼。']
-];
-let saveOK=true;
-const blank=()=>({coins:100,stock:[0,4,2,1],bait:0,bag:{'麦粉':3,'玉米粉':2,'虾粉':1,'秘制香料':0,'韧线纤维':0,'润滑油':0},rod:0,hook:0,basket:[],records:{},total:0,muted:false});
-let P=blank();try{let p=JSON.parse(localStorage.getItem('lake-v3'));if(p&&Array.isArray(p.basket)&&p.bag&&p.stock)P={...P,...p}}catch{saveOK=false}
-function save(){try{localStorage.setItem('lake-v3',JSON.stringify(P))}catch{saveOK=false}}
-if(P.muted)audio.set(false);
-function randomSeed(){return Math.floor(Math.random()*900000)+100000}
-function seeded(n){n=Math.imul(n^n>>>16,0x45d9f3b);n=Math.imul(n^n>>>16,0x45d9f3b);return ((n^n>>>16)>>>0)/4294967296}
-function cnSeason(){let m=new Date(Date.now()+8*3600000).getUTCMonth()+1;return ['冬','春','夏','秋'][Math.floor(m%12/3)]}
-let W=0,H=0,R=1,T=0,E,S,page='',pageArg,mainTimer=0,refreshBack=true,toastTimer=0;
-const has=i=>E.perks.includes(i),current=()=>S.phase;
+const scene=$('scene'),ctx=scene.getContext('2d',{alpha:false});
+if(State.P.muted)audio.set(false);
+let W=0,H=0,R=1,T=0,page='',pageArg,mainTimer=0,refreshBack=true,toastTimer=0;
+const has=State.has,current=State.current;
 function toast(text,ms=1850){clearTimeout(toastTimer);$('toast').innerHTML=text;$('toast').hidden=false;toastTimer=setTimeout(()=>$('toast').hidden=true,ms)}
 function buzz(n){try{if(navigator.vibrate)navigator.vibrate(n)}catch{}}
 function resetState(aim=0){
  clearControls();
- S={phase:'ready',age:0,aim,target:aim,fx:.5,dir:1,fish:null,distance:9,initial:9,tension:0,tries:0,limit:0,castingBait:0,feedAge:1,feedForce:0,follow:0,chased:false};
+ for(const k of Object.keys(State.S))delete State.S[k];
+ Object.assign(State.S,{phase:'ready',age:0,aim,target:aim,fx:.5,dir:1,fish:null,distance:9,initial:9,tension:0,tries:0,limit:0,castingBait:0,feedAge:1,feedForce:0,follow:0,chased:false});
 }
 function enter(kind,seed=randomSeed()){
  let season=cnSeason();
- E={seed,season,kind,site:spots[kind][seed%5],cloud:0,rain:0,weather:'晴',played:0,nextCheck:15,nextFee:60,caught:0,perks:[],poor:kind===2&&seeded(seed+11)<.09,depth:(1.6+seeded(seed+55)*4.7).toFixed(1)};
+ State.E={seed,season,kind,site:spots[kind][seed%5],cloud:0,rain:0,weather:'晴',played:0,nextCheck:15,nextFee:60,caught:0,perks:[],poor:kind===2&&seeded(seed+11)<.09,depth:(1.6+seeded(seed+55)*4.7).toFixed(1)};
  resetState();refreshBack=true;sync();
 }
 function showClimate(){
- let sym=E.weather==='晴'?'sun':E.weather==='多云'?'cloud':E.season==='冬'?'snow':'rain';
- $('climate').innerHTML=icon(sym);$('location').setAttribute('aria-label',E.site+' · '+E.season+'季 · '+E.weather+' · '+E.depth+' 米，切换钓场');
+ let sym=State.E.weather==='晴'?'sun':State.E.weather==='多云'?'cloud':State.E.season==='冬'?'snow':'rain';
+ $('climate').innerHTML=icon(sym);$('location').setAttribute('aria-label',State.E.site+' · '+State.E.season+'季 · '+State.E.weather+' · '+State.E.depth+' 米，切换钓场');
 }
 function phase(p,limit=0){
- if(p==='submerged'||p==='fight'||p==='landed'||p==='escaped')clearControls();S.phase=p;S.age=0;S.limit=limit;sync();
+ if(p==='submerged'||p==='fight'||p==='landed'||p==='escaped')clearControls();State.S.phase=p;State.S.age=0;State.S.limit=limit;sync();
 }
 function showCue(key,value,label){
  let el=$('tip');
- if(key==='distance')S.cueUntil=T+1.35;
+ if(key==='distance')State.S.cueUntil=T+1.35;
  if(el.className!==key||key==='distance'){
  el.className=key;el.innerHTML=value;el.setAttribute('aria-label',label)
  }
@@ -1680,110 +1779,99 @@ function sync(){
  wheel.hidden=!(fight||p==='waiting'||p==='approach'||p==='submerged');
  if(catching){$('toast').hidden=true;return}
  $('place').innerHTML=icon('pin');showClimate();
- $('coins').innerHTML=icon('coin')+P.coins;
- $('coins').setAttribute('aria-label','渔具店，余额 '+P.coins);
+ $('coins').innerHTML=icon('coin')+State.P.coins;
+ $('coins').setAttribute('aria-label','渔具店，余额 '+State.P.coins);
  $('sound').innerHTML=icon(audio.on?'sound':'mute');$('sound').setAttribute('aria-pressed',audio.on);$('help').innerHTML=icon('help');
- $('basketLabel').textContent=P.basket.length||'';$('basketLabel').hidden=!P.basket.length;
- $('basketBtn').setAttribute('aria-label','鱼篮，'+P.basket.length+' 条鱼');
- let b=ready?P.bait:S.castingBait;
+ $('basketLabel').textContent=State.P.basket.length||'';$('basketLabel').hidden=!State.P.basket.length;
+ $('basketBtn').setAttribute('aria-label','鱼篮，'+State.P.basket.length+' 条鱼');
+ let b=ready?State.P.bait:State.S.castingBait;
  $('qte').hidden=p!=='bite';
  $('advice').hidden=!fight;
  $('conditions').hidden=!ready;
  if(p==='bite')qteHUD();
- if(ready&&!P.total&&!didCast)showCue('intro',icon('tap'),'轻点水面抛竿');
+ if(ready&&!State.P.total&&!didCast)showCue('intro',icon('tap'),'轻点水面抛竿');
  else showCue('','','');
  if(fight)battleHUD();
  const tags=[];
  const tag=(a,caption,svg)=>`<button data-act="${a}" aria-label="${caption}">${svg}</button>`;
- if(E.kind===1||b===3)tags.push(tag('map','有巡查风险',icon('shield')));
- if(E.kind===2)tags.push(tag('map','每分钟 5 币',icon('clock')+cash('−5')));
- if(E.caught||E.perks.length)tags.push(tag('traits','鱼汛 '+E.caught%3+'/3，强化 '+E.perks.length,
-   icon('fish')+`<span class="pips">${[0,1,2].map(i=>`<i class="${i<E.caught%3?'on':''}"></i>`).join('')}</span>`+(E.perks.length?icon('spark')+E.perks.length:'')));
+ if(State.E.kind===1||b===3)tags.push(tag('map','有巡查风险',icon('shield')));
+ if(State.E.kind===2)tags.push(tag('map','每分钟 5 币',icon('clock')+cash('−5')));
+ if(State.E.caught||State.E.perks.length)tags.push(tag('traits','鱼汛 '+State.E.caught%3+'/3，强化 '+State.E.perks.length,
+   icon('fish')+`<span class="pips">${[0,1,2].map(i=>`<i class="${i<State.E.caught%3?'on':''}"></i>`).join('')}</span>`+(State.E.perks.length?icon('spark')+State.E.perks.length:'')));
  $('conditions').innerHTML=tags.join('');
 }
 function battleHUD(){
- wheel.hidden=S.finished;
+ wheel.hidden=State.S.finished;
  const advice=$('advice');
  // Only exceptional events interrupt the water view. Normal cues live on the rod.
  let msg='';
- if(S.follow)msg='大鱼追来 · 松手 1 秒换钓';
- else if(S.age<S.noticeUntil&&S.notice&&S.notice!=='完美提竿！')msg=S.notice;
- else if(S.stamina>0&&S.maxDistance-S.distance<3)msg='余线不足 3 米';
+ if(State.S.follow)msg='大鱼追来 · 松手 1 秒换钓';
+ else if(State.S.age<State.S.noticeUntil&&State.S.notice&&State.S.notice!=='完美提竿！')msg=State.S.notice;
+ else if(State.S.stamina>0&&State.S.maxDistance-State.S.distance<3)msg='余线不足 3 米';
  if(advice.textContent!==msg)advice.textContent=msg;
  advice.hidden=!msg
 }
 function weather(dt){
- let a=E.played/39,i=Math.floor(a),f=clamp((a-i-.47)/.53);f=f*f*(3-2*f);
- const sample=j=>{if(!j)return 0;let n=seeded(E.seed+j*307);if(j===1)return n>.4?2:1;if(j%4===0)return 0;return n<.23?0:n<({春:.52,夏:.48,秋:.68,冬:.6}[E.season])?1:2};
+ let a=State.E.played/39,i=Math.floor(a),f=clamp((a-i-.47)/.53);f=f*f*(3-2*f);
+ const sample=j=>{if(!j)return 0;let n=seeded(State.E.seed+j*307);if(j===1)return n>.4?2:1;if(j%4===0)return 0;return n<.23?0:n<({春:.52,夏:.48,秋:.68,冬:.6}[State.E.season])?1:2};
  let l=sample(i),r=sample(i+1);
- E.cloud=lerp([0,.64,1][l],[0,.64,1][r],f);E.rain=lerp(l===2?1:0,r===2?1:0,f);
- let v=E.rain>.23?(E.season==='冬'?'小雪':'小雨'):E.cloud>.25?'多云':'晴';if(v!==E.weather){E.weather=v;showClimate()}
+ State.E.cloud=lerp([0,.64,1][l],[0,.64,1][r],f);State.E.rain=lerp(l===2?1:0,r===2?1:0,f);
+ let v=State.E.rain>.23?(State.E.season==='冬'?'小雪':'小雨'):State.E.cloud>.25?'多云':'晴';if(v!==State.E.weather){State.E.weather=v;showClimate()}
 }
-function fishPool(){return species.map((sp,id)=>id).filter(i=>species[i].seasons.includes(E.season)&&species[i].sites.includes(E.kind))}
+function fishPool(){return species.map((sp,id)=>id).filter(i=>species[i].seasons.includes(State.E.season)&&species[i].sites.includes(State.E.kind))}
 function chooseFish(b){
  let ids=fishPool(),weights=ids.map(id=>{
- let f=species[id],scale=[[1,.59,.108,.013],[1,1.32,.85,.095],[1,1.06,.55,.06]][E.kind][f.rarity];
- return scale*(b===f.bait?2.1:1)*(id===7&&has(3)?6:1)*(E.depth>4&&f.rarity>0?1.15:1)
+ let f=species[id],scale=[[1,.59,.108,.013],[1,1.32,.85,.095],[1,1.06,.55,.06]][State.E.kind][f.rarity];
+ return scale*(b===f.bait?2.1:1)*(id===7&&has(3)?6:1)*(State.E.depth>4&&f.rarity>0?1.15:1)
  });
  let n=Math.random()*weights.reduce((a,v)=>a+v,0);return ids.find((id,i)=>(n-=weights[i])<0)??ids[0];
 }
 function makeFish(id,min=0){
- let f=species[id],v=+Math.min(f.max,Math.max(min, f.min+(f.max-f.min)*Math.random()**(has(7)?1.5:E.kind===2?2.25:3))).toFixed(2);
+ let f=species[id],v=+Math.min(f.max,Math.max(min, f.min+(f.max-f.min)*Math.random()**(has(7)?1.5:State.E.kind===2?2.25:3))).toFixed(2);
  return {id,kg:v,price:Math.max(1,Math.round(v*f.price*(has(6)?1.3:1)))}
 }
 let didCast=false;
 function cast(){
  if(page||current()!=='ready')return;
- if(P.basket.length>=32){openPage('basket');toast(icon('basket')+'32 / 32 '+icon('warn'));return}
- if(P.bait&&P.stock[P.bait]<=0)P.bait=0;
- $('toast').hidden=true;didCast=true;S.castingBait=P.bait;if(P.bait)P.stock[P.bait]--;
- S.target=S.aim;S.fx=.5+S.target*.28;S.distance=7+Number(E.depth)*.54;S.initial=S.distance;S.tries=0;
- if(S.stow)S.stow.start=S.age;
- save();audio.play('pickup');phase('casting',.82)
+ if(State.P.basket.length>=32){openPage('basket');toast(icon('basket')+'32 / 32 '+icon('warn'));return}
+ if(State.P.bait&&State.P.stock[State.P.bait]<=0)State.P.bait=0;
+ $('toast').hidden=true;didCast=true;State.S.castingBait=State.P.bait;if(State.P.bait)State.P.stock[State.P.bait]--;
+ State.S.target=State.S.aim;State.S.fx=.5+State.S.target*.28;State.S.distance=7+Number(State.E.depth)*.54;State.S.initial=State.S.distance;State.S.tries=0;
+ if(State.S.stow)State.S.stow.start=State.S.age;
+ State.save();audio.play('pickup');phase('casting',.82)
 }
 function waitFish(){
- S.landing=current()==='casting';
- S.resurface=floatDip(S);
- const delay=(1.7+Math.random()*2.4)*(S.castingBait===3?.56:1)*(has(0)?.65:1)*(E.poor?3.7:1);
- phase('waiting',!P.total&&!S.tries?1.65:delay);
- if(!P.total&&!S.tries)showCue('watch','浮漂轻顿两次，沉没后点水面','等浮漂完全沉没再点水面提竿')
-}
-// Share the two low points between the antenna, its wake and the sound.
-const dipBeats=[.17,.535];
-function floatDip(s){
- if(s.phase==='submerged'||s.phase==='bite')return 1;
- if(s.phase==='waiting')return (s.resurface||0)*clamp(1-s.age/.26)**2;
- if(s.phase!=='approach')return 0;
- const u=clamp(s.age/s.limit);
- const dip=(center,width)=>Math.sin(Math.PI*clamp((u-center)/width+.5))**2;
- if(!s.willBite)return .21*dip(.47,.82);
- return .38*dip(dipBeats[0],.30)+.61*dip(dipBeats[1],.33)+clamp((u-.79)/.21)**1.65
+ State.S.landing=current()==='casting';
+ State.S.resurface=Motion.floatDip(State.S);
+ const delay=(1.7+Math.random()*2.4)*(State.S.castingBait===3?.56:1)*(has(0)?.65:1)*(State.E.poor?3.7:1);
+ phase('waiting',!State.P.total&&!State.S.tries?1.65:delay);
+ if(!State.P.total&&!State.S.tries)showCue('watch','浮漂轻顿两次，沉没后点水面','等浮漂完全沉没再点水面提竿')
 }
 function approach(){
- let id=chooseFish(S.castingBait),f=species[id],b=S.castingBait;
- let chance=(f.chance+(b===f.bait?13:0)+(b===3?20:0)+(P.hook?9:0)+(has(0)?9:0))/100;
- S.tries++;S.willBite=(!P.total&&S.tries===1)||S.tries>=3||Math.random()<chance;
- S.fish=makeFish(id);
- phase('approach',S.willBite?1.87+Math.random()*.34-.35*fishLoad(S.fish):.73)
+ let id=chooseFish(State.S.castingBait),f=species[id],b=State.S.castingBait;
+ let chance=(f.chance+(b===f.bait?13:0)+(b===3?20:0)+(State.P.hook?9:0)+(has(0)?9:0))/100;
+ State.S.tries++;State.S.willBite=(!State.P.total&&State.S.tries===1)||State.S.tries>=3||Math.random()<chance;
+ State.S.fish=makeFish(id);
+ phase('approach',State.S.willBite?1.87+Math.random()*.34-.35*fishLoad(State.S.fish):.73)
 }
 function takeFloat(){
- const windowTime=P.total?1.07-.36*fishLoad(S.fish):1.4;
+ const windowTime=State.P.total?1.07-.36*fishLoad(State.S.fish):1.4;
  phase('submerged',windowTime+(has(5)?1.2:0));
  audio.play('plop');buzz(24)
 }
 function releaseLine(msg){
  const stow=current()==='waiting'||current()==='approach'?
-  {target:S.target,depth:.49+clamp((S.initial-S.distance)*.011,-.072,.082)}:null;
- resetState(S.aim);S.stow=stow;
- if(P.bait&&!P.stock[P.bait])P.bait=0;save();sync();if(msg)toast(msg)
+  {target:State.S.target,depth:.49+clamp((State.S.initial-State.S.distance)*.011,-.072,.082)}:null;
+ resetState(State.S.aim);State.S.stow=stow;
+ if(State.P.bait&&!State.P.stock[State.P.bait])State.P.bait=0;State.save();sync();if(msg)toast(msg)
 }
 function land(){
- if(current()!=='fight'||S.stamina!==0||!S.finished||S.finishTime<.66)return;
- let f=S.fish,sp=species[f.id];S.distance=0;
+ if(current()!=='fight'||State.S.stamina!==0||!State.S.finished||State.S.finishTime<.66)return;
+ let f=State.S.fish,sp=species[f.id];State.S.distance=0;
  let flee=Math.random()<.002+.012*clamp(f.kg/18);
- S.slip=flee;
+ State.S.slip=flee;
  phase('landed');audio.play('land');buzz([34,48,60]);
- let record=!P.records[f.id]||P.records[f.id]<f.kg;
+ let record=!State.P.records[f.id]||State.P.records[f.id]<f.kg;
  $('landed').innerHTML=`<div class="title"><div class="stars" role="img" aria-label="${rarity[sp.rarity]}">${icon('star').repeat(sp.rarity+1)}</div>
  <h1>${sp.name}${record&&!flee?badge('trophy','个人纪录'):''}</h1></div>
  <div class="stats"><div class="values" data-size="${bodyTier(f)}"><b>${bodyLabel(f)}</b><span aria-label="重量 ${f.kg} 千克">${icon('weight')}${f.kg.toFixed(2)} <small>kg</small></span><span aria-label="预计售价 ${f.price} 币">${cash(f.price)}</span></div>
@@ -1793,48 +1881,48 @@ function showEscape(){
  $('landed').innerHTML=`<div class="title" aria-label="鱼挣脱了"><div class="stars">${icon("broken")}</div><h1>鱼挣脱了</h1></div><div id="tipFree">${icon("tap")}</div>`
 }
 function keep(){
- if(current()!=='landed'||S.slip)return;
- let f=S.fish;P.records[f.id]=Math.max(P.records[f.id]||0,f.kg);P.basket.unshift(f);P.total++;E.caught++;
- releaseLine();if(E.caught%3===0&&E.perks.length<traits.length)offerTraits();
+ if(current()!=='landed'||State.S.slip)return;
+ let f=State.S.fish;State.P.records[f.id]=Math.max(State.P.records[f.id]||0,f.kg);State.P.basket.unshift(f);State.P.total++;State.E.caught++;
+ releaseLine();if(State.E.caught%3===0&&State.E.perks.length<traits.length)offerTraits();
 }
 
 
 function encounter(){
- let live=S.castingBait===3&&current()!=='ready';
- if(current()==='landed'||current()==='escaped'||(E.kind!==1&&!live))return;
- let risk=(E.kind===1?clamp(.012+E.played*.00043,0,.135):0)+(live?.105:0);
+ let live=State.S.castingBait===3&&current()!=='ready';
+ if(current()==='landed'||current()==='escaped'||(State.E.kind!==1&&!live))return;
+ let risk=(State.E.kind===1?clamp(.012+State.E.played*.00043,0,.135):0)+(live?.105:0);
  if(Math.random()>=risk)return;
- let count=P.basket.length,cost=Math.min(P.coins,live?55:35);
- P.coins-=cost;P.rod=0;P.hook=0;P.bag['润滑油']=0;P.bag['韧线纤维']=0;
- if(E.kind===1)P.basket=[];
- if(live)P.stock[3]=0;
- P.bait=0;save();enter(0);audio.play('snap');
- openPage('notice',icon('shield')+' 巡查　'+cash('−'+cost)+'<br>'+icon('rod')+icon('hook')+(live?icon('worm'):'')+(count&&!P.basket.length?icon('basket')+' × '+count:'')+' 已没收')
+ let count=State.P.basket.length,cost=Math.min(State.P.coins,live?55:35);
+ State.P.coins-=cost;State.P.rod=0;State.P.hook=0;State.P.bag['润滑油']=0;State.P.bag['韧线纤维']=0;
+ if(State.E.kind===1)State.P.basket=[];
+ if(live)State.P.stock[3]=0;
+ State.P.bait=0;State.save();enter(0);audio.play('snap');
+ openPage('notice',icon('shield')+' 巡查　'+cash('−'+cost)+'<br>'+icon('rod')+icon('hook')+(live?icon('worm'):'')+(count&&!State.P.basket.length?icon('basket')+' × '+count:'')+' 已没收')
 }
 function tick(dt){
  if(page)return;
- S.age+=dt;S.feedAge+=dt;
- S.crankGrip=clamp((S.crankGrip||0)+dt*(T<S.crankUntil?8:-5));
- if(current()==='casting'&&S.age>=.34&&S.age-dt<.34)audio.play('cast');
- if(current()==='landed'&&S.slip&&S.age>1.4){phase('escaped');audio.play('splash');showEscape();return}
+ State.S.age+=dt;State.S.feedAge+=dt;
+ State.S.crankGrip=clamp((State.S.crankGrip||0)+dt*(T<State.S.crankUntil?8:-5));
+ if(current()==='casting'&&State.S.age>=.34&&State.S.age-dt<.34)audio.play('cast');
+ if(current()==='landed'&&State.S.slip&&State.S.age>1.4){phase('escaped');audio.play('splash');showEscape();return}
  if(current()==='landed'||current()==='escaped')return;
- E.played+=dt;weather(dt);
- if(E.kind===2&&E.played>=E.nextFee){
- if(P.coins<5){enter(0);openPage('notice','余额不足，已返回野钓区。');return}
- E.nextFee+=60;P.coins-=5;save();sync();toast(icon('clock')+cash('−5'))
+ State.E.played+=dt;weather(dt);
+ if(State.E.kind===2&&State.E.played>=State.E.nextFee){
+ if(State.P.coins<5){enter(0);openPage('notice','余额不足，已返回野钓区。');return}
+ State.E.nextFee+=60;State.P.coins-=5;State.save();sync();toast(icon('clock')+cash('−5'))
  }
- if(E.played>=E.nextCheck){E.nextCheck+=15;encounter();if(page)return}
+ if(State.E.played>=State.E.nextCheck){State.E.nextCheck+=15;encounter();if(page)return}
  if(current()==='fight'){tickFight(dt);return}
- if(current()==='approach'&&S.willBite){
-  for(const at of dipBeats)if(S.age-dt<at*S.limit&&S.age>=at*S.limit)audio.play('dip')
+ if(current()==='approach'&&State.S.willBite){
+  for(const at of Motion.dipBeats)if(State.S.age-dt<at*State.S.limit&&State.S.age>=at*State.S.limit)audio.play('dip')
  }
  if(current()==='bite')moveQTE(dt);
- if(S.age<S.limit)return;
+ if(State.S.age<State.S.limit)return;
  switch(current()){
- case 'casting':S.stow=null;audio.play('plop');waitFish();break;
+ case 'casting':State.S.stow=null;audio.play('plop');waitFish();break;
  case 'waiting':approach();break;
  case 'approach':
- if(!S.willBite){waitFish();break}
+ if(!State.S.willBite){waitFish();break}
  takeFloat();break;
  case 'submerged':missBite('提竿晚了');break;
  case 'bite':missBite('没钩稳');break;
@@ -1847,17 +1935,17 @@ function sizeScene(){
 let lastFrame=-1;
 function drawFrame(now){
  requestAnimationFrame(drawFrame);if(document.hidden)return;
- let gap=now-lastFrame,fast=S.feedAge<.4||S.stow&&S.age<.42||['fight','casting','approach','submerged','bite','landed'].includes(current());
+ let gap=now-lastFrame,fast=State.S.feedAge<.4||State.S.stow&&State.S.age<.42||['fight','casting','approach','submerged','bite','landed'].includes(current());
  if(gap<(bookPreview?31:page?48:fast?14:31))return;
  let dt=lastFrame<0?0:Math.min(.12,gap*.001);lastFrame=now;T+=dt;
  if(!page)advanceKeys(dt);
- tick(dt);audio.update(T,E.rain);
+ tick(dt);audio.update(T,State.E.rain);
  if(!page||bookPreview||refreshBack||now-mainTimer>=160){
- art.paint(ctx,W,H,R,bookPreview||S,T,E);mainTimer=now;
+ art.paint(ctx,W,H,R,bookPreview||State.S,T,State.E);mainTimer=now;
  if(refreshBack){let bg=$('backdrop');bg.hidden=window.innerWidth<=W+1;if(!bg.hidden){bg.width=160;bg.height=200;bg.getContext('2d').drawImage(scene,0,0,160,200)}refreshBack=false}
  }
   if(!$('hud').hidden&&!page){
-   if($('tip').className==='distance'&&S.cueUntil<T)$('tip').hidden=true;
+   if($('tip').className==='distance'&&State.S.cueUntil<T)$('tip').hidden=true;
  }
 }
 
@@ -1868,10 +1956,10 @@ function drawFrame(now){
 // the previous pass. Swipes are judged against the last displayed position.
 const upDown=d=>d<0?'上滑':'下滑';
 function beginBite(){
- if(page||current()!=='submerged'||S.age>=S.limit)return;
+ if(page||current()!=='submerged'||State.S.age>=State.S.limit)return;
  clearControls();
- const starter=!P.total,load=fishLoad(S.fish);
- const q=S.q={
+ const starter=!State.P.total,load=fishLoad(State.S.fish);
+ const q=State.S.q={
   hits:0,miss:0,dir:Math.random()<.5?-1:1,timer:0,center:.5,
   half:(starter?.175:.145)-.023*load,pass:(starter?.57:.49)-.048*load,point:.5,until:0,feedback:'',
   perfect:0,armed:0,blocked:0
@@ -1884,11 +1972,11 @@ function beginBite(){
 function newPass(q){
  q.center=.34+.32*Math.random();
  q.timer=0;q.start=q.dir<0?.98:.02;q.point=q.start;
- q.armed=(q.hits?S.age:0)+.10;
+ q.armed=(q.hits?State.S.age:0)+.10;
  q.until=0;q.feedback='';
 }
 function moveQTE(dt){
- const q=S.q;
+ const q=State.S.q;
  q.timer+=dt;
  // Reflect at both ends instead of slowing down near either edge.
  let offset=(q.start+q.dir*q.timer/q.pass+40)%2;
@@ -1901,15 +1989,15 @@ function missBite(reason){
 }
 function flick(dir){
  if(page||current()!=='bite')return;
- let q=S.q;
- if(S.age<q.armed||S.age<q.blocked)return;
+ let q=State.S.q;
+ if(State.S.age<q.armed||State.S.age<q.blocked)return;
  const error=Math.abs(q.point-q.center);
  const timing=error<=q.half+.015;
  if(dir!==q.dir||!timing){
-  q.miss++;q.blocked=S.age+.23;
+  q.miss++;q.blocked=State.S.age+.23;
   if(q.miss>=3){missBite(dir!==q.dir?'方向滑反了':'提竿没抓准');return}
   q.feedback=dir!==q.dir?'滑反了，再'+upDown(q.dir):'没进绿区，再'+upDown(q.dir);
-  q.until=S.age+.53;audio.play('tap');buzz(22);qteHUD();return
+  q.until=State.S.age+.53;audio.play('tap');buzz(22);qteHUD();return
  }
  q.hits++;if(error<.069)q.perfect++;
  if(q.hits===2){strike();return}
@@ -1917,8 +2005,8 @@ function flick(dir){
  newPass(q);qteHUD()
 }
 function qteHUD(){
- const q=S.q,win=Math.abs(q.point-q.center)<=q.half,miss=S.age<q.until;
- $('qClock').style.setProperty('--left',clamp(1-S.age/S.limit));
+ const q=State.S.q,win=Math.abs(q.point-q.center)<=q.half,miss=State.S.age<q.until;
+ $('qClock').style.setProperty('--left',clamp(1-State.S.age/State.S.limit));
  $('qte').dataset.state=miss?'miss':win?'in':'seek';
  $('qte').dataset.dir=q.dir<0?'up':'down';
  $('cursor').style.top=(100*q.point)+'%';
@@ -1944,212 +2032,212 @@ function fishLoad(f){
  return .76*Math.log1p(f.kg)/Math.log(19)+.24*growth
 }
 function setFish(f,bonus=0){
- S.fish=f;
+ State.S.fish=f;
  const tier=bodyTier(f),profile=behavior[f.id],load=fishLoad(f);
- S.tier=tier;S.profile=profile;S.load=load;S.heavy=clamp((load-.30)/.57);
- S.effort=(.34+1.88*load)*[.89,1,1.05,.96,1.02,.95,1.09,1.12][f.id];
- S.tempo=profile[2]*(.79+.50*load);
- S.runGap=profile[0]*(1.4-.62*load);
- S.requiredRuns=f.kg<1.5?0:f.kg<7?1:2;
- S.runFeed=.18+.26*load;
- S.stamina=100-bonus;S.rushing=false;S.finished=false;S.finishTime=0;S.home=0;
- S.tension=42;S.aim=0;S.command=0;S.power=0;
- S.dir=S.fx>.60?-1:S.fx<.40?1:Math.random()<.5?-1:1;
- S.tailTime=0;S.facing=S.dir;S.pitch=0;S.surge=0;S.bendSide=S.dir;S.creakAt=0;S.lastReading='';
- S.turnAt=S.age+1.95/S.tempo;S.lastPull=S.age;
- S.nextRun=S.age+S.runGap*(.94+.12*Math.random());
- S.swim='pull';S.paceAge=0;S.runs=0;
- S.danger=0;S.slack=0;S.controlled=0;S.noControl=0;S.follow=0;S.spark=0;S.pulse=0;
- S.aimCenter=-S.dir*.49;S.aimGoal=.49;S.drift=Math.random()*5;
- S.band=.94*(.416-.20*load-.028*tier)-.012*S.heavy;
- S.dashSolved=false;S.heldRuns=0;S.given=0;S.rodWork=0;
- S.braceTime=0;S.turnWork=0;S.countered=false;S.counterFlash=0;
- S.notice=bonus>=8?'完美提竿！':'';
- S.noticeUntil=S.age+.65;
- S.maxDistance=Math.max(18,S.initial+10)+tier*1.25
+ State.S.tier=tier;State.S.profile=profile;State.S.load=load;State.S.heavy=clamp((load-.30)/.57);
+ State.S.effort=(.34+1.88*load)*[.89,1,1.05,.96,1.02,.95,1.09,1.12][f.id];
+ State.S.tempo=profile[2]*(.79+.50*load);
+ State.S.runGap=profile[0]*(1.4-.62*load);
+ State.S.requiredRuns=f.kg<1.5?0:f.kg<7?1:2;
+ State.S.runFeed=.18+.26*load;
+ State.S.stamina=100-bonus;State.S.rushing=false;State.S.finished=false;State.S.finishTime=0;State.S.home=0;
+ State.S.tension=42;State.S.aim=0;State.S.command=0;State.S.power=0;
+ State.S.dir=State.S.fx>.60?-1:State.S.fx<.40?1:Math.random()<.5?-1:1;
+ State.S.tailTime=0;State.S.facing=State.S.dir;State.S.pitch=0;State.S.surge=0;State.S.bendSide=State.S.dir;State.S.creakAt=0;State.S.lastReading='';
+ State.S.turnAt=State.S.age+1.95/State.S.tempo;State.S.lastPull=State.S.age;
+ State.S.nextRun=State.S.age+State.S.runGap*(.94+.12*Math.random());
+ State.S.swim='pull';State.S.paceAge=0;State.S.runs=0;
+ State.S.danger=0;State.S.slack=0;State.S.controlled=0;State.S.noControl=0;State.S.follow=0;State.S.spark=0;State.S.pulse=0;
+ State.S.aimCenter=-State.S.dir*.49;State.S.aimGoal=.49;State.S.drift=Math.random()*5;
+ State.S.band=.94*(.416-.20*load-.028*tier)-.012*State.S.heavy;
+ State.S.dashSolved=false;State.S.heldRuns=0;State.S.given=0;State.S.rodWork=0;
+ State.S.braceTime=0;State.S.turnWork=0;State.S.countered=false;State.S.counterFlash=0;
+ State.S.notice=bonus>=8?'完美提竿！':'';
+ State.S.noticeUntil=State.S.age+.65;
+ State.S.maxDistance=Math.max(18,State.S.initial+10)+tier*1.25
 }
 function strike(){
- if(page||current()!=='bite'||S.q.hits<2)return;
+ if(page||current()!=='bite'||State.S.q.hits<2)return;
  audio.play('strike');buzz(38);
- S.initial=S.distance=clamp(S.distance,5.5,15);
- S.fx=clamp(.5+S.target*.27,.24,.76);S.age=0;setFish(S.fish,4*S.q.perfect);
+ State.S.initial=State.S.distance=clamp(State.S.distance,5.5,15);
+ State.S.fx=clamp(.5+State.S.target*.27,.24,.76);State.S.age=0;setFish(State.S.fish,4*State.S.q.perfect);
  phase('fight')
 }
-function braced(){return Math.abs(S.aim-S.aimCenter)<=S.band}
+function braced(){return Math.abs(State.S.aim-State.S.aimCenter)<=State.S.band}
 function moveRod(x){
- if(current()==='fight'&&(S.finished||S.stamina<=0))return;
- let old=S.aim;S.aim=clamp(x,-1,1);
- if(current()!=='fight'||S.follow)return;
- let closer=Math.abs(S.aimCenter-old)-Math.abs(S.aimCenter-S.aim);
- if(closer>0&&S.tension>=20&&S.tension<84&&S.swim!=='rush'){
-  const used=Math.min(closer,1-S.rodWork);
-  S.rodWork+=used;
-  if(used>0)S.spark=.6;
+ if(current()==='fight'&&(State.S.finished||State.S.stamina<=0))return;
+ let old=State.S.aim;State.S.aim=clamp(x,-1,1);
+ if(current()!=='fight'||State.S.follow)return;
+ let closer=Math.abs(State.S.aimCenter-old)-Math.abs(State.S.aimCenter-State.S.aim);
+ if(closer>0&&State.S.tension>=20&&State.S.tension<84&&State.S.swim!=='rush'){
+  const used=Math.min(closer,1-State.S.rodWork);
+  State.S.rodWork+=used;
+  if(used>0)State.S.spark=.6;
  }
 }
 function chooseSide(flip=true){
- if(flip)S.dir*=-1;
- S.aimGoal=.36+Math.random()*(.6-S.band);
- S.rodWork=0;
- S.turnAt=S.age+(1.35+Math.random()*.94)/S.tempo;
+ if(flip)State.S.dir*=-1;
+ State.S.aimGoal=.36+Math.random()*(.6-State.S.band);
+ State.S.rodWork=0;
+ State.S.turnAt=State.S.age+(1.35+Math.random()*.94)/State.S.tempo;
 }
-function pushLine(power){S.command=clamp(power,-1,1)}
+function pushLine(power){State.S.command=clamp(power,-1,1)}
 function loseFish(reason){
  clearControls();audio.play('snap');buzz([65,28,42]);
  releaseLine();toast(icon('broken')+reason,2450)
 }
 function beginLift(){
- if(current()!=='fight'||S.stamina>0||S.finished||S.follow||S.distance>1.6)return;
- clearControls();S.finished=true;S.finishTime=0;S.liftFrom=S.distance;
- S.tension=14;S.power=0;audio.play('cast')
+ if(current()!=='fight'||State.S.stamina>0||State.S.finished||State.S.follow||State.S.distance>1.6)return;
+ clearControls();State.S.finished=true;State.S.finishTime=0;State.S.liftFrom=State.S.distance;
+ State.S.tension=14;State.S.power=0;audio.play('cast')
 }
 function stage(mode){
- S.swim=mode;S.paceAge=0;S.rushing=mode==='rush';
+ State.S.swim=mode;State.S.paceAge=0;State.S.rushing=mode==='rush';
  if(mode==='warn'){
-  S.dashSolved=false;
-  S.runWarning=1.02-.42*S.load+.13*Math.random();S.fake=S.runs>0&&Math.random()<S.profile[3]*(.5+S.load)&&S.fakeLast!==S.runs;
-  if(S.fake)S.fakeLast=S.runs;
+  State.S.dashSolved=false;
+  State.S.runWarning=1.02-.42*State.S.load+.13*Math.random();State.S.fake=State.S.runs>0&&Math.random()<State.S.profile[3]*(.5+State.S.load)&&State.S.fakeLast!==State.S.runs;
+  if(State.S.fake)State.S.fakeLast=State.S.runs;
   audio.play('bite');buzz([20,35,16])
  }else if(mode==='rush'){
-  S.runs++;S.given=0;S.braceTime=0;S.dashSolved=false;
-  S.runLength=.72+.74*S.load+.19*Math.random();
-  S.runForce=S.profile[1]*(.70+.51*S.load)*(.96+.08*Math.random());
-  if(S.fx>.72&&S.dir>0||S.fx<.28&&S.dir<0)chooseSide();
+  State.S.runs++;State.S.given=0;State.S.braceTime=0;State.S.dashSolved=false;
+  State.S.runLength=.72+.74*State.S.load+.19*Math.random();
+  State.S.runForce=State.S.profile[1]*(.70+.51*State.S.load)*(.96+.08*Math.random());
+  if(State.S.fx>.72&&State.S.dir>0||State.S.fx<.28&&State.S.dir<0)chooseSide();
   audio.play('splash');buzz(30)
  }else if(mode==='return'){
-  S.turnWork=0;S.countered=false;
-  chooseSide();audio.play('eddy');S.restTime=1.24-.50*S.load+Math.random()*.38;S.pulse=.95;
-  S.nextRun=S.age+S.runGap*(.94+.22*Math.random());
+  State.S.turnWork=0;State.S.countered=false;
+  chooseSide();audio.play('eddy');State.S.restTime=1.24-.50*State.S.load+Math.random()*.38;State.S.pulse=.95;
+  State.S.nextRun=State.S.age+State.S.runGap*(.94+.22*Math.random());
  }else if(mode==='pull'){
-  S.turnAt=S.age+(.76+Math.random()*.84)/S.tempo
+  State.S.turnAt=State.S.age+(.76+Math.random()*.84)/State.S.tempo
  }
 }
 function advanceFish(dt){
- S.paceAge+=dt;
- if(S.swim==='pull'){
-  if(S.age>=S.nextRun)stage('warn');
-  else if(S.age>=S.turnAt)chooseSide();
- }else if(S.swim==='warn'&&S.paceAge>=S.runWarning){
-  if(S.fake){stage('return');S.nextRun=S.age+1.82;S.notice='假动作！收线';S.noticeUntil=S.age+.7}
+ State.S.paceAge+=dt;
+ if(State.S.swim==='pull'){
+  if(State.S.age>=State.S.nextRun)stage('warn');
+  else if(State.S.age>=State.S.turnAt)chooseSide();
+ }else if(State.S.swim==='warn'&&State.S.paceAge>=State.S.runWarning){
+  if(State.S.fake){stage('return');State.S.nextRun=State.S.age+1.82;State.S.notice='假动作！收线';State.S.noticeUntil=State.S.age+.7}
   else stage('rush')
- }else if(S.swim==='rush'&&S.paceAge>=S.runLength){
-  if(!S.dashSolved&&S.requiredRuns){
-   S.stamina=Math.min(100,S.stamina+2+5*S.load);S.distance+=.25+.7*S.load;
-   S.notice=S.given>S.runFeed?'猛冲时顺箭头稳住竿尖':'猛冲时逆时针放线';S.noticeUntil=S.age+1.05
-  }else if(S.dashSolved){
-   S.heldRuns++;
-   S.stamina=Math.max(1,8*(S.requiredRuns-S.heldRuns),S.stamina-(6-4*S.heavy));
+ }else if(State.S.swim==='rush'&&State.S.paceAge>=State.S.runLength){
+  if(!State.S.dashSolved&&State.S.requiredRuns){
+   State.S.stamina=Math.min(100,State.S.stamina+2+5*State.S.load);State.S.distance+=.25+.7*State.S.load;
+   State.S.notice=State.S.given>State.S.runFeed?'猛冲时顺箭头稳住竿尖':'猛冲时逆时针放线';State.S.noticeUntil=State.S.age+1.05
+  }else if(State.S.dashSolved){
+   State.S.heldRuns++;
+   State.S.stamina=Math.max(1,8*(State.S.requiredRuns-State.S.heldRuns),State.S.stamina-(6-4*State.S.heavy));
   }
   stage('return')
- }else if(S.swim==='return'&&S.paceAge>=S.restTime)stage('pull');
- const intensity=S.tempo,wave=Math.sin(S.age*2.86*intensity+S.drift);
- const surge=S.rushing?S.heavy*.16*Math.sin(Math.PI*S.paceAge/S.runLength):0;
- const goal=-S.dir*clamp(S.aimGoal+.09*wave+.038*Math.sin(S.age*5.1)+surge,.28,1-S.band);
- let speed=(S.swim==='return'?2.05:1.65)*intensity;
- S.aimCenter+=clamp(goal-S.aimCenter,-dt*speed,dt*speed);
- let v=(.152+.066*wave)*intensity*(S.swim==='warn'?.18:S.rushing?2.35:braced()?.73:1.08);
- S.fx=clamp(S.fx+dt*S.dir*v*clamp(Math.abs((S.dir>0?.82:.18)-S.fx)/.14,0,1),.18,.82);
+ }else if(State.S.swim==='return'&&State.S.paceAge>=State.S.restTime)stage('pull');
+ const intensity=State.S.tempo,wave=Math.sin(State.S.age*2.86*intensity+State.S.drift);
+ const surge=State.S.rushing?State.S.heavy*.16*Math.sin(Math.PI*State.S.paceAge/State.S.runLength):0;
+ const goal=-State.S.dir*clamp(State.S.aimGoal+.09*wave+.038*Math.sin(State.S.age*5.1)+surge,.28,1-State.S.band);
+ let speed=(State.S.swim==='return'?2.05:1.65)*intensity;
+ State.S.aimCenter+=clamp(goal-State.S.aimCenter,-dt*speed,dt*speed);
+ let v=(.152+.066*wave)*intensity*(State.S.swim==='warn'?.18:State.S.rushing?2.35:braced()?.73:1.08);
+ State.S.fx=clamp(State.S.fx+dt*State.S.dir*v*clamp(Math.abs((State.S.dir>0?.82:.18)-State.S.fx)/.14,0,1),.18,.82);
 }
 function followFish(dt){
- if(has(1)&&!S.chased&&S.stamina<57&&S.swim==='pull'&&S.fish.kg<2.8){
-  S.chased=true;S.follow=2.05;S.rested=0;audio.play('bite')
+ if(has(1)&&!State.S.chased&&State.S.stamina<57&&State.S.swim==='pull'&&State.S.fish.kg<2.8){
+  State.S.chased=true;State.S.follow=2.05;State.S.rested=0;audio.play('bite')
  }
- if(!S.follow)return false;
- S.follow=Math.max(0,S.follow-dt);
- S.rested=!finger&&!reelFinger&&Math.abs(S.command)<.1?S.rested+dt:0;
- S.tension=lerp(S.tension,44,dt*3);S.turnAt+=dt;S.nextRun+=dt;
- if(S.rested>=.95){
-  let options=fishPool().filter(i=>[3,4,5,6].includes(i)&&species[i].max>S.fish.kg+1.2);
+ if(!State.S.follow)return false;
+ State.S.follow=Math.max(0,State.S.follow-dt);
+ State.S.rested=!finger&&!reelFinger&&Math.abs(State.S.command)<.1?State.S.rested+dt:0;
+ State.S.tension=lerp(State.S.tension,44,dt*3);State.S.turnAt+=dt;State.S.nextRun+=dt;
+ if(State.S.rested>=.95){
+  let options=fishPool().filter(i=>[3,4,5,6].includes(i)&&species[i].max>State.S.fish.kg+1.2);
   if(options.length){
-   let prize=makeFish(options[Math.floor(Math.random()*options.length)],S.fish.kg+1.2);
-   clearControls();setFish(prize);S.distance=S.initial*.94;audio.play('strike');
-   S.notice='大鱼抢钩！';S.noticeUntil=S.age+.9
+   let prize=makeFish(options[Math.floor(Math.random()*options.length)],State.S.fish.kg+1.2);
+   clearControls();setFish(prize);State.S.distance=State.S.initial*.94;audio.play('strike');
+   State.S.notice='大鱼抢钩！';State.S.noticeUntil=State.S.age+.9
   }
-  S.follow=0
+  State.S.follow=0
  }
  return true
 }
 function checkLine(dt){
- S.tension=clamp(S.tension,0,100);
- const high=S.tension>=97,low=S.tension<9;
+ State.S.tension=clamp(State.S.tension,0,100);
+ const high=State.S.tension>=97,low=State.S.tension<9;
  // The rod flexes at peak load. Actively paying out line relieves it immediately.
- const tolerance=P.rod?1.50:1.20;
- const relieving=S.command<-.25&&S.power<-.10;
- S.danger=Math.max(0,S.danger+dt*(relieving?-3:high?1:-2.4));
- S.slack=clamp(S.slack+dt*(low?1:-1.4),0,1.5);
- if(S.danger>=tolerance){loseFish('断线了 · 张力过高');return false}
- if(S.slack>1.06){loseFish('脱钩了 · 鱼线太松');return false}
- if(S.distance>=S.maxDistance){loseFish('鱼跑了 · 放线太远');return false}
+ const tolerance=State.P.rod?1.50:1.20;
+ const relieving=State.S.command<-.25&&State.S.power<-.10;
+ State.S.danger=Math.max(0,State.S.danger+dt*(relieving?-3:high?1:-2.4));
+ State.S.slack=clamp(State.S.slack+dt*(low?1:-1.4),0,1.5);
+ if(State.S.danger>=tolerance){loseFish('断线了 · 张力过高');return false}
+ if(State.S.slack>1.06){loseFish('脱钩了 · 鱼线太松');return false}
+ if(State.S.distance>=State.S.maxDistance){loseFish('鱼跑了 · 放线太远');return false}
  return true
 }
 function pullFish(dt){
- const held=braced(),rush=S.rushing,relief=S.swim==='return';
- const pull=Math.max(0,S.power),feed=Math.max(0,-S.power);
- const size=S.effort,gear=(has(2)?.75:1)*(P.rod?.86:1);
+ const held=braced(),rush=State.S.rushing,relief=State.S.swim==='return';
+ const pull=Math.max(0,State.S.power),feed=Math.max(0,-State.S.power);
+ const size=State.S.effort,gear=(has(2)?.75:1)*(State.P.rod?.86:1);
  // Maintaining a bend and matching the fish's direction costs it energy.
  // A sustained hard wind, a sudden run and a slack return have distinct risks.
- let force=rush?(50+13*Math.sin(S.paceAge*5.4))*S.runForce:relief?-24:S.swim==='warn'?5:0;
- const leverage=held?1:1.45+.45*S.heavy;
+ let force=rush?(50+13*Math.sin(State.S.paceAge*5.4))*State.S.runForce:relief?-24:State.S.swim==='warn'?5:0;
+ const leverage=held?1:1.45+.45*State.S.heavy;
  let slope=force+pull*(20*leverage+13*size)*gear-feed*(rush?74:56);
  if(!rush){
-  slope+=(29-S.tension)*.51+(held?-3:4)+Math.sin(S.age*3+S.drift)*4;
- }else slope+=held?-6-3*S.heavy:8*S.heavy;
+  slope+=(29-State.S.tension)*.51+(held?-3:4)+Math.sin(State.S.age*3+State.S.drift)*4;
+ }else slope+=held?-6-3*State.S.heavy:8*State.S.heavy;
  // Soften only rising peak loads, leaving ordinary reeling and release unchanged.
- if(slope>0)slope*=1-.30*clamp((S.tension-70)/15);
- S.tension+=dt*slope;
- let gained=pull*(has(4)?1.25:1)*(P.rod?1.13:1)*(held?2.15:.62)/Math.pow(size,.8);
+ if(slope>0)slope*=1-.30*clamp((State.S.tension-70)/15);
+ State.S.tension+=dt*slope;
+ let gained=pull*(has(4)?1.25:1)*(State.P.rod?1.13:1)*(held?2.15:.62)/Math.pow(size,.8);
  // A controlled burst spends line and fish energy together. On the turn,
  // recover the paid-out line by winding while the fish swims in.
- const returnSpeed=.78+(S.dashSolved?1.25*S.load*(1-S.heavy*.6):0);
- let drift=rush?(S.dashSolved?.58:1.12)*S.runForce:relief?-returnSpeed:(held?.14:.42)*(.48+S.load);
- if(relief&&S.dashSolved)gained+=pull*S.load*(held?3.2+1.8*S.heavy:1.6-S.heavy);
- S.distance+=dt*(drift+feed*(rush?1.15:1.85)-gained);
+ const returnSpeed=.78+(State.S.dashSolved?1.25*State.S.load*(1-State.S.heavy*.6):0);
+ let drift=rush?(State.S.dashSolved?.58:1.12)*State.S.runForce:relief?-returnSpeed:(held?.14:.42)*(.48+State.S.load);
+ if(relief&&State.S.dashSolved)gained+=pull*State.S.load*(held?3.2+1.8*State.S.heavy:1.6-State.S.heavy);
+ State.S.distance+=dt*(drift+feed*(rush?1.15:1.85)-gained);
  if(!checkLine(dt))return;
- const sweet=S.tension>=23&&S.tension<=74;
+ const sweet=State.S.tension>=23&&State.S.tension<=74;
  if(held){
-  if(!S.controlled){S.pulse=.85;buzz(9)}
-  S.controlled+=dt;S.noControl=0
- }else{S.noControl+=dt;S.controlled=0}
+  if(!State.S.controlled){State.S.pulse=.85;buzz(9)}
+  State.S.controlled+=dt;State.S.noControl=0
+ }else{State.S.noControl+=dt;State.S.controlled=0}
  if(rush){
-  S.given+=dt*feed;
+  State.S.given+=dt*feed;
   // Let a player brace and give line in either order within the same run.
-  if(held&&S.tension>=15&&S.tension<=82)S.braceTime+=dt;
-  if(!S.dashSolved&&S.given>S.runFeed&&S.braceTime>=.28*S.heavy&&S.tension>=15&&S.tension<=82){
-   S.dashSolved=true;S.pulse=1;buzz(16)
+  if(held&&State.S.tension>=15&&State.S.tension<=82)State.S.braceTime+=dt;
+  if(!State.S.dashSolved&&State.S.given>State.S.runFeed&&State.S.braceTime>=.28*State.S.heavy&&State.S.tension>=15&&State.S.tension<=82){
+   State.S.dashSolved=true;State.S.pulse=1;buzz(16)
   }
  }
  let work=0;
  if(held&&sweet){
   let drive=rush?feed*.83:pull;
-  work=(drive*(relief?20:16.4)+S.rodWork*3.6)*clamp(.65+S.controlled*.94,.65,1);
+  work=(drive*(relief?20:16.4)+State.S.rodWork*3.6)*clamp(.65+State.S.controlled*.94,.65,1);
   // Once the fish turns, catch its new direction and wind under load.
-  if(relief&&S.dashSolved&&S.heavy>0&&!S.countered&&S.aim*S.dir<0){
-   S.turnWork+=dt*pull;
-   if(S.turnWork>=.13&&S.controlled>=.16){
-    S.countered=true;S.counterFlash=1;S.pulse=1;
-    S.stamina=Math.max(1,(S.requiredRuns-S.heldRuns)*8,S.stamina-5*S.heavy);
-    S.distance-=.85*S.heavy;
+  if(relief&&State.S.dashSolved&&State.S.heavy>0&&!State.S.countered&&State.S.aim*State.S.dir<0){
+   State.S.turnWork+=dt*pull;
+   if(State.S.turnWork>=.13&&State.S.controlled>=.16){
+    State.S.countered=true;State.S.counterFlash=1;State.S.pulse=1;
+    State.S.stamina=Math.max(1,(State.S.requiredRuns-State.S.heldRuns)*8,State.S.stamina-5*State.S.heavy);
+    State.S.distance-=.85*State.S.heavy;
     audio.play('tick');buzz([16,26,22])
    }
   }
-  if(drive>.12)S.lastPull=S.age;
-  S.rodWork=Math.max(0,S.rodWork-dt*1.2)
+  if(drive>.12)State.S.lastPull=State.S.age;
+  State.S.rodWork=Math.max(0,State.S.rodWork-dt*1.2)
  }else{
-  if((S.noControl>1.38||S.tension<20)&&S.age-S.lastPull>1.6)S.stamina=Math.min(100,S.stamina+dt*(1+3.2*S.load))
+  if((State.S.noControl>1.38||State.S.tension<20)&&State.S.age-State.S.lastPull>1.6)State.S.stamina=Math.min(100,State.S.stamina+dt*(1+3.2*State.S.load))
  }
  // Only larger catches require countering a run. A tiny fish can be
  // landed with one steady wind before the first burst.
- const floor=Math.max(0,(S.requiredRuns-S.heldRuns)*8,rush?3:0);
- if(work>0&&S.stamina>floor){
-  S.stamina=Math.max(floor,S.stamina-dt*work*.85/size);
-  S.spark=.8
+ const floor=Math.max(0,(State.S.requiredRuns-State.S.heldRuns)*8,rush?3:0);
+ if(work>0&&State.S.stamina>floor){
+  State.S.stamina=Math.max(floor,State.S.stamina-dt*work*.85/size);
+  State.S.spark=.8
  }
- if(S.stamina<.01){
-  S.stamina=0;S.pulse=1;
-  S.tension=clamp(S.tension,28,48);S.danger=0;S.slack=0;
-  S.rushing=false;audio.play('bite');buzz([26,34,32])
+ if(State.S.stamina<.01){
+  State.S.stamina=0;State.S.pulse=1;
+  State.S.tension=clamp(State.S.tension,28,48);State.S.danger=0;State.S.slack=0;
+  State.S.rushing=false;audio.play('bite');buzz([26,34,32])
  }
- S.distance=Math.max(.85+.026*S.stamina,S.distance)
+ State.S.distance=Math.max(.85+.026*State.S.stamina,State.S.distance)
 }
 // One shared reading for the line, the spool and the occasional safety cue.
 function waterRead(s){
@@ -2164,91 +2252,43 @@ function waterRead(s){
  return 'hold'
 }
 function waterMotion(dt){
- const active=S.stamina>0&&!S.follow;
- const charge=active&&S.swim==='warn',run=active&&S.rushing,back=active&&S.swim==='return';
+ const active=State.S.stamina>0&&!State.S.follow;
+ const charge=active&&State.S.swim==='warn',run=active&&State.S.rushing,back=active&&State.S.swim==='return';
  const blend=1-Math.exp(-10*dt);
  // Keep tail beats continuous on acceleration and shorten the silhouette through a turn.
- S.tailTime+=dt*(!active?.32:charge?3.6:run?4.35:back?.85:1.25);
- S.facing+=clamp(S.dir-S.facing,-dt*8,dt*8);
- S.pitch=lerp(S.pitch,charge?.29:run?-.31:back?.39:0,blend);
- S.surge=lerp(S.surge,charge?.012:run?-.047:back?.052:0,blend*.68);
- const side=clamp((S.fx-.5)*2.4-S.aim*.85+.32*S.dir,-1,1);
- S.bendSide=lerp(S.bendSide,Math.abs(side)<.24?Math.sign(S.bendSide):Math.sign(side),blend*.68);
- const state=waterRead(S);
- if(state==='tight'&&S.lastReading!=='tight'&&S.age>=S.creakAt){
-  audio.play('strain');buzz([22,32,46]);S.creakAt=S.age+1.1
+ State.S.tailTime+=dt*(!active?.32:charge?3.6:run?4.35:back?.85:1.25);
+ State.S.facing+=clamp(State.S.dir-State.S.facing,-dt*8,dt*8);
+ State.S.pitch=lerp(State.S.pitch,charge?.29:run?-.31:back?.39:0,blend);
+ State.S.surge=lerp(State.S.surge,charge?.012:run?-.047:back?.052:0,blend*.68);
+ const side=clamp((State.S.fx-.5)*2.4-State.S.aim*.85+.32*State.S.dir,-1,1);
+ State.S.bendSide=lerp(State.S.bendSide,Math.abs(side)<.24?Math.sign(State.S.bendSide):Math.sign(side),blend*.68);
+ const state=waterRead(State.S);
+ if(state==='tight'&&State.S.lastReading!=='tight'&&State.S.age>=State.S.creakAt){
+  audio.play('strain');buzz([22,32,46]);State.S.creakAt=State.S.age+1.1
  }
- S.lastReading=state
+ State.S.lastReading=state
 }
 function tickFight(dt){
- S.counterFlash=Math.max(0,S.counterFlash-dt*2.7);
- S.spark=Math.max(0,S.spark-dt*3.6);S.pulse=Math.max(0,S.pulse-dt*1.85);
- S.power=lerp(S.power,S.command,1-Math.exp(-17*dt));
- if(Math.abs(S.power)<.018)S.power=0;
- if(!S.stamina)S.home=lerp(S.home,S.finished?1:clamp((5-S.distance)/4.4),1-Math.exp(-8*dt));
- if(S.finished){
-  S.finishTime+=dt;let k=clamp(S.finishTime/.66);
-  S.distance=S.liftFrom*(1-k)**2;
+ State.S.counterFlash=Math.max(0,State.S.counterFlash-dt*2.7);
+ State.S.spark=Math.max(0,State.S.spark-dt*3.6);State.S.pulse=Math.max(0,State.S.pulse-dt*1.85);
+ State.S.power=lerp(State.S.power,State.S.command,1-Math.exp(-17*dt));
+ if(Math.abs(State.S.power)<.018)State.S.power=0;
+ if(!State.S.stamina)State.S.home=lerp(State.S.home,State.S.finished?1:clamp((5-State.S.distance)/4.4),1-Math.exp(-8*dt));
+ if(State.S.finished){
+  State.S.finishTime+=dt;let k=clamp(State.S.finishTime/.66);
+  State.S.distance=State.S.liftFrom*(1-k)**2;
   if(k>=1){land();return}
- }else if(S.stamina===0){
-  S.tension=lerp(S.tension,24,dt*2.5);S.fx=lerp(S.fx,.5,dt*.92);
-  const rate=S.power>=0?(7.5-2.6*S.load)*(has(4)?1.25:1):1.85;
-  S.distance=clamp(S.distance-dt*S.power*rate,.6,S.maxDistance);
-  if(S.distance<=.6&&S.command>0)beginLift();
+ }else if(State.S.stamina===0){
+  State.S.tension=lerp(State.S.tension,24,dt*2.5);State.S.fx=lerp(State.S.fx,.5,dt*.92);
+  const rate=State.S.power>=0?(7.5-2.6*State.S.load)*(has(4)?1.25:1):1.85;
+  State.S.distance=clamp(State.S.distance-dt*State.S.power*rate,.6,State.S.maxDistance);
+  if(State.S.distance<=.6&&State.S.command>0)beginLift();
  }else if(!followFish(dt)){
   advanceFish(dt);pullFish(dt);
   if(current()!=='fight')return
  }
  waterMotion(dt);battleHUD()
 }
-
-;
-// symbols
-// Icon vocabulary shared by field controls and the tackle sheets.
-Object.assign(icons,{
- turn:'<path d="M4 11a8 8 0 0 1 14-5l2 3m0-6v6h-6"/><rect x="5" y="14" width="14" height="7" rx="2"/>',
- cast:'<path d="M2 21 9 9Q14 1 20 6M20 6v6" stroke-width="1.75"/><path d="m2 21 3.8-6.5" stroke-width="3.2"/><circle cx="8.5" cy="16.5" r="2.5" fill="#fff4bc" stroke-width="1.55"/><path d="M20 13v7" stroke-width="1.55"/><ellipse cx="20" cy="16" rx="2" ry="3.1" fill="#fff8da" stroke-width="1.2"/><path d="M18 16a2 3 0 1 1 4 0" fill="#ef5c31" stroke="none"/>',
- tap:'<path d="M4 9a6.2 6.2 0 1 1 12-2M7 8a3.1 3.1 0 1 1 6-1" stroke-width="1.45"/><path d="M9.3 14.4V7.6a1.55 1.55 0 0 1 3.1 0v4.5-1a1.48 1.48 0 0 1 3 0v1a1.4 1.4 0 0 1 2.8 0v1a1.35 1.35 0 0 1 2.7 0V16c0 2.6-1.2 3.7-2.3 5.5h-8.2l-5.2-6.3c-1.3-1.8.7-3.5 2-2.3z" fill="#fff7df" stroke-width="1.65"/>',
- weight:'<circle cx="12" cy="5.5" r="3"/><path d="M6 9h12l3 12H3zM12 13v3"/>',
- clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
- star:'<path fill="currentColor" d="m12 2 3 6.4 7 1-5 5 1.2 7-6.2-3.3-6.2 3.3 1.2-7-5-5 7-1z" stroke-width="1"/>',
- spark:'<path d="M9 3C8 11 8 11 1 13c7 1 7 1 8 9 2-8 2-8 9-9C11 11 11 11 9 3Z" fill="currentColor" stroke-width="1"/><path d="M19 2v6m3-3h-6"/>',
- rod:'<path d="M3 21 14 6q5-6 7-2v9a2 2 0 0 1-4 0M4 20l4-5"/><circle cx="10" cy="17" r="2.6"/>',
- reel:'<path d="M20.8 10a9 9 0 1 0-.6 6M16 9l5 2 1-5"/><circle cx="12" cy="12" r="3"/><path d="m14 14 4 4"/>',
- rewind:'<path d="M3.2 10a9 9 0 1 1 .6 6M8 9l-5 2-1-5"/><circle cx="12" cy="12" r="3"/><path d="m10 14-4 4"/>',
- shield:'<path d="M3 5q5 0 9-3 4 3 9 3v6q0 7-9 11-9-4-9-11zM12 8v4m0 4h.1"/>',
- warn:'<path d="M2 19 11 3a1 1 0 0 1 2 0l9 16q.5 1.5-1.5 1.5h-17Q1.5 20.5 2 19Z"/><path d="M12 9v4m0 3h.1"/>',
- trophy:'<path d="M6.5 3h11v5c0 10-11 10-11 0zM6 5H2c0 6 3 6 5 6m11-6h4c0 6-3 6-5 6m-5 5v5m-5 0h10"/>',
- plus:'<path d="M12 4v16M4 12h16"/>',
- check:'<path d="m4 13 5 5L21 6" stroke-width="2.8"/>',
- sell:'<path d="M3 4h10l9 9-9 9-10-10z"/><circle cx="8" cy="9" r="1.4"/><path d="m11 15 4-4"/>',
- split:'<circle cx="5.5" cy="18" r="3"/><circle cx="18.5" cy="18" r="3"/><path d="m8 16 12-13M16 16 4 3"/>',
- drop:'<path d="M12 2Q5 11 5 14a7 7 0 0 0 14 0q0-3-7-12ZM8.5 14q0 3 3 3.5"/>',
- arrow:'<path d="M4 12h16m-6-6 6 6-6 6"/>',back:'<path d="m15 5-7 7 7 7"/>',
- pause:'<path d="M8 6v12m8-12v12" stroke-width="4.7"/>',
- waves:'<path d="M2 7q2-3 5 0t5 0 5 0 5 0M2 12q2-3 5 0t5 0 5 0 5 0M2 17q2-3 5 0t5 0 5 0 5 0"/>',
- leaf:'<path d="M6 18Q-3 6 20 3q3 21-14 15Zm-3 3 12-11"/>',
- pack:'<path d="M9 5V2h6v3M4 19V9q0-4 5-4h6q5 0 5 4v10q0 2-2 2H6q-2 0-2-2ZM4 10h16M9 9v3m6-3v3M8 21v-5h8v5"/>',
- flour:'<path d="M8 7q-1-3-2-4 6 1 12 0l-2 4M7 7h10M8 8C-1 19 3 21 12 21s13-2 4-13M9 15h6m-4-3h2"/>',
- oil:'<path d="M3 8h11v12H3zM6 8V4h6v4m2 3 7-5m0 4q-3 5 0 5t0-5Z"/>',
- line:'<path d="M5 3h14M5 21h14M7 3v18M17 3v18M7 10l10-4M7 14l10-4M7 18l10-4M17 17l5 3"/>',
- spice:'<path d="m8 7-1-4h10l-1 4m-8 0-3 4v10h14V11l-3-4zM5 13h14M5 17h14"/>',
- mix:'<path d="M3 13c-2-6 16-7 18-2s-13 7-14 2c0-2 6-3 7-1m0 0 7-9M3 13q2 8 9 8t9-10"/>',
- shopBag:'<path d="M5 8h14l2 13H3zM8 10V6a4 4 0 0 1 8 0v4"/>',
- leftRight:'<path d="m6 8-4 4 4 4m12-8 4 4-4 4M3 12h18"/>',
- broken:'<path d="m8 2 3 6-5 2 4 3m4 1 4 2-3 6M4 17l2-2m10-6 3-2M4 12H2m18-1h2"/>',
- recall:'<path d="M16 14V3m-4 4 4-4 4 4M16 13v2a6 6 0 0 1-12 0v-5l4 4"/>',
- hook:'<path d="M16 6v9a6 6 0 0 1-12 0v-5l4 4"/><circle cx="16" cy="4" r="2.2"/>',
- stash:'<path d="M3 11h18l-2 10H5zM2 11h20M9 14v4m6-4v4M12 2v6M9 5l3 3 3-3" stroke-width="1.9"/>',
- bobber:'<path d="M12 2v18M3 18q2-1 4 0t5 0 5 0 4 0"/><ellipse cx="12" cy="11" rx="4" ry="6" fill="#fff9d9"/><path d="M8 11a4 6 0 0 1 8 0z" fill="#f86232" stroke="none"/>',
- wheat:'<g stroke="#8b5927" stroke-width=".7" fill="#ffcc56"><path d="M13 19Q5 20 3 13q7-1 10 6Zm.5-5Q6 13 6 7q6 0 7.5 7Zm1-5C12 4 16 2 19 1q1 5-4.5 8Z" fill="#ffdd7b"/><path d="M13 19q1-7 9-6-1 7-9 6Zm1-5q1-7 8-7 0 6-8 7Z"/></g><path d="m12 18-3 4" stroke="#ebac41"/>',
- corn:'<g transform="rotate(30 12 12)"><rect x="6.5" y="1.5" width="11" height="18" rx="5.5" fill="#ffcf4a" stroke="#b1711c" stroke-width="1"/><path d="M7 6h10M7 10h10M7 14h10M10 3v15m4-15v15" stroke="#db8b19" stroke-width="1"/><path d="M12 22Q2 19 3 10q8 2 9 10 2-7 9-10 0 9-9 12Z" stroke="#397851" fill="#94c867" stroke-width="1"/></g>',
- shrimp:'<path d="M21 7Q16 1 9 3C-1 6 1 18 12 19L18 22l-1-4 3-3-6 1C7 17 8 11 11 10q6 2 10-3Z" fill="#ff9979" stroke="#ad4637" stroke-width="1.25"/><path d="m10 4 1 6m-5-4 3 5m-6 0 5 2m-3 3 4-1" stroke="#ffe1b4" stroke-width="1.2"/><circle cx="16" cy="6.5" r="1.3" fill="#3d3021" stroke="none"/>',
- worm:'<path d="M3 19C10 24 14 12 8 11S5 19 12 16 14 3 20 5" stroke="#943d30" stroke-width="5"/><path d="M3 18C10 23 14 11 8 10S5 18 12 15 14 2 20 4" stroke="#ff946b" stroke-width="3"/><path d="m15 8 3 1M6 12l3 1" stroke-width="1" stroke="#af543a"/>'
-});
-function baitIcon(i){return icon(['wheat','corn','shrimp','worm'][i])}
-function badge(symbol,label){return `<span role="img" aria-label="${label}">${icon(symbol)}</span>`}
-
 
 ;
 // sheets
@@ -2270,7 +2310,7 @@ function button(action,label,cls='btn',arg='',off=false,aria=''){
 }
 function row(title,desc,actions='',pic=''){return `<div class="row">${pic?'<span class="menu-pic">'+pic+'</span>':''}<div><strong>${title}</strong>${desc?'<small>'+desc+'</small>':''}</div>${actions}</div>`}
 function tile(act,ico,title){return button(act,icon(ico)+`<b>${title}</b>`,'tile','',false,title)}
-function owned(key){return key==='rod'||key==='hook'?!!P[key]:false}
+function owned(key){return key==='rod'||key==='hook'?!!State.P[key]:false}
 const matIcon=m=>icon({'麦粉':'flour','玉米粉':'corn','虾粉':'shrimp','秘制香料':'spice','韧线纤维':'line','润滑油':'oil',rod:'rod',hook:'hook'}[m]||'gear');
 const matShort=m=>({'秘制香料':'香料','韧线纤维':'韧线'}[m]||m);
 function material(m,n){return `<span class="item-pill" aria-label="${m} × ${n}">${matIcon(m)}${matShort(m)} <b>${n}</b></span>`}
@@ -2280,7 +2320,7 @@ function smallFish(id,tier){
 }
 function sizeGuide(id){
  const f=species[id],[medium,large]=sizeLimits[id],lo=[f.min,medium,large],hi=[medium-.01,large-.01,f.max];
- return `<div class="size-guide${P.records[id]?'':' unseen'}">${bodyLabels.map((name,tier)=>
+ return `<div class="size-guide${State.P.records[id]?'':' unseen'}">${bodyLabels.map((name,tier)=>
  `<button data-act="study" data-v="${id*3+tier}" aria-label="全屏预览${name}${f.name}">${smallFish(id,tier)}<b>${name}</b><small>${lo[tier].toFixed(2)}–${hi[tier].toFixed(2)}</small><svg class="inspect" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="8" cy="8" r="5.5"/><path d="M12 12l5 5M8 6v4m-2-2h4"/></svg></button>`).join('')}</div>`
 }
 function paintPreview(cv){
@@ -2294,7 +2334,7 @@ function perkBody(i){
  return `<span class="menu-pic">${perkSymbol(i)}</span><span><strong>${traits[i][0]}</strong><small>${effect}</small></span>`
 }
 function siteBadge(i){return icon(['leaf','shield','clock'][i])}
-function mapWeather(){return icon(E.weather==='晴'?'sun':E.weather==='多云'?'cloud':E.season==='冬'?'snow':'rain')}
+function mapWeather(){return icon(State.E.weather==='晴'?'sun':State.E.weather==='多云'?'cloud':State.E.season==='冬'?'snow':'rain')}
 function shopSymbol(i){return i<3?baitIcon(i+1):matIcon(shopGoods[i][3])}
 // Use the same renderer as a landed fish, with no catch, price, or save operation.
 let bookPreview=null;
@@ -2311,12 +2351,12 @@ function previewBody(value){
   shown.innerHTML=`<div class="study-top"><div>${icon('book')} ${sp.name}</div>${button('unstudy',icon('x'),'round','',false,'返回图鉴')}</div><div class="study-bottom">${bodyLabels.map((label,k)=>button('study',`<strong>${label}</strong><small>${low[k].toFixed(2)}–${high[k].toFixed(2)} kg</small>`,'study-size',id*3+k)).join('')}</div>`
  }
  shown.querySelectorAll('.study-size').forEach((el,i)=>el.setAttribute('aria-pressed',String(i===tier)));
- art.paint(ctx,W,H,R,bookPreview,T,E)
+ art.paint(ctx,W,H,R,bookPreview,T,State.E)
 }
 function endPreview(){
  bookPreview=null;$('study').hidden=true;
  $('overlay').style.visibility='';$('hud').hidden=false;
- art.paint(ctx,W,H,R,S,T,E)
+ art.paint(ctx,W,H,R,State.S,T,State.E)
 }
 function closePage(){
  if(bookPreview)return endPreview();
@@ -2325,7 +2365,7 @@ function closePage(){
 }
 function offerTraits(){
  let ids=traits.map((_,i)=>i).filter(i=>!has(i));offers=[];
- if(!E.perks.length)offers.push(1);
+ if(!State.E.perks.length)offers.push(1);
  while(offers.length<Math.min(2,ids.length)){let pool=ids.filter(i=>!offers.includes(i));offers.push(pool[Math.floor(Math.random()*pool.length)])}
  openPage('offer')
 }
@@ -2338,34 +2378,34 @@ function openPage(kind,arg){
  switch(kind){
  case 'map':
  title='钓场';
- html=`<div class="menu-line">${icon('pin')} ${E.site} ${mapWeather()} ${E.season} ${icon('waves')} ${E.depth} m <small>#${E.seed}</small></div>`+
+ html=`<div class="menu-line">${icon('pin')} ${State.E.site} ${mapWeather()} ${State.E.season} ${icon('waves')} ${State.E.depth} m <small>#${State.E.seed}</small></div>`+
  row('野钓区',grade(0),button('travel',icon('pin'),'btn',0,false,'进入野钓区'),siteBadge(0))+
  row('保护区',`${icon('warn')} 巡查 · 没收钓具及鱼获<br>${cash('−35')}`,button('travel',icon('pin'),'btn',1,false,'进入保护区'),siteBadge(1))+
- row('收费钓场',`${cash(5)} / min · 偶有空塘`,button('travel',cash(15),'btn',2,P.coins<15,'15 币入场，每分钟 5 币'),siteBadge(2))+
+ row('收费钓场',`${cash(5)} / min · 偶有空塘`,button('travel',cash(15),'btn',2,State.P.coins<15,'15 币入场，每分钟 5 币'),siteBadge(2))+
  `<div class="menu-line muted">${icon('spark')} 换点重置强化</div>`;break;
  case 'bag':
  title='背包';
- html=`<div class="tiles">${button('bait',baitIcon(P.bait)+'<b>换饵</b>','tile','',false,'换饵，当前'+baitNames[P.bait])}${tile('craft','bowl','制饵')}${tile('shop','store','商店')}${tile('book','book','图鉴')}</div>
+ html=`<div class="tiles">${button('bait',baitIcon(State.P.bait)+'<b>换饵</b>','tile','',false,'换饵，当前'+baitNames[State.P.bait])}${tile('craft','bowl','制饵')}${tile('shop','store','商店')}${tile('book','book','图鉴')}</div>
  <div id="trays"></div>`;break;
  case 'shop':
  title='商店';back='bag';
  for(let i of [7,8,0,1,2,3,4,5,6]){
  let [name,note,price,k]=shopGoods[i],yes=owned(k);
  let hint=['','','巡查 '+cash('−55'),'','','',icon('bowl')+' +4',icon('reel')+' +13%　'+icon('line')+' −14%',icon('hook')+' +9%'][i];
- html+=row(name,hint,button('buy',yes?icon('check'):cash(price),'btn',i,yes||P.coins<price,yes?'已装配':'购买'+name+'，'+price+' 币。'+note),shopSymbol(i))
+ html+=row(name,hint,button('buy',yes?icon('check'):cash(price),'btn',i,yes||State.P.coins<price,yes?'已装配':'购买'+name+'，'+price+' 币。'+note),shopSymbol(i))
  }break;
  case 'bait':
  title='鱼饵';back='bag';
  baitNames.forEach((name,i)=>{
  let fans=species.map((s,id)=>s.bait===i?smallFish(id):'').join('');
- html+=row(name+` <span class="tag">${i?'× '+P.stock[i]:'∞'}</span>`,`<span class="bait-fans">${fans}</span>`,button('equip',icon(P.bait===i?'check':'hook'),P.bait===i?'sub':'btn',i,P.bait===i||i&&!P.stock[i],(P.bait===i?'已装备':'挂钩')+name),baitIcon(i))
+ html+=row(name+` <span class="tag">${i?'× '+State.P.stock[i]:'∞'}</span>`,`<span class="bait-fans">${fans}</span>`,button('equip',icon(State.P.bait===i?'check':'hook'),State.P.bait===i?'sub':'btn',i,State.P.bait===i||i&&!State.P.stock[i],(State.P.bait===i?'已装备':'挂钩')+name),baitIcon(i))
  });
  html+=`<div class="shade">${icon('warn')} 活饵巡查 · 没收钓具、活饵 ${cash('−55')}</div><div class="columns">`+button('craft',icon('bowl'),'sub','',false,'制饵')+button('shop',icon('store'),'btn','',false,'商店')+'</div>';break;
  case 'book':
  title='图鉴';back='bag';coins=false;
- html=`<div class="menu-line">${icon('book')} ${Object.keys(P.records).length}/8　${icon('basket')} ${P.total}　${icon('pin')} ${fishPool().length}</div>`;
+ html=`<div class="menu-line">${icon('book')} ${Object.keys(State.P.records).length}/8　${icon('basket')} ${State.P.total}　${icon('pin')} ${fishPool().length}</div>`;
  species.forEach((f,i)=>{
- html+=`<details class="species-row"><summary>${smallFish(i)}<span>${f.name} ${fishPool().includes(i)?icon('pin'):''}<br>${grade(f.rarity)}</span><small>${P.records[i]?icon('trophy')+' '+P.records[i].toFixed(2)+' kg':'—'}</small>${icon('down')}</summary>
+ html+=`<details class="species-row"><summary>${smallFish(i)}<span>${f.name} ${fishPool().includes(i)?icon('pin'):''}<br>${grade(f.rarity)}</span><small>${State.P.records[i]?icon('trophy')+' '+State.P.records[i].toFixed(2)+' kg':'—'}</small>${icon('down')}</summary>
  <div class="menu-line size-heading">${icon('weight')} 体重（kg）<span class="space"></span>${cash(f.price)}/kg</div>
  ${sizeGuide(i)}
  <div class="menu-line">${baitIcon(f.bait)} ${icon('hook')} ${f.chance}%　${f.seasons}　${f.sites.map(siteBadge).join('')}</div>
@@ -2373,19 +2413,19 @@ function openPage(kind,arg){
  });break;
  case 'traits':
  title='强化';coins=false;
- html=`<div class="menu-line">${icon('basket')} ${E.caught}　${icon('spark')} ${E.perks.length}/8</div>`+
- E.perks.map(i=>`<div class="choice perk">${perkBody(i)}</div>`).join('')+
+ html=`<div class="menu-line">${icon('basket')} ${State.E.caught}　${icon('spark')} ${State.E.perks.length}/8</div>`+
+ State.E.perks.map(i=>`<div class="choice perk">${perkBody(i)}</div>`).join('')+
  `<div class="menu-line muted">${icon('fish')} ×3 ${icon('arrow')} ${icon('spark')} +1　换点重置</div>`;break;
  case 'offer':
  title='选一项强化';coins=false;html=offers.map(i=>button('pick',perkBody(i)+icon('plus'),'choice perk',i,false,traits[i].join('，'))).join('');break;
  case 'basket':
  title='鱼篮';
- let sum=P.basket.reduce((a,b)=>a+b.price,0),kg=P.basket.reduce((a,b)=>a+b.kg,0);
+ let sum=State.P.basket.reduce((a,b)=>a+b.price,0),kg=State.P.basket.reduce((a,b)=>a+b.kg,0);
  html='<div id="trays"></div>';
- if(P.basket.length>1)html+=button('sellAll',icon('sell')+'全卖 · '+kg.toFixed(2)+' kg '+cash(sum),'wide','',false,'全部出售，获得 '+sum+' 币');
+ if(State.P.basket.length>1)html+=button('sellAll',icon('sell')+'全卖 · '+kg.toFixed(2)+' kg '+cash(sum),'wide','',false,'全部出售，获得 '+sum+' 币');
  break;
  case 'split':{
- let f=P.basket[arg],sp=species[f.id];title=bodyLabel(f)+sp.name;back='basket';html=`<div class="menu-line">${smallFish(f.id,bodyTier(f))}${icon('arrow')} ${material(sp.mat,2)} ${material(sp.gear,1)}</div><div class="menu-line">${icon('spice')} 香料 20%</div>`+button('salvage',icon('split')+'确认拆解','wide',arg);break}
+ let f=State.P.basket[arg],sp=species[f.id];title=bodyLabel(f)+sp.name;back='basket';html=`<div class="menu-line">${smallFish(f.id,bodyTier(f))}${icon('arrow')} ${material(sp.mat,2)} ${material(sp.gear,1)}</div><div class="menu-line">${icon('spice')} 香料 20%</div>`+button('salvage',icon('split')+'确认拆解','wide',arg);break}
  case 'craft':
  title='制饵';back='bag';if(prev!=='craft')mix={id:1,step:0,spice:false,amount:0};html=craftHTML();break;
  case 'notice':title='钓场';coins=false;html='<p>'+arg+'</p>'+button('close',icon('check'),'wide','',false,'确认');break;
@@ -2400,11 +2440,11 @@ function openPage(kind,arg){
  ['warn','摆尾蓄力时先停转','','猛冲时放线并稳住竿尖，回游时换边压竿、收线'],
  ['fish','力竭后持续收线即可上岸','空格','距岸 1.6 米内也可点水面收鱼'],
  ['pack','背包换饵 · 每 3 条鱼选一次强化']
- ].map(([k,n,v,tip])=>`<div>${icon(k)}<span>${n}</span>${v?'<kbd>'+v+'</kbd>':''}${tip?'<small>'+tip+'</small>':''}</div>`).join('')+'</div>'+(saveOK?'':'<div class="shade">无法存档</div>')+button('close',icon('check'),'wide','',false,'继续钓鱼');break;
+ ].map(([k,n,v,tip])=>`<div>${icon(k)}<span>${n}</span>${v?'<kbd>'+v+'</kbd>':''}${tip?'<small>'+tip+'</small>':''}</div>`).join('')+'</div>'+(State.saveOK?'':'<div class="shade">无法存档</div>')+button('close',icon('check'),'wide','',false,'继续钓鱼');break;
  default:return closePage()
  }
  $('overlay').hidden=false;
- panel.innerHTML=`<div class="bar">${back?button(back,icon('back'),'back','',false,'返回'):''}<h2>${title}</h2><span class="space"></span>${coins?cash(P.coins):''}${kind!=='offer'?'<button aria-label="关闭" data-act="close" class="x">'+icon('x')+'</button>':''}</div><div id="menuBody">${html}</div>`;
+ panel.innerHTML=`<div class="bar">${back?button(back,icon('back'),'back','',false,'返回'):''}<h2>${title}</h2><span class="space"></span>${coins?cash(State.P.coins):''}${kind!=='offer'?'<button aria-label="关闭" data-act="close" class="x">'+icon('x')+'</button>':''}</div><div id="menuBody">${html}</div>`;
  panel.querySelectorAll('[data-fish]').forEach(paintPreview);
  if(kind==='basket'||kind==='bag')mountStorage(kind==='basket');
  if(kind==='craft')bindBowl();
@@ -2413,12 +2453,12 @@ function openPage(kind,arg){
 function craftHTML(){
  let id=mix.id,mat=id===1?'玉米粉':'虾粉',step=mix.step;
  let html=`<div class="columns">${[1,2].map(i=>button('recipe',baitIcon(i),i===id?'btn':'sub',i,false,baitNames[i])).join('')}</div><canvas id="bowl" aria-label="大碗，加入配料后在碗里划圈揉饵"></canvas>
- <div class="supply-grid">${['麦粉',mat,'秘制香料'].map(m=>material(m,P.bag[m])).join('')}</div>`;
- if(!P.bag['麦粉']||!P.bag[mat])return html+button('shop',icon('store')+'补货','wide');
+ <div class="supply-grid">${['麦粉',mat,'秘制香料'].map(m=>material(m,State.P.bag[m])).join('')}</div>`;
+ if(!State.P.bag['麦粉']||!State.P.bag[mat])return html+button('shop',icon('store')+'补货','wide');
  if(step<3){
  let label=['麦粉','水',mat][step];
  html+=button('add',icon('plus')+(step===1?icon('drop'):matIcon(label)),'wide','',false,'加入'+label)
- }else if(step===3)html+='<div class="columns">'+button('add',icon('mix'),'sub','',false,'揉饵')+button('spice',icon('spice')+' +4','btn','',!P.bag['秘制香料'],'加香料，多做 4 份')+'</div>';
+ }else if(step===3)html+='<div class="columns">'+button('add',icon('mix'),'sub','',false,'揉饵')+button('spice',icon('spice')+' +4','btn','',!State.P.bag['秘制香料'],'加香料，多做 4 份')+'</div>';
  else if(step===4)html+=button('stir',icon('mix')+'<progress id="knead" value="0" max="100" aria-label="揉饵进度"></progress>','wide','',false,'在碗里划圈或点按揉饵');
  else html+=button('finish',icon('check')+baitIcon(id)+' × '+(mix.spice?10:6),'wide','',false,'装入背包');
  return html
@@ -2452,37 +2492,37 @@ function act(a,v){
  case 'study':return previewBody(i);
  case 'unstudy':return endPreview();
  case 'close':return closePage();
- case 'sound':audio.set(!audio.on);P.muted=!audio.on;save();sync();return;
+ case 'sound':audio.set(!audio.on);State.P.muted=!audio.on;State.save();sync();return;
 
  case 'keep':return keep();
  case 'travel':
- if(i===2&&P.coins<15)return;
- if(i===2)P.coins-=15;save();closePage();enter(i);toast(icon('pin')+' '+E.site);return;
+ if(i===2&&State.P.coins<15)return;
+ if(i===2)State.P.coins-=15;State.save();closePage();enter(i);toast(icon('pin')+' '+State.E.site);return;
  case 'buy':{
- let [name,,price,k]=shopGoods[i];if(owned(k)||P.coins<price)return;
- P.coins-=price;if(i>=7)P[k]=1;else if(i<3)P.stock[k]+=amounts[i];else P.bag[k]+=amounts[i];save();openPage('shop');sync();toast(shopSymbol(i)+' +'+amounts[i]+'　'+cash('−'+price));return}
+ let [name,,price,k]=shopGoods[i];if(owned(k)||State.P.coins<price)return;
+ State.P.coins-=price;if(i>=7)State.P[k]=1;else if(i<3)State.P.stock[k]+=amounts[i];else State.P.bag[k]+=amounts[i];State.save();openPage('shop');sync();toast(shopSymbol(i)+' +'+amounts[i]+'　'+cash('−'+price));return}
  case 'upgrade':{
- let m=v==='rod'?'韧线纤维':'润滑油';if(P[v]||P.bag[m]<2)return;
- P.bag[m]-=2;P[v]=1;save();openPage('bag');toast(matIcon(v)+icon('check'));return}
- case 'equip':if(!i||P.stock[i]){P.bait=i;save();closePage();toast(baitIcon(i)+icon('check'))}return;
- case 'pick':if(page==='offer'&&offers.includes(i)&&!has(i)){E.perks.push(i);page='';closePage();toast(icon('spark')+' '+traits[i][0])}return;
+ let m=v==='rod'?'韧线纤维':'润滑油';if(State.P[v]||State.P.bag[m]<2)return;
+ State.P.bag[m]-=2;State.P[v]=1;State.save();openPage('bag');toast(matIcon(v)+icon('check'));return}
+ case 'equip':if(!i||State.P.stock[i]){State.P.bait=i;State.save();closePage();toast(baitIcon(i)+icon('check'))}return;
+ case 'pick':if(page==='offer'&&offers.includes(i)&&!has(i)){State.E.perks.push(i);page='';closePage();toast(icon('spark')+' '+traits[i][0])}return;
  case 'sell':case 'sellAll':{
- let value=(a==='sell'?P.basket.splice(i,1):P.basket.splice(0)).reduce((s,f)=>s+f.price,0);
- P.coins+=value;save();sync();openPage('basket');toast(cash('+'+value));return}
+ let value=(a==='sell'?State.P.basket.splice(i,1):State.P.basket.splice(0)).reduce((s,f)=>s+f.price,0);
+ State.P.coins+=value;State.save();sync();openPage('basket');toast(cash('+'+value));return}
  case 'split':return openPage('split',i);
  case 'salvage':{
- let f=P.basket.splice(i,1)[0];if(!f)return;let sp=species[f.id];P.bag[sp.mat]+=2;P.bag[sp.gear]++;
- let bonus=Math.random()<.2;if(bonus)P.bag['秘制香料']++;
- save();sync();openPage('basket');toast(matIcon(sp.mat)+' +2　'+matIcon(sp.gear)+' +1'+(bonus?'　'+icon('spice')+' +1':''));return}
+ let f=State.P.basket.splice(i,1)[0];if(!f)return;let sp=species[f.id];State.P.bag[sp.mat]+=2;State.P.bag[sp.gear]++;
+ let bonus=Math.random()<.2;if(bonus)State.P.bag['秘制香料']++;
+ State.save();sync();openPage('basket');toast(matIcon(sp.mat)+' +2　'+matIcon(sp.gear)+' +1'+(bonus?'　'+icon('spice')+' +1':''));return}
  case 'recipe':mix={id:i,step:0,amount:0,spice:false};return openPage('craft');
  case 'spice':mix.spice=true;
  case 'add':mix.step++;return openPage('craft');
  case 'stir':return stir(3.4);
  case 'finish':{
  if(mix.step!==5)return;let mat=mix.id===1?'玉米粉':'虾粉';
- if(!P.bag['麦粉']||!P.bag[mat]||mix.spice&&!P.bag['秘制香料'])return;
- P.bag['麦粉']--;P.bag[mat]--;if(mix.spice)P.bag['秘制香料']--;
- P.stock[mix.id]+=mix.spice?10:6;save();openPage('bag');toast(baitIcon(mix.id)+' +'+(mix.spice?10:6));return}
+ if(!State.P.bag['麦粉']||!State.P.bag[mat]||mix.spice&&!State.P.bag['秘制香料'])return;
+ State.P.bag['麦粉']--;State.P.bag[mat]--;if(mix.spice)State.P.bag['秘制香料']--;
+ State.P.stock[mix.id]+=mix.spice?10:6;State.save();openPage('bag');toast(baitIcon(mix.id)+' +'+(mix.spice?10:6));return}
  default:openPage(a)
  }
 }
@@ -2491,8 +2531,8 @@ function act(a,v){
 // storage
 // A tray contains whole items. Only committed moves update the save.
 function storageGrid(fish,pack=false){
- const cols=fish?8:6,rows=fish?8:4,items=[],slots=P.slots??={};
- if(fish)P.basket.forEach((f,i)=>{
+ const cols=fish?8:6,rows=fish?8:4,items=[],slots=State.P.slots??={};
+ if(fish)State.P.basket.forEach((f,i)=>{
   const tier=bodyTier(f),sp=species[f.id];
   const w=2+tier,h=tier===2||tier===1&&![2,5,6].includes(f.id)?2:1;
   items.push({owner:f,key:'slot',w,h,name:bodyLabel(f)+sp.name,type:'catch r'+sp.rarity,i,
@@ -2502,12 +2542,12 @@ function storageGrid(fish,pack=false){
   function add(key,w,name,art,type,n=''){
    items.push({owner:slots,key,w,h:1,name,art,type,n,i:items.length})
   }
-  add('rod',3,P.rod?'竹节竿':'基础竿',icon('rod'),'tool');
-  add('hook',1,P.hook?'细刃钩':'普通钩',icon('hook'),'tool');
+  add('rod',3,State.P.rod?'竹节竿':'基础竿',icon('rod'),'tool');
+  add('hook',1,State.P.hook?'细刃钩':'普通钩',icon('hook'),'tool');
   baitNames.forEach((name,i)=>{
-   if(!i||P.stock[i])add('b'+i,2,name,baitIcon(i),'lure',i?P.stock[i]:'∞')
+   if(!i||State.P.stock[i])add('b'+i,2,name,baitIcon(i),'lure',i?State.P.stock[i]:'∞')
   });
-  for(let [m,n] of Object.entries(P.bag))if(n)add(m,1,m,matIcon(m),'supply',n)
+  for(let [m,n] of Object.entries(State.P.bag))if(n)add(m,1,m,matIcon(m),'supply',n)
  }
  function fits(a,x,y,z,w=a.w,h=a.h){
   return x>=0&&y>=0&&x+w<=cols&&y+h<=rows&&!items.some(b=>
@@ -2543,7 +2583,7 @@ function storageGrid(fish,pack=false){
  function compact(){
   const pages=[...new Set(items.map(a=>a.z))].sort((a,b)=>a-b);
   for(const a of items)place(a,a.x,a.y,pages.indexOf(a.z));
-  save();return pages.length||1
+  State.save();return pages.length||1
  }
  return {items,cols,rows,count:compact(),fits,place,compact}
 }
@@ -2567,7 +2607,7 @@ function storedRod(vertical){
  const view=vertical?'0 0 50 150':'0 0 150 50';
  const angle=vertical?'translate(0 150) rotate(-90)':'';
  return `<svg class="stored-rod" viewBox="${view}" aria-hidden="true"><g transform="${angle}">
-  <path d="M12 34Q105 9 141 14L40 31Z" fill="${P.rod?'#e79d3c':'#8fd8c8'}"/>
+  <path d="M12 34Q105 9 141 14L40 31Z" fill="${State.P.rod?'#e79d3c':'#8fd8c8'}"/>
   <path d="M48 25Q109 11 141 14M140 14L42 31M141 14v11" fill="none" stroke="#d3e8cf" stroke-width=".9"/>
   <path d="M8 36 53 25" stroke="#8b512c" stroke-width="7"/>
   <path d="M7 34 52 23" stroke="#ffd28a" stroke-width="4"/>
@@ -2585,15 +2625,15 @@ function mountStorage(fish){
   if(!a)return '<div class="empty-slot">'+icon('fish')+' 暂无鱼获</div>';
   const {key,i,name}=a;
   if(fish){
-   const f=P.basket[i];
+   const f=State.P.basket[i];
    return row(species[f.id].name+' '+grade(species[f.id].rarity),bodyLabel(f)+' · '+f.kg.toFixed(2)+' kg',button('split',icon('split'),'sub',i,false,'拆解'+name)+button('sell',cash(f.price),'btn',i,false,'出售'+name))
   }
   if(a.type==='tool'){
    let m=key==='rod'?'韧线纤维':'润滑油';
-   return row(name,P[key]?'已装配':matIcon(m)+' '+m+' ×2',button('upgrade',icon(P[key]?'check':'plus'),'sub',key,P[key]||P.bag[m]<2,'升级'+name),a.art)
+   return row(name,State.P[key]?'已装配':matIcon(m)+' '+m+' ×2',button('upgrade',icon(State.P[key]?'check':'plus'),'sub',key,State.P[key]||State.P.bag[m]<2,'升级'+name),a.art)
   }
   if(a.type==='lure'){
-   let id=+key.slice(1),on=P.bait===id;
+   let id=+key.slice(1),on=State.P.bait===id;
    return row(name+' × '+a.n,id===3?'活饵有巡查风险':species.filter(s=>s.bait===id).map(s=>s.name).join(' · '),button('equip',icon(on?'check':'hook')+(on?'已挂':'挂钩'),'btn',id,on),a.art)
   }
   let gear=['韧线纤维','润滑油'].indexOf(key);
@@ -2603,7 +2643,7 @@ function mountStorage(fish){
  const {cols,rows}=board;
  const nav=(id,label,aria)=>'<button id="'+id+'" aria-label="'+aria+'">'+label+'</button>';
  const pager='<div id="slotPages">'+nav('prevSlot',icon('back'),'上一页')+'<b id="slotPage"></b>'+nav('nextSlot',icon('arrow'),'下一页')+'</div>';
- host.innerHTML='<div class="traybar">'+(fish?icon('fish')+'<b>'+P.basket.length+'/32</b>':icon('tap')+' 拖放')+
+ host.innerHTML='<div class="traybar">'+(fish?icon('fish')+'<b>'+State.P.basket.length+'/32</b>':icon('tap')+' 拖放')+
   '<span class="space"></span>'+pager+nav('turnSlot',icon('turn')+'旋转','旋转选中的物品')+nav('tidy','整理','自动整理')+'</div>'+
   '<div id="gridTray" class="'+(fish?'aquatic':'')+'" style="--cols:'+cols+';--rows:'+rows+'">'+
   Array.from({length:rows*cols},(_,k)=>'<i style="grid-area:'+area(k%cols,Math.floor(k/cols),1,1)+'"></i>').join('')+
@@ -2645,7 +2685,7 @@ function mountStorage(fish){
    if(!a.el.hidden)position(a)
   }
   markCells();
-  if(!drag)select(focus||board.items.find(a=>a.key==='b'+P.bait)||board.items.find(a=>a.z===z))
+  if(!drag)select(focus||board.items.find(a=>a.key==='b'+State.P.bait)||board.items.find(a=>a.z===z))
  }
  prev.onclick=()=>{if(!drag)show(z-1)};
  next.onclick=()=>{if(!drag)show(z+1)};
@@ -2667,7 +2707,7 @@ function mountStorage(fish){
    if(d<distance&&board.fits(a,x,y,z,a.h,a.w)){distance=d;best={x,y}}
   }
   if(!best)return toast('没有足够的空间',1100);
-  board.place(a,best.x,best.y,z,true);position(a);markCells();save()
+  board.place(a,best.x,best.y,z,true);position(a);markCells();State.save()
  }
  turn.onclick=rotate;
  // A full page can still be rearranged by exchanging two equal footprints.
@@ -2732,7 +2772,7 @@ function mountStorage(fish){
   for(const a of board.items){
    const el=a.el=document.createElement('button');
    el.className='piece '+a.type;
-   el.innerHTML=a.art+(a.n?'<b>'+a.n+'</b>':'')+(a.key==='b'+P.bait?'<em>'+icon('check')+'</em>':'');
+   el.innerHTML=a.art+(a.n?'<b>'+a.n+'</b>':'')+(a.key==='b'+State.P.bait?'<em>'+icon('check')+'</em>':'');
    tray.append(el);
    el.onclick=()=>{if(!drag)select(a)};
    el.onkeydown=e=>{
@@ -2761,7 +2801,7 @@ let finger=null,reelFinger=null,rotorAngle=0,clickTravel=0;
 const fullSpeed=TAU*.85;
 function clearControls(){
  finger=reelFinger=null;heldKeys.clear();
- if(S){S.command=0;S.power=0}
+ if(State.S){State.S.command=0;State.S.power=0}
  wheel.dataset.input=''
 }
 function rotateReel(delta){
@@ -2771,12 +2811,12 @@ function rotateReel(delta){
  if(clickTravel>=TAU/14){clickTravel%=TAU/14;audio.play('tick')}
  if(current()==='waiting'||current()==='approach'){
   const gain=delta>0&&has(4)?1.25:1;
-  S.distance=clamp(S.distance-1.8*delta/TAU*gain,3,19);
-  const dist=S.distance.toFixed(1);
-  if(dist!==S.shownDistance||$('tip').hidden){
-   showCue('distance',dist+' m','距岸 '+dist+' 米');S.shownDistance=dist
+  State.S.distance=clamp(State.S.distance-1.8*delta/TAU*gain,3,19);
+  const dist=State.S.distance.toFixed(1);
+  if(dist!==State.S.shownDistance||$('tip').hidden){
+   showCue('distance',dist+' m','距岸 '+dist+' 米');State.S.shownDistance=dist
   }
-  S.cueUntil=T+.95
+  State.S.cueUntil=T+.95
  }
 }
 function trackReel(e){
@@ -2811,7 +2851,7 @@ function lakeTap(){
   audio.play('cast');buzz(36);
   releaseLine(icon('hook')+'提竿早了，点水面重新抛竿');break;
  case 'submerged':beginBite();break;
- case 'fight':if(S.stamina===0)beginLift();break;
+ case 'fight':if(State.S.stamina===0)beginLift();break;
  case 'escaped':releaseLine();break;
  }
 }
@@ -2827,7 +2867,7 @@ game.addEventListener('pointerdown',e=>{
   game.setPointerCapture(e.pointerId);e.preventDefault();trackReel(e);return
  }
  if(finger)return;
- finger={id:e.pointerId,x,startX:x,startY:y,phase:current(),start:performance.now(),drag:false,aim:S.aim,last:0,pointY:y};
+ finger={id:e.pointerId,x,startX:x,startY:y,phase:current(),start:performance.now(),drag:false,aim:State.S.aim,last:0,pointY:y};
  if(current()==='fight')finger.range=W*.225;
  game.setPointerCapture(e.pointerId);e.preventDefault()
 });
@@ -2847,7 +2887,7 @@ function drag(e){
   }
  }else if(p.phase==='fight'){
   // The reel owns line length. Vertical drift of the steering thumb is ignored.
-  if(Math.abs(dx)>4||Math.abs(p.aim-S.aim)>.05){
+  if(Math.abs(dx)>4||Math.abs(p.aim-State.S.aim)>.05){
    let value=p.aim+dx/p.range;
    if(Math.abs(value)>1){p.startX=e.clientX;p.aim=Math.sign(value)}
    moveRod(value)
@@ -2861,7 +2901,7 @@ function endPointer(e){
  if(reelFinger?.id===e.pointerId){
   if(e.type==='pointerup')trackReel(e);
   reelFinger=null;wheel.dataset.input='';
-  if(current()==='fight'){pushLine(0);S.power=0}
+  if(current()==='fight'){pushLine(0);State.S.power=0}
   return
  }
  const p=finger;if(!p||p.id!==e.pointerId)return;
@@ -2894,7 +2934,7 @@ window.addEventListener('keydown',e=>{
 });
 function advanceKeys(dt){
  const keys=heldKeys,dx=+keys.has('ArrowRight')- +keys.has('ArrowLeft');
- if(!finger&&dx&&['fight','ready','waiting'].includes(current()))moveRod(S.aim+dx*dt*2.85);
+ if(!finger&&dx&&['fight','ready','waiting'].includes(current()))moveRod(State.S.aim+dx*dt*2.85);
  if(wheel.hidden||current()==='submerged')return;
  let drive=0;
  if(reelFinger){
@@ -2905,8 +2945,8 @@ function advanceKeys(dt){
   drive=.92*(+(keys.has('ArrowDown')||keys.has('KeyD'))- +(keys.has('ArrowUp')||keys.has('KeyA')));
   if(drive)rotateReel(drive*fullSpeed*dt)
  }
- if(drive<-.1&&S.feedAge>=.4&&wheel.dataset.input!=='feed'&&(!S.finished)){
-  S.feedAge=0;S.feedForce=.55-.45*drive
+ if(drive<-.1&&State.S.feedAge>=.4&&wheel.dataset.input!=='feed'&&(!State.S.finished)){
+  State.S.feedAge=0;State.S.feedForce=.55-.45*drive
  }
  if(current()==='fight')pushLine(drive);
  if(reelFinger||drive)swingCrank();
@@ -2914,8 +2954,8 @@ function advanceKeys(dt){
  if(wheel.dataset.input!==mode)wheel.dataset.input=mode
 }
 function swingCrank(){
- S.crankUntil=T+.16;
- S.crankAngle=rotorAngle
+ State.S.crankUntil=T+.16;
+ State.S.crankAngle=rotorAngle
 }
 window.addEventListener('keyup',e=>heldKeys.delete(e.code));
 window.addEventListener('blur',clearControls);

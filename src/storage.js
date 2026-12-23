@@ -1,7 +1,7 @@
 // A tray contains whole items. Only committed moves update the save.
 function storageGrid(fish,pack=false){
- const cols=fish?8:6,rows=fish?8:4,items=[],slots=P.slots??={};
- if(fish)P.basket.forEach((f,i)=>{
+ const cols=fish?8:6,rows=fish?8:4,items=[],slots=State.P.slots??={};
+ if(fish)State.P.basket.forEach((f,i)=>{
   const tier=bodyTier(f),sp=species[f.id];
   const w=2+tier,h=tier===2||tier===1&&![2,5,6].includes(f.id)?2:1;
   items.push({owner:f,key:'slot',w,h,name:bodyLabel(f)+sp.name,type:'catch r'+sp.rarity,i,
@@ -11,12 +11,12 @@ function storageGrid(fish,pack=false){
   function add(key,w,name,art,type,n=''){
    items.push({owner:slots,key,w,h:1,name,art,type,n,i:items.length})
   }
-  add('rod',3,P.rod?'竹节竿':'基础竿',icon('rod'),'tool');
-  add('hook',1,P.hook?'细刃钩':'普通钩',icon('hook'),'tool');
+  add('rod',3,State.P.rod?'竹节竿':'基础竿',icon('rod'),'tool');
+  add('hook',1,State.P.hook?'细刃钩':'普通钩',icon('hook'),'tool');
   baitNames.forEach((name,i)=>{
-   if(!i||P.stock[i])add('b'+i,2,name,baitIcon(i),'lure',i?P.stock[i]:'∞')
+   if(!i||State.P.stock[i])add('b'+i,2,name,baitIcon(i),'lure',i?State.P.stock[i]:'∞')
   });
-  for(let [m,n] of Object.entries(P.bag))if(n)add(m,1,m,matIcon(m),'supply',n)
+  for(let [m,n] of Object.entries(State.P.bag))if(n)add(m,1,m,matIcon(m),'supply',n)
  }
  function fits(a,x,y,z,w=a.w,h=a.h){
   return x>=0&&y>=0&&x+w<=cols&&y+h<=rows&&!items.some(b=>
@@ -52,7 +52,7 @@ function storageGrid(fish,pack=false){
  function compact(){
   const pages=[...new Set(items.map(a=>a.z))].sort((a,b)=>a-b);
   for(const a of items)place(a,a.x,a.y,pages.indexOf(a.z));
-  save();return pages.length||1
+  State.save();return pages.length||1
  }
  return {items,cols,rows,count:compact(),fits,place,compact}
 }
@@ -76,7 +76,7 @@ function storedRod(vertical){
  const view=vertical?'0 0 50 150':'0 0 150 50';
  const angle=vertical?'translate(0 150) rotate(-90)':'';
  return `<svg class="stored-rod" viewBox="${view}" aria-hidden="true"><g transform="${angle}">
-  <path d="M12 34Q105 9 141 14L40 31Z" fill="${P.rod?'#e79d3c':'#8fd8c8'}"/>
+  <path d="M12 34Q105 9 141 14L40 31Z" fill="${State.P.rod?'#e79d3c':'#8fd8c8'}"/>
   <path d="M48 25Q109 11 141 14M140 14L42 31M141 14v11" fill="none" stroke="#d3e8cf" stroke-width=".9"/>
   <path d="M8 36 53 25" stroke="#8b512c" stroke-width="7"/>
   <path d="M7 34 52 23" stroke="#ffd28a" stroke-width="4"/>
@@ -94,15 +94,15 @@ function mountStorage(fish){
   if(!a)return '<div class="empty-slot">'+icon('fish')+' 暂无鱼获</div>';
   const {key,i,name}=a;
   if(fish){
-   const f=P.basket[i];
+   const f=State.P.basket[i];
    return row(species[f.id].name+' '+grade(species[f.id].rarity),bodyLabel(f)+' · '+f.kg.toFixed(2)+' kg',button('split',icon('split'),'sub',i,false,'拆解'+name)+button('sell',cash(f.price),'btn',i,false,'出售'+name))
   }
   if(a.type==='tool'){
    let m=key==='rod'?'韧线纤维':'润滑油';
-   return row(name,P[key]?'已装配':matIcon(m)+' '+m+' ×2',button('upgrade',icon(P[key]?'check':'plus'),'sub',key,P[key]||P.bag[m]<2,'升级'+name),a.art)
+   return row(name,State.P[key]?'已装配':matIcon(m)+' '+m+' ×2',button('upgrade',icon(State.P[key]?'check':'plus'),'sub',key,State.P[key]||State.P.bag[m]<2,'升级'+name),a.art)
   }
   if(a.type==='lure'){
-   let id=+key.slice(1),on=P.bait===id;
+   let id=+key.slice(1),on=State.P.bait===id;
    return row(name+' × '+a.n,id===3?'活饵有巡查风险':species.filter(s=>s.bait===id).map(s=>s.name).join(' · '),button('equip',icon(on?'check':'hook')+(on?'已挂':'挂钩'),'btn',id,on),a.art)
   }
   let gear=['韧线纤维','润滑油'].indexOf(key);
@@ -112,7 +112,7 @@ function mountStorage(fish){
  const {cols,rows}=board;
  const nav=(id,label,aria)=>'<button id="'+id+'" aria-label="'+aria+'">'+label+'</button>';
  const pager='<div id="slotPages">'+nav('prevSlot',icon('back'),'上一页')+'<b id="slotPage"></b>'+nav('nextSlot',icon('arrow'),'下一页')+'</div>';
- host.innerHTML='<div class="traybar">'+(fish?icon('fish')+'<b>'+P.basket.length+'/32</b>':icon('tap')+' 拖放')+
+ host.innerHTML='<div class="traybar">'+(fish?icon('fish')+'<b>'+State.P.basket.length+'/32</b>':icon('tap')+' 拖放')+
   '<span class="space"></span>'+pager+nav('turnSlot',icon('turn')+'旋转','旋转选中的物品')+nav('tidy','整理','自动整理')+'</div>'+
   '<div id="gridTray" class="'+(fish?'aquatic':'')+'" style="--cols:'+cols+';--rows:'+rows+'">'+
   Array.from({length:rows*cols},(_,k)=>'<i style="grid-area:'+area(k%cols,Math.floor(k/cols),1,1)+'"></i>').join('')+
@@ -154,7 +154,7 @@ function mountStorage(fish){
    if(!a.el.hidden)position(a)
   }
   markCells();
-  if(!drag)select(focus||board.items.find(a=>a.key==='b'+P.bait)||board.items.find(a=>a.z===z))
+  if(!drag)select(focus||board.items.find(a=>a.key==='b'+State.P.bait)||board.items.find(a=>a.z===z))
  }
  prev.onclick=()=>{if(!drag)show(z-1)};
  next.onclick=()=>{if(!drag)show(z+1)};
@@ -176,7 +176,7 @@ function mountStorage(fish){
    if(d<distance&&board.fits(a,x,y,z,a.h,a.w)){distance=d;best={x,y}}
   }
   if(!best)return toast('没有足够的空间',1100);
-  board.place(a,best.x,best.y,z,true);position(a);markCells();save()
+  board.place(a,best.x,best.y,z,true);position(a);markCells();State.save()
  }
  turn.onclick=rotate;
  // A full page can still be rearranged by exchanging two equal footprints.
@@ -241,7 +241,7 @@ function mountStorage(fish){
   for(const a of board.items){
    const el=a.el=document.createElement('button');
    el.className='piece '+a.type;
-   el.innerHTML=a.art+(a.n?'<b>'+a.n+'</b>':'')+(a.key==='b'+P.bait?'<em>'+icon('check')+'</em>':'');
+   el.innerHTML=a.art+(a.n?'<b>'+a.n+'</b>':'')+(a.key==='b'+State.P.bait?'<em>'+icon('check')+'</em>':'');
    tray.append(el);
    el.onclick=()=>{if(!drag)select(a)};
    el.onkeydown=e=>{

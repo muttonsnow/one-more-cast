@@ -1,4 +1,3 @@
-const TAU=Math.PI*2, clamp=(v,l=0,h=1)=>Math.max(l,Math.min(v,h)),lerp=(a,b,f)=>a+(b-a)*f;
 const art=(()=>{
 let c,deck,deckKey='';
 function poly(fill,...p){c.fillStyle=fill;c.beginPath();c.moveTo(p[0],p[1]);for(let j=2;j<p.length;j+=2)c.lineTo(p[j],p[j+1]);c.closePath();c.fill()}
@@ -493,7 +492,7 @@ function rod(w,h,s,t){
   if(!fight)pose={bx:.50*w,by:h*(.858+.019*whip),cx:w*.5+(tx-.5*w)*.38+w*.085*whip,cy:h*(.60-.026*whip)}
  }
  if(!ready&&!fight&&!cast)fy+=h*clamp((s.initial-s.distance)*.011,-.072,.082);
- const waterline=fy,dip=floatDip(s);
+ const waterline=fy,dip=Motion.floatDip(s);
  const underwater=s.phase==='submerged'||s.phase==='bite';
  fy+=scale*41.5*dip;
  if(s.phase==='bite'){
@@ -507,7 +506,7 @@ function rod(w,h,s,t){
  if(!ready&&!cast)rings(fx,waterline,w,t,fight?1.36:1+.55*dip);
  if(s.phase==='submerged'&&age<.52)splashAt(fx,waterline,scale*.63,age/.52);
  if(s.phase==='approach'&&s.willBite){
-  for(const at of dipBeats){
+  for(const at of Motion.dipBeats){
    const ripple=(age/s.limit-at)/.29;
    if(ripple>=0&&ripple<1)oval(fx,waterline,(9+38*ripple)*scale,(2+8*ripple)*scale,null,'rgba(240,255,245,'+(.9*(1-ripple))+')',1.7*scale)
   }

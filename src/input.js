@@ -4,7 +4,7 @@ let finger=null,reelFinger=null,rotorAngle=0,clickTravel=0;
 const fullSpeed=TAU*.85;
 function clearControls(){
  finger=reelFinger=null;heldKeys.clear();
- if(S){S.command=0;S.power=0}
+ if(State.S){State.S.command=0;State.S.power=0}
  wheel.dataset.input=''
 }
 function rotateReel(delta){
@@ -14,12 +14,12 @@ function rotateReel(delta){
  if(clickTravel>=TAU/14){clickTravel%=TAU/14;audio.play('tick')}
  if(current()==='waiting'||current()==='approach'){
   const gain=delta>0&&has(4)?1.25:1;
-  S.distance=clamp(S.distance-1.8*delta/TAU*gain,3,19);
-  const dist=S.distance.toFixed(1);
-  if(dist!==S.shownDistance||$('tip').hidden){
-   showCue('distance',dist+' m','距岸 '+dist+' 米');S.shownDistance=dist
+  State.S.distance=clamp(State.S.distance-1.8*delta/TAU*gain,3,19);
+  const dist=State.S.distance.toFixed(1);
+  if(dist!==State.S.shownDistance||$('tip').hidden){
+   showCue('distance',dist+' m','距岸 '+dist+' 米');State.S.shownDistance=dist
   }
-  S.cueUntil=T+.95
+  State.S.cueUntil=T+.95
  }
 }
 function trackReel(e){
@@ -54,7 +54,7 @@ function lakeTap(){
   audio.play('cast');buzz(36);
   releaseLine(icon('hook')+'提竿早了，点水面重新抛竿');break;
  case 'submerged':beginBite();break;
- case 'fight':if(S.stamina===0)beginLift();break;
+ case 'fight':if(State.S.stamina===0)beginLift();break;
  case 'escaped':releaseLine();break;
  }
 }
@@ -70,7 +70,7 @@ game.addEventListener('pointerdown',e=>{
   game.setPointerCapture(e.pointerId);e.preventDefault();trackReel(e);return
  }
  if(finger)return;
- finger={id:e.pointerId,x,startX:x,startY:y,phase:current(),start:performance.now(),drag:false,aim:S.aim,last:0,pointY:y};
+ finger={id:e.pointerId,x,startX:x,startY:y,phase:current(),start:performance.now(),drag:false,aim:State.S.aim,last:0,pointY:y};
  if(current()==='fight')finger.range=W*.225;
  game.setPointerCapture(e.pointerId);e.preventDefault()
 });
@@ -90,7 +90,7 @@ function drag(e){
   }
  }else if(p.phase==='fight'){
   // The reel owns line length. Vertical drift of the steering thumb is ignored.
-  if(Math.abs(dx)>4||Math.abs(p.aim-S.aim)>.05){
+  if(Math.abs(dx)>4||Math.abs(p.aim-State.S.aim)>.05){
    let value=p.aim+dx/p.range;
    if(Math.abs(value)>1){p.startX=e.clientX;p.aim=Math.sign(value)}
    moveRod(value)
@@ -104,7 +104,7 @@ function endPointer(e){
  if(reelFinger?.id===e.pointerId){
   if(e.type==='pointerup')trackReel(e);
   reelFinger=null;wheel.dataset.input='';
-  if(current()==='fight'){pushLine(0);S.power=0}
+  if(current()==='fight'){pushLine(0);State.S.power=0}
   return
  }
  const p=finger;if(!p||p.id!==e.pointerId)return;
@@ -137,7 +137,7 @@ window.addEventListener('keydown',e=>{
 });
 function advanceKeys(dt){
  const keys=heldKeys,dx=+keys.has('ArrowRight')- +keys.has('ArrowLeft');
- if(!finger&&dx&&['fight','ready','waiting'].includes(current()))moveRod(S.aim+dx*dt*2.85);
+ if(!finger&&dx&&['fight','ready','waiting'].includes(current()))moveRod(State.S.aim+dx*dt*2.85);
  if(wheel.hidden||current()==='submerged')return;
  let drive=0;
  if(reelFinger){
@@ -148,8 +148,8 @@ function advanceKeys(dt){
   drive=.92*(+(keys.has('ArrowDown')||keys.has('KeyD'))- +(keys.has('ArrowUp')||keys.has('KeyA')));
   if(drive)rotateReel(drive*fullSpeed*dt)
  }
- if(drive<-.1&&S.feedAge>=.4&&wheel.dataset.input!=='feed'&&(!S.finished)){
-  S.feedAge=0;S.feedForce=.55-.45*drive
+ if(drive<-.1&&State.S.feedAge>=.4&&wheel.dataset.input!=='feed'&&(!State.S.finished)){
+  State.S.feedAge=0;State.S.feedForce=.55-.45*drive
  }
  if(current()==='fight')pushLine(drive);
  if(reelFinger||drive)swingCrank();
@@ -157,8 +157,8 @@ function advanceKeys(dt){
  if(wheel.dataset.input!==mode)wheel.dataset.input=mode
 }
 function swingCrank(){
- S.crankUntil=T+.16;
- S.crankAngle=rotorAngle
+ State.S.crankUntil=T+.16;
+ State.S.crankAngle=rotorAngle
 }
 window.addEventListener('keyup',e=>heldKeys.delete(e.code));
 window.addEventListener('blur',clearControls);
