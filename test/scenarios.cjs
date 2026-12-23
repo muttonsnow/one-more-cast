@@ -102,7 +102,7 @@ function menus(seed) {
   P0.basket = [{ id: 1, kg: 3.21, price: 26 }, { id: 0, kg: 0.42, price: 5 }, { id: 6, kg: 4.8, price: 120 }, { id: 7, kg: 9.3, price: 595 }];
   P0.records = { 1: 3.21, 0: 0.42, 6: 4.8 }; P0.total = 4; E0.caught = 2; E0.perks = [0, 3];
   snap('start');
-  for (const k of ['map', 'bag', 'shop', 'bait', 'book', 'traits', 'basket', 'help']) { openPage(k); snap('page:' + k); }
+  for (const k of ['map', 'bag', 'shop', 'bait', 'book', 'traits', 'basket', 'settings', 'help']) { openPage(k); snap('page:' + k); }
   openPage('book'); act('study', 1 * 3 + 1); snap('study1'); act('study', 7 * 3 + 2); snap('study2');
   act('unstudy'); snap('unstudy'); closePage(); snap('closed');
   openPage('split', 0); snap('split'); closePage(); snap('closed2');
@@ -450,4 +450,31 @@ function bigfish(seed) {
  };
 }
 
-module.exports = { play, menus, miss, sites, boot, gauge, resume, qte, bigfish };
+// New-build only: the settings button opens the settings page with a stamina-bar switch.
+// Toggling persists to State.P/localStorage, flips the switch's aria-checked and gates the
+// five gold wraps drawn on the rod during a fight.
+function settings(seed) {
+ const cur = () => (typeof State !== 'undefined') ? State : { P: P, S: S, E: E };
+ enter(0, 4242);
+ const btn = $('settings');
+ const hasBtn = !!btn && btn.dataset.act === 'settings';
+ btn.click();
+ const sw = () => $('panel').querySelector('[role="switch"]');
+ const opened = { page, title: $('panel').querySelector('h2') ? $('panel').querySelector('h2').textContent : '', hasSwitch: !!sw() };
+ const initial = { checked: sw() && sw().getAttribute('aria-checked'), value: cur().P.showStamina };
+ sw().click();
+ let saved = null; try { saved = JSON.parse(localStorage.getItem('lake-v3')).showStamina; } catch (e) {}
+ const afterOff = { checked: sw() && sw().getAttribute('aria-checked'), value: cur().P.showStamina, saved };
+ const fake = { phase: 'fight', stamina: 62, aim: 0, aimCenter: 0, band: .1, tension: 35, rushing: false, distance: 5, maxDistance: 9, fish: { id: 0, kg: .5 }, heavy: .2, tier: 0, load: .3, bendSide: 0, surge: 0, home: 0, swim: 'pull', paceAge: 0, runLength: 1, runWarning: 1, follow: 0, finished: false, finishTime: 0, counterFlash: 0, facing: 1, pulse: 0, age: 1, limit: 3, stow: null, target: 0, feedAge: 1, feedForce: 0, initial: 9, tries: 1, q: null };
+ const cv = document.createElement('canvas'); cv.width = 400; cv.height = 700; const c2 = cv.getContext('2d');
+ cur().P.showStamina = true; art.paint(c2, 400, 700, 1, Object.assign({}, fake), 0.5, cur().E);
+ const on = cv.toDataURL();
+ cur().P.showStamina = false; art.paint(c2, 400, 700, 1, Object.assign({}, fake), 0.5, cur().E);
+ const off = cv.toDataURL();
+ sw().click();
+ const afterOn = { checked: sw() && sw().getAttribute('aria-checked'), value: cur().P.showStamina };
+ return { hasBtn, opened, initial, afterOff, afterOn, renderDiffers: on !== off, onLen: on.length, offLen: off.length };
+}
+
+module.exports = { play, menus, miss, sites, boot, gauge, resume, qte, bigfish, settings };
+

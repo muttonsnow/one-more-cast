@@ -7,6 +7,7 @@ function act(a,v){
  case 'unstudy':return endPreview();
  case 'close':return closePage();
  case 'sound':audio.set(!audio.on);State.P.muted=!audio.on;State.save();sync();return;
+ case 'stamina':State.P.showStamina=State.P.showStamina===false;State.save();openPage('settings');sync();return;
 
  case 'keep':return keep();
  case 'travel':

@@ -104,6 +104,11 @@ function pageView(kind,arg,state){
  case 'craft':
  title='制饵';back='bag';html=craftHTML(state.mix);break;
  case 'notice':title='钓场';coins=false;html='<p>'+arg+'</p>'+button('close',icon('check'),'wide','',false,'确认');break;
+ case 'settings':
+ title='设置';coins=false;
+ html=row('显示体力条','遛鱼时在竿身显示五道金纹，代表鱼的剩余体力；关闭后只能从鱼的动作判断',`<button class="switch" role="switch" aria-checked="${State.P.showStamina!==false}" aria-label="显示体力条" data-act="stamina"><i></i></button>`)+
+ `<div class="menu-line muted">${icon('cog')} 设置会自动保存在本机浏览器</div>`;
+ break;
  case 'help':
  title='操作';coins=false;
  html='<div class="guide">'+[

@@ -204,7 +204,7 @@ function drawPole(w,h,z,tx,ty,load,side,pose,s,hand){
   for(let i=17;i<spine.length;i++)c.lineTo(spine[i].x,spine[i].y);
   c.strokeStyle=heat;c.lineWidth=2.5*z;c.stroke()
  }
- if(fight)strengthWrap(point,z,s);
+ if(fight&&State.P.showStamina!==false)strengthWrap(point,z,s);
  // Thread the line through the eyes on the water side.
  const eyes=[.14,.41,.65,.84,.985].map(point);
  const spoolX=-22-9*hand,spoolY=42+14*hand;

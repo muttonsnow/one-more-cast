@@ -262,6 +262,11 @@ h2,h3,p{margin:0}h2{font-family:"Songti SC","STSong","SimSun",serif;letter-spaci
 #trays+.wide{margin-top:2px;font-size:15px}
 @media(max-width:360px){.traybar{gap:4px}.traybar button{padding:0 8px}#slotPages button{width:30px}#slotPages{margin:0}}
 @media(max-height:680px){#panel #trays .row{padding:6px 0}#panel .tiles .tile{min-height:58px;padding:4px}#slotInfo{min-height:58px;margin:4px 0}.traybar{margin-bottom:6px}}
+
+.switch{position:relative;flex-shrink:0;width:52px;height:29px;padding:0;border-radius:99px;background:#0b2c34;border:1.5px solid #6a9d97;transition:background .16s,border-color .16s}
+.switch i{position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#d9c9a0;box-shadow:0 1px 3px #031a20;transition:transform .16s,background .16s}
+.switch[aria-checked="true"]{background:#1d7c6d;border-color:#8fe0c4}
+.switch[aria-checked="true"] i{transform:translateX(23px);background:#fff6d6}
 </style>
 </head>
 <body>
@@ -274,6 +279,7 @@ h2,h3,p{margin:0}h2{font-family:"Songti SC","STSong","SimSun",serif;letter-spaci
 <div class="space"></div>
 <button class="coin" id="coins" data-act="shop" aria-label="渔具店"></button>
 <button class="round" id="sound" data-act="sound" aria-label="切换声音"></button>
+<button class="round" id="settings" data-act="settings" aria-label="设置"></button>
 <button class="round" id="help" data-act="help" aria-label="玩法说明"></button>
 </div>
 <div id="conditions"></div>
@@ -381,6 +387,7 @@ const icons={
  cloud:'<path d="M6 17a4 4 0 110-8 6 6 0 0111.8-1A4.5 4.5 0 0118 17z"/>',
  rain:'<path d="M6 15a4 4 0 010-8 6 6 0 0111.8 0A4 4 0 0118 15zM7 18l-1 2m6-2-1 3m6-3-1 2"/>',
  snow:'<path d="M12 2v20M3 7l18 10M3 17 21 7M8 4l4 3 4-3m-8 16 4-3 4 3M3 11l4-2-1-4m12 14-1-4 4-2M6 19l1-4-4-2M18 5l-1 4 4 2"/>',
+ cog:'<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
  help:'<path d="M7.7 8a4.3 4.3 0 118 2.2c-1 1.95-3.7 1.85-3.7 4.8"/><circle cx="12" cy="19" r=".6" fill="currentColor"/>',
  coin:'<circle cx="12" cy="12" r="10.6" fill="#ffca5b" stroke="#ffeaa8" stroke-width="1.4"/><circle cx="12" cy="12" r="7.5" stroke="#c47a21" stroke-width="1.3"/><path fill="#b57322" stroke="none" d="M8.5 8.5h7v7h-7z"/>',
  bait:'<path d="M5 19C2 16 3 9 7 9s3 6 6 6 1-8 4-10 6 2 3 5M6 4l3 1m-5 0-2 2"/><circle cx="5" cy="18" r="1"/>',
@@ -1203,7 +1210,7 @@ return {init,play,update,get on(){return enabled},set(on){enabled=on;if(on)init(
 // 只负责数据的生命周期与持久化；规则在 game.js / fight.js，界面在各 UI 模块。
 // 约定：State.S 对象身份保持不变，resetState 原地清空后重填，供战斗引擎长期引用。
 const State = (() => {
- const blank = () => ({ coins: 100, stock: [0, 4, 2, 1], bait: 0, bag: { '麦粉': 3, '玉米粉': 2, '虾粉': 1, '秘制香料': 0, '韧线纤维': 0, '润滑油': 0 }, rod: 0, hook: 0, basket: [], records: {}, total: 0, muted: false });
+ const blank = () => ({ coins: 100, stock: [0, 4, 2, 1], bait: 0, bag: { '麦粉': 3, '玉米粉': 2, '虾粉': 1, '秘制香料': 0, '韧线纤维': 0, '润滑油': 0 }, rod: 0, hook: 0, basket: [], records: {}, total: 0, muted: false, showStamina: true });
  const store = { P: blank(), S: {}, E: null, saveOK: true };
  try {
   const p = JSON.parse(localStorage.getItem('lake-v3'));
@@ -1429,7 +1436,7 @@ function drawPole(w,h,z,tx,ty,load,side,pose,s,hand){
   for(let i=17;i<spine.length;i++)c.lineTo(spine[i].x,spine[i].y);
   c.strokeStyle=heat;c.lineWidth=2.5*z;c.stroke()
  }
- if(fight)strengthWrap(point,z,s);
+ if(fight&&State.P.showStamina!==false)strengthWrap(point,z,s);
  // Thread the line through the eyes on the water side.
  const eyes=[.14,.41,.65,.84,.985].map(point);
  const spoolX=-22-9*hand,spoolY=42+14*hand;
@@ -2300,7 +2307,7 @@ function sync(){
  $('place').innerHTML=icon('pin');showClimate();
  $('coins').innerHTML=icon('coin')+State.P.coins;
  $('coins').setAttribute('aria-label','渔具店，余额 '+State.P.coins);
- $('sound').innerHTML=icon(audio.on?'sound':'mute');$('sound').setAttribute('aria-pressed',audio.on);$('help').innerHTML=icon('help');
+ $('sound').innerHTML=icon(audio.on?'sound':'mute');$('sound').setAttribute('aria-pressed',audio.on);$('settings').innerHTML=icon('cog');$('help').innerHTML=icon('help');
  $('basketLabel').textContent=State.P.basket.length||'';$('basketLabel').hidden=!State.P.basket.length;
  $('basketBtn').setAttribute('aria-label','鱼篮，'+State.P.basket.length+' 条鱼');
  let b=ready?State.P.bait:State.S.castingBait;
@@ -2516,6 +2523,11 @@ function pageView(kind,arg,state){
  case 'craft':
  title='制饵';back='bag';html=craftHTML(state.mix);break;
  case 'notice':title='钓场';coins=false;html='<p>'+arg+'</p>'+button('close',icon('check'),'wide','',false,'确认');break;
+ case 'settings':
+ title='设置';coins=false;
+ html=row('显示体力条','遛鱼时在竿身显示五道金纹，代表鱼的剩余体力；关闭后只能从鱼的动作判断',`<button class="switch" role="switch" aria-checked="${State.P.showStamina!==false}" aria-label="显示体力条" data-act="stamina"><i></i></button>`)+
+ `<div class="menu-line muted">${icon('cog')} 设置会自动保存在本机浏览器</div>`;
+ break;
  case 'help':
  title='操作';coins=false;
  html='<div class="guide">'+[
@@ -2634,6 +2646,7 @@ function act(a,v){
  case 'unstudy':return endPreview();
  case 'close':return closePage();
  case 'sound':audio.set(!audio.on);State.P.muted=!audio.on;State.save();sync();return;
+ case 'stamina':State.P.showStamina=State.P.showStamina===false;State.save();openPage('settings');sync();return;
 
  case 'keep':return keep();
  case 'travel':

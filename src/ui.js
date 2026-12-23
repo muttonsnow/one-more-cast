@@ -27,7 +27,7 @@ function sync(){
  $('place').innerHTML=icon('pin');showClimate();
  $('coins').innerHTML=icon('coin')+State.P.coins;
  $('coins').setAttribute('aria-label','渔具店，余额 '+State.P.coins);
- $('sound').innerHTML=icon(audio.on?'sound':'mute');$('sound').setAttribute('aria-pressed',audio.on);$('help').innerHTML=icon('help');
+ $('sound').innerHTML=icon(audio.on?'sound':'mute');$('sound').setAttribute('aria-pressed',audio.on);$('settings').innerHTML=icon('cog');$('help').innerHTML=icon('help');
  $('basketLabel').textContent=State.P.basket.length||'';$('basketLabel').hidden=!State.P.basket.length;
  $('basketBtn').setAttribute('aria-label','鱼篮，'+State.P.basket.length+' 条鱼');
  let b=ready?State.P.bait:State.S.castingBait;
