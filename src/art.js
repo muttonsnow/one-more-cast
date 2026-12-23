@@ -157,23 +157,6 @@ function grip(front,angle,tight){
  line('#fff1cf',1.2,-2,-7,1,-10,6,-10);
  line('#bc6845',1,6,17,11,15,14,12);c.restore()
 }
-function strengthWrap(point,z,s){
- for(let i=0;i<5;i++){
-  const p=point(.465+.036*i),left=clamp(s.stamina/20-i);
-  c.save();c.translate(p.x,p.y);c.rotate(Math.atan2(p.ny,p.nx));c.scale(z,z);
-  const r=p.r/z+2.9;
-  c.fillStyle='#0c2630';c.fillRect(-r,-3.5,2*r,7);
-  c.fillStyle='#426067';c.fillRect(-r,-2,2*r,4);
-  c.fillStyle=s.stamina?'#ffce60':'#65ffcc';
-  c.fillRect(-r,-2.3,2*r*(s.stamina?left:1),4.6);
-  if(s.counterFlash>0&&s.stamina){
-   const glint=clamp(1-Math.abs(i-(1-s.counterFlash)*6+1)*.8);
-   c.fillStyle='rgba(154,255,223,'+glint+')';c.fillRect(-r-1,-2.6,r*2+2,5.2)
-  }
-  if(left>.5||!s.stamina)line('#ffffd1',1.3,-r*.68,-1,-r*.22,-1);
-  c.restore()
- }
-}
 // Build the blank as continuous tapered facets along a quadratic spine.
 function drawPole(w,h,z,tx,ty,load,side,pose,s,hand){
  const fight=s.phase==='fight',tight=clamp(load+.18*Math.abs(s.power||0));
@@ -204,7 +187,6 @@ function drawPole(w,h,z,tx,ty,load,side,pose,s,hand){
   for(let i=17;i<spine.length;i++)c.lineTo(spine[i].x,spine[i].y);
   c.strokeStyle=heat;c.lineWidth=2.5*z;c.stroke()
  }
- if(fight&&State.P.showStamina!==false)strengthWrap(point,z,s);
  // Thread the line through the eyes on the water side.
  const eyes=[.14,.41,.65,.84,.985].map(point);
  const spoolX=-22-9*hand,spoolY=42+14*hand;

@@ -23,6 +23,7 @@ function sync(){
  $('hud').hidden=catching;$('landed').hidden=!catching;$('hud').dataset.phase=p;
  wheel.hidden=!(fight||p==='waiting'||p==='approach'||p==='submerged');
  spoolHUD();
+ staminaHUD();
  if(catching){$('toast').hidden=true;return}
  $('place').innerHTML=icon('pin');showClimate();
  $('coins').innerHTML=icon('coin')+State.P.coins;
@@ -75,9 +76,21 @@ function spoolHUD(){
  wheel.toggleAttribute('data-low',low);
  wheel.setAttribute('aria-label',label);
 }
+// 顶部横向体力条：0–100 表示鱼的剩余体力，<30 转红，耗尽转青白（可收线），完美反击时闪光。
+let staminaKey='';
+function staminaHUD(){
+ const s=State.S,show=s.phase==='fight'&&!s.finished&&State.P.showStamina!==false,el=$('stamina');
+ el.hidden=!show;if(!show){staminaKey='';return}
+ const v=clamp(s.stamina,0,100),flash=s.counterFlash>0?1:0,key=v.toFixed(1)+'|'+flash;
+ if(key===staminaKey)return;staminaKey=key;
+ $('staminaFill').style.transform='scaleX('+(v/100).toFixed(3)+')';
+ el.dataset.state=v<=0?'empty':v<30?'low':'ok';el.dataset.flash=flash?'on':'off';
+ el.setAttribute('aria-valuenow',Math.round(v));
+}
 function battleHUD(){
  wheel.hidden=State.S.finished;
  spoolHUD();
+ staminaHUD();
  const advice=$('advice');
  // Only exceptional events interrupt the water view. Normal cues live on the rod.
  let msg='';

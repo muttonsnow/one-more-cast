@@ -5,12 +5,12 @@ function createRules(fx){
 const has=State.has,current=State.current;
 const fishLoad=f=>fx.fight().fishLoad(f);
 let didCast=false;
-// 上钩前等待：从抛竿到浮漂完全沉没约 45 秒。先按剩余时间等鱼，给最后一次试探留约 1.75 秒；
-// 活饵、聚鱼窝、空塘沿用原倍率，并限制在 15–75 秒内。
-const BITE_DELAY=45,APPROACH_LEAD=1.75;
+// 上钩前等待：从抛竿到浮漂完全沉没约 15 秒。先按剩余时间等鱼，给最后一次试探留约 1.75 秒；
+// 活饵、聚鱼窝、空塘沿用原倍率，并限制在 6–75 秒内。
+const BITE_DELAY=15,APPROACH_LEAD=1.75;
 function biteDelay(){
  const mult=(State.S.castingBait===3?.56:1)*(has(0)?.65:1)*(State.E.poor?3.7:1);
- return clamp(BITE_DELAY*mult,15,75);
+ return clamp(BITE_DELAY*mult,6,75);
 }
 
 // 原地清空 State.S 再重填，保持对象身份，战斗引擎在 createFight 时取的引用长期有效。

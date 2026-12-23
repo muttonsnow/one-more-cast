@@ -466,14 +466,17 @@ function settings(seed) {
  let saved = null; try { saved = JSON.parse(localStorage.getItem('lake-v3')).showStamina; } catch (e) {}
  const afterOff = { checked: sw() && sw().getAttribute('aria-checked'), value: cur().P.showStamina, saved };
  const fake = { phase: 'fight', stamina: 62, aim: 0, aimCenter: 0, band: .1, tension: 35, rushing: false, distance: 5, maxDistance: 9, fish: { id: 0, kg: .5 }, heavy: .2, tier: 0, load: .3, bendSide: 0, surge: 0, home: 0, swim: 'pull', paceAge: 0, runLength: 1, runWarning: 1, follow: 0, finished: false, finishTime: 0, counterFlash: 0, facing: 1, pulse: 0, age: 1, limit: 3, stow: null, target: 0, feedAge: 1, feedForce: 0, initial: 9, tries: 1, q: null };
- const cv = document.createElement('canvas'); cv.width = 400; cv.height = 700; const c2 = cv.getContext('2d');
- cur().P.showStamina = true; art.paint(c2, 400, 700, 1, Object.assign({}, fake), 0.5, cur().E);
- const on = cv.toDataURL();
- cur().P.showStamina = false; art.paint(c2, 400, 700, 1, Object.assign({}, fake), 0.5, cur().E);
- const off = cv.toDataURL();
+ // Fake a mid-fight state and check the top stamina bar DOM (shown on, hidden off).
+ Object.assign(cur().S, fake);
+ const bar = $('stamina'), fill = $('staminaFill');
+ cur().P.showStamina = true; battleHUD();
+ const on = { hidden: bar.hidden, value: bar.getAttribute('aria-valuenow'), state: bar.dataset.state, transform: fill.style.transform };
+ cur().P.showStamina = false; battleHUD();
+ const off = { hidden: bar.hidden };
+ cur().S.phase = 'ready'; // leave fight so the settings page can re-render on the next click
  sw().click();
  const afterOn = { checked: sw() && sw().getAttribute('aria-checked'), value: cur().P.showStamina };
- return { hasBtn, opened, initial, afterOff, afterOn, renderDiffers: on !== off, onLen: on.length, offLen: off.length };
+ return { hasBtn, opened, initial, afterOff, afterOn, on, off };
 }
 
 module.exports = { play, menus, miss, sites, boot, gauge, resume, qte, bigfish, settings };

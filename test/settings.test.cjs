@@ -21,5 +21,9 @@ assert.equal(r.afterOff.value, false, 'toggling should persist showStamina=false
 if (r.afterOff.saved !== null) assert.equal(r.afterOff.saved, false, 'saved profile should carry showStamina=false');
 assert.equal(r.afterOn.checked, 'true', 'toggling again should flip it back on');
 assert.equal(r.afterOn.value, true);
-assert.equal(r.renderDiffers, true, 'fight render should differ when the stamina bar is hidden');
-console.log('settings.test.cjs: settings button, switch toggle/persist and stamina-bar render gate ok');
+assert.equal(r.on.hidden, false, 'top stamina bar should show during a fight when on');
+assert.equal(r.on.value, '62', 'top stamina bar should report the fish stamina');
+assert.equal(r.on.state, 'ok');
+assert.equal(r.on.transform, 'scaleX(0.62)', 'fill width should follow stamina');
+assert.equal(r.off.hidden, true, 'top stamina bar should hide when the switch is off');
+console.log('settings.test.cjs: settings button, switch toggle/persist and top stamina-bar gate ok');

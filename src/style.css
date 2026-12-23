@@ -142,3 +142,12 @@ h2,h3,p{margin:0}h2{font-family:"Songti SC","STSong","SimSun",serif;letter-spaci
  #qte{top:39%}
  #qCaption{top:calc(100% + 29px)}
 }
+
+/* 顶部横向体力条：遛鱼时显示鱼剩余体力，替代原先竿身上的五道金纹 */
+#stamina{position:absolute;top:calc(var(--safe) + 14px);left:50%;width:clamp(168px,54cqw,248px);height:14px;transform:translateX(-50%);border-radius:99px;background:#062632e0;border:1.5px solid #a7d3c6;box-shadow:0 2px 8px #02192399,inset 0 1px 2px #00000066;overflow:hidden;pointer-events:none;transition:box-shadow .12s,border-color .12s}
+#staminaFill{position:absolute;inset:0;border-radius:inherit;background:linear-gradient(90deg,#ffb043,#ffe391 70%,#fff3c4);transform-origin:left center;transition:transform .12s linear,background .2s}
+#staminaFill:after{content:"";position:absolute;left:0;right:0;top:1px;height:38%;border-radius:99px;background:#ffffff4d}
+#stamina[data-state=low] #staminaFill{background:linear-gradient(90deg,#ff5f37,#ffb24d)}
+#stamina[data-state=empty] #staminaFill{background:linear-gradient(90deg,#3fd9bb,#a8ffe4)}
+#stamina[data-flash=on]{border-color:#eafff4;box-shadow:0 0 12px #b7ffea,inset 0 0 6px #ffffff80}
+#stamina[data-flash=on] #staminaFill{filter:brightness(1.32)}
