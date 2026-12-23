@@ -100,6 +100,13 @@ function sizeScene(){
  let box=$('game').getBoundingClientRect();W=box.width;H=box.height;R=Math.min(2,window.devicePixelRatio||1,Math.sqrt(1650000/(W*H)));
  scene.width=Math.round(W*R);scene.height=Math.round(H*R);refreshBack=true;
 }
+// 手机浏览器切到后台会回收画布内容（湖景/木台缓存画布变空白）：
+// 回到前台、上下文恢复时丢掉缓存并强制重绘，桌面端的模糊背景也会跟着重画。
+function resumeScene(){
+ art.reset();drawLake.invalidate();lastFrame=-1;mainTimer=-1;sizeScene();
+}
+scene.addEventListener('contextlost',e=>{e.preventDefault();art.reset();drawLake.invalidate()});
+scene.addEventListener('contextrestored',()=>{art.reset();drawLake.invalidate();refreshBack=true;lastFrame=-1;mainTimer=-1});
 function drawFrame(now){
  requestAnimationFrame(drawFrame);if(document.hidden)return;
  let gap=now-lastFrame,fast=State.S.feedAge<.4||State.S.stow&&State.S.age<.42||['fight','casting','approach','submerged','bite','landed'].includes(current());

@@ -46,8 +46,9 @@ function basket(){
 }
 function pier(w,h,ratio){
  let key=[w,h,ratio].join('-');if(deckKey!==key){
- deckKey=key;deck=document.createElement('canvas');deck.width=Math.round(w*ratio);deck.height=Math.ceil(h*.245*ratio);
- let prev=c;c=deck.getContext('2d');c.scale(ratio,ratio);c.translate(0,deck.height/ratio);
+ deckKey=key;const cv=document.createElement('canvas');deck=cv;cv.width=Math.round(w*ratio);cv.height=Math.ceil(h*.245*ratio);
+ cv.addEventListener('contextlost',()=>{if(deck===cv){deck=null;deckKey=''}});
+ let prev=c;c=cv.getContext('2d');c.scale(ratio,ratio);c.translate(0,cv.height/ratio);
  let y=-h*.152;
  c.fillStyle='#502e1d';c.fillRect(0,y,w,-y+1);
  for(let j=0;j<4;j++){let size=h*(.033+j*.006),b=y+size;
@@ -549,5 +550,7 @@ function paint(ctx,w,h,ratio,s,t,env){
  else rings(w*.5,h*.51,w,t,2)
  }else{pier(w,h,ratio);rod(w,h,s,t)}
 }
-return {paint};
+// 丢掉缓存的木台画布，下次 pier() 按尺寸重建（切后台回来背景/木台丢失时用）。
+function reset(){deck=null;deckKey=''}
+return {paint,reset};
 })();

@@ -511,6 +511,8 @@ function makeScene(H,pixel,env,token){
   const winter=env.season==='冬',fall=env.season==='秋',spring=env.season==='春'
   const Z=Math.round(H*.318), sy=Z/322
   const img=sheet(H), m=img.getContext('2d',{alpha:false})
+  // 手机浏览器回收后台画布的显存时缓存会变空白：收到 contextlost 就丢掉缓存，下一帧重建。
+  img.addEventListener('contextlost',()=>{if(cached&&cached.img===img)cached=null})
   m.scale(pixel,pixel)
   const section=sheet(Z+Math.ceil(H*.09)),a=section.getContext('2d')
   a.scale(pixel,pixel)
@@ -820,6 +822,8 @@ window.drawLake=function(c,w,h,t,e){
   }
   c.restore()
 }
+// 切后台/切窗口回来时由界面层调用：丢掉缓存的湖景插画，下一帧 drawLake 会按 token 重建。
+window.drawLake.invalidate=function(){cached=null}
 })()
 
 ;
@@ -1249,8 +1253,9 @@ function basket(){
 }
 function pier(w,h,ratio){
  let key=[w,h,ratio].join('-');if(deckKey!==key){
- deckKey=key;deck=document.createElement('canvas');deck.width=Math.round(w*ratio);deck.height=Math.ceil(h*.245*ratio);
- let prev=c;c=deck.getContext('2d');c.scale(ratio,ratio);c.translate(0,deck.height/ratio);
+ deckKey=key;const cv=document.createElement('canvas');deck=cv;cv.width=Math.round(w*ratio);cv.height=Math.ceil(h*.245*ratio);
+ cv.addEventListener('contextlost',()=>{if(deck===cv){deck=null;deckKey=''}});
+ let prev=c;c=cv.getContext('2d');c.scale(ratio,ratio);c.translate(0,cv.height/ratio);
  let y=-h*.152;
  c.fillStyle='#502e1d';c.fillRect(0,y,w,-y+1);
  for(let j=0;j<4;j++){let size=h*(.033+j*.006),b=y+size;
@@ -1752,7 +1757,9 @@ function paint(ctx,w,h,ratio,s,t,env){
  else rings(w*.5,h*.51,w,t,2)
  }else{pier(w,h,ratio);rod(w,h,s,t)}
 }
-return {paint};
+// 丢掉缓存的木台画布，下次 pier() 按尺寸重建（切后台回来背景/木台丢失时用）。
+function reset(){deck=null;deckKey=''}
+return {paint,reset};
 })();
 
 ;
@@ -2329,6 +2336,13 @@ function sizeScene(){
  let box=$('game').getBoundingClientRect();W=box.width;H=box.height;R=Math.min(2,window.devicePixelRatio||1,Math.sqrt(1650000/(W*H)));
  scene.width=Math.round(W*R);scene.height=Math.round(H*R);refreshBack=true;
 }
+// 手机浏览器切到后台会回收画布内容（湖景/木台缓存画布变空白）：
+// 回到前台、上下文恢复时丢掉缓存并强制重绘，桌面端的模糊背景也会跟着重画。
+function resumeScene(){
+ art.reset();drawLake.invalidate();lastFrame=-1;mainTimer=-1;sizeScene();
+}
+scene.addEventListener('contextlost',e=>{e.preventDefault();art.reset();drawLake.invalidate()});
+scene.addEventListener('contextrestored',()=>{art.reset();drawLake.invalidate();refreshBack=true;lastFrame=-1;mainTimer=-1});
 function drawFrame(now){
  requestAnimationFrame(drawFrame);if(document.hidden)return;
  let gap=now-lastFrame,fast=State.S.feedAge<.4||State.S.stow&&State.S.age<.42||['fight','casting','approach','submerged','bite','landed'].includes(current());
@@ -3117,7 +3131,8 @@ function missBite(reason){return Fight.missBite(reason)}
 ;
 // main
 // main.js — 启动入口：窗口级生命周期事件、首屏布局与第一帧。加载顺序上必须排在最后。
-document.addEventListener('visibilitychange',()=>{clearControls();lastFrame=-1;if(document.hidden)audio.sleep();else audio.init()});
+document.addEventListener('visibilitychange',()=>{clearControls();lastFrame=-1;if(document.hidden)audio.sleep();else{resumeScene();audio.init()}});
+window.addEventListener('pageshow',e=>{if(e.persisted){clearControls();resumeScene()}});
 window.addEventListener('resize',()=>{clearControls();sizeScene()});
 document.addEventListener('contextmenu',e=>e.preventDefault());
 sizeScene();enter(0);requestAnimationFrame(drawFrame);

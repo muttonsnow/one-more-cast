@@ -11,6 +11,8 @@ function makeScene(H,pixel,env,token){
   const winter=env.season==='冬',fall=env.season==='秋',spring=env.season==='春'
   const Z=Math.round(H*.318), sy=Z/322
   const img=sheet(H), m=img.getContext('2d',{alpha:false})
+  // 手机浏览器回收后台画布的显存时缓存会变空白：收到 contextlost 就丢掉缓存，下一帧重建。
+  img.addEventListener('contextlost',()=>{if(cached&&cached.img===img)cached=null})
   m.scale(pixel,pixel)
   const section=sheet(Z+Math.ceil(H*.09)),a=section.getContext('2d')
   a.scale(pixel,pixel)
@@ -320,4 +322,6 @@ window.drawLake=function(c,w,h,t,e){
   }
   c.restore()
 }
+// 切后台/切窗口回来时由界面层调用：丢掉缓存的湖景插画，下一帧 drawLake 会按 token 重建。
+window.drawLake.invalidate=function(){cached=null}
 })()

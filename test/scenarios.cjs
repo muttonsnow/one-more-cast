@@ -337,4 +337,62 @@ function gauge(seed, seconds) {
   };
 }
 
-module.exports = { play, menus, miss, sites, boot, gauge };
+// New-build only: reproduce mobile Chrome dropping canvas backing stores when the tab is
+// backgrounded. Wipe the cached lake/pier offscreen canvases and #backdrop, confirm the
+// background goes blank, then fire visibilitychange (page visible) and require the rAF
+// loop to rebuild everything — deterministic re-render at the same T/state must match baseline.
+async function resume(seed) {
+  const cur = () => (typeof State !== 'undefined') ? State : { P: P, S: S, E: E };
+  function fnv(str) { let h = 0x811c9dc5; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); } return h >>> 0; }
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const game = $('game');
+  game.style.width = '400px'; game.style.height = '700px';
+  sizeScene();
+  enter(0, seed);
+  await sleep(700);
+  const phase = cur().S.phase;
+  let lakeCv = null, deckCv = null;
+  const proto = CanvasRenderingContext2D.prototype, orig = proto.drawImage;
+  proto.drawImage = function (src) {
+    if (src instanceof HTMLCanvasElement) {
+      if (src.height > 400) lakeCv = src;
+      else if (src.height > 100) deckCv = src;
+    }
+    return orig.apply(this, arguments);
+  };
+  T = 0.5;
+  art.paint(ctx, 400, 700, 1, cur().S, 0.5, cur().E);
+  proto.drawImage = orig;
+  const px = (x, y) => { const d = ctx.getImageData(x, y, 1, 1).data; return [d[0], d[1], d[2]].join(','); };
+  const baseHash = fnv(scene.toDataURL());
+  const baseSky = px(6, 6), basePier = px(395, 695);
+  // simulate the browser discarding backgrounded canvases' contents
+  for (const cv of [lakeCv, deckCv]) {
+    if (!cv) continue;
+    const c2 = cv.getContext('2d');
+    c2.save(); c2.setTransform(1, 0, 0, 1, 0, 0); c2.clearRect(0, 0, cv.width, cv.height); c2.restore();
+  }
+  const bg = $('backdrop'), bctx = bg.getContext('2d');
+  bctx.clearRect(0, 0, bg.width, bg.height);
+  const lostBackdrop = bg.toDataURL().length;
+  T = 0.5;
+  art.paint(ctx, 400, 700, 1, cur().S, 0.5, cur().E);
+  const lostHash = fnv(scene.toDataURL());
+  const lostSky = px(6, 6), lostPier = px(395, 695);
+  // page returns to the foreground
+  document.dispatchEvent(new Event('visibilitychange'));
+  await sleep(450);
+  const liveHash = fnv(scene.toDataURL());
+  const liveSky = px(6, 6), livePier = px(395, 695);
+  const liveBackdrop = bg.toDataURL().length;
+  // deterministic re-render at the same T/state as the baseline
+  T = 0.5;
+  art.paint(ctx, 400, 700, 1, cur().S, 0.5, cur().E);
+  const backHash = fnv(scene.toDataURL());
+  return {
+    phase, captured: { lake: !!lakeCv, deck: !!deckCv }, baseHash, lostHash, liveHash, backHash,
+    baseSky, basePier, lostSky, lostPier, liveSky, livePier, lostBackdrop, liveBackdrop,
+  };
+}
+
+module.exports = { play, menus, miss, sites, boot, gauge, resume };
