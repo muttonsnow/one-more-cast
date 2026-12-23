@@ -2807,7 +2807,9 @@ function lakeTap(){
  switch(current()){
  case 'ready':cast();break;
  case 'waiting':audio.play('cast');releaseLine();break;
- case 'approach':missBite('提竿早了');break;
+ case 'approach':
+  audio.play('cast');buzz(36);
+  releaseLine(icon('hook')+'提竿早了，点水面重新抛竿');break;
  case 'submerged':beginBite();break;
  case 'fight':if(S.stamina===0)beginLift();break;
  case 'escaped':releaseLine();break;
