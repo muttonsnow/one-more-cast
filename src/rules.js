@@ -5,12 +5,19 @@ function createRules(fx){
 const has=State.has,current=State.current;
 const fishLoad=f=>fx.fight().fishLoad(f);
 let didCast=false;
+// 上钩前等待：从抛竿到浮漂完全沉没约 45 秒。先按剩余时间等鱼，给最后一次试探留约 1.75 秒；
+// 活饵、聚鱼窝、空塘沿用原倍率，并限制在 15–75 秒内。
+const BITE_DELAY=45,APPROACH_LEAD=1.75;
+function biteDelay(){
+ const mult=(State.S.castingBait===3?.56:1)*(has(0)?.65:1)*(State.E.poor?3.7:1);
+ return clamp(BITE_DELAY*mult,15,75);
+}
 
 // 原地清空 State.S 再重填，保持对象身份，战斗引擎在 createFight 时取的引用长期有效。
 function resetState(aim=0){
  fx.clearControls();
  for(const k of Object.keys(State.S))delete State.S[k];
- Object.assign(State.S,{phase:'ready',age:0,aim,target:aim,fx:.5,dir:1,fish:null,distance:9,initial:9,tension:0,tries:0,limit:0,castingBait:0,feedAge:1,feedForce:0,follow:0,chased:false});
+ Object.assign(State.S,{phase:'ready',age:0,aim,target:aim,fx:.5,dir:1,fish:null,distance:9,initial:9,tension:0,tries:0,limit:0,biteLeft:0,castingBait:0,feedAge:1,feedForce:0,follow:0,chased:false});
 }
 function enter(kind,seed=randomSeed()){
  let season=cnSeason();
@@ -53,15 +60,15 @@ function cast(){
  if(State.P.basket.length>=32){fx.openPage('basket');fx.toast(icon('basket')+'32 / 32 '+icon('warn'));return}
  if(State.P.bait&&State.P.stock[State.P.bait]<=0)State.P.bait=0;
  fx.hideToast();didCast=true;State.S.castingBait=State.P.bait;if(State.P.bait)State.P.stock[State.P.bait]--;
- State.S.target=State.S.aim;State.S.fx=.5+State.S.target*.28;State.S.distance=7+Number(State.E.depth)*.54;State.S.initial=State.S.distance;State.S.tries=0;
+ State.S.target=State.S.aim;State.S.fx=.5+State.S.target*.28;State.S.distance=7+Number(State.E.depth)*.54;State.S.initial=State.S.distance;State.S.tries=0;State.S.biteLeft=biteDelay();
  if(State.S.stow)State.S.stow.start=State.S.age;
  State.save();fx.audio('pickup');phase('casting',.82)
 }
 function waitFish(){
  State.S.landing=current()==='casting';
  State.S.resurface=Motion.floatDip(State.S);
- const delay=(1.7+Math.random()*2.4)*(State.S.castingBait===3?.56:1)*(has(0)?.65:1)*(State.E.poor?3.7:1);
- phase('waiting',!State.P.total&&!State.S.tries?1.65:delay);
+ if(!(State.S.biteLeft>0))State.S.biteLeft=biteDelay();
+ phase('waiting',Math.max(.12,State.S.biteLeft-APPROACH_LEAD));
  if(!State.P.total&&!State.S.tries)fx.showCue('watch','浮漂轻顿两次，沉没后点水面','等浮漂完全沉没再点水面提竿')
 }
 function approach(){
@@ -112,6 +119,7 @@ function encounter(){
 function tick(dt){
  if(fx.inPage())return;
  State.S.age+=dt;State.S.feedAge+=dt;
+ if(State.S.biteLeft>0&&['casting','waiting','approach'].includes(current()))State.S.biteLeft=Math.max(0,State.S.biteLeft-dt);
  State.S.crankGrip=clamp((State.S.crankGrip||0)+dt*(fx.now()<State.S.crankUntil?8:-5));
  if(current()==='casting'&&State.S.age>=.34&&State.S.age-dt<.34)fx.audio('cast');
  if(current()==='landed'&&State.S.slip&&State.S.age>1.4){phase('escaped');fx.audio('splash');fx.showEscape();return}
@@ -138,6 +146,6 @@ function tick(dt){
  case 'bite':fx.fight().missBite('没钩稳');break;
  }
 }
-return {resetState,enter,phase,weather,fishPool,chooseFish,makeFish,cast,waitFish,approach,takeFloat,releaseLine,land,keep,encounter,tick,
+return {resetState,enter,phase,weather,fishPool,chooseFish,makeFish,cast,waitFish,approach,takeFloat,releaseLine,land,keep,encounter,tick,biteDelay,
  get didCast(){return didCast}};
 }

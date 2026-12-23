@@ -158,27 +158,31 @@ function startGame(opts) {
 {
   const { state, log, rules } = startGame();
   rules.cast();
+  assert.equal(state.S.biteLeft, 45, 'normal cast plans a 45 s wait until the float goes under');
   setRandom(0.5); useQueue();
   rules.waitFish();
   assert.equal(state.S.phase, 'waiting');
-  assert.equal(state.S.limit, 1.65);
+  assert.ok(Math.abs(state.S.limit - (45 - 1.75)) < 1e-9);
   assert.equal(state.S.landing, true);
   assert.ok(log.includes('showCue:watch'));
-  // regular cast: 1.7 + 0.5 * 2.4 = 2.9 s
-  state.P.total = 3; state.S.tries = 1;
+  // completed casts keep the same ~45 s target (the wait phase leaves 1.75 s for the last approach)
+  state.P.total = 3; state.S.tries = 1; state.S.biteLeft = 0;
   rules.waitFish();
-  assert.ok(Math.abs(state.S.limit - 2.9) < 1e-9);
+  assert.ok(Math.abs(state.S.limit - (45 - 1.75)) < 1e-9);
   // live bait is 0.56x faster, perk 0 is 0.65x faster
-  state.S.castingBait = 3;
+  state.S.biteLeft = 0; state.S.castingBait = 3;
   rules.waitFish();
-  assert.ok(Math.abs(state.S.limit - 2.9 * 0.56) < 1e-9);
-  state.E.perks = [0];
+  assert.ok(Math.abs(state.S.limit - (45 * 0.56 - 1.75)) < 1e-9);
+  state.S.biteLeft = 0; state.E.perks = [0];
   rules.waitFish();
-  assert.ok(Math.abs(state.S.limit - 2.9 * 0.56 * 0.65) < 1e-9);
-  // poor pond is 3.7x slower
-  state.E.poor = true;
+  assert.ok(Math.abs(state.S.limit - (45 * 0.56 * 0.65 - 1.75)) < 1e-9);
+  // poor pond is 3.7x slower (clamped to 75 s)
+  state.S.biteLeft = 0; state.E.poor = true;
   rules.waitFish();
-  assert.ok(Math.abs(state.S.limit - 2.9 * 0.56 * 0.65 * 3.7) < 1e-9);
+  assert.ok(Math.abs(state.S.limit - (45 * 0.56 * 0.65 * 3.7 - 1.75)) < 1e-9);
+  state.S.biteLeft = 0; state.S.castingBait = 0; state.E.perks = [];
+  rules.waitFish();
+  assert.ok(Math.abs(state.S.limit - (75 - 1.75)) < 1e-9);
   restoreRandom();
 }
 
@@ -343,7 +347,8 @@ function startGame(opts) {
   setRandom(0.5); useQueue();
   g.rules.tick(0.83); // pass casting limit
   assert.equal(g.state.S.phase, 'waiting');
-  g.rules.tick(10);
+  assert.ok(g.state.S.limit > 40, 'normal cast should wait ~45 s before the approach: ' + g.state.S.limit);
+  g.rules.tick(50);
   assert.equal(g.state.S.phase, 'approach');
   const approachLimit = g.state.S.limit;
   g.rules.tick(approachLimit + 0.01);
@@ -565,6 +570,22 @@ function startGame(opts) {
   assert.ok(near.scale > mid.scale && mid.scale > far.scale, 'paying out line should shrink the float');
   assert.ok(at(12).y < at(8).y, 'feeding from 8 to 12 m moves farther, never closer');
   assert.ok(at(1).far === 0 && at(20).far === 1, 'distance maps onto the 0..1 far range');
+}
+
+// --- 14. 上钩前节奏：抛竿到浮漂完全沉没约 45 秒，活饵缩短 ---------------
+{
+  const timeToSubmerged = extra => {
+    const g = startGame(extra);
+    g.rules.cast();
+    let t = 0;
+    while (g.state.S.phase !== 'submerged' && t < 120) { g.rules.tick(1 / 60); t += 1 / 60; }
+    assert.equal(g.state.S.phase, 'submerged');
+    return t;
+  };
+  const normal = timeToSubmerged();
+  assert.ok(normal >= 44.5 && normal <= 47, `normal cast should bite around 45 s, got ${normal.toFixed(2)} s`);
+  const live = timeToSubmerged({ P: Object.assign(blankP(), { bait: 3, stock: [0, 4, 2, 1] }) });
+  assert.ok(live >= 24.5 && live <= 28, `live bait should bite around 25 s, got ${live.toFixed(2)} s`);
 }
 
 console.log('rules.test.cjs: all assertions passed');

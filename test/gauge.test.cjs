@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 
 const root = path.resolve(__dirname, '..');
 const out = execFileSync(process.execPath, [
-  path.join(__dirname, 'run.cjs'), '--html', path.join(root, 'index.html'), '--scenario', 'gauge', '--args', '[4242,180]',
+  path.join(__dirname, 'run.cjs'), '--html', path.join(root, 'index.html'), '--scenario', 'gauge', '--args', '[4242,360]',
 ], { encoding: 'utf8', maxBuffer: 1 << 26 });
 const res = JSON.parse(out);
 assert.equal(res.ok, true, 'runtime errors: ' + res.errors.join(' | '));
