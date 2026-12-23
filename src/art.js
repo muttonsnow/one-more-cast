@@ -265,15 +265,14 @@ function drawPole(w,h,z,tx,ty,load,side,pose,s,hand){
  for(let j=-5;j<=5;j+=2)line('#c1e0c5',1.2,-9,j,9,j-1);
  for(let y of [-10,6])barrel(y,y+4,11,11,brass);
  barrel(11,16,9,6,jade);c.restore();
- if(hand){
-  c.save();c.globalAlpha=hand;
-  line('#112e38',6,spoolX-6,spoolY,spoolX-18,spoolY,crankX,crankY);
-  line('#edb765',2,spoolX-6,spoolY-1,spoolX-18,spoolY-1,crankX,crankY-1);
-  oval(spoolX-8,spoolY,4,4,'#e9ae53','#352819',1.5);
-  c.translate(crankX,crankY);c.rotate(.29-angle*.65+.15*Math.sin(spin));
-  barrel(-8,9,6,6,jade);barrel(-9,-6,6,6,brass);barrel(7,10,6,6,brass);
-  c.restore()
- }
+ // 闲置时也画出摇把，渔轮才完整可辨。
+ c.save();
+ line('#112e38',6,spoolX-6,spoolY,spoolX-18,spoolY,crankX,crankY);
+ line('#edb765',2,spoolX-6,spoolY-1,spoolX-18,spoolY-1,crankX,crankY-1);
+ oval(spoolX-8,spoolY,4,4,'#e9ae53','#352819',1.5);
+ c.translate(crankX,crankY);c.rotate(.29-angle*.65+.15*Math.sin(spin));
+ barrel(-8,9,6,6,jade);barrel(-9,-6,6,6,brass);barrel(7,10,6,6,brass);
+ c.restore();
  leftGrip(true);c.restore()
 }
 // 遛鱼时湖面只画浮漂、水花与波纹，不再常驻整条鱼影。
@@ -364,30 +363,6 @@ function rodGuide(s,tx,ty,z,t){
  }
  c.restore()
 }
-// The rest stays bolted to the pier when the rod is lifted.
-function cradle(w,h,z,front){
- c.save();c.translate(w*.417,h*.817);c.scale(z,z);
- if(!front){
-  const base=.047*h/z;
-  oval(4,base+3,19,4,'#4d251c73');
-  poly('#432e28',-10,base-5,9,base-6,14,base+2,13,base+5,-12,base+5,-13,base+2);
-  poly('#b97538',-10,base-5,9,base-6,14,base+2,-13,base+2);
-  oval(9,base,1.5,1.3,'#ffe293');
-  line('#502d21',10,0,base,0,4,12,-9);
-  line('#c88743',7,-1,base-1,-1,4,11,-10);
-  line('#f4c273',2,-3,base-2,-3,4,10,-10);
-  line('#374c49',9,8,-5,14,-12);
-  line('#65a497',3,6,-6,12,-12)
- }else{
-  line('#573121',10,0,10,-11,-3,-12,-9);
-  line('#c87e39',7,0,9,-11,-4,-12,-9);
-  line('#ffcf7c',2,-3,8,-13,-4);
-  line('#254545',10,-10,-2,-13,-10);
-  line('#619488',4,-12,-2,-15,-10);
-  for(let i=0;i<3;i++)line('#ffe09c',1.7,-6,10+2.6*i,5,9+2.6*i)
- }
- c.restore()
-}
 function stillWater(w,h,s,t,alpha){
  // Minnows below the surface, with only a small wake where a cast will land.
  const x=w*(.46+s.aim*.28),y=h*.49;
@@ -408,13 +383,13 @@ function stillWater(w,h,s,t,alpha){
 }
 const ease=u=>{u=clamp(u);return u*u*(3-2*u)};
 function restPose(w,h,t){
- return {bx:w*.49,by:h*.89,cx:w*.345,cy:h*.755,tx:w*.19,ty:h*.606,
-  fx:w*(.19+.009*Math.sin(t*1.9)),fy:h*.606+w*.146}
+ return {bx:w*.50,by:h*.89,cx:w*.50,cy:h*.748,tx:w*.50,ty:h*.606,
+  fx:w*(.545+.006*Math.sin(t*1.9)),fy:h*.606+w*.146}
 }
 // Keyed grip and tip positions: pick up, load behind the shoulder, snap, recover.
 // Values are fractions of the viewport. Interpolate with continuous velocity.
 const castPoses=[
- [0,.49,.89,.345,.755,.19,.606],
+ [0,.50,.89,.50,.748,.50,.606],
  [.18,.506,.833,.41,.608,.254,.437],
  [.36,.593,.786,.871,.506,.95,.155],
  [.44,.59,.792,.863,.515,1.142,.18],
@@ -549,12 +524,8 @@ function rod(w,h,s,t){
   const drag=s.rushing&&s.stamina>0?7*Math.sin(Math.PI*clamp(s.paceAge/s.runLength)):0;
   bobber(fx,waterline+drag*scale*view.scale,waterline,scale*view.scale,t,true,false,tilt)
  }
- const resting=stow>.89&&(ready||cast&&k<.055);
- cradle(w,h,scale,false);
- if(!resting)cradle(w,h,scale,true);
  const hand=ready?1-ease((stow-.58)/.42):cast?Math.max(1-ease((stow-.58)/.42),ease(k/.12)):1;
  drawPole(w,h,scale,tx,ty,tension,fight?s.bendSide:0,pose,s,hand);
- if(resting)cradle(w,h,scale,true);
  if(fight)rodGuide(s,tx,ty,scale,t)
 }
 function paint(ctx,w,h,ratio,s,t,env){
