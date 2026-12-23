@@ -1,0 +1,146 @@
+'use strict';
+// Scenario functions are serialised with Function#toString and evaluated inside the
+// page, so each one must be completely self-contained.
+// `cur()` reads the live state record: State.{P,S,E} on refactored builds, globals on old ones.
+
+function play(seed, seconds, sampleEvery, dumpFrom, dumpTo) {
+  const cur = () => (typeof State !== 'undefined') ? State : { P: P, S: S, E: E };
+  const dt = 1 / 60;
+  let a = (0x9e3779b9 ^ seed) | 0;
+  Math.random = function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  try { Object.defineProperty(Document.prototype, 'hidden', { get() { return true; }, configurable: true }); } catch (e) {}
+  const audioLog = [];
+  audio.play = function (n) { audioLog.push(n); };
+  function fnv(str) { let h = 0x811c9dc5; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); } return h >>> 0; }
+  T = 0;
+  enter(0, 4242);
+  T = 0;
+  const trace = [], dumps = [], renders = {}, seen = {};
+  const counts = { casts: 0, bites: 0, fights: 0, landed: 0, escaped: 0, offers: 0 };
+  const N = Math.round(seconds / dt);
+  let prevPhase = '';
+  for (let i = 0; i < N; i++) {
+    const s = cur().S, ph = s.phase;
+    if (ph === 'fight' && prevPhase !== 'fight') counts.fights++;
+    prevPhase = ph;
+    if (page) {
+      if (page === 'offer') { const b = document.querySelector('#panel [data-act="pick"]'); if (b) { act('pick', b.dataset.v); counts.offers++; } else act('close'); }
+      else act('close');
+    } else if (ph === 'ready') {
+      if (s.age > 0.1) { cast(); counts.casts++; }
+    } else if (ph === 'submerged') {
+      if (s.age < s.limit && !s.q) { beginBite(); counts.bites++; }
+    } else if (ph === 'bite') {
+      const q = s.q;
+      if (q && s.age >= q.armed && s.age >= q.blocked && Math.abs(q.point - q.center) <= q.half * 0.55) flick(q.dir);
+    } else if (ph === 'fight') {
+      if (s.stamina === 0) {
+        if (!s.finished) { if (s.distance > 0.6) pushLine(1); else beginLift(); }
+      } else if (s.follow) {
+        pushLine(0);
+      } else {
+        moveRod(s.aimCenter);
+        let drive = 0;
+        if (s.tension < 48) drive = 1; else if (s.tension > 70) drive = -1;
+        if (s.swim === 'warn' && s.tension > 58) drive = -0.6;
+        if (s.swim === 'rush' && s.tension > 52) drive = -1;
+        if (s.swim === 'return') drive = s.distance > 4 ? 1 : 0.5;
+        pushLine(drive);
+      }
+    } else if (ph === 'escaped') {
+      releaseLine(); counts.escaped++;
+    } else if (ph === 'landed') {
+      if (!s.slip && s.age > 0.25) { keep(); counts.landed++; }
+    }
+    tick(dt);
+    const now = cur();
+    if (!seen[now.S.phase]) {
+      seen[now.S.phase] = 1;
+      scene.width = 400; scene.height = 700;
+      art.paint(ctx, 400, 700, 1, now.S, i * dt, now.E);
+      renders[now.S.phase] = fnv(scene.toDataURL());
+    }
+    const dom = [page, $('tip').innerHTML, $('tip').className, $('tip').hidden, $('advice').textContent, $('advice').hidden,
+      $('qCaption').textContent, $('qte').dataset.state || '', $('landed').innerHTML, $('toast').innerHTML, $('toast').hidden,
+      $('hud').dataset.phase, $('hud').hidden, $('wheel').hidden, $('wheel').dataset.input || '', $('overlay').hidden,
+      $('conditions').innerHTML, $('coins').innerHTML, $('basketLabel').textContent, $('climate').innerHTML];
+    const rec = JSON.stringify([now.S, now.P, now.E, page, audioLog, dom]);
+    if (i >= dumpFrom && i < dumpTo) dumps.push(i + ' ' + rec);
+    trace.push(i % sampleEvery === 0 ? fnv(rec) : 0);
+  }
+  const end = cur();
+  return {
+    trace, dumps, renders, counts, audio: audioLog.join(','),
+    final: JSON.stringify([end.P, end.S, end.E, page, $('landed').innerHTML, $('advice').textContent, $('tip').innerHTML]),
+  };
+}
+
+function menus(seed) {
+  const cur = () => (typeof State !== 'undefined') ? State : { P: P, S: S, E: E };
+  let a = (0x1234567 ^ seed) | 0;
+  Math.random = function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  try { Object.defineProperty(Document.prototype, 'hidden', { get() { return true; }, configurable: true }); } catch (e) {}
+  const audioLog = [];
+  audio.play = function (n) { audioLog.push(n); };
+  function fnv(str) { let h = 0x811c9dc5; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); } return h >>> 0; }
+  T = 0;
+  enter(0, 777);
+  const out = [];
+  function snap(tag) {
+    const now = cur();
+    const panel = $('panel');
+    const canv = [...document.querySelectorAll('#panel canvas')].map(c => { try { return fnv(c.toDataURL()); } catch (e) { return -1; } });
+    const rec = JSON.stringify([tag, page, pageArg, $('overlay').hidden, panel.innerHTML, $('toast').innerHTML, $('toast').hidden,
+      $('hud').hidden, $('hud').dataset.phase, $('study').hidden, $('study').innerHTML, $('coins').innerHTML, $('basketLabel').textContent,
+      now.P, now.E, now.S, audioLog, canv]);
+    out.push([tag, rec.length, fnv(rec)]);
+  }
+  let P0 = cur().P, E0 = cur().E;
+  P0.coins = 500; P0.stock = [5, 4, 2, 1];
+  P0.bag = { '麦粉': 5, '玉米粉': 3, '虾粉': 2, '秘制香料': 1, '韧线纤维': 2, '润滑油': 2 };
+  P0.bait = 1; P0.rod = 0; P0.hook = 0;
+  P0.basket = [{ id: 1, kg: 3.21, price: 26 }, { id: 0, kg: 0.42, price: 5 }, { id: 6, kg: 4.8, price: 120 }, { id: 7, kg: 9.3, price: 595 }];
+  P0.records = { 1: 3.21, 0: 0.42, 6: 4.8 }; P0.total = 4; E0.caught = 2; E0.perks = [0, 3];
+  snap('start');
+  for (const k of ['map', 'bag', 'shop', 'bait', 'book', 'traits', 'basket', 'help']) { openPage(k); snap('page:' + k); }
+  openPage('book'); act('study', 1 * 3 + 1); snap('study1'); act('study', 7 * 3 + 2); snap('study2');
+  act('unstudy'); snap('unstudy'); closePage(); snap('closed');
+  openPage('split', 0); snap('split'); closePage(); snap('closed2');
+  openPage('basket'); snap('basket0');
+  if (!$('turnSlot').disabled) $('turnSlot').click(); snap('rotate0');
+  $('tidy').click(); snap('tidy0');
+  if (!$('nextSlot').disabled) $('nextSlot').click(); snap('next0');
+  if (!$('prevSlot').disabled) $('prevSlot').click(); snap('prev0');
+  closePage(); snap('closed3');
+  openPage('bag'); snap('bag1');
+  const pieces = [...document.querySelectorAll('#gridTray .piece')];
+  if (pieces[0]) pieces[0].click(); snap('selRod');
+  if (!$('turnSlot').disabled) $('turnSlot').click(); snap('rotRod');
+  $('tidy').click(); snap('tidyBag');
+  closePage();
+  openPage('shop'); act('buy', 0); snap('buy0'); act('buy', 0); snap('buy0b'); act('buy', 7); snap('buyRod');
+  act('buy', 8); snap('buyHook'); act('buy', 7); snap('buyRodAgain'); act('buy', 2); snap('buyLive'); act('buy', 8); snap('buyHookAgain');
+  act('equip', 2); snap('equip2'); act('equip', 0); snap('equip0'); act('equip', 3); snap('equip3');
+  let P1 = cur().P;
+  P1.rod = 0; P1.hook = 0;
+  openPage('bag'); act('upgrade', 'rod'); snap('upgradeRod'); act('upgrade', 'hook'); snap('upgradeHook');
+  openPage('craft'); snap('craft0');
+  act('recipe', 2); snap('recipe2'); act('add'); snap('add1'); act('add'); snap('add2'); act('add'); snap('add3');
+  act('spice'); snap('spice');
+  act('stir'); snap('stir1'); act('stir'); snap('stir2'); act('stir'); snap('stir3'); act('stir'); snap('stir4');
+  act('finish'); snap('finish');
+  openPage('basket'); act('sell', 0); snap('sell0'); act('salvage', 0); snap('salvage0'); act('sellAll'); snap('sellAll');
+  act('travel', 1); snap('travel1'); act('travel', 2); snap('travel2'); act('travel', 0); snap('travel0');
+  let E1 = cur().E, S1 = cur().S;
+  E1.caught = 2; E1.perks = []; offerTraits(); snap('offer0');
+  const pick = document.querySelector('#panel [data-act="pick"]'); if (pick) act('pick', pick.dataset.v); snap('picked');
+  openPage('traits'); snap('traits2');
+  act('sound'); snap('sound'); act('sound'); snap('soundBack');
+  openPage('notice', '测试 <b>提示</b>'); snap('notice'); act('close'); snap('closed4');
+  const end = cur();
+  out.push(['audio', audioLog.join(',')]);
+  out.push(['final', fnv(JSON.stringify([end.P, end.E, page, pageArg, end.S]))]);
+  return { out };
+}
+
+module.exports = { play, menus };
