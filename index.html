@@ -668,9 +668,9 @@ window.drawLake=function(c,w,h,t,e){
   // Convert every landmark (body, fin roots, gills, markings, eyes and grip)
   // to the same life-stage profile. Keep the tail fork and mouth distinct.
   const shapes=[
-    {shoulders:-.20, belly:-.24, tail:-.06, eye:1.03, tempo:1.23, bend:1.06, grip:[169,383], palm:1.20},
-    {shoulders:0, belly:0, tail:0, eye:1, tempo:1, bend:1, grip:[156,394], palm:1},
-    {shoulders:.125, belly:.182, tail:.08, eye:.91, tempo:.82, bend:.84, grip:[178,362], palm:.835}
+    {shoulders:-.20, belly:-.24, tail:-.06, eye:1.03, tempo:1.23, bend:1.06, grip:[178,361]},
+    {shoulders:0, belly:0, tail:0, eye:1, tempo:1, bend:1, grip:[186,360]},
+    {shoulders:.125, belly:.182, tail:.08, eye:.91, tempo:.82, bend:.84, grip:[187,352]}
   ];
   function pose(id,t,body,leap){
     const def=shapes[body]||shapes[1];
@@ -855,50 +855,83 @@ window.drawLake=function(c,w,h,t,e){
     ctx.save();ctx.translate(x,y);ctx.scale((flip?-1:1)*length/500,length/500);ctx.translate(-250,0);
     fish(ctx,id,length,t,shadow,0,pose(id,t,shadow?1:body,0));ctx.restore();
   };
-  function hand(ctx,mirrored,x,y,angle,scale){
-    ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(mirrored?-scale:scale,scale);
+  // Local x points inward, y points down. The hand opens toward the
+  // viewer, with the thumb at the outside and curled fingers behind the fish.
+  function cradle(ctx,side,x,y,unit,slope,roll){
+    ctx.save();ctx.translate(x,y);ctx.scale(side*unit,unit);
+    ctx.transform(1,0,-.23,1,0,0);
     const pg=(...a)=>poly(ctx,...a);
-    const skin='#e49a67',light='#ffc58e',middle='#f5aa73',shade='#bc6446',dark='#994d39';
-    // Jacket sleeves and palm behind the fish
-    pg('#173642',-620,240,-169,141,-72,29,2,54,-28,166,-290,635,-620,650);
-    pg('#285765',-300,218,-156,131,-78,35,-28,81,-88,164,-212,286);
-    pg('#407478',-274,212,-158,131,-78,35,-54,60,-128,145);
-    pg('#193d4c',-144,151,-75,144,-126,212,-87,156);
-    pg('#488685',-209,219,-129,137,-100,133);
-    pg('#11313e',-102,67,-67,20,11,53,-15,109,-57,108);
-    pg('#3b6c6c',-102,67,-67,20,-54,57,-62,100);
-    pg('#f7b34c',-92,54,-87,47,-51,84,-14,88,-15,96,-56,95);
-    // The fingers curl up on the far side. Only the heel of the palm
-    // and a little of the pads should show below the belly.
-    for(let i=0;i<4;i++){
-      const x=-58+i*23,y=[-17,-25,-22,-14][i];
-      pg(shade,x-11,22,x-10,y+6,x-5,y,x+5,y,x+10,y+5,x+13,25);
-      pg(middle,x-9,15,x-8,y+6,x+4,y+3,x+9,y+7,x+9,24);
-    }
-    pg(shade,-72,27,-59,2,-23,-5,18,-9,44,1,24,35,-11,81,-48,73,-67,50);
-    pg(skin,-70,26,-60,5,-29,6,15,-2,40,2,19,36,-11,63,-48,54);
-    pg(middle,-69,28,-44,37,-9,56,-14,76,-49,68,-65,49);
-    pg(light,-70,28,-59,6,-43,16,-47,38,-65,42);
-    pg('#ffb47e',-65,43,-48,38,-23,60,-47,67);
-    pg('#e39461',-45,15,-4,8,19,20,-12,46);
-    pg(dark,-62,3,-35,-5,22,-8,40,1,9,11,-28,13);
-    pg('#b46340',-34,24,-9,31,11,22,-6,34);
+    const rim='#93462e',warm='#d57946',skin='#ed985b',sun='#ffb776',lit='#ffd79d';
+    // Keep the forearm below the wrist; it doesn't rotate with the tail.
+    ctx.save();ctx.translate(-16,64);ctx.rotate(.36+roll);
+    pg('#102f3b',-30,4,29,4,36,55,53,169,88,490,-91,490,-42,92);
+    pg('#225864',-27,15,26,12,25,66,47,193,54,490,-72,490,-37,83);
+    pg('#377674',-26,19,16,38,-14,73,-38,92);
+    pg('#4b8c83',-31,18,-9,32,-32,58);
+    pg('#183f4c',-35,93,25,55,47,194,6,110);
+    pg('#2c696c',-36,108,5,127,25,256,-53,192);
+    pg('#143745',-27,35,29,29,31,49,-12,68,8,46);
+    ctx.restore();
+    // Palm heel, wrist and the pads on either side of the palm.
+    pg(rim,-39,21,-31,-5,22,-11,42,-4,39,16,30,35,10,53,3,73,-5,80,-36,68,-41,59);
+    pg(warm,-36,23,29,12,20,37,7,54,1,73,-8,77,-35,65,-39,59);
+    pg(sun,-35,32,-8,38,-24,60,-38,55);
+    pg(skin,-22,48,4,50,-1,72,-18,66);
+    pg(warm,-38,53,-22,60,5,63,2,74,-7,77,-36,66);
+    pg(sun,-34,25,-17,5,36,8,30,27,11,45,-10,52,-29,46);
+    pg(skin,-14,21,12,13,31,24,8,47,-8,52,-21,44);
+    pg(warm,-8,52,10,42,30,23,27,34,9,52,-4,55);
+    pg('#ffc485',-14,32,2,27,18,32,6,42,-8,46);
+    pg('#b65832',-30,23,-14,24,3,35,-14,27);
+    // Shallow creases as the palm cups around the far side.
+    ctx.save();ctx.rotate(slope);
+    pg(warm,-38,-13,27,-18,38,-9,37,11,21,20,-19,19,-33,12);
+    pg(skin,-31,7,33,5,30,15,17,23,-22,19);
+    pg(sun,-21,14,12,11,26,15,15,20,-13,19);
+    pg('#a35232',-41,-13,34,-14,37,1,18,7,-19,9,-37,3);
+    pg('#bf6942',-21,22,2,22,28,17,9,24);
+    ctx.restore();
+    ctx.save();ctx.translate(-16,64);ctx.rotate(.36+roll);
+    pg('#0d2934',-30,0,-25,-6,23,-6,29,-1,32,28,24,34,-25,34,-32,29);
+    pg('#22575a',-29,1,23,-3,26,26,-22,30,-30,26);
+    pg('#3a766d',-27,1,-12,0,-11,29,-26,26);
+    for(let j=-25;j<26;j+=5)pg('#09273966',j,3,j+1.6,3,j+2,21,j,21);
+    pg('#c77a32',-31,19,30,17,31,23,-31,25);
+    pg('#ffd277',-31,19,14,18,14,22,-31,23);
+    ctx.restore();
+    // A low, bent thumb visible just underneath the silhouette.
+    ctx.transform(1,0,Math.max(0,slope-.2)*.6,1,0,0);
+    pg(rim,-35,52,-46,33,-58,11,-58,-2,-51,-9,-43,-8,-35,7,-13,26,-10,39,-18,49);
+    pg(skin,-34,49,-43,32,-56,10,-55,-3,-47,-7,-37,8,-15,27,-13,39,-21,48);
+    pg(sun,-45,25,-55,9,-53,1,-44,3,-34,15,-30,27);
+    pg(lit,-54,9,-53,1,-50,2,-46,13,-40,24);
+    pg('#ffbd7d',-40,28,-33,16,-18,28,-16,39,-25,44);
+    pg(warm,-44,29,-39,31,-26,45,-13,38,-22,51,-34,51);
+    pg('#feb678',-37,42,-26,49,-21,57,-34,55);
     ctx.restore();
   }
-  window.drawTrophy=function(ctx,id,cx,cy,length,t=0,body=1){
-    const p=(models[id]||models[0]).p;
-    const speed=(shapes[body]||shapes[1]).tempo;
-    const burst=pow(.5+.5*cos(2.72*t*speed+.57),7), leap=sin(t*24*speed)*burst;
-    const form=pose(id,t,body,leap);
-    const {def,px,py,bend}=form;
+  window.drawTrophy=function(ctx,id,cx,cy,length,t=0,body=1,width=length/[.66,.90,1.2][body],slip=0,height=0){
+    const p=(models[id]||models[0]).p,def=shapes[body];
+    const speed=def.tempo,burst=pow(.5+.5*cos(2.72*t*speed+.57),7);
+    const leap=sin(t*24*speed)*burst,form=pose(id,t,body,leap);
+    const {px,py,bend}=form,z=length/500;
     const belly=x=>py(x,interp(p,x,2))+bend(x);
-    ctx.save();ctx.translate(cx,cy+(sin(t*2.4)*.008+leap*.018)*length);
-    ctx.rotate(-.045+sin(t*2.45)*.026+leap*.078);
-    ctx.scale(length/500,length/500);ctx.translate(-250,0);
-    for(let x of def.grip){
-      const tilt=Math.atan2(belly(x+23)-belly(x-23),px(x+23)-px(x-23));
-      hand(ctx,x>250,px(x),belly(x)-3,max(-.41,min(.41,tilt)),def.palm);
+    const lift=sin(t*2.4)*.006*width;
+    const angle=-.042+sin(t*2.45)*.016+leap*.033;
+    const y=cy+lift+leap*.011*length;
+    // Project the contact points to screen space. Hands stay human-sized
+    // instead of growing with a trophy fish.
+    for(const x of def.grip){
+      const side=x<250?1:-1,dx=(px(x)-250)*z,dy=belly(x)*z;
+      const tilt=Math.atan2(belly(x+18)-belly(x-18),px(x+18)-px(x-18));
+      const unit=width/402;
+      const wrist=angle-leap*.027;
+      cradle(ctx,side,cx+dx*cos(wrist)-dy*sin(wrist),
+        cy+lift+dx*sin(wrist)+dy*cos(wrist)-unit*10,unit,
+        side*max(-.42,min(.42,tilt+angle)),side*(.035+.022*sin(t*1.4)));
     }
+    ctx.save();ctx.translate(cx+.25*width*slip,y+.65*height*slip*slip);ctx.rotate(angle+.32*slip);
+    ctx.scale(z,z);ctx.translate(-250,0);
     fish(ctx,id,length,t,false,leap,form);
     ctx.restore();
   };
@@ -1494,7 +1527,11 @@ function paint(ctx,w,h,ratio,s,t,env){
  c=ctx;ctx.setTransform(ratio,0,0,ratio,0,0);c.save();drawLake(c,w,h,t,env);c.restore();
  if(s.phase==='landed'||s.phase==='escaped'){
  let g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#082b40ab');g.addColorStop(.5,'#12364432');g.addColorStop(1,'#051f2b99');c.fillStyle=g;c.fillRect(0,0,w,h);
- if(s.phase==='landed'){let k=clamp(s.age/.45),slip=s.slip?clamp((s.age-1.05)/.35):0;drawTrophy(c,s.fish.id,w*(.5+.25*slip),h*(.41+Math.max(0,w/h-.49)*.16+.3*(1-k)**3+.65*slip*slip),w*bodyLength(s.fish),t,bodyTier(s.fish))}
+ if(s.phase==='landed'){
+  const k=clamp(s.age/.45),slip=s.slip?clamp((s.age-1.05)/.35):0;
+  const height=h*(.41+Math.max(0,w/h-.49)*.16+.3*(1-k)**3);
+  drawTrophy(c,s.fish.id,w*.5,height,w*bodyLength(s.fish),t,bodyTier(s.fish),w,slip,h)
+ }
  else rings(w*.5,h*.51,w,t,2)
  }else{pier(w,h,ratio);rod(w,h,s,t);if(s.phase==='approach'||s.phase==='bite')focus(w,h,s,t)}
 }

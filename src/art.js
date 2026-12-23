@@ -534,7 +534,11 @@ function paint(ctx,w,h,ratio,s,t,env){
  c=ctx;ctx.setTransform(ratio,0,0,ratio,0,0);c.save();drawLake(c,w,h,t,env);c.restore();
  if(s.phase==='landed'||s.phase==='escaped'){
  let g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#082b40ab');g.addColorStop(.5,'#12364432');g.addColorStop(1,'#051f2b99');c.fillStyle=g;c.fillRect(0,0,w,h);
- if(s.phase==='landed'){let k=clamp(s.age/.45),slip=s.slip?clamp((s.age-1.05)/.35):0;drawTrophy(c,s.fish.id,w*(.5+.25*slip),h*(.41+Math.max(0,w/h-.49)*.16+.3*(1-k)**3+.65*slip*slip),w*bodyLength(s.fish),t,bodyTier(s.fish))}
+ if(s.phase==='landed'){
+  const k=clamp(s.age/.45),slip=s.slip?clamp((s.age-1.05)/.35):0;
+  const height=h*(.41+Math.max(0,w/h-.49)*.16+.3*(1-k)**3);
+  drawTrophy(c,s.fish.id,w*.5,height,w*bodyLength(s.fish),t,bodyTier(s.fish),w,slip,h)
+ }
  else rings(w*.5,h*.51,w,t,2)
  }else{pier(w,h,ratio);rod(w,h,s,t);if(s.phase==='approach'||s.phase==='bite')focus(w,h,s,t)}
 }
