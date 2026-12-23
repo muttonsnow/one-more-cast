@@ -224,7 +224,6 @@ function drawFrame(now){
  let dt=lastFrame<0?0:Math.min(.12,gap*.001);lastFrame=now;T+=dt;
  if(!page)advanceKeys(dt);
  tick(dt);audio.update(T,E.rain);
- if(page&&page==='basket')paintTank(T);
  if(!page||bookPreview||refreshBack||now-mainTimer>=160){
  art.paint(ctx,W,H,R,bookPreview||S,T,E);mainTimer=now;
  if(refreshBack){let bg=$('backdrop');bg.hidden=window.innerWidth<=W+1;if(!bg.hidden){bg.width=160;bg.height=200;bg.getContext('2d').drawImage(scene,0,0,160,200)}refreshBack=false}

@@ -1,5 +1,6 @@
 // Icon vocabulary shared by field controls and the tackle sheets.
 Object.assign(icons,{
+ turn:'<path d="M4 11a8 8 0 0 1 14-5l2 3m0-6v6h-6"/><rect x="5" y="14" width="14" height="7" rx="2"/>',
  cast:'<path d="M2 21 9 9Q14 1 20 6M20 6v6" stroke-width="1.75"/><path d="m2 21 3.8-6.5" stroke-width="3.2"/><circle cx="8.5" cy="16.5" r="2.5" fill="#fff4bc" stroke-width="1.55"/><path d="M20 13v7" stroke-width="1.55"/><ellipse cx="20" cy="16" rx="2" ry="3.1" fill="#fff8da" stroke-width="1.2"/><path d="M18 16a2 3 0 1 1 4 0" fill="#ef5c31" stroke="none"/>',
  tap:'<path d="M4 9a6.2 6.2 0 1 1 12-2M7 8a3.1 3.1 0 1 1 6-1" stroke-width="1.45"/><path d="M9.3 14.4V7.6a1.55 1.55 0 0 1 3.1 0v4.5-1a1.48 1.48 0 0 1 3 0v1a1.4 1.4 0 0 1 2.8 0v1a1.35 1.35 0 0 1 2.7 0V16c0 2.6-1.2 3.7-2.3 5.5h-8.2l-5.2-6.3c-1.3-1.8.7-3.5 2-2.3z" fill="#fff7df" stroke-width="1.65"/>',
  weight:'<circle cx="12" cy="5.5" r="3"/><path d="M6 9h12l3 12H3zM12 13v3"/>',

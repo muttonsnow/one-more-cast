@@ -54,7 +54,7 @@ h2,h3,p{margin:0}h2{font-size:clamp(20px,5.5cqw,26px);font-weight:800}h3{font-si
 .tiles,.columns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
 .tile,.choice{color:var(--ink);flex-direction:column;align-items:flex-start;text-align:left;background:#e2ecdd;line-height:1.4;gap:3px;min-height:89px}
 .tile svg{color:#24736b;font-size:20px}.tile b{font-size:17px}.tile small{margin:0}
-#tank,#bowl{display:block;width:100%;border-radius:18px;margin:10px 0;touch-action:pan-y}#bowl{touch-action:none;cursor:grab}
+#bowl{display:block;width:100%;border-radius:18px;margin:10px 0;touch-action:none;cursor:grab}
 .shade{padding:10px 14px;margin:10px 0;background:#efe8ce;border-radius:13px;font-size:14px;line-height:1.55;color:#67451a}
 .choice{width:100%;margin:10px 0;min-height:75px;padding:14px 18px}.choice strong{font-size:18px}.choice small{font-size:14px;font-weight:500}
 #landed{z-index:3;text-align:center;text-shadow:0 2px 9px #123540a1;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(var(--safe) + 7cqh) 0 calc(var(--foot) + 4cqh)}
@@ -207,41 +207,45 @@ h2,h3,p{margin:0}h2{font-size:clamp(20px,5.5cqw,26px);font-weight:800}h3{font-si
 .study-size small{font-size:clamp(11px,3.15cqw,15px);font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
 @media(pointer:coarse){.guide kbd{display:none}}
 
-
-.traybar,.traybar button,.empty-slot{display:flex;align-items:center;gap:6px;font-size:13px;color:#366258}
-.traybar{margin:8px 0;min-height:36px}
-.traybar button{background:#e1eadb;border-radius:12px;padding:0 10px;height:37px}
+.traybar,.traybar button,#slotPages,.empty-slot{display:flex;align-items:center;gap:6px;font-size:13px;color:#366258}
+.traybar{margin:8px 0;min-height:38px;white-space:nowrap}
+.traybar button{background:#deeadc;border-radius:12px;padding:0 11px;height:38px}
+.traybar>svg{width:20px;height:20px}
+.traybar #turnSlot{background:#176657;color:#fff}
+#slotPages{gap:1px;margin-right:4px}
+#slotPages b{font-size:12px;min-width:28px;text-align:center}
+#slotPages button{width:36px;padding:0;background:transparent}
+#slotPages button:disabled{opacity:.33}
 .empty-slot{justify-content:center;height:62px}
-#gridTray{display:grid;grid-template:repeat(var(--rows),1fr)/repeat(var(--cols),1fr);aspect-ratio:var(--cols)/var(--rows);gap:4px;padding:7px;border-radius:18px;background:#c5b998;box-shadow:inset 0 2px 4px #452c1d35}
-#gridTray.aquatic{background:#7aaca5}
+#gridTray{display:grid;grid-template:repeat(var(--rows),minmax(0,1fr))/repeat(var(--cols),minmax(0,1fr));aspect-ratio:var(--cols)/var(--rows);gap:4px;padding:7px;border-radius:18px;background:#c5b998;box-shadow:inset 0 2px 4px #452c1d35}
+#gridTray.aquatic{background:linear-gradient(155deg,#477d76,#225755);gap:3px}
 #gridTray i{background:#fffde055;box-shadow:inset 0 2px 3px #53381820;border-radius:9px}
-#gridTray .piece{position:relative;min-width:0;min-height:0;border-radius:10px;touch-action:none;cursor:grab;color:#773f17;background:linear-gradient(150deg,#ffefb3,#efb668);box-shadow:inset 0 1px 1px #ffffffad,inset 0 -3px #47311e26,0 2px 3px #13252128;overflow:hidden}
-#gridTray i{grid-area:auto}
+#gridTray.aquatic i{border-radius:7px;background:#dcf9e520;box-shadow:inset 0 2px 2px #04222520}
+#gridTray .piece{position:relative;min-width:0;min-height:0;border-radius:10px;touch-action:none;cursor:grab;color:#773f17;background:linear-gradient(150deg,#ffefb3,#efb668);box-shadow:inset 0 1px 1px #ffffffad,inset 0 -3px #47311e26,0 2px 3px #13252128;overflow:hidden;transition:none;transform:none}
 #gridTray .tool{background:linear-gradient(150deg,#397a72,#153d43);color:#fff3c3}
 #gridTray .supply{background:linear-gradient(145deg,#fffdf1,#e7dcc2);color:#7d6536}
-#gridTray .catch{--tint:linear-gradient(145deg,#edfcf2,#aeddd3)}
-#gridTray .r1{--tint:linear-gradient(145deg,#e2fbff,#8fc6ec)}
-#gridTray .r2{--tint:linear-gradient(145deg,#f3ecff,#c5acef)}
-#gridTray .r3{--tint:linear-gradient(145deg,#fff9cc,#ffc56a)}
-#gridTray .piece[aria-pressed=true]{outline:3px solid #fff8d3;box-shadow:inset 0 0 0 2px #17826c,0 3px 6px #183b3b55;z-index:1}
-#gridTray .piece.dragging{transform:scale(1.04);cursor:grabbing;filter:brightness(1.07)}
+#gridTray .catch{background:linear-gradient(145deg,#edfcf2,#aeddd3)}
+#gridTray .r1{background:linear-gradient(145deg,#e2fbff,#8fc6ec)}
+#gridTray .r2{background:linear-gradient(145deg,#f3ecff,#c5acef)}
+#gridTray .r3{background:linear-gradient(145deg,#fff9cc,#ffc56a)}
+#gridTray .piece[aria-pressed=true]{outline:2px solid #fff8d3;box-shadow:inset 0 0 0 2px #17826c,0 3px 6px #183b3b55;z-index:1}
+#gridTray .catch[aria-pressed=true]{outline:2px solid #ffe390;box-shadow:inset 0 0 0 2px #ac691b,0 3px 6px #183b3b55}
 #gridTray .piece>svg{width:70%;height:69%}
 #gridTray .supply>svg{margin:0 12% 12% 0;height:59%}
 #gridTray b,#gridTray em{position:absolute;bottom:2px;right:3px;background:#243d38db;color:white;border-radius:8px;font:700 11px/15px system-ui;min-width:15px;padding:0 3px}
 #gridTray em{top:3px;left:3px;right:auto;bottom:auto;background:#14755e;padding:1px}
-#panel #gridTray canvas{width:98%;height:94%;object-fit:contain}
+#gridTray canvas{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 2px 1px #19383825)}
+#gridTray .piece>*{pointer-events:none}
+#gridTray .piece.dragging{cursor:grabbing;pointer-events:none;opacity:.78;filter:none;outline:none;box-shadow:0 6px 16px #0c343a60;z-index:4}
+#gridTray .piece.invalid{outline:2px solid #da5538;opacity:.63}
+#dropSlot{border-radius:9px;z-index:3;pointer-events:none;border:3px solid #68ffb3;background:#3fda8780;box-shadow:0 0 0 2px #106854}
+#dropSlot.blocked{background:#d53c2b88;border-color:#ff795f;box-shadow:0 0 0 2px #9f3920}
+#dropSlot.exchange{background:#ffca4f85;border-color:#ffe096;box-shadow:0 0 0 2px #b97d23}
 #slotInfo{min-height:66px}
 #slotInfo .row{border:0}
-#slotInfo+.wide,#trays+.wide{margin-top:2px}
+#trays+.wide{margin-top:2px}
+@media(max-width:360px){.traybar{gap:4px}.traybar button{padding:0 8px}#slotPages button{width:30px}#slotPages{margin:0}}
 @media(max-height:650px){#panel #trays .row{padding:6px 0}#panel .tiles .tile{min-height:58px;padding:4px}}
-
-#gridTray.aquatic{gap:1px;background:#467d79}
-#gridTray.aquatic i{border-radius:3px;background:#ffffff24}
-#gridTray .piece.catch{display:grid;align-items:stretch;gap:1px;background:none;box-shadow:none;outline:0;border-radius:0;pointer-events:none}
-#gridTray .catch span{pointer-events:auto;touch-action:none;background:var(--tint);border-radius:3px;box-shadow:inset 0 -2px #133f4025}
-#gridTray .catch[aria-pressed=true] span{background:#ffdf8d;box-shadow:inset 0 0 0 1px #fff7c4}
-#panel #gridTray .catch canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;z-index:1}
-#gridTray .catch.dragging,#gridTray .catch:active{transform:none;filter:brightness(1.1)}
 </style>
 </head>
 <body>
@@ -1801,7 +1805,6 @@ function drawFrame(now){
  let dt=lastFrame<0?0:Math.min(.12,gap*.001);lastFrame=now;T+=dt;
  if(!page)advanceKeys(dt);
  tick(dt);audio.update(T,E.rain);
- if(page&&page==='basket')paintTank(T);
  if(!page||bookPreview||refreshBack||now-mainTimer>=160){
  art.paint(ctx,W,H,R,bookPreview||S,T,E);mainTimer=now;
  if(refreshBack){let bg=$('backdrop');bg.hidden=window.innerWidth<=W+1;if(!bg.hidden){bg.width=160;bg.height=200;bg.getContext('2d').drawImage(scene,0,0,160,200)}refreshBack=false}
@@ -2132,246 +2135,10 @@ function tickFight(dt){
 }
 
 ;
-// topfish
-// Top view of the floating creel. The rim, weave and submerged floor are static.
-(()=>{
- const {sin,cos,PI,min,max,hypot}=Math, tau=PI*2;
- const W=680,H=392, cx=340,cy=196;
- const colors=[
-  '23444d 467177 8bada3 dce5bd 55694d bfc171',
-  '573925 937044 d5a750 ffe6a0 a43c22 ff8539',
-  '253f38 56734a 94ab69 e0dfac 405448 b9a657',
-  '112f2e 42633c 92ad43 e1dc92 3c6044 bad457',
-  '272c29 716542 cab360 f9dea1 534229 d3a53e',
-  '1d425f 357c93 7ab9c2 e0f7e7 594d57 f69b65',
-  '0c2231 223941 666d59 b0aa77 152d36 819056',
-  'ad3913 eb6911 ffbf18 fff691 db460c ff9224'
- ].map(s=>s.split(' ').map(x=>'#'+x));
- const dot=(c,col,x,y,r)=>{c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,tau);c.fill()};
- function drawPoly(c,col,pts){
-  c.fillStyle=col;c.beginPath();c.moveTo(pts[0][0],pts[0][1]);
-  for(let i=1;i<pts.length;i++)c.lineTo(pts[i][0],pts[i][1]);c.closePath();c.fill();
- }
- function frame(c,inset){
-  let r=122-inset,l=inset,h=H-l,w=W-l;
-  c.beginPath();c.moveTo(l+r,l);c.arcTo(w,l,w,h,r);c.arcTo(w,h,l,h,r);c.arcTo(l,h,l,l,r);c.arcTo(l,l,w,l,r);c.closePath();
- }
- function lake(c){
-  const grad=c.createLinearGradient(0,0,120,H);
-  grad.addColorStop(0,'#8bd7c9');grad.addColorStop(.47,'#468e8b');grad.addColorStop(1,'#254e61');
-  c.fillStyle=grad;c.fillRect(0,0,W,H);
-  for(let j=0;j<68;j++){
-   let x=cx+cx*sin(8.14*j),y=cy+cy*sin(5.35*j+.56);
-   drawPoly(c,j%2?'#cfefca17':'#14485c23',[[x,y],[x+105,y-17],[x+177,y-4],[x+45,y+17]]);
-  }
-  for(let i=0;i<10;i++){
-   let x=27+36*cos(i*1.72),y=368+22*sin(i*1.62),a=1.2+i*.35;
-   if(i<5){x=W-x;y=H-y}
-   let u=cos(a)*47,v=sin(a)*47;
-   drawPoly(c,'#3a744d',[[x-u,y-v],[x-v*.19,y+u*.19],[x+u*.86,y+v*.86],[x+v*.2,y-u*.2]]);
-   drawPoly(c,'#9bbe50',[[x-u,y-v],[x-v*.19,y+u*.19],[x+u*.86,y+v*.86]]);
-  }
-  function rim(inset,width,col,dash,offset=0){
-   c.strokeStyle=col;c.lineWidth=width;c.lineDashOffset=offset;c.setLineDash(dash||[]);frame(c,inset);c.stroke()
-  }
-  c.save();c.translate(3,6);rim(23,40,'#0b344560');c.restore();
-  c.save();frame(c,24);c.clip();
-  let bed=c.createRadialGradient(303,105,36,344,196,330);
-  bed.addColorStop(0,'#62b6a8');bed.addColorStop(.5,'#318686');bed.addColorStop(1,'#17535e');
-  c.fillStyle=bed;c.fillRect(0,0,W,H);
-  c.lineWidth=2;
-  for(let side of [-1,1]){
-   c.beginPath();for(let i=-18;i<44;i++){c.moveTo(i*23,0);c.lineTo(i*23+side*H*.74,H)}
-   c.strokeStyle='#acd4a51c';c.stroke()
-  }
-  drawPoly(c,'#dafff523',[[44,0],[190,0],[383,H],[344,H]]);
-  drawPoly(c,'#dafff513',[[260,0],[354,0],[450,H],[410,H]]);
-  drawPoly(c,'#dafff51c',[[465,0],[610,0],[738,H],[679,H]]);
-  c.restore();
-  rim(29,60,'#11394332');rim(28,46,'#12374155');
-  rim(36,16,'#4e5139');rim(36,13,'#918049',[15,6]);rim(39,3,'#d2b469',[14,7]);
-  rim(21,36,'#784421');rim(21,30,'#c78236');
-  for(let j=0;j<3;j++){
-   let inset=12+j*9,gap;
-   gap=(2*(W+H)-8*122+tau*(122-inset))/72;
-   rim(inset,9,'#995522');rim(inset-1,6,'#c88035');
-   rim(inset,8,'#eaad55',[gap*.53,gap*.47],j%2?gap*.5:0);
-   rim(inset-2,2.8,'#ffdb85',[gap*.48,gap*.52],j%2?gap*.5:0)
-  }
-  rim(5,3,'#ffd886');rim(34,3,'#f7c56c');
-  const spacing=(2*(W+H)-8*122+tau*102)/20;
-  rim(20,34,'#6e3f23',[13,spacing-13],7);
-  rim(20,34,'#ae612b',[10,spacing-10],5);
-  rim(20,34,'#ffe1a2',[3,spacing-3],3);
-  rim(20,34,'#ffd181',[2,spacing-2],-2);
-  c.setLineDash([]);c.lineDashOffset=0;
- }
- let cache;
- const circuit={};
- // Sample a closed racetrack by distance, keeping speed steady on bends.
- function path(a,b){
-  let key=a*1000+b;
-  if(circuit[key])return circuit[key];
-  let pts=[],total=0,last;
-  for(let i=0;i<=220;i++){
-   let angle=tau*i/220,x=cx+a*cos(angle),y=cy+b*sin(angle)*(1+.24*cos(angle)**2);
-   if(i)total+=hypot(x-last.x,y-last.y);
-   last={x,y,d:total};pts.push(last)
-  }
-  let xy=[],i=1;
-  for(let j=0;j<400;j++){
-   let d=total*j/400;
-   while(pts[i].d<d)i++;
-   let p=pts[i-1],q=pts[i],f=(d-p.d)/(q.d-p.d);
-   xy.push([p.x+(q.x-p.x)*f,p.y+(q.y-p.y)*f])
-  }
-  return circuit[key]={xy,total};
- }
- const widths=[
-  [5,14,20,24,25,24,22,17,12,8,6],
-  [6,15,21,25,26,24,21,18,14,9,6],
-  [7,14,18,19,19,18,17,15,11,7,5],
-  [9,16,21,23,22,22,21,18,13,9,6],
-  [7,14,20,23,22,21,19,16,13,8,6],
-  [4,11,15,16,16,15,14,12,9,6,4],
-  [10,16,19,19,18,16,16,15,14,10,7],
-  [6,15,21,25,26,24,21,18,14,9,6]
- ];
- // Scale the back and belly more than the head or tail. The whole
- // silhouette, including the paired fins, uses these transverse normals.
- const builds=[-.14,0,.15].map(factor=>
-  [.09,.18,.48,.8,1,1,.92,.75,.56,.4,.25,.15,.1,.1].map(v=>1+factor*v)
- );
- const lengths=[0,234,205,196,175,161,146,137,130,125,115];
- const bodyScale=[.73,.94,1.15],tempo=[1.12,1,.92];
- function swimmer(c,model,i,t,route,s,dir,len,tier){
-  const id=model.id|0,[edge,deep,mid,side,fin,tip]=colors[id],w=widths[id],carp=id===1||id===7;
-  const f=len/250,phase=t*(4.3+.22*(i%4))*tempo[tier]+i*1.73,pts=route.xy;
-  const C=[],N=[];
-  // Body stations follow the local path tangent, with an undulation traveling toward the tail.
-  for(let k=0;k<=13;k++){
-   let u=k/12.5,d=((s+(125-k*20)*f*dir)/route.total%1+1)%1*400,j=d|0;
-   let x=pts[j],y=pts[(j+1)%400],p=pts[(j+394)%400],q=pts[(j+6)%400];
-   let dx=q[0]-p[0],dy=q[1]-p[1],coef=dir*f/hypot(dx,dy);
-   let a=-dy*coef,b=dx*coef;
-   let kick=sin(phase-u*5.1)*(2.1+u*u*u*24)+5*sin(i+t*.73-u*.48);
-   C.push([x[0]+(y[0]-x[0])*(d-j)+a*kick,x[1]+(y[1]-x[1])*(d-j)+b*kick]);N.push([a,b]);
-  }
-  // Fish turn with a relatively stiff front half. Blend the track with
-  // the body chord so the head doesn't curl tightly around a turn.
-  const a=C[2],b=C[10],dx=(a[0]-b[0]),dy=(a[1]-b[1]),scale=f/hypot(dx,dy);
-  const m=C[6],rigid=route.total<650?.57:.4;
-  for(let k=0;k<=13;k++){
-   const d=(6-k)*20*scale,r=rigid*(1-.72*max(0,(k-8)/5));
-   C[k]=[C[k][0]*(1-r)+(m[0]+d*dx)*r,C[k][1]*(1-r)+(m[1]+d*dy)*r];
-   const girth=builds[tier][k];
-   N[k]=[(N[k][0]*(1-r)-dy*scale*r)*girth,(N[k][1]*(1-r)+dx*scale*r)*girth];
-  }
-  function pt(x,y=0){
-   let j=x/20|0,h=x/20-j,l=C[j],r=C[j+1],a=N[j],b=N[j+1];
-   return [l[0]+(r[0]-l[0])*h+y*(a[0]+(b[0]-a[0])*h),l[1]+(r[1]-l[1])*h+y*(a[1]+(b[1]-a[1])*h)]
-  }
-  function shape(col,...coords){
-   const p=[];for(let k=0;k<coords.length;k+=2)p.push(pt(coords[k],coords[k+1]));
-   drawPoly(c,col,p)
-  }
-  const out=[],top=[],bottom=[];
-  for(let j=0;j<w.length;j++){top.push(pt(j*20,-w[j]));bottom.push(pt(j*20,w[j]))}
-  const tail=id===6?12:carp?22:16;
-  out.push(...top,pt(224,-tail*.68),pt(248,-tail),pt(id===6?250:225,0),pt(248,tail),pt(224,tail*.68),...bottom.reverse());
-  c.save();c.translate(6,10);drawPoly(c,'#00283265',out);c.restore();
-  drawPoly(c,mid,out);
-  let flap=sin(phase*.64)*4;
-  for(const k of [-1,1]){
-   let g=k*(w[3]+17+flap);
-   shape(fin,51,k*15,72,g,96,g*.98,91,g*.71,78,k*11);
-   shape(tip,54,k*16,71,g,89,g*.97,72,g*.73);
-   shape('#fff2a355',58,k*17,80,g,76,g);
-   shape(fin,122,k*10,146,k*(w[7]+7),157,k*(w[7]+6),142,k*9);
-   shape(tip,130,k*15,147,k*(w[7]+6),152,k*(w[7]+6));
-   let outer=k*tail;
-   shape(fin,188,0,206,k*6,249,outer,carp?229:238,0);
-   shape(tip,195,k*2,205,k*6,248,outer,232,outer*.49);
-   shape('#ffffde57',199,k*3,239,outer*.85,237,outer*.7)
-  }
-  let body=top.concat(bottom);
-  drawPoly(c,deep,body);
-  for(let k of [-1,1]){
-   const g=k<0?mid:side;
-   for(let j=0;j<10;j++){
-    let a=j*20,b=a+20,q=k*w[j],r=k*w[j+1];
-    shape(g,a,q,b,r,b,r*.38,a,q*.45);
-    shape(j%2?'#fefadb26':'#092e3419',a,q,b,r,b-8,r*.25);
-   }
-   if(id===3||id===4||id===6){
-    for(let j=3;j<10;j++){
-     let x=j*20,wj=w[j],v=k*wj,l=id===4&&j%2===0?0:v*.53;
-     shape(id===6?'#101620ce':'#112d2ac4',x-8,v*.79,x,l,x+9,v*.73,x+4,v*.91);
-     if(id===4)dot(c,'#241e1e',...pt(x+6,k*4),f*2.5)
-    }
-   }
-   for(let j=3;j<10;j++){
-    let x=j*20,y=k*w[j]*.57;
-    shape('#ffffc547',x-10,y,x,y*.44,x+3,y,x-1,y*1.26);
-    if(len>170)shape('#1234365d',x+4,y*.6,x+12,y,x+4,y*1.3,x+8,y);
-   }
-   shape(edge,28,k*5,40,k*w[2],50,k*w[2]*.86,47,k*6);
-   shape(mid,24,k*4,39,k*w[2]*.92,46,k*w[2]*.8,42,k*6);
-   shape('#f6ffc381',24,k*5,39,k*w[2]*.83,42,k*w[2]*.74);
-   if(carp)shape(tip,6,k*7,10,k*17,19,k*22,11,k*16);
-   let [x,y]=pt(22,k*(w[1]-1));
-   dot(c,edge,x,y,5.2*f);dot(c,'#fed878',x,y,4.3*f);dot(c,'#091923',x,y,3.2*f);dot(c,'#fff',x-1,y-1,1.28*f);
-  }
-  shape(edge,56,0,89,-3,126,-3,168,-2,191,0,165,2,120,2,82,2);
-  shape(mid,65,0,99,-2.8,145,-2.5,111,0);
-  shape('#fffff863',8,-2,22,-4,34,1,23,-1);
-  if(id===7){
-   for(let j of [68,116,158]){let z=(1+sin(phase+j))**4*.65*f;
-    if(z<1)continue;
-    let [x,y]=pt(j,6);drawPoly(c,'#fffbc7',[[x-z,y],[x-z*.2,y-z*.2],[x,y-z*1.3],[x+z*.2,y-z*.2],[x+z,y],[x+z*.2,y+z*.2],[x,y+z*1.3],[x-z*.2,y+z*.2]])
-   }
-  }
- }
- function school(c,fish,t){
-  // Use a second loop only when the outer shoal fills the basket.
-  let n=min(fish.length,10),inside=n<7?0:n===7?1:n===8?2:3,outer=n-inside;
-  let A=n<4?path(181,78):n<5?path(215,94):n<7?path(228,99):path(232,107),B=n<8?path(108,30):path(126,35);
-  for(let i=0;i<n;i++){
-   let inner=i>=outer,j=inner?i-outer:i,num=inner?inside:outer;
-   let track=inner?B:A,dir=inner?-1:1;
-   const tier=window.bodyTier?.(fish[i])??1;
-   const L=lengths[n]*bodyScale[tier]*(inner?.935:1);
-   let s=track.total*(j/num+.19)+dir*(t*(inner?39:54)+7*sin(t*1.16+i*2.04)+14*sin(t*.56));
-   swimmer(c,fish[i],i,t,track,s,dir,L,tier)
-  }
- }
- window.drawTopBasket=function(c,width,height,fish,t){
-  c.save();c.scale(width/W,height/H);
-  if(!cache){
-   cache=typeof document!=='undefined'?document.createElement('canvas'):new c.canvas.constructor(W,H);
-   cache.width=W;cache.height=H;lake(cache.getContext('2d'));
-  }
-  c.drawImage(cache,0,0);
-  frame(c,43);c.clip();
-  school(c,fish,t);
-  for(let i=0;i<26;i++){
-   let x=cx+cx*sin(i*2.11+t*.04),y=cy+cy*sin(i*2.8)+sin(t*1.11+i)*2,l=8+7*sin(t*1.5+i*9);
-   drawPoly(c,'#eafffa57',[[x-l,y],[x,y-1.8],[x+l*1.3,y],[x+2,y+1]]);
-   if(i%5===0&&l>10)drawPoly(c,'#fffdd69f',[[x-1.7,y],[x,y-(l-10)*1.5],[x+1.7,y],[x,y+(l-10)*1.5]]);
-  }
-  for(let i=0;i<6;i++){
-   let age=(t*.3+i*.71)%1;
-   c.strokeStyle='rgba(220,255,246,'+(.47*(1-age))+')';c.lineWidth=1.7;
-   c.beginPath();c.ellipse(340+250*sin(5.18*i),196+130*cos(8.1*i),age*29+.1,age*22+.1,0,0,tau);c.stroke()
-  }
-  c.restore()
- };
-})();
-
-;
 // symbols
 // Icon vocabulary shared by field controls and the tackle sheets.
 Object.assign(icons,{
+ turn:'<path d="M4 11a8 8 0 0 1 14-5l2 3m0-6v6h-6"/><rect x="5" y="14" width="14" height="7" rx="2"/>',
  cast:'<path d="M2 21 9 9Q14 1 20 6M20 6v6" stroke-width="1.75"/><path d="m2 21 3.8-6.5" stroke-width="3.2"/><circle cx="8.5" cy="16.5" r="2.5" fill="#fff4bc" stroke-width="1.55"/><path d="M20 13v7" stroke-width="1.55"/><ellipse cx="20" cy="16" rx="2" ry="3.1" fill="#fff8da" stroke-width="1.2"/><path d="M18 16a2 3 0 1 1 4 0" fill="#ef5c31" stroke="none"/>',
  tap:'<path d="M4 9a6.2 6.2 0 1 1 12-2M7 8a3.1 3.1 0 1 1 6-1" stroke-width="1.45"/><path d="M9.3 14.4V7.6a1.55 1.55 0 0 1 3.1 0v4.5-1a1.48 1.48 0 0 1 3 0v1a1.4 1.4 0 0 1 2.8 0v1a1.35 1.35 0 0 1 2.7 0V16c0 2.6-1.2 3.7-2.3 5.5h-8.2l-5.2-6.3c-1.3-1.8.7-3.5 2-2.3z" fill="#fff7df" stroke-width="1.65"/>',
  weight:'<circle cx="12" cy="5.5" r="3"/><path d="M6 9h12l3 12H3zM12 13v3"/>',
@@ -2429,7 +2196,7 @@ const shopGoods=[
  ['细刃钩','基础咬钩率增加 9 个百分点。',35,'hook']
 ];
 const amounts=[6,5,3,5,4,4,2,1,1];
-let mix,offers=[],tankFish=[];
+let mix,offers=[];
 function button(action,label,cls='btn',arg='',off=false,aria=''){
  return `<button class="${cls}" data-act="${action}" data-v="${arg}" ${aria?'aria-label="'+aria+'" title="'+aria+'"':''} ${off?'disabled':''}>${label}</button>`
 }
@@ -2574,10 +2341,6 @@ function openPage(kind,arg){
  if(kind==='basket'||kind==='bag')mountStorage(kind==='basket');
  if(kind==='craft')bindBowl()
 }
-function paintTank(t){
- const cv=$('tank');
- if(cv)drawTopBasket(cv.getContext('2d'),cv.width,cv.height,tankFish,t)
-}
 function craftHTML(){
  let id=mix.id,mat=id===1?'玉米粉':'虾粉',step=mix.step;
  let html=`<div class="columns">${[1,2].map(i=>button('recipe',baitIcon(i),i===id?'btn':'sub',i,false,baitNames[i])).join('')}</div><canvas id="bowl" aria-label="大碗，加入配料后在碗里划圈揉饵"></canvas>
@@ -2656,54 +2419,16 @@ function act(a,v){
  }
 }
 
-// Sample the actual silhouette once per species and growth stage.
-// Each row is a bit mask shared by hit testing, packing and sliding.
-const fishTiles=new Map();
-function fishShape(id,tier){
- const key=id*3+tier;
- if(fishTiles.has(key))return fishTiles.get(key);
- const w=[7,10,13][tier],unit=24,cv=document.createElement('canvas');
- cv.width=w*unit;cv.height=11*unit;
- const c=cv.getContext('2d');
- drawFish(c,id,cv.width/2,cv.height/2,cv.width-4,0,false,false,tier);
- const pixels=c.getImageData(0,0,cv.width,cv.height).data;
- let mask=[];
- for(let y=0;y<11;y++){
-  let bits=0;
-  for(let x=0;x<w;x++){
-   let n=0;
-   for(let j=0;j<unit;j++)for(let k=0;k<unit;k++){
-    if(pixels[((y*unit+j)*cv.width+x*unit+k)*4+3]>80)n++
-   }
-   if(n>unit*unit*.085||y===5&&x>0&&x<w-1)bits|=1<<x
-  }
-  mask.push(bits)
- }
- // Join the forked tail and upturned mouth to the spine.
- for(let x=0;x<w;x++){
-  const bit=1<<x;
-  if(!mask.some(row=>row&bit))mask[5]|=bit;
-  for(let y=0;y<11;y++)if(mask[y]&bit){
-   for(let j=y;j!==5;j+=Math.sign(5-j))mask[j]|=bit
-  }
- }
- let top=mask.findIndex(Boolean);
- while(!mask.at(-1))mask.pop();
- mask=mask.slice(top);
- const h=mask.length;
- let art='<canvas aria-hidden="true"></canvas>';
- for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(mask[y]&(1<<x)){
-  art+='<span style="grid-area:'+(y+1)+'/'+(x+1)+'"></span>'
- }
- const shape={w,h,mask,art,cv,top,unit};
- fishTiles.set(key,shape);return shape
-}
-// Saved coordinates belong to a stack or an individual catch.
+;
+// storage
+// A tray contains whole items. Only committed moves update the save.
 function storageGrid(fish,pack=false){
- const cols=fish?16:6,rows=fish?16:4,items=[],slots=P.slots??={};
+ const cols=fish?8:6,rows=fish?8:4,items=[],slots=P.slots??={};
  if(fish)P.basket.forEach((f,i)=>{
   const tier=bodyTier(f),sp=species[f.id];
-  items.push({owner:f,key:'slot',...fishShape(f.id,tier),name:bodyLabel(f)+sp.name,type:'catch r'+sp.rarity,i})
+  const w=2+tier,h=tier===2||tier===1&&![2,5,6].includes(f.id)?2:1;
+  items.push({owner:f,key:'slot',w,h,name:bodyLabel(f)+sp.name,type:'catch r'+sp.rarity,i,
+   art:'<canvas aria-hidden="true"></canvas>'})
  });
  else{
   function add(key,w,name,art,type,n=''){
@@ -2716,31 +2441,61 @@ function storageGrid(fish,pack=false){
   });
   for(let [m,n] of Object.entries(P.bag))if(n)add(m,1,m,matIcon(m),'supply',n)
  }
- function fits(a,x,y,z){
-  return x>=0&&y>=0&&x+a.w<=cols&&y+a.h<=rows&&!items.some(b=>b!==a&&b.z===z&&x<b.x+b.w&&x+a.w>b.x&&y<b.y+b.h&&y+a.h>b.y&&(!fish||a.mask.some((bits,j)=>(bits<<x)&(b.mask[y+j-b.y]<<b.x))))
+ function fits(a,x,y,z,w=a.w,h=a.h){
+  return x>=0&&y>=0&&x+w<=cols&&y+h<=rows&&!items.some(b=>
+   b!==a&&b.z===z&&x<b.x+b.w&&x+w>b.x&&y<b.y+b.h&&y+h>b.y)
  }
- function place(a,x,y,z){
-  Object.assign(a,{x,y,z});a.owner[a.key]=[x,y,z]
+ function place(a,x,y,z,turn=false){
+  if(turn)[a.w,a.h]=[a.h,a.w];
+  Object.assign(a,{x,y,z});
+  a.owner[a.key]=[x,y,z,Number(a.h>a.w)]
  }
- if(!pack)for(let a of items){
+ // Old three-value fish slots used a different coordinate system. Repack those
+ // catches on first open, but keep all compatible tackle slots and new saves.
+ if(!pack)for(const a of items){
   const p=a.owner[a.key];
-  if(Array.isArray(p)&&p.length===3&&p.every(Number.isInteger)&&p[2]>=0&&p[2]<(fish?32:1)&&fits(a,...p))place(a,...p)
+  if(!Array.isArray(p)||!(p.length===4||!fish&&p.length===3)||!p.every(Number.isInteger))continue;
+  const [x,y,z,r]=p;
+  if(z>=0&&z<(fish?32:1)&&fits(a,x,y,z,r?a.h:a.w,r?a.w:a.h))place(a,x,y,z,r)
  }
- for(let a of items.filter(a=>a.z==null).sort((a,b)=>fish?0:b.w-a.w)){
-  for(let j=0;;j++){
-   const x=j%cols,y=Math.floor(j/cols)%rows,z=Math.floor(j/(cols*rows));
-   if((!fish||y+a.h<rows)&&fits(a,x,y,z)){place(a,x,y,z);break}
+ const waiting=items.filter(a=>a.z==null);
+ if(pack||!fish)waiting.sort((a,b)=>b.w*b.h-a.w*a.h);
+ for(const a of waiting){
+  // Fill horizontal slots first. Try a vertical gap before opening a new page.
+  findSlot:for(let z=0;z<=items.length;z++){
+   if(!fish&&z) return storageGrid(false,true);
+   for(const turn of [false,true]){
+    const w=turn?a.h:a.w,h=turn?a.w:a.h;
+    for(let y=0;y<=rows-h;y++)for(let x=0;x<=cols-w;x++){
+     if(fits(a,x,y,z,w,h)){place(a,x,y,z,turn);break findSlot}
+    }
+   }
   }
  }
- if(!fish&&!pack&&items.some(a=>a.z))return storageGrid(false,true);
- // Remove empty pages after sales, retaining the positions within each tray.
- const pages=[...new Set(items.map(a=>a.z))].sort((a,b)=>a-b);
- for(let a of items)place(a,a.x,a.y,pages.indexOf(a.z));
- save();
- return {items,cols,rows,count:pages.length||1,fits,place}
+ function compact(){
+  const pages=[...new Set(items.map(a=>a.z))].sort((a,b)=>a-b);
+  for(const a of items)place(a,a.x,a.y,pages.indexOf(a.z));
+  save();return pages.length||1
+ }
+ return {items,cols,rows,count:compact(),fits,place,compact}
 }
+
+// Render a single uncut fish, with its long axis aligned to the item.
+function paintStoredFish(a){
+ const f=a.owner,cv=a.el.firstChild,portrait=a.h>a.w;
+ cv.width=a.w*96;cv.height=a.h*96;
+ const c=cv.getContext('2d');
+ c.translate(cv.width/2,cv.height/2);
+ if(portrait)c.rotate(-Math.PI/2);
+ // Leave room above the back for tall dorsal fins, even in a vertical slot.
+ const tier=bodyTier(f),slim=[2,5,6].includes(f.id);
+ const aspect=slim?(f.id===6?2.7:2.08):[1.84,1.58,1.48][tier];
+ const length=Math.min(Math.max(cv.width,cv.height)*.91,Math.min(cv.width,cv.height)*aspect);
+ drawFish(c,f.id,0,slim||tier===0?0:length*.02,length,0,false,false,tier)
+}
+
 function mountStorage(fish){
- let board=storageGrid(fish),z=fish?(board.items[0]?.z||0):0,water=false;
+ let board=storageGrid(fish),z=board.items[0]?.z||0,selected=null,drag=null;
  const host=$('trays');
  function detail(a){
   if(!a)return '<div class="empty-slot">'+icon('fish')+' 暂无鱼获</div>';
@@ -2760,72 +2515,145 @@ function mountStorage(fish){
   let gear=['韧线纤维','润滑油'].indexOf(key);
   return row(name+' × '+a.n,gear<0?'制饵材料':['升级钓竿','升级鱼钩'][gear],gear<0?button('craft',icon('bowl'),'sub','',false,'制饵'):'',a.art)
  }
- function render(){
-  const list=board.items.filter(a=>a.z===z);
-  const nav=(id,label,aria,off=false)=>'<button id="'+id+'" aria-label="'+aria+'" '+(off?'disabled':'')+'>'+label+'</button>';
-  host.innerHTML='<div class="traybar">'+(fish?nav('waterView',icon(water?'basket':'waves')+(water?'格子':'观鱼'),'切换俯视和格子')+'<b>'+P.basket.length+'/32</b>':icon('leftRight')+' 拖动移格')+'<span class="space"></span>'+
-   (water?'':(board.count>1?nav('prevSlot',icon('back'),'上一页',!z)+(z+1)+'/'+board.count+nav('nextSlot',icon('arrow'),'下一页',z===board.count-1):'')+nav('tidy','整理','自动整理'))+'</div>'+
-   (water?'<canvas id="tank" width="680" height="392" aria-label="俯视鱼篮里的游鱼"></canvas>':'<div id="gridTray" class="'+(fish?'aquatic':'')+'" style="--cols:'+board.cols+';--rows:'+board.rows+'">'+Array.from({length:board.rows*board.cols},(_,k)=>'<i style="grid-area:'+(1+Math.floor(k/board.cols))+'/'+(1+k%board.cols)+'"></i>').join('')+'</div><div id="slotInfo"></div>');
-  if(fish)$('waterView').onclick=()=>{water=!water;render()};
-  if(water){tankFish=P.basket.slice(0,10);paintTank(T);return}
-  if(board.count>1){
-   $('prevSlot').onclick=()=>{z--;render()};
-   $('nextSlot').onclick=()=>{z++;render()}
+ function area(x,y,w,h){return (y+1)+'/'+(x+1)+'/span '+h+'/span '+w}
+ const {cols,rows}=board;
+ const nav=(id,label,aria)=>'<button id="'+id+'" aria-label="'+aria+'">'+label+'</button>';
+ const pager='<div id="slotPages">'+nav('prevSlot',icon('back'),'上一页')+'<b id="slotPage"></b>'+nav('nextSlot',icon('arrow'),'下一页')+'</div>';
+ host.innerHTML='<div class="traybar">'+(fish?icon('fish')+'<b>'+P.basket.length+'/32</b>':icon('tap')+' 拖放')+
+  '<span class="space"></span>'+pager+nav('turnSlot',icon('turn')+'旋转','旋转选中的物品')+nav('tidy','整理','自动整理')+'</div>'+
+  '<div id="gridTray" class="'+(fish?'aquatic':'')+'" style="--cols:'+cols+';--rows:'+rows+'">'+
+  Array.from({length:rows*cols},(_,k)=>'<i style="grid-area:'+area(k%cols,Math.floor(k/cols),1,1)+'"></i>').join('')+
+  '<div id="dropSlot" hidden></div></div><div id="slotInfo"></div>';
+ const tray=$('gridTray'),preview=$('dropSlot'),turn=$('turnSlot'),prev=$('prevSlot'),next=$('nextSlot');
+ function select(a){
+  selected?.el.setAttribute('aria-pressed','false');
+  selected=a;
+  a?.el.setAttribute('aria-pressed','true');
+  turn.disabled=!a||a.w===a.h;
+  $('slotInfo').innerHTML=detail(a)
+ }
+ function position(a){
+  const el=a.el;
+  el.style.gridArea=area(a.x,a.y,a.w,a.h);
+  el.setAttribute('aria-label',a.name+' '+a.w+'×'+a.h+' 格');
+  if(fish&&el.firstChild.width!==a.w*96)paintStoredFish(a)
+ }
+ function show(pageIndex,focus){
+  z=pageIndex;
+  $('slotPages').hidden=board.count<2;
+  $('slotPage').textContent=(z+1)+'/'+board.count;
+  prev.disabled=z===0;next.disabled=z===board.count-1;
+  for(const a of board.items){
+   if(a===drag?.a)continue;
+   a.el.hidden=a.z!==z;
+   if(!a.el.hidden)position(a)
   }
-  $('tidy').onclick=()=>{board=storageGrid(fish,true);z=0;render()};
-  let tray=$('gridTray'),active=null;
-  function select(a){
-   for(let item of list)item.el.setAttribute('aria-pressed',String(item===a));
-   $('slotInfo').innerHTML=detail(a)
+  if(!drag)select(focus||board.items.find(a=>a.key==='b'+P.bait)||board.items.find(a=>a.z===z))
+ }
+ prev.onclick=()=>{if(!drag)show(z-1)};
+ next.onclick=()=>{if(!drag)show(z+1)};
+ $('tidy').onclick=()=>{
+  if(drag)return;
+  const index=selected?.i;
+  board=storageGrid(fish,true);
+  bindItems();
+  const focus=board.items.find(a=>a.i===index);
+  show(focus?.z||0,focus)
+ };
+ function rotate(){
+  const a=selected;
+  if(!a||a.w===a.h||drag)return;
+  // Keep the centre as close as possible, including at tray edges.
+  let best=null,distance=Infinity;
+  for(let y=0;y<=rows-a.w;y++)for(let x=0;x<=cols-a.h;x++){
+   const d=(2*(x-a.x)+a.h-a.w)**2+(2*(y-a.y)+a.w-a.h)**2;
+   if(d<distance&&board.fits(a,x,y,z,a.h,a.w)){distance=d;best={x,y}}
   }
-  for(let a of list){
-   let el=a.el=document.createElement('button');
+  if(!best)return toast('没有足够的空间',1100);
+  board.place(a,best.x,best.y,z,true);position(a);save()
+ }
+ turn.onclick=rotate;
+ // A full page can still be rearranged by exchanging two equal footprints.
+ function target(a,x,y){
+  if(board.fits(a,x,y,z))return {x,y};
+  const swap=board.items.find(b=>b!==a&&b.z===z&&b.x===x&&b.y===y&&a.w===b.w&&a.h===b.h);
+  return swap?{x,y,swap}:null
+ }
+ function commit(a,dest){
+  if(dest.swap)board.place(dest.swap,a.x,a.y,a.z);
+  board.place(a,dest.x,dest.y,z);
+  board.count=board.compact();
+  show(a.z,a)
+ }
+ function begin(e,a){
+  if(drag||e.button!==0)return;
+  select(a);
+  const el=a.el;
+  el.setPointerCapture(e.pointerId);
+  const cell=tray.children[0].getBoundingClientRect();
+  drag={id:e.pointerId,a,startX:e.clientX,startY:e.clientY,
+   stepX:tray.children[1].getBoundingClientRect().left-cell.left,
+   stepY:tray.children[cols].getBoundingClientRect().top-cell.top}
+ }
+ function move(e){
+  if(e.pointerId!==drag?.id)return;
+  const d=drag,a=d.a,dx=e.clientX-d.startX,dy=e.clientY-d.startY;
+  if(!d.moved&&Math.hypot(dx,dy)<5)return;
+  d.moved=true;
+  a.el.classList.add('dragging');
+  a.el.style.transform='translate('+dx+'px,'+dy+'px)';
+  // Hover a page arrow to carry the same item between trays.
+  const arrow=board.count>1?document.elementFromPoint(e.clientX,e.clientY)?.closest('#prevSlot:enabled,#nextSlot:enabled'):null;
+  if(arrow!==d.arrow){
+   clearTimeout(d.timer);d.arrow=arrow;
+   if(arrow)d.timer=setTimeout(()=>{
+    if(drag===d&&host.isConnected)show(z+(arrow===next?1:-1))
+   },400)
+  }
+  const x=a.x+Math.round(dx/d.stepX),y=a.y+Math.round(dy/d.stepY);
+  const outside=x<0||y<0||x+a.w>cols||y+a.h>rows;
+  d.dest=outside?null:target(a,x,y);
+  preview.hidden=outside;
+  if(!outside){
+   preview.style.gridArea=area(x,y,a.w,a.h);
+   preview.className=d.dest?d.dest.swap?'exchange':'free':'blocked'
+  }
+  a.el.classList.toggle('invalid',!d.dest)
+ }
+ function end(e){
+  if(e.pointerId!==drag?.id)return;
+  if(e.type==='pointerup')move(e);
+  const {a,moved,dest,timer}=drag;
+  clearTimeout(timer);drag=null;preview.hidden=true;
+  a.el.style.transform='';a.el.classList.remove('dragging','invalid');
+  if(!moved)return;
+  if(e.type==='pointerup'&&dest)commit(a,dest);
+  else show(a.z,a)
+ }
+ function bindItems(){
+  tray.querySelectorAll('.piece').forEach(el=>el.remove());
+  for(const a of board.items){
+   const el=a.el=document.createElement('button');
    el.className='piece '+a.type;
-   el.setAttribute('aria-label',a.name+' '+(fish?a.art.split('<span').length-1:a.w*a.h)+' 格');
    el.innerHTML=a.art+(a.n?'<b>'+a.n+'</b>':'')+(a.key==='b'+P.bait?'<em>'+icon('check')+'</em>':'');
    tray.append(el);
-   if(fish){
-    el.style.gridTemplate='repeat('+a.h+',1fr) / repeat('+a.w+',1fr)';
-    const cv=el.firstChild,u=a.unit;
-    cv.width=a.w*u;cv.height=a.h*u;
-    const c=cv.getContext('2d');
-    c.drawImage(a.cv,0,-a.top*u);
-    for(let y=0;y<a.h;y++)for(let x=0;x<a.w;x++){
-     if(!(a.mask[y]&(1<<x)))c.clearRect(x*u,y*u,u,u);
-     c.clearRect(x*u,y*u,1,u);c.clearRect(x*u,y*u,u,1)
-    }
-   }
-   function position(){el.style.gridArea=(a.y+1)+'/'+(a.x+1)+'/span '+a.h+'/span '+a.w}
-   position();
-   function slide(dx,dy){
-    if(!board.fits(a,a.x+dx,a.y+dy,z))return false;
-    board.place(a,a.x+dx,a.y+dy,z);position();return true
-   }
-   el.onclick=()=>select(a);
+   el.onclick=()=>{if(!drag)select(a)};
    el.onkeydown=e=>{
-    let step={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];
-    if(step){e.preventDefault();select(a);if(slide(...step))save()}
-   };
-   el.onpointerdown=e=>{
-    if(active!==null||e.button!==0)return;
-    active=e.pointerId;el.setPointerCapture(active);select(a);el.classList.add('dragging');
-    const x=e.clientX,y=e.clientY,sx=a.x,sy=a.y,unit=tray.children[1].getBoundingClientRect().left-tray.children[0].getBoundingClientRect().left;
-    el.onpointermove=m=>{
-     if(m.pointerId!==active)return;
-     let dx=sx+Math.round((m.clientX-x)/unit)-a.x,dy=sy+Math.round((m.clientY-y)/unit)-a.y;
-     function horizontal(){while(dx&&slide(Math.sign(dx),0))dx-=Math.sign(dx)}
-     function vertical(){while(dy&&slide(0,Math.sign(dy)))dy-=Math.sign(dy)}
-     if(Math.abs(dx)>=Math.abs(dy)){horizontal();vertical()}else{vertical();horizontal()}
-    };
-    el.onlostpointercapture=m=>{
-     if(m.pointerId!==active)return;
-     active=null;el.classList.remove('dragging');el.onpointermove=null;save()
+    if(drag||e.altKey||e.metaKey||e.ctrlKey)return;
+    const step={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];
+    if(e.code==='KeyR'){e.preventDefault();select(a);rotate()}
+    if(step){
+     e.preventDefault();select(a);
+     const dest=target(a,a.x+step[0],a.y+step[1]);
+     if(dest)commit(a,dest)
     }
-   }
+   };
+   el.onpointerdown=e=>begin(e,a);
+   el.onpointermove=move;
+   el.onpointerup=el.onpointercancel=el.onlostpointercapture=end
   }
-  select(list.find(a=>a.key==='b'+P.bait)||list[0])
  }
- render()
+ bindItems();show(z)
 }
 
 ;

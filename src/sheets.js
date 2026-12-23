@@ -10,7 +10,7 @@ const shopGoods=[
  ['细刃钩','基础咬钩率增加 9 个百分点。',35,'hook']
 ];
 const amounts=[6,5,3,5,4,4,2,1,1];
-let mix,offers=[],tankFish=[];
+let mix,offers=[];
 function button(action,label,cls='btn',arg='',off=false,aria=''){
  return `<button class="${cls}" data-act="${action}" data-v="${arg}" ${aria?'aria-label="'+aria+'" title="'+aria+'"':''} ${off?'disabled':''}>${label}</button>`
 }
@@ -155,10 +155,6 @@ function openPage(kind,arg){
  if(kind==='basket'||kind==='bag')mountStorage(kind==='basket');
  if(kind==='craft')bindBowl()
 }
-function paintTank(t){
- const cv=$('tank');
- if(cv)drawTopBasket(cv.getContext('2d'),cv.width,cv.height,tankFish,t)
-}
 function craftHTML(){
  let id=mix.id,mat=id===1?'玉米粉':'虾粉',step=mix.step;
  let html=`<div class="columns">${[1,2].map(i=>button('recipe',baitIcon(i),i===id?'btn':'sub',i,false,baitNames[i])).join('')}</div><canvas id="bowl" aria-label="大碗，加入配料后在碗里划圈揉饵"></canvas>
@@ -235,176 +231,4 @@ function act(a,v){
  P.stock[mix.id]+=mix.spice?10:6;save();openPage('bag');toast(baitIcon(mix.id)+' +'+(mix.spice?10:6));return}
  default:openPage(a)
  }
-}
-
-// Sample the actual silhouette once per species and growth stage.
-// Each row is a bit mask shared by hit testing, packing and sliding.
-const fishTiles=new Map();
-function fishShape(id,tier){
- const key=id*3+tier;
- if(fishTiles.has(key))return fishTiles.get(key);
- const w=[7,10,13][tier],unit=24,cv=document.createElement('canvas');
- cv.width=w*unit;cv.height=11*unit;
- const c=cv.getContext('2d');
- drawFish(c,id,cv.width/2,cv.height/2,cv.width-4,0,false,false,tier);
- const pixels=c.getImageData(0,0,cv.width,cv.height).data;
- let mask=[];
- for(let y=0;y<11;y++){
-  let bits=0;
-  for(let x=0;x<w;x++){
-   let n=0;
-   for(let j=0;j<unit;j++)for(let k=0;k<unit;k++){
-    if(pixels[((y*unit+j)*cv.width+x*unit+k)*4+3]>80)n++
-   }
-   if(n>unit*unit*.085||y===5&&x>0&&x<w-1)bits|=1<<x
-  }
-  mask.push(bits)
- }
- // Join the forked tail and upturned mouth to the spine.
- for(let x=0;x<w;x++){
-  const bit=1<<x;
-  if(!mask.some(row=>row&bit))mask[5]|=bit;
-  for(let y=0;y<11;y++)if(mask[y]&bit){
-   for(let j=y;j!==5;j+=Math.sign(5-j))mask[j]|=bit
-  }
- }
- let top=mask.findIndex(Boolean);
- while(!mask.at(-1))mask.pop();
- mask=mask.slice(top);
- const h=mask.length;
- let art='<canvas aria-hidden="true"></canvas>';
- for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(mask[y]&(1<<x)){
-  art+='<span style="grid-area:'+(y+1)+'/'+(x+1)+'"></span>'
- }
- const shape={w,h,mask,art,cv,top,unit};
- fishTiles.set(key,shape);return shape
-}
-// Saved coordinates belong to a stack or an individual catch.
-function storageGrid(fish,pack=false){
- const cols=fish?16:6,rows=fish?16:4,items=[],slots=P.slots??={};
- if(fish)P.basket.forEach((f,i)=>{
-  const tier=bodyTier(f),sp=species[f.id];
-  items.push({owner:f,key:'slot',...fishShape(f.id,tier),name:bodyLabel(f)+sp.name,type:'catch r'+sp.rarity,i})
- });
- else{
-  function add(key,w,name,art,type,n=''){
-   items.push({owner:slots,key,w,h:1,name,art,type,n,i:items.length})
-  }
-  add('rod',3,P.rod?'竹节竿':'基础竿',icon('rod'),'tool');
-  add('hook',1,P.hook?'细刃钩':'普通钩',icon('hook'),'tool');
-  baitNames.forEach((name,i)=>{
-   if(!i||P.stock[i])add('b'+i,2,name,baitIcon(i),'lure',i?P.stock[i]:'∞')
-  });
-  for(let [m,n] of Object.entries(P.bag))if(n)add(m,1,m,matIcon(m),'supply',n)
- }
- function fits(a,x,y,z){
-  return x>=0&&y>=0&&x+a.w<=cols&&y+a.h<=rows&&!items.some(b=>b!==a&&b.z===z&&x<b.x+b.w&&x+a.w>b.x&&y<b.y+b.h&&y+a.h>b.y&&(!fish||a.mask.some((bits,j)=>(bits<<x)&(b.mask[y+j-b.y]<<b.x))))
- }
- function place(a,x,y,z){
-  Object.assign(a,{x,y,z});a.owner[a.key]=[x,y,z]
- }
- if(!pack)for(let a of items){
-  const p=a.owner[a.key];
-  if(Array.isArray(p)&&p.length===3&&p.every(Number.isInteger)&&p[2]>=0&&p[2]<(fish?32:1)&&fits(a,...p))place(a,...p)
- }
- for(let a of items.filter(a=>a.z==null).sort((a,b)=>fish?0:b.w-a.w)){
-  for(let j=0;;j++){
-   const x=j%cols,y=Math.floor(j/cols)%rows,z=Math.floor(j/(cols*rows));
-   if((!fish||y+a.h<rows)&&fits(a,x,y,z)){place(a,x,y,z);break}
-  }
- }
- if(!fish&&!pack&&items.some(a=>a.z))return storageGrid(false,true);
- // Remove empty pages after sales, retaining the positions within each tray.
- const pages=[...new Set(items.map(a=>a.z))].sort((a,b)=>a-b);
- for(let a of items)place(a,a.x,a.y,pages.indexOf(a.z));
- save();
- return {items,cols,rows,count:pages.length||1,fits,place}
-}
-function mountStorage(fish){
- let board=storageGrid(fish),z=fish?(board.items[0]?.z||0):0,water=false;
- const host=$('trays');
- function detail(a){
-  if(!a)return '<div class="empty-slot">'+icon('fish')+' 暂无鱼获</div>';
-  const {key,i,name}=a;
-  if(fish){
-   const f=P.basket[i];
-   return row(species[f.id].name+' '+grade(species[f.id].rarity),bodyLabel(f)+' · '+f.kg.toFixed(2)+' kg',button('split',icon('split'),'sub',i,false,'拆解'+name)+button('sell',cash(f.price),'btn',i,false,'出售'+name))
-  }
-  if(a.type==='tool'){
-   let m=key==='rod'?'韧线纤维':'润滑油';
-   return row(name,P[key]?'已装配':matIcon(m)+' '+m+' ×2',button('upgrade',icon(P[key]?'check':'plus'),'sub',key,P[key]||P.bag[m]<2,'升级'+name),a.art)
-  }
-  if(a.type==='lure'){
-   let id=+key.slice(1),on=P.bait===id;
-   return row(name+' × '+a.n,id===3?'活饵有巡查风险':species.filter(s=>s.bait===id).map(s=>s.name).join(' · '),button('equip',icon(on?'check':'hook')+(on?'已挂':'挂钩'),'btn',id,on),a.art)
-  }
-  let gear=['韧线纤维','润滑油'].indexOf(key);
-  return row(name+' × '+a.n,gear<0?'制饵材料':['升级钓竿','升级鱼钩'][gear],gear<0?button('craft',icon('bowl'),'sub','',false,'制饵'):'',a.art)
- }
- function render(){
-  const list=board.items.filter(a=>a.z===z);
-  const nav=(id,label,aria,off=false)=>'<button id="'+id+'" aria-label="'+aria+'" '+(off?'disabled':'')+'>'+label+'</button>';
-  host.innerHTML='<div class="traybar">'+(fish?nav('waterView',icon(water?'basket':'waves')+(water?'格子':'观鱼'),'切换俯视和格子')+'<b>'+P.basket.length+'/32</b>':icon('leftRight')+' 拖动移格')+'<span class="space"></span>'+
-   (water?'':(board.count>1?nav('prevSlot',icon('back'),'上一页',!z)+(z+1)+'/'+board.count+nav('nextSlot',icon('arrow'),'下一页',z===board.count-1):'')+nav('tidy','整理','自动整理'))+'</div>'+
-   (water?'<canvas id="tank" width="680" height="392" aria-label="俯视鱼篮里的游鱼"></canvas>':'<div id="gridTray" class="'+(fish?'aquatic':'')+'" style="--cols:'+board.cols+';--rows:'+board.rows+'">'+Array.from({length:board.rows*board.cols},(_,k)=>'<i style="grid-area:'+(1+Math.floor(k/board.cols))+'/'+(1+k%board.cols)+'"></i>').join('')+'</div><div id="slotInfo"></div>');
-  if(fish)$('waterView').onclick=()=>{water=!water;render()};
-  if(water){tankFish=P.basket.slice(0,10);paintTank(T);return}
-  if(board.count>1){
-   $('prevSlot').onclick=()=>{z--;render()};
-   $('nextSlot').onclick=()=>{z++;render()}
-  }
-  $('tidy').onclick=()=>{board=storageGrid(fish,true);z=0;render()};
-  let tray=$('gridTray'),active=null;
-  function select(a){
-   for(let item of list)item.el.setAttribute('aria-pressed',String(item===a));
-   $('slotInfo').innerHTML=detail(a)
-  }
-  for(let a of list){
-   let el=a.el=document.createElement('button');
-   el.className='piece '+a.type;
-   el.setAttribute('aria-label',a.name+' '+(fish?a.art.split('<span').length-1:a.w*a.h)+' 格');
-   el.innerHTML=a.art+(a.n?'<b>'+a.n+'</b>':'')+(a.key==='b'+P.bait?'<em>'+icon('check')+'</em>':'');
-   tray.append(el);
-   if(fish){
-    el.style.gridTemplate='repeat('+a.h+',1fr) / repeat('+a.w+',1fr)';
-    const cv=el.firstChild,u=a.unit;
-    cv.width=a.w*u;cv.height=a.h*u;
-    const c=cv.getContext('2d');
-    c.drawImage(a.cv,0,-a.top*u);
-    for(let y=0;y<a.h;y++)for(let x=0;x<a.w;x++){
-     if(!(a.mask[y]&(1<<x)))c.clearRect(x*u,y*u,u,u);
-     c.clearRect(x*u,y*u,1,u);c.clearRect(x*u,y*u,u,1)
-    }
-   }
-   function position(){el.style.gridArea=(a.y+1)+'/'+(a.x+1)+'/span '+a.h+'/span '+a.w}
-   position();
-   function slide(dx,dy){
-    if(!board.fits(a,a.x+dx,a.y+dy,z))return false;
-    board.place(a,a.x+dx,a.y+dy,z);position();return true
-   }
-   el.onclick=()=>select(a);
-   el.onkeydown=e=>{
-    let step={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];
-    if(step){e.preventDefault();select(a);if(slide(...step))save()}
-   };
-   el.onpointerdown=e=>{
-    if(active!==null||e.button!==0)return;
-    active=e.pointerId;el.setPointerCapture(active);select(a);el.classList.add('dragging');
-    const x=e.clientX,y=e.clientY,sx=a.x,sy=a.y,unit=tray.children[1].getBoundingClientRect().left-tray.children[0].getBoundingClientRect().left;
-    el.onpointermove=m=>{
-     if(m.pointerId!==active)return;
-     let dx=sx+Math.round((m.clientX-x)/unit)-a.x,dy=sy+Math.round((m.clientY-y)/unit)-a.y;
-     function horizontal(){while(dx&&slide(Math.sign(dx),0))dx-=Math.sign(dx)}
-     function vertical(){while(dy&&slide(0,Math.sign(dy)))dy-=Math.sign(dy)}
-     if(Math.abs(dx)>=Math.abs(dy)){horizontal();vertical()}else{vertical();horizontal()}
-    };
-    el.onlostpointercapture=m=>{
-     if(m.pointerId!==active)return;
-     active=null;el.classList.remove('dragging');el.onpointermove=null;save()
-    }
-   }
-  }
-  select(list.find(a=>a.key==='b'+P.bait)||list[0])
- }
- render()
 }
