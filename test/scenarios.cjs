@@ -244,8 +244,8 @@ async function boot(ms) {
 }
 
 
-// New-build only: verify the 余线 gauge mirrors maxDistance − distance every frame during a fight,
-// stays hidden in every other phase, flags <3 m, and updates the bar/text/low state together.
+// New-build only: verify the 放线 gauge mirrors distance (line out) every frame during a fight,
+// stays hidden in every other phase, flags <3 m of spare line, and updates the bar/text/low state together.
 function gauge(seed, seconds) {
   const cur = () => (typeof State !== 'undefined') ? State : { P: P, S: S, E: E };
   const dt = 1 / 60;
@@ -258,11 +258,11 @@ function gauge(seed, seconds) {
   const N = Math.round(seconds / dt);
   const gEl = $('lineGauge'), leftEl = $('lineLeft'), fillEl = $('lineFill'), hudEl = $('hud');
   const errs = [];
-  let prevTuple = null, fights = 0, fightFrames = 0, lowFrames = 0, minLeft = Infinity, maxLeft = 0, prevPhase = '', samples = [];
+  let prevTuple = null, fights = 0, fightFrames = 0, lowFrames = 0, minOut = Infinity, maxOut = 0, prevPhase = '', samples = [];
   function expected(s) {
-    const left = Math.max(0, s.maxDistance - s.distance);
-    const pct = Math.round(Math.min(1, Math.max(0, left / s.maxDistance)) * 1000) / 10;
-    return { left, tuple: [left.toFixed(1) + 'm', pct + '%', left < 3 ? '1' : '0', '余线 ' + left.toFixed(1) + ' 米，共 ' + s.maxDistance.toFixed(1) + ' 米'].join('|') };
+    const out = Math.max(0, s.distance), left = Math.max(0, s.maxDistance - out);
+    const pct = Math.round(Math.min(1, Math.max(0, out / s.maxDistance)) * 1000) / 10;
+    return { left, out, tuple: [out.toFixed(1) + 'm', pct + '%', left < 3 ? '1' : '0', '放线 ' + out.toFixed(1) + ' 米，上限 ' + s.maxDistance.toFixed(1) + ' 米'].join('|') };
   }
   function actual() {
     return [$('lineLeft').textContent, $('lineFill').style.width, gEl.hasAttribute('data-low') ? '1' : '0', gEl.getAttribute('aria-label')].join('|');
@@ -314,10 +314,10 @@ function gauge(seed, seconds) {
         if (errs.length < 20) errs.push('value@' + i + ' exp=' + e.tuple + ' got=' + act);
       }
       prevTuple = e.tuple;
-      if (e.left < minLeft) minLeft = e.left;
-      if (e.left > maxLeft) maxLeft = e.left;
+      if (e.out < minOut) minOut = e.out;
+      if (e.out > maxOut) maxOut = e.out;
       if (e.left < 3) lowFrames++;
-      if (i % 180 === 0 && samples.length < 8) samples.push([i, Math.round(e.left * 10) / 10]);
+      if (i % 180 === 0 && samples.length < 8) samples.push([i, Math.round(e.out * 10) / 10]);
     } else {
       prevTuple = null;
     }
@@ -331,7 +331,7 @@ function gauge(seed, seconds) {
   const edge = actual();
   s0.maxDistance = saved.maxDistance; s0.distance = saved.distance;
   return {
-    frames: N, fights, fightFrames, lowFrames, minLeft: Math.round(minLeft * 100) / 100, maxLeft: Math.round(maxLeft * 100) / 100,
+    frames: N, fights, fightFrames, lowFrames, minOut: Math.round(minOut * 100) / 100, maxOut: Math.round(maxOut * 100) / 100,
     samples, errCount: errs.length, errors: errs,
     synthetic: { low: low, edge: edge },
   };
