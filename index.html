@@ -855,49 +855,34 @@ window.drawLake=function(c,w,h,t,e){
     ctx.save();ctx.translate(x,y);ctx.scale((flip?-1:1)*length/500,length/500);ctx.translate(-250,0);
     fish(ctx,id,length,t,shadow,0,pose(id,t,shadow?1:body,0));ctx.restore();
   };
-  function hand(ctx,mirrored,x,y,angle,front,scale){
+  function hand(ctx,mirrored,x,y,angle,scale){
     ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(mirrored?-scale:scale,scale);
     const pg=(...a)=>poly(ctx,...a);
     const skin='#e49a67',light='#ffc58e',middle='#f5aa73',shade='#bc6446',dark='#994d39';
-    if(!front){
-      // Jacket sleeves and palm behind the fish
-      pg('#173642',-620,240,-169,141,-72,29,2,54,-28,166,-290,635,-620,650);
-      pg('#285765',-300,218,-156,131,-78,35,-28,81,-88,164,-212,286);
-      pg('#407478',-274,212,-158,131,-78,35,-54,60,-128,145);
-      pg('#193d4c',-144,151,-75,144,-126,212,-87,156);
-      pg('#488685',-209,219,-129,137,-100,133);
-      pg('#11313e',-102,67,-67,20,11,53,-15,109,-57,108);
-      pg('#3b6c6c',-102,67,-67,20,-54,57,-62,100);
-      pg('#f7b34c',-92,54,-87,47,-51,84,-14,88,-15,96,-56,95);
-      const knuckle=scale>1.1?28:47;
-      pg(shade,-72,31,-59,-7,-71,-20,-63,-knuckle,-50,-knuckle-2,-32,-20,15,-24,44,-3,15,42,-11,81,-48,73,-67,50);
-      pg(middle,-72,31,-49,-7,-25,40,-12,79,-50,69,-66,50);
-      pg(light,-72,31,-58,-5,-43,44,-68,41);
-      pg(skin,-67,43,-42,47,-48,68);
-      pg(dark,-59,11,39,-14,17,35,-14,50,-43,39);
-    }else{
-      // Fingertips cross the lower edge. Fingers have separate distal and middle phalanges.
-      pg(shade,-66,7,-38,-10,37,4,17,32,-8,54,-43,42,-60,32);
-      pg(skin,-63,10,22,21,-13,54,-44,40);
-      pg(middle,-65,8,-43,6,-30,39,-44,42,-61,27);
-      for(let i=0;i<4;i++){
-        ctx.save();
-        ctx.translate(-54+i*23,[4,3,6,10][i]);
-        ctx.rotate([-.18,-.085,.015,.075][i]);
-        let h=[27,37,32,21][i],k=[.96,1.03,1,.81][i];
-        ctx.scale(k,1);
-        pg(dark,-12,-h+8,-5,-h-1,6,-h-2,12,-h+7,12,14,1,30,-12,22);
-        pg(middle,-12,-h+6,-6,-h,4,-h,10,-h+6,10,13,3,25,-10,21,-12,8);
-        pg(light,-12,-h+6,-6,-h,3,-h,8,-h+6,5,-h+15,-10,-h+19);
-        pg(skin,8,-h+7,11,-h+9,10,13,4,24,1,12);
-        pg('#ffd4ab',-8,-h+6,-4,-h+2,2,-h+2,6,-h+5,5,-h+12,-6,-h+13);
-        pg('#ffe2be',-8,-h+6,-4,-h+2,2,-h+2,5,-h+5,-6,-h+6);
-        pg(shade,-6,-h+20,6,-h+17,1,-h+20);
-        pg('#ffbe87',-11,-h+20,-3,-h+20,-6,13,-10,15);
-        pg(skin,-10,17,4,13,2,26,-5,32);
-        ctx.restore();
-      }
+    // Jacket sleeves and palm behind the fish
+    pg('#173642',-620,240,-169,141,-72,29,2,54,-28,166,-290,635,-620,650);
+    pg('#285765',-300,218,-156,131,-78,35,-28,81,-88,164,-212,286);
+    pg('#407478',-274,212,-158,131,-78,35,-54,60,-128,145);
+    pg('#193d4c',-144,151,-75,144,-126,212,-87,156);
+    pg('#488685',-209,219,-129,137,-100,133);
+    pg('#11313e',-102,67,-67,20,11,53,-15,109,-57,108);
+    pg('#3b6c6c',-102,67,-67,20,-54,57,-62,100);
+    pg('#f7b34c',-92,54,-87,47,-51,84,-14,88,-15,96,-56,95);
+    // The fingers curl up on the far side. Only the heel of the palm
+    // and a little of the pads should show below the belly.
+    for(let i=0;i<4;i++){
+      const x=-58+i*23,y=[-17,-25,-22,-14][i];
+      pg(shade,x-11,22,x-10,y+6,x-5,y,x+5,y,x+10,y+5,x+13,25);
+      pg(middle,x-9,15,x-8,y+6,x+4,y+3,x+9,y+7,x+9,24);
     }
+    pg(shade,-72,27,-59,2,-23,-5,18,-9,44,1,24,35,-11,81,-48,73,-67,50);
+    pg(skin,-70,26,-60,5,-29,6,15,-2,40,2,19,36,-11,63,-48,54);
+    pg(middle,-69,28,-44,37,-9,56,-14,76,-49,68,-65,49);
+    pg(light,-70,28,-59,6,-43,16,-47,38,-65,42);
+    pg('#ffb47e',-65,43,-48,38,-23,60,-47,67);
+    pg('#e39461',-45,15,-4,8,19,20,-12,46);
+    pg(dark,-62,3,-35,-5,22,-8,40,1,9,11,-28,13);
+    pg('#b46340',-34,24,-9,31,11,22,-6,34);
     ctx.restore();
   }
   window.drawTrophy=function(ctx,id,cx,cy,length,t=0,body=1){
@@ -910,15 +895,11 @@ window.drawLake=function(c,w,h,t,e){
     ctx.save();ctx.translate(cx,cy+(sin(t*2.4)*.008+leap*.018)*length);
     ctx.rotate(-.045+sin(t*2.45)*.026+leap*.078);
     ctx.scale(length/500,length/500);ctx.translate(-250,0);
-    function hands(front){
-      for(let x of def.grip){
-        const tilt=Math.atan2(belly(x+23)-belly(x-23),px(x+23)-px(x-23));
-        hand(ctx,x>250,px(x),belly(x)+2,max(-.41,min(.41,tilt)),front,def.palm);
-      }
+    for(let x of def.grip){
+      const tilt=Math.atan2(belly(x+23)-belly(x-23),px(x+23)-px(x-23));
+      hand(ctx,x>250,px(x),belly(x)-3,max(-.41,min(.41,tilt)),def.palm);
     }
-    hands(false);
     fish(ctx,id,length,t,false,leap,form);
-    hands(true);
     ctx.restore();
   };
 })();
@@ -1083,12 +1064,12 @@ function bobber(x,y,surface,z,t,afloat,ready,tilt){
  if(afloat){oval(0,1,10,.95,'#effff0cf');oval(-13,.4,2,.6,'#fffada')}
  c.restore()
 }
-// Right hand in the handle's local frame. Draw palm behind the cork, then
+// Hand in the handle's local frame. Draw palm behind the cork, then
 // wrap the fingers across it. The sleeve follows only part of the rod angle.
 function grip(front,angle,tight){
  const shade='#98482e',mid='#cf7042',skin='#ec945c',sun='#ffc187',light='#ffdbab';
  if(!front){
-  c.save();c.translate(15,61);c.rotate(-angle*.64-.19);
+  c.save();c.translate(15,61);c.rotate(-angle*.75-.44);
   poly('#0d303d',-26,3,24,-4,38,35,55,210,-37,210,-30,48);
   poly('#286268',-23,7,12,6,32,132,-32,195,-27,42);
   poly('#408580',-25,34,7,16,-13,46,-29,77);
@@ -1142,7 +1123,7 @@ function strengthWrap(point,z,s){
 // Build the blank as continuous tapered facets along a quadratic spine.
 function drawPole(w,h,z,tx,ty,load,side,pose,s,hand){
  const fight=s.phase==='fight',tight=clamp(load+.18*Math.abs(s.power||0));
- const bx=pose?.bx??w*.50,by=pose?.by??h*.858;
+ const bx=pose?.bx??w*.50,by=(pose?.by??h*.858)-hand*42*z;
  // Bow the middle away from the pull, keeping the grip anchored.
  const bend=load*(.34+.66*load);
  const heat=load>=.81?'#ff5434':load>=.66?'#ffc259':'';
@@ -1172,7 +1153,8 @@ function drawPole(w,h,z,tx,ty,load,side,pose,s,hand){
  if(fight)strengthWrap(point,z,s);
  // Thread the line through the eyes on the water side.
  const eyes=[.14,.41,.65,.84,.985].map(point);
- c.beginPath();c.moveTo(bx-z*(17*Math.cos(angle)+43*Math.sin(angle)),by+z*(43*Math.cos(angle)-17*Math.sin(angle)));
+ const spoolX=-22-9*hand,spoolY=42+14*hand;
+ c.beginPath();c.moveTo(bx+z*(spoolX*Math.cos(angle)-spoolY*Math.sin(angle)),by+z*(spoolY*Math.cos(angle)+spoolX*Math.sin(angle)));
  for(let p of eyes)c.lineTo(p.x-p.nx*p.r*2.15,p.y-p.ny*p.r*2.15);
  c.lineTo(tx,ty);c.strokeStyle='#fffee299';c.lineWidth=.86*z;c.stroke();
  for(let p of eyes){
@@ -1188,11 +1170,24 @@ function drawPole(w,h,z,tx,ty,load,side,pose,s,hand){
   c.restore()
  }
  c.save();c.translate(bx,by);c.rotate(angle);c.scale(z,z);
+ // Slide the lower hand from the butt to the crank, then turn the
+ // wrist around the axle in sync with the player's actual rim travel.
+ const reach=ease(s.crankGrip||0),spin=s.crankAngle||0;
+ const crankX=spoolX-42+9*Math.sin(spin),crankY=spoolY-18*Math.cos(spin);
  function drawGrip(front){
   if(!hand)return;
-  c.save();c.translate(42*(1-hand),154*(1-hand));grip(front,angle,tight);c.restore()
+  c.save();c.translate(42*(1-hand),194*(1-hand));grip(front,angle,tight);c.restore()
+ }
+ function leftGrip(front){
+  if(!hand)return;
+  const twist=(.29-angle*.65+.15*Math.sin(spin))*reach;
+  c.save();
+  c.translate(-48*(1-hand)+crankX*reach,194*(1-hand)+lerp(83,crankY-13,reach));
+  c.rotate(twist);c.scale(-1,1);
+  grip(front,-angle-twist,tight);c.restore()
  }
  drawGrip(false);
+ leftGrip(false);
  // Cork, dark reel seat, brass ferrules and braided trim.
  const end=Math.max(h*.18/z+24,((h-by)/Math.cos(angle)+15)/z);
  function barrel(y,b,r,R,palette){
@@ -1218,13 +1213,23 @@ function drawPole(w,h,z,tx,ty,load,side,pose,s,hand){
  barrel(65,70,13,13,brass);
  for(let j=0;j<4;j++)line('#97d9bd60',1,-9,42+j*5,8,39+j*5);
  drawGrip(true);
- // Small side spool.
- c.translate(-5*hand,28*hand);
- line('#132e39',7,-3,51,-21,56,-21,40);
- c.translate(-22,42);c.rotate(-.13);barrel(-8,9,9,10,jade);
+ // The spool stays fixed while the crank moves in perspective.
+ c.save();
+ line('#132e39',7,-3,spoolY+9,spoolX,spoolY+14,spoolX,spoolY-2);
+ c.translate(spoolX,spoolY);c.rotate(-.13);barrel(-8,9,9,10,jade);
  for(let j=-5;j<=5;j+=2)line('#c1e0c5',1.2,-9,j,9,j-1);
  for(let y of [-10,6])barrel(y,y+4,11,11,brass);
- barrel(11,16,9,6,jade);c.restore()
+ barrel(11,16,9,6,jade);c.restore();
+ if(hand){
+  c.save();c.globalAlpha=hand;
+  line('#112e38',6,spoolX-6,spoolY,spoolX-18,spoolY,crankX,crankY);
+  line('#edb765',2,spoolX-6,spoolY-1,spoolX-18,spoolY-1,crankX,crankY-1);
+  oval(spoolX-8,spoolY,4,4,'#e9ae53','#352819',1.5);
+  c.translate(crankX,crankY);c.rotate(.29-angle*.65+.15*Math.sin(spin));
+  barrel(-8,9,6,6,jade);barrel(-9,-6,6,6,brass);barrel(7,10,6,6,brass);
+  c.restore()
+ }
+ leftGrip(true);c.restore()
 }
 // Wake and body share a local frame. The V trails the tail, never the nose.
 function shadowLength(s,w,progress){
@@ -1690,6 +1695,7 @@ function encounter(){
 function tick(dt){
  if(page)return;
  S.age+=dt;S.feedAge+=dt;
+ S.crankGrip=clamp((S.crankGrip||0)+dt*(T<S.crankUntil?8:-5));
  if(current()==='casting'&&S.age>=.34&&S.age-dt<.34)audio.play('cast');
  if(current()==='landed'&&S.slip&&S.age>1.4){phase('escaped');audio.play('splash');showEscape();return}
  if(current()==='landed'||current()==='escaped')return;
@@ -2737,8 +2743,13 @@ function advanceKeys(dt){
   S.feedAge=0;S.feedForce=.55-.45*drive
  }
  if(current()==='fight')pushLine(drive);
+ if(reelFinger||drive)swingCrank();
  const mode=drive<-.04?'feed':drive>.04?'haul':'';
  if(wheel.dataset.input!==mode)wheel.dataset.input=mode
+}
+function swingCrank(){
+ S.crankUntil=T+.16;
+ S.crankAngle=rotorAngle
 }
 window.addEventListener('keyup',e=>heldKeys.delete(e.code));
 window.addEventListener('blur',clearControls);

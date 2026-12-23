@@ -214,49 +214,34 @@
     ctx.save();ctx.translate(x,y);ctx.scale((flip?-1:1)*length/500,length/500);ctx.translate(-250,0);
     fish(ctx,id,length,t,shadow,0,pose(id,t,shadow?1:body,0));ctx.restore();
   };
-  function hand(ctx,mirrored,x,y,angle,front,scale){
+  function hand(ctx,mirrored,x,y,angle,scale){
     ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(mirrored?-scale:scale,scale);
     const pg=(...a)=>poly(ctx,...a);
     const skin='#e49a67',light='#ffc58e',middle='#f5aa73',shade='#bc6446',dark='#994d39';
-    if(!front){
-      // Jacket sleeves and palm behind the fish
-      pg('#173642',-620,240,-169,141,-72,29,2,54,-28,166,-290,635,-620,650);
-      pg('#285765',-300,218,-156,131,-78,35,-28,81,-88,164,-212,286);
-      pg('#407478',-274,212,-158,131,-78,35,-54,60,-128,145);
-      pg('#193d4c',-144,151,-75,144,-126,212,-87,156);
-      pg('#488685',-209,219,-129,137,-100,133);
-      pg('#11313e',-102,67,-67,20,11,53,-15,109,-57,108);
-      pg('#3b6c6c',-102,67,-67,20,-54,57,-62,100);
-      pg('#f7b34c',-92,54,-87,47,-51,84,-14,88,-15,96,-56,95);
-      const knuckle=scale>1.1?28:47;
-      pg(shade,-72,31,-59,-7,-71,-20,-63,-knuckle,-50,-knuckle-2,-32,-20,15,-24,44,-3,15,42,-11,81,-48,73,-67,50);
-      pg(middle,-72,31,-49,-7,-25,40,-12,79,-50,69,-66,50);
-      pg(light,-72,31,-58,-5,-43,44,-68,41);
-      pg(skin,-67,43,-42,47,-48,68);
-      pg(dark,-59,11,39,-14,17,35,-14,50,-43,39);
-    }else{
-      // Fingertips cross the lower edge. Fingers have separate distal and middle phalanges.
-      pg(shade,-66,7,-38,-10,37,4,17,32,-8,54,-43,42,-60,32);
-      pg(skin,-63,10,22,21,-13,54,-44,40);
-      pg(middle,-65,8,-43,6,-30,39,-44,42,-61,27);
-      for(let i=0;i<4;i++){
-        ctx.save();
-        ctx.translate(-54+i*23,[4,3,6,10][i]);
-        ctx.rotate([-.18,-.085,.015,.075][i]);
-        let h=[27,37,32,21][i],k=[.96,1.03,1,.81][i];
-        ctx.scale(k,1);
-        pg(dark,-12,-h+8,-5,-h-1,6,-h-2,12,-h+7,12,14,1,30,-12,22);
-        pg(middle,-12,-h+6,-6,-h,4,-h,10,-h+6,10,13,3,25,-10,21,-12,8);
-        pg(light,-12,-h+6,-6,-h,3,-h,8,-h+6,5,-h+15,-10,-h+19);
-        pg(skin,8,-h+7,11,-h+9,10,13,4,24,1,12);
-        pg('#ffd4ab',-8,-h+6,-4,-h+2,2,-h+2,6,-h+5,5,-h+12,-6,-h+13);
-        pg('#ffe2be',-8,-h+6,-4,-h+2,2,-h+2,5,-h+5,-6,-h+6);
-        pg(shade,-6,-h+20,6,-h+17,1,-h+20);
-        pg('#ffbe87',-11,-h+20,-3,-h+20,-6,13,-10,15);
-        pg(skin,-10,17,4,13,2,26,-5,32);
-        ctx.restore();
-      }
+    // Jacket sleeves and palm behind the fish
+    pg('#173642',-620,240,-169,141,-72,29,2,54,-28,166,-290,635,-620,650);
+    pg('#285765',-300,218,-156,131,-78,35,-28,81,-88,164,-212,286);
+    pg('#407478',-274,212,-158,131,-78,35,-54,60,-128,145);
+    pg('#193d4c',-144,151,-75,144,-126,212,-87,156);
+    pg('#488685',-209,219,-129,137,-100,133);
+    pg('#11313e',-102,67,-67,20,11,53,-15,109,-57,108);
+    pg('#3b6c6c',-102,67,-67,20,-54,57,-62,100);
+    pg('#f7b34c',-92,54,-87,47,-51,84,-14,88,-15,96,-56,95);
+    // The fingers curl up on the far side. Only the heel of the palm
+    // and a little of the pads should show below the belly.
+    for(let i=0;i<4;i++){
+      const x=-58+i*23,y=[-17,-25,-22,-14][i];
+      pg(shade,x-11,22,x-10,y+6,x-5,y,x+5,y,x+10,y+5,x+13,25);
+      pg(middle,x-9,15,x-8,y+6,x+4,y+3,x+9,y+7,x+9,24);
     }
+    pg(shade,-72,27,-59,2,-23,-5,18,-9,44,1,24,35,-11,81,-48,73,-67,50);
+    pg(skin,-70,26,-60,5,-29,6,15,-2,40,2,19,36,-11,63,-48,54);
+    pg(middle,-69,28,-44,37,-9,56,-14,76,-49,68,-65,49);
+    pg(light,-70,28,-59,6,-43,16,-47,38,-65,42);
+    pg('#ffb47e',-65,43,-48,38,-23,60,-47,67);
+    pg('#e39461',-45,15,-4,8,19,20,-12,46);
+    pg(dark,-62,3,-35,-5,22,-8,40,1,9,11,-28,13);
+    pg('#b46340',-34,24,-9,31,11,22,-6,34);
     ctx.restore();
   }
   window.drawTrophy=function(ctx,id,cx,cy,length,t=0,body=1){
@@ -269,15 +254,11 @@
     ctx.save();ctx.translate(cx,cy+(sin(t*2.4)*.008+leap*.018)*length);
     ctx.rotate(-.045+sin(t*2.45)*.026+leap*.078);
     ctx.scale(length/500,length/500);ctx.translate(-250,0);
-    function hands(front){
-      for(let x of def.grip){
-        const tilt=Math.atan2(belly(x+23)-belly(x-23),px(x+23)-px(x-23));
-        hand(ctx,x>250,px(x),belly(x)+2,max(-.41,min(.41,tilt)),front,def.palm);
-      }
+    for(let x of def.grip){
+      const tilt=Math.atan2(belly(x+23)-belly(x-23),px(x+23)-px(x-23));
+      hand(ctx,x>250,px(x),belly(x)-3,max(-.41,min(.41,tilt)),def.palm);
     }
-    hands(false);
     fish(ctx,id,length,t,false,leap,form);
-    hands(true);
     ctx.restore();
   };
 })();

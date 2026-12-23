@@ -104,12 +104,12 @@ function bobber(x,y,surface,z,t,afloat,ready,tilt){
  if(afloat){oval(0,1,10,.95,'#effff0cf');oval(-13,.4,2,.6,'#fffada')}
  c.restore()
 }
-// Right hand in the handle's local frame. Draw palm behind the cork, then
+// Hand in the handle's local frame. Draw palm behind the cork, then
 // wrap the fingers across it. The sleeve follows only part of the rod angle.
 function grip(front,angle,tight){
  const shade='#98482e',mid='#cf7042',skin='#ec945c',sun='#ffc187',light='#ffdbab';
  if(!front){
-  c.save();c.translate(15,61);c.rotate(-angle*.64-.19);
+  c.save();c.translate(15,61);c.rotate(-angle*.75-.44);
   poly('#0d303d',-26,3,24,-4,38,35,55,210,-37,210,-30,48);
   poly('#286268',-23,7,12,6,32,132,-32,195,-27,42);
   poly('#408580',-25,34,7,16,-13,46,-29,77);
@@ -163,7 +163,7 @@ function strengthWrap(point,z,s){
 // Build the blank as continuous tapered facets along a quadratic spine.
 function drawPole(w,h,z,tx,ty,load,side,pose,s,hand){
  const fight=s.phase==='fight',tight=clamp(load+.18*Math.abs(s.power||0));
- const bx=pose?.bx??w*.50,by=pose?.by??h*.858;
+ const bx=pose?.bx??w*.50,by=(pose?.by??h*.858)-hand*42*z;
  // Bow the middle away from the pull, keeping the grip anchored.
  const bend=load*(.34+.66*load);
  const heat=load>=.81?'#ff5434':load>=.66?'#ffc259':'';
@@ -193,7 +193,8 @@ function drawPole(w,h,z,tx,ty,load,side,pose,s,hand){
  if(fight)strengthWrap(point,z,s);
  // Thread the line through the eyes on the water side.
  const eyes=[.14,.41,.65,.84,.985].map(point);
- c.beginPath();c.moveTo(bx-z*(17*Math.cos(angle)+43*Math.sin(angle)),by+z*(43*Math.cos(angle)-17*Math.sin(angle)));
+ const spoolX=-22-9*hand,spoolY=42+14*hand;
+ c.beginPath();c.moveTo(bx+z*(spoolX*Math.cos(angle)-spoolY*Math.sin(angle)),by+z*(spoolY*Math.cos(angle)+spoolX*Math.sin(angle)));
  for(let p of eyes)c.lineTo(p.x-p.nx*p.r*2.15,p.y-p.ny*p.r*2.15);
  c.lineTo(tx,ty);c.strokeStyle='#fffee299';c.lineWidth=.86*z;c.stroke();
  for(let p of eyes){
@@ -209,11 +210,24 @@ function drawPole(w,h,z,tx,ty,load,side,pose,s,hand){
   c.restore()
  }
  c.save();c.translate(bx,by);c.rotate(angle);c.scale(z,z);
+ // Slide the lower hand from the butt to the crank, then turn the
+ // wrist around the axle in sync with the player's actual rim travel.
+ const reach=ease(s.crankGrip||0),spin=s.crankAngle||0;
+ const crankX=spoolX-42+9*Math.sin(spin),crankY=spoolY-18*Math.cos(spin);
  function drawGrip(front){
   if(!hand)return;
-  c.save();c.translate(42*(1-hand),154*(1-hand));grip(front,angle,tight);c.restore()
+  c.save();c.translate(42*(1-hand),194*(1-hand));grip(front,angle,tight);c.restore()
+ }
+ function leftGrip(front){
+  if(!hand)return;
+  const twist=(.29-angle*.65+.15*Math.sin(spin))*reach;
+  c.save();
+  c.translate(-48*(1-hand)+crankX*reach,194*(1-hand)+lerp(83,crankY-13,reach));
+  c.rotate(twist);c.scale(-1,1);
+  grip(front,-angle-twist,tight);c.restore()
  }
  drawGrip(false);
+ leftGrip(false);
  // Cork, dark reel seat, brass ferrules and braided trim.
  const end=Math.max(h*.18/z+24,((h-by)/Math.cos(angle)+15)/z);
  function barrel(y,b,r,R,palette){
@@ -239,13 +253,23 @@ function drawPole(w,h,z,tx,ty,load,side,pose,s,hand){
  barrel(65,70,13,13,brass);
  for(let j=0;j<4;j++)line('#97d9bd60',1,-9,42+j*5,8,39+j*5);
  drawGrip(true);
- // Small side spool.
- c.translate(-5*hand,28*hand);
- line('#132e39',7,-3,51,-21,56,-21,40);
- c.translate(-22,42);c.rotate(-.13);barrel(-8,9,9,10,jade);
+ // The spool stays fixed while the crank moves in perspective.
+ c.save();
+ line('#132e39',7,-3,spoolY+9,spoolX,spoolY+14,spoolX,spoolY-2);
+ c.translate(spoolX,spoolY);c.rotate(-.13);barrel(-8,9,9,10,jade);
  for(let j=-5;j<=5;j+=2)line('#c1e0c5',1.2,-9,j,9,j-1);
  for(let y of [-10,6])barrel(y,y+4,11,11,brass);
- barrel(11,16,9,6,jade);c.restore()
+ barrel(11,16,9,6,jade);c.restore();
+ if(hand){
+  c.save();c.globalAlpha=hand;
+  line('#112e38',6,spoolX-6,spoolY,spoolX-18,spoolY,crankX,crankY);
+  line('#edb765',2,spoolX-6,spoolY-1,spoolX-18,spoolY-1,crankX,crankY-1);
+  oval(spoolX-8,spoolY,4,4,'#e9ae53','#352819',1.5);
+  c.translate(crankX,crankY);c.rotate(.29-angle*.65+.15*Math.sin(spin));
+  barrel(-8,9,6,6,jade);barrel(-9,-6,6,6,brass);barrel(7,10,6,6,brass);
+  c.restore()
+ }
+ leftGrip(true);c.restore()
 }
 // Wake and body share a local frame. The V trails the tail, never the nose.
 function shadowLength(s,w,progress){

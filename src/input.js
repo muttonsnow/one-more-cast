@@ -148,8 +148,13 @@ function advanceKeys(dt){
   S.feedAge=0;S.feedForce=.55-.45*drive
  }
  if(current()==='fight')pushLine(drive);
+ if(reelFinger||drive)swingCrank();
  const mode=drive<-.04?'feed':drive>.04?'haul':'';
  if(wheel.dataset.input!==mode)wheel.dataset.input=mode
+}
+function swingCrank(){
+ S.crankUntil=T+.16;
+ S.crankAngle=rotorAngle
 }
 window.addEventListener('keyup',e=>heldKeys.delete(e.code));
 window.addEventListener('blur',clearControls);

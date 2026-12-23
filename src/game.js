@@ -190,6 +190,7 @@ function encounter(){
 function tick(dt){
  if(page)return;
  S.age+=dt;S.feedAge+=dt;
+ S.crankGrip=clamp((S.crankGrip||0)+dt*(T<S.crankUntil?8:-5));
  if(current()==='casting'&&S.age>=.34&&S.age-dt<.34)audio.play('cast');
  if(current()==='landed'&&S.slip&&S.age>1.4){phase('escaped');audio.play('splash');showEscape();return}
  if(current()==='landed'||current()==='escaped')return;
