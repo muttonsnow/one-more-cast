@@ -1,0 +1,5 @@
+# Preserve the exact bytes of the single-file build and its inputs.
+index.html -text
+src/** -text
+*.md text eol=lf
+.gitattributes text eol=lf

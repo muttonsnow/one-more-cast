@@ -1,0 +1,168 @@
+const game=$('game'),wheel=$('wheel'),rotor=$('rotor'),heldKeys=new Set();
+// Fingers own their controls until release, even when their paths cross.
+let finger=null,reelFinger=null,rotorAngle=0,clickTravel=0;
+const fullSpeed=TAU*.85;
+function clearControls(){
+ finger=reelFinger=null;heldKeys.clear();
+ if(S){S.command=0;S.power=0}
+ wheel.dataset.input=''
+}
+function rotateReel(delta){
+ rotorAngle=(rotorAngle+delta)%TAU;
+ rotor.style.transform='rotate('+rotorAngle+'rad)';
+ clickTravel+=Math.abs(delta);
+ if(clickTravel>=TAU/14){clickTravel%=TAU/14;audio.play('tick')}
+ if(current()==='waiting'||current()==='approach'){
+  const gain=delta>0&&has(4)?1.25:1;
+  S.distance=clamp(S.distance-1.8*delta/TAU*gain,3,19);
+  const dist=S.distance.toFixed(1);
+  if(dist!==S.shownDistance||$('tip').hidden){
+   showCue('distance',dist+' m','距岸 '+dist+' 米');S.shownDistance=dist
+  }
+  S.cueUntil=T+.95
+ }
+}
+function trackReel(e){
+ const p=reelFinger;
+ if(page||!p||e.pointerId!==p.id||wheel.hidden)return;
+ const x=e.clientX-p.cx,y=e.clientY-p.cy,r=Math.hypot(x,y);
+ if(r<p.radius*.23||r>p.radius*1.85){
+  p.angle=null;p.travel=0;return
+ }
+ const a=Math.atan2(y,x),prev=p.angle;
+ p.angle=a;
+ if(prev===null)return;
+ // Screen y increases downwards. Unwrap across the left rim and reject
+ // one-frame jumps through the hub instead of winding half a turn.
+ let delta=a-prev;
+ if(delta>Math.PI)delta-=TAU;
+ if(delta<-Math.PI)delta+=TAU;
+ if(Math.abs(delta)>Math.PI*.72){p.travel=0;return}
+ if(!delta)return;
+ rotateReel(delta);
+ // Queue angular travel, not pointer events. Drop the old direction on
+ // reversal and cap the buffer so that stopping immediately brakes the reel.
+ if(delta*p.travel<0)p.travel=0;
+ p.travel=clamp(p.travel+delta/fullSpeed,-.11,.11)
+}
+function lakeTap(){
+ if(page)return;
+ switch(current()){
+ case 'ready':cast();break;
+ case 'waiting':audio.play('cast');releaseLine();break;
+ case 'approach':
+  audio.play('cast');buzz(36);
+  releaseLine(icon('hook')+'提竿早了，点水面重新抛竿');break;
+ case 'submerged':beginBite();break;
+ case 'fight':if(S.stamina===0)beginLift();break;
+ case 'escaped':releaseLine();break;
+ }
+}
+game.addEventListener('pointerdown',e=>{
+ if(e.button!==0)return;
+ audio.init();
+ if(page||current()==='landed'||e.target.closest('button'))return;
+ let x=e.clientX,y=e.clientY;
+ if(current()!=='submerged'&&!wheel.hidden&&e.target.closest('#wheel')){
+  if(reelFinger)return;
+  const box=wheel.getBoundingClientRect();
+  reelFinger={id:e.pointerId,cx:box.left+box.width/2,cy:box.top+box.height/2,radius:box.width/2,angle:null,travel:0};
+  game.setPointerCapture(e.pointerId);e.preventDefault();trackReel(e);return
+ }
+ if(finger)return;
+ finger={id:e.pointerId,x,startX:x,startY:y,phase:current(),start:performance.now(),drag:false,aim:S.aim,last:0,pointY:y};
+ if(current()==='fight')finger.range=W*.225;
+ game.setPointerCapture(e.pointerId);e.preventDefault()
+});
+function drag(e){
+ if(reelFinger?.id===e.pointerId){trackReel(e);return}
+ let p=finger;
+ if(!p||e.pointerId!==p.id||page||current()!==p.phase)return;
+ let dx=e.clientX-p.startX,dy=e.clientY-p.startY;
+ if(Math.hypot(dx,dy)>7)p.drag=true;
+ if(!p.drag)return;
+ if(p.phase==='bite'){
+  let y=e.clientY,travel=y-p.pointY,d=Math.sign(travel);
+  // After one stroke, rearm at its farthest point to accept a quick reversal.
+  if(p.last&&p.last===d){p.pointY=y;return}
+  if(Math.abs(travel)>=clamp(H*.030,15,26)&&Math.abs(travel)>Math.abs(e.clientX-p.x)*.7){
+   p.last=d;p.pointY=y;p.x=e.clientX;flick(d)
+  }
+ }else if(p.phase==='fight'){
+  // The reel owns line length. Vertical drift of the steering thumb is ignored.
+  if(Math.abs(dx)>4||Math.abs(p.aim-S.aim)>.05){
+   let value=p.aim+dx/p.range;
+   if(Math.abs(value)>1){p.startX=e.clientX;p.aim=Math.sign(value)}
+   moveRod(value)
+  }
+ }else if(p.phase==='ready'||p.phase==='waiting'){
+  moveRod(p.aim+dx/(W*.29));
+ }
+}
+game.addEventListener('pointermove',drag);
+function endPointer(e){
+ if(reelFinger?.id===e.pointerId){
+  if(e.type==='pointerup')trackReel(e);
+  reelFinger=null;wheel.dataset.input='';
+  if(current()==='fight'){pushLine(0);S.power=0}
+  return
+ }
+ const p=finger;if(!p||p.id!==e.pointerId)return;
+ if(e.type==='pointerup'&&p.phase==='bite')drag(e);
+ if(p!==finger)return;
+ finger=null;
+ if(e.type!=='pointerup'||p.drag||performance.now()-p.start>490||page)return;
+ if(Math.hypot(e.clientX-p.startX,e.clientY-p.startY)>9)return;
+ if(p.phase===current()||p.phase==='waiting'&&current()==='approach')lakeTap()
+}
+for(let ev of ['pointerup','pointercancel','lostpointercapture'])game.addEventListener(ev,endPointer);
+game.addEventListener('click',e=>{
+ if(e.target===$('overlay')||e.target===$('study'))return closePage();
+ let btn=e.target.closest('[data-act]');if(!btn||btn.disabled)return;
+ let a=btn.dataset.act;
+ if(!page&&['fight','bite','approach','submerged'].includes(current())&&!['sound','help'].includes(a))return;
+ clearControls();audio.init();audio.play('tap');act(a,btn.dataset.v)
+});
+const keyset=['Space','ArrowLeft','ArrowRight','ArrowDown','ArrowUp','KeyA','KeyD'];
+window.addEventListener('keydown',e=>{
+ if(e.key==='Escape'){clearControls();if(page)closePage();else if(!['landed','escaped'].includes(current()))openPage('help');return}
+ if(page||e.ctrlKey||e.metaKey||e.altKey||!keyset.includes(e.code))return;
+ audio.init();e.preventDefault();if(e.repeat)return;
+ if(e.code==='Space'){if(current()==='landed')keep();else lakeTap();return}
+ if(current()==='bite'){
+   if(e.code==='ArrowUp'||e.code==='ArrowDown')flick(e.code==='ArrowUp'?-1:1);
+   return
+ }
+ heldKeys.add(e.code)
+});
+function advanceKeys(dt){
+ const keys=heldKeys,dx=+keys.has('ArrowRight')- +keys.has('ArrowLeft');
+ if(!finger&&dx&&['fight','ready','waiting'].includes(current()))moveRod(S.aim+dx*dt*2.85);
+ if(wheel.hidden||current()==='submerged')return;
+ let drive=0;
+ if(reelFinger){
+  drive=clamp(reelFinger.travel/Math.max(.04,dt),-1,1);
+  reelFinger.travel-=drive*dt;
+  if(Math.abs(reelFinger.travel)<.001)reelFinger.travel=0
+ }else{
+  drive=.92*(+(keys.has('ArrowDown')||keys.has('KeyD'))- +(keys.has('ArrowUp')||keys.has('KeyA')));
+  if(drive)rotateReel(drive*fullSpeed*dt)
+ }
+ if(drive<-.1&&S.feedAge>=.4&&wheel.dataset.input!=='feed'&&(!S.finished)){
+  S.feedAge=0;S.feedForce=.55-.45*drive
+ }
+ if(current()==='fight')pushLine(drive);
+ if(reelFinger||drive)swingCrank();
+ const mode=drive<-.04?'feed':drive>.04?'haul':'';
+ if(wheel.dataset.input!==mode)wheel.dataset.input=mode
+}
+function swingCrank(){
+ S.crankUntil=T+.16;
+ S.crankAngle=rotorAngle
+}
+window.addEventListener('keyup',e=>heldKeys.delete(e.code));
+window.addEventListener('blur',clearControls);
+document.addEventListener('visibilitychange',()=>{clearControls();lastFrame=-1;if(document.hidden)audio.sleep();else audio.init()});
+window.addEventListener('resize',()=>{clearControls();sizeScene()});
+document.addEventListener('contextmenu',e=>e.preventDefault());
+sizeScene();enter(0);requestAnimationFrame(drawFrame);
