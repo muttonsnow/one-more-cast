@@ -1,6 +1,7 @@
-// A tray contains whole items. Only committed moves update the save.
-function storageGrid(fish,pack=false){
- const cols=fish?8:6,rows=fish?8:4,items=[],slots=State.P.slots??={};
+// storage.js — 背包与鱼篮的界面层：把 State.P 组装成网格物品，渲染、选中、拖拽、旋转与翻页。
+// 纯摆放算法在 grid.js（createBoard）；这里只负责物品外观、DOM 与交互，坐标变化后调用 State.save()。
+function storageItems(fish,slots){
+ const items=[];
  if(fish)State.P.basket.forEach((f,i)=>{
   const tier=bodyTier(f),sp=species[f.id];
   const w=2+tier,h=tier===2||tier===1&&![2,5,6].includes(f.id)?2:1;
@@ -18,43 +19,15 @@ function storageGrid(fish,pack=false){
   });
   for(let [m,n] of Object.entries(State.P.bag))if(n)add(m,1,m,matIcon(m),'supply',n)
  }
- function fits(a,x,y,z,w=a.w,h=a.h){
-  return x>=0&&y>=0&&x+w<=cols&&y+h<=rows&&!items.some(b=>
-   b!==a&&b.z===z&&x<b.x+b.w&&x+w>b.x&&y<b.y+b.h&&y+h>b.y)
- }
- function place(a,x,y,z,turn=false){
-  if(turn)[a.w,a.h]=[a.h,a.w];
-  Object.assign(a,{x,y,z});
-  a.owner[a.key]=[x,y,z,Number(a.h>a.w)]
- }
- // Old three-value fish slots used a different coordinate system. Repack those
- // catches on first open, but keep all compatible tackle slots and new saves.
- if(!pack)for(const a of items){
-  const p=a.owner[a.key];
-  if(!Array.isArray(p)||!(p.length===4||!fish&&p.length===3)||!p.every(Number.isInteger))continue;
-  const [x,y,z,r]=p;
-  if(z>=0&&z<(fish?32:1)&&fits(a,x,y,z,r?a.h:a.w,r?a.w:a.h))place(a,x,y,z,r)
- }
- const waiting=items.filter(a=>a.z==null);
- if(pack||!fish)waiting.sort((a,b)=>b.w*b.h-a.w*a.h);
- for(const a of waiting){
-  // Fill horizontal slots first. Try a vertical gap before opening a new page.
-  findSlot:for(let z=0;z<=items.length;z++){
-   if(!fish&&z) return storageGrid(false,true);
-   for(const turn of [false,true]){
-    const w=turn?a.h:a.w,h=turn?a.w:a.h;
-    for(let y=0;y<=rows-h;y++)for(let x=0;x<=cols-w;x++){
-     if(fits(a,x,y,z,w,h)){place(a,x,y,z,turn);break findSlot}
-    }
-   }
-  }
- }
- function compact(){
-  const pages=[...new Set(items.map(a=>a.z))].sort((a,b)=>a-b);
-  for(const a of items)place(a,a.x,a.y,pages.indexOf(a.z));
-  State.save();return pages.length||1
- }
- return {items,cols,rows,count:compact(),fits,place,compact}
+ return items
+}
+// A tray contains whole items. Only committed moves update the save.
+function storageGrid(fish,pack=false){
+ const cols=fish?8:6,rows=fish?8:4,slots=State.P.slots??={};
+ const board=createBoard({cols,rows,items:storageItems(fish,slots),fish,pack});
+ if(board.overflow)return storageGrid(false,true);
+ State.save();
+ return board;
 }
 
 // Render a single uncut fish, with its long axis aligned to the item.
@@ -189,6 +162,7 @@ function mountStorage(fish){
   if(dest.swap)board.place(dest.swap,a.x,a.y,a.z);
   board.place(a,dest.x,dest.y,z);
   board.count=board.compact();
+  State.save();
   show(a.z,a)
  }
  function begin(e,a){

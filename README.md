@@ -10,8 +10,8 @@
 
 ## 开发
 
-源码在 `src/`。在仓库根目录执行 `node src/build.cjs` 生成单文件游戏，无需安装第三方包。源码按依赖顺序拼成一个脚本：基础工具与数据 → 资源（鱼种/湖景/鱼体/音效）→ `State` 状态 → `art` 表现 → `rules`/`fight` 规则 → `ui`/`views`/`menus`/`actions`/`storage` 界面 → `input` 输入 → `game` 组装 → `main` 启动。
+源码在 `src/`。在仓库根目录执行 `node src/build.cjs` 生成单文件游戏，无需安装第三方包。源码按依赖顺序拼成一个脚本：基础工具与数据 → 资源（鱼种/湖景/鱼体/音效）→ `State` 状态 → `art` 表现 → `rules`/`fight` 规则 → `ui`/`views`/`menus`/`actions` 界面 → `grid`/`storage` 网格与背包 → `input` 输入 → `game` 组装 → `main` 启动。
 
-测试（需要本机 Chrome 或 Edge）：`node test/fight.test.cjs` 与 `node test/rules.test.cjs` 无需浏览器，直接单测战斗引擎与流程规则；`node test/check.cjs --scenario play|miss|sites|menus` 以 `main` 分支构建为基线做逐帧差分回归。
+测试：`node test/fight.test.cjs`、`node test/rules.test.cjs`、`node test/grid.test.cjs` 无需浏览器，直接单测战斗引擎、流程规则与背包摆放算法；`node test/check.cjs --scenario play|miss|sites|menus|boot`（需要本机 Chrome 或 Edge）以 `main` 分支构建为基线做逐帧差分回归。
 
 [操作与系统说明](docs/说明.md) · [模块分层](docs/架构.md) · [鱼种与体重分档](docs/鱼种参考.md)
