@@ -138,8 +138,10 @@ h2,h3,p{margin:0}h2{font-family:"Songti SC","STSong","SimSun",serif;letter-spaci
 #wheel[data-input=feed] .feed{color:#85ffd8;opacity:1}
 #wheel[data-input=feed] .feed,#wheel[data-input=haul] .haul{filter:drop-shadow(0 0 4px currentColor)}
 #landed .values{gap:5cqw;padding:.5em .4em;max-width:96%;white-space:nowrap}
-#wheel[data-low] #woundLine{stroke:#ff8f66}
-#wheel[data-low] #woundEdge{stroke:#ffd0bb}
+#wheel[data-low] #woundLine{stroke:#ff8552}
+#wheel[data-low] #woundBack{stroke:#511709}
+#wheel[data-low] #woundCoils{stroke:#8f2a12}
+#wheel[data-low] #woundEdge{stroke:#ffd9c7}
 #landed .values b{font-size:.72em;line-height:1.25;color:#d0f3e5}
 #landed .values[data-size="2"] b{color:#ffdb80}
 @media(max-height:660px){
@@ -301,15 +303,19 @@ h2,h3,p{margin:0}h2{font-family:"Songti SC","STSong","SimSun",serif;letter-spaci
   <circle cx="80" cy="80" r="55" fill="#081f29" stroke="#7ab2a6" stroke-width="1.3"/>
   <circle cx="80" cy="80" r="51.5" fill="url(#brass)"/>
   <circle cx="80" cy="80" r="46.5" fill="url(#spool)" stroke="#633d1f" stroke-width="1.8"/>
-  <g id="wound" aria-hidden="true">
-   <circle id="woundLine" cx="80" cy="80" r="32.25" fill="none" stroke="#f2e3b4" stroke-width="24.5"/>
-   <circle id="woundEdge" cx="80" cy="80" r="43.8" fill="none" stroke="#fff7d8" stroke-width="1.2" opacity=".7"/>
-  </g>
   <g id="rotor">
-   <circle cx="80" cy="80" r="43.5" stroke="#abd7c1" stroke-width="2.3" stroke-dasharray="1.5 4.194" fill="none"/>
    <use href="#port"/><use href="#port" transform="rotate(45 80 80)"/><use href="#port" transform="rotate(90 80 80)"/>
    <use href="#port" transform="rotate(135 80 80)"/><use href="#port" transform="rotate(180 80 80)"/>
    <use href="#port" transform="rotate(225 80 80)"/><use href="#port" transform="rotate(270 80 80)"/><use href="#port" transform="rotate(315 80 80)"/>
+   <g id="wound" aria-hidden="true">
+    <circle id="woundBack" cx="80" cy="80" r="32.25" fill="none" stroke="#4a3115" stroke-width="26.2"/>
+    <circle id="woundLine" cx="80" cy="80" r="32.25" fill="none" stroke="#ffe9ae" stroke-width="24.5"/>
+    <g id="woundCoils" fill="none" stroke="#8a6a34" stroke-width=".85" opacity=".62">
+     <circle cx="80" cy="80" r="24"/><circle cx="80" cy="80" r="27"/><circle cx="80" cy="80" r="30"/><circle cx="80" cy="80" r="33"/><circle cx="80" cy="80" r="36"/>
+    </g>
+    <circle id="woundEdge" cx="80" cy="80" r="43.8" fill="none" stroke="#fffbe6" stroke-width="1.3" opacity=".9"/>
+   </g>
+   <circle cx="80" cy="80" r="43.5" stroke="#abd7c1" stroke-width="2.3" stroke-dasharray="1.5 4.194" fill="none"/>
    <circle cx="80" cy="80" r="19" fill="#0d363a" stroke="#b9ddbd" stroke-width="1.4"/>
    <path d="M80 82L110 106" stroke="#0a2a34b0" stroke-width="18" stroke-linecap="round"/>
    <path d="M80 80L110 103" stroke="url(#brass)" stroke-width="13" stroke-linecap="round"/>
@@ -2151,8 +2157,8 @@ function checkLine(dt){
  if(S.distance>=S.maxDistance){loseFish('鱼跑了 · 放线太远');return false}
  return true
 }
-// 遛鱼节奏：体力消耗 ×.45、回复/反击收益 ×.60（相对原版），小鱼约 17–26 秒、
-// 中型约 26–34 秒、大鱼约 37–45 秒；两档同比例缩放以保留原有的出线与控竿博弈。
+// 遛鱼节奏：体力消耗 ×.45、回复/反击收益 ×.60（相对原版）；同时给体力消耗阻力
+// 设下限 2.15，小鱼不再因为体型小掉体力过快，任何体量的鱼从提竿上钩到入护都在 45 秒上下。
 function pullFish(dt){
  const held=braced(),rush=S.rushing,relief=S.swim==='return';
  const pull=Math.max(0,S.power),feed=Math.max(0,-S.power);
@@ -2212,7 +2218,7 @@ function pullFish(dt){
  // landed with one steady wind before the first burst.
  const floor=Math.max(0,(S.requiredRuns-S.heldRuns)*8,rush?3:0);
  if(work>0&&S.stamina>floor){
-  S.stamina=Math.max(floor,S.stamina-dt*work*.45/size);
+  S.stamina=Math.max(floor,S.stamina-dt*work*.45/Math.max(size,2.15));
   S.spark=.8
  }
  if(S.stamina<.01){
@@ -2327,8 +2333,10 @@ function sync(){
  $('conditions').innerHTML=tags.join('');
 }
 // 线轮缠线厚度直接表示余线：内径 20，满线厚 24.5，线越放越薄，余量 <3 米时转红。
+// 缠线画在压线盘孔位之上、中心轴与摇把之下，外加描边与 5 道绕线纹，保证一眼能看出线量。
 // 不再在左侧显示米数，遛鱼时随 distance 每帧收放；非遛鱼阶段恢复满轮。
 const SPOOL_INNER=20,SPOOL_MAX=24.5,SPOOL_MIN=2.5;
+const SPOOL_COILS=[...document.querySelectorAll('#woundCoils circle')];
 let spoolKey='';
 function spoolHUD(){
  const s=State.S,fight=s.phase==='fight'&&s.maxDistance>0;
@@ -2337,13 +2345,18 @@ function spoolHUD(){
  const low=fight&&left<3;
  const thick=SPOOL_MIN+(SPOOL_MAX-SPOOL_MIN)*frac;
  const width=thick.toFixed(2),r=(SPOOL_INNER+thick/2).toFixed(2),edge=(SPOOL_INNER+thick-.7).toFixed(2);
+ const back=(thick+1.8).toFixed(2);
  const label=fight?'线轮，余线约 '+left.toFixed(1)+' 米，顺时针收线，逆时针放线':'线轮，顺时针收线，逆时针放线';
- const key=width+'|'+r+'|'+edge+'|'+(low?1:0)+'|'+label;
+ const key=[width,r,edge,back,low?1:0,label].join('|');
  if(key===spoolKey)return;
  spoolKey=key;
+ $('woundBack').setAttribute('stroke-width',back);
+ $('woundBack').setAttribute('r',r);
  $('woundLine').setAttribute('stroke-width',width);
  $('woundLine').setAttribute('r',r);
  $('woundEdge').setAttribute('r',edge);
+ $('woundCoils').setAttribute('stroke-width',clamp(thick/22,.4,.95).toFixed(2));
+ SPOOL_COILS.forEach((c,i)=>c.setAttribute('r',(SPOOL_INNER+thick*(i+1)/(SPOOL_COILS.length+1)).toFixed(2)));
  wheel.toggleAttribute('data-low',low);
  wheel.setAttribute('aria-label',label);
 }

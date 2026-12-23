@@ -48,8 +48,10 @@ function sync(){
  $('conditions').innerHTML=tags.join('');
 }
 // 线轮缠线厚度直接表示余线：内径 20，满线厚 24.5，线越放越薄，余量 <3 米时转红。
+// 缠线画在压线盘孔位之上、中心轴与摇把之下，外加描边与 5 道绕线纹，保证一眼能看出线量。
 // 不再在左侧显示米数，遛鱼时随 distance 每帧收放；非遛鱼阶段恢复满轮。
 const SPOOL_INNER=20,SPOOL_MAX=24.5,SPOOL_MIN=2.5;
+const SPOOL_COILS=[...document.querySelectorAll('#woundCoils circle')];
 let spoolKey='';
 function spoolHUD(){
  const s=State.S,fight=s.phase==='fight'&&s.maxDistance>0;
@@ -58,13 +60,18 @@ function spoolHUD(){
  const low=fight&&left<3;
  const thick=SPOOL_MIN+(SPOOL_MAX-SPOOL_MIN)*frac;
  const width=thick.toFixed(2),r=(SPOOL_INNER+thick/2).toFixed(2),edge=(SPOOL_INNER+thick-.7).toFixed(2);
+ const back=(thick+1.8).toFixed(2);
  const label=fight?'线轮，余线约 '+left.toFixed(1)+' 米，顺时针收线，逆时针放线':'线轮，顺时针收线，逆时针放线';
- const key=width+'|'+r+'|'+edge+'|'+(low?1:0)+'|'+label;
+ const key=[width,r,edge,back,low?1:0,label].join('|');
  if(key===spoolKey)return;
  spoolKey=key;
+ $('woundBack').setAttribute('stroke-width',back);
+ $('woundBack').setAttribute('r',r);
  $('woundLine').setAttribute('stroke-width',width);
  $('woundLine').setAttribute('r',r);
  $('woundEdge').setAttribute('r',edge);
+ $('woundCoils').setAttribute('stroke-width',clamp(thick/22,.4,.95).toFixed(2));
+ SPOOL_COILS.forEach((c,i)=>c.setAttribute('r',(SPOOL_INNER+thick*(i+1)/(SPOOL_COILS.length+1)).toFixed(2)));
  wheel.toggleAttribute('data-low',low);
  wheel.setAttribute('aria-label',label);
 }

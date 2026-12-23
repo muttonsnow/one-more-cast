@@ -131,8 +131,10 @@ h2,h3,p{margin:0}h2{font-family:"Songti SC","STSong","SimSun",serif;letter-spaci
 #wheel[data-input=feed] .feed{color:#85ffd8;opacity:1}
 #wheel[data-input=feed] .feed,#wheel[data-input=haul] .haul{filter:drop-shadow(0 0 4px currentColor)}
 #landed .values{gap:5cqw;padding:.5em .4em;max-width:96%;white-space:nowrap}
-#wheel[data-low] #woundLine{stroke:#ff8f66}
-#wheel[data-low] #woundEdge{stroke:#ffd0bb}
+#wheel[data-low] #woundLine{stroke:#ff8552}
+#wheel[data-low] #woundBack{stroke:#511709}
+#wheel[data-low] #woundCoils{stroke:#8f2a12}
+#wheel[data-low] #woundEdge{stroke:#ffd9c7}
 #landed .values b{font-size:.72em;line-height:1.25;color:#d0f3e5}
 #landed .values[data-size="2"] b{color:#ffdb80}
 @media(max-height:660px){

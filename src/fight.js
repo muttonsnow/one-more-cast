@@ -208,8 +208,8 @@ function checkLine(dt){
  if(S.distance>=S.maxDistance){loseFish('鱼跑了 · 放线太远');return false}
  return true
 }
-// 遛鱼节奏：体力消耗 ×.45、回复/反击收益 ×.60（相对原版），小鱼约 17–26 秒、
-// 中型约 26–34 秒、大鱼约 37–45 秒；两档同比例缩放以保留原有的出线与控竿博弈。
+// 遛鱼节奏：体力消耗 ×.45、回复/反击收益 ×.60（相对原版）；同时给体力消耗阻力
+// 设下限 2.15，小鱼不再因为体型小掉体力过快，任何体量的鱼从提竿上钩到入护都在 45 秒上下。
 function pullFish(dt){
  const held=braced(),rush=S.rushing,relief=S.swim==='return';
  const pull=Math.max(0,S.power),feed=Math.max(0,-S.power);
@@ -269,7 +269,7 @@ function pullFish(dt){
  // landed with one steady wind before the first burst.
  const floor=Math.max(0,(S.requiredRuns-S.heldRuns)*8,rush?3:0);
  if(work>0&&S.stamina>floor){
-  S.stamina=Math.max(floor,S.stamina-dt*work*.45/size);
+  S.stamina=Math.max(floor,S.stamina-dt*work*.45/Math.max(size,2.15));
   S.spark=.8
  }
  if(S.stamina<.01){
