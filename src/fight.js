@@ -80,7 +80,7 @@ function setFish(f,bonus=0){
  const tier=bodyTier(f),profile=behavior[f.id],load=fishLoad(f);
  S.tier=tier;S.profile=profile;S.load=load;
  S.effort=(.34+1.88*load)*[.89,1,1.05,.96,1.02,.95,1.09,1.12][f.id];
- S.tempo=profile[2]*(.76+.48*load);
+ S.tempo=profile[2]*(.79+.50*load);
  S.runGap=profile[0]*(1.4-.62*load);
  S.requiredRuns=f.kg<1.5?0:f.kg<7?1:2;
  S.stamina=100-bonus;S.rushing=false;S.finished=false;S.finishTime=0;S.home=0;
@@ -92,7 +92,7 @@ function setFish(f,bonus=0){
  S.swim='pull';S.paceAge=0;S.runs=0;
  S.danger=0;S.slack=0;S.controlled=0;S.noControl=0;S.follow=0;S.spark=0;S.pulse=0;
  S.aimCenter=-S.dir*.49;S.aimGoal=.49;S.drift=Math.random()*5;
- S.band=.416-.20*load-.028*tier;
+ S.band=.94*(.416-.20*load-.028*tier);
  S.dashSolved=false;S.heldRuns=0;S.given=0;S.rodWork=0;
  S.notice=bonus>=8?'完美提竿！':'';
  S.noticeUntil=S.age+.65;
@@ -167,7 +167,7 @@ function advanceFish(dt){
    S.notice="猛冲时记得放线";S.noticeUntil=S.age+1.15
   }else if(S.dashSolved){
    S.heldRuns++;
-   S.stamina=Math.max(1,8*(S.requiredRuns-S.heldRuns),S.stamina-7);
+   S.stamina=Math.max(1,8*(S.requiredRuns-S.heldRuns),S.stamina-6);
   }
   stage('return')
  }else if(S.swim==='return'&&S.paceAge>=S.restTime)stage('pull');
@@ -255,7 +255,7 @@ function pullFish(dt){
  // landed with one steady wind before the first burst.
  const floor=Math.max(0,(S.requiredRuns-S.heldRuns)*8,rush?3:0);
  if(work>0&&S.stamina>floor){
-  S.stamina=Math.max(floor,S.stamina-dt*work/size);
+  S.stamina=Math.max(floor,S.stamina-dt*work*.85/size);
   S.spark=.8
  }
  if(S.stamina<.01){
