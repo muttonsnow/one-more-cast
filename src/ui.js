@@ -32,6 +32,7 @@ function sync(){
  let b=ready?State.P.bait:State.S.castingBait;
  $('qte').hidden=p!=='bite';
  $('advice').hidden=!fight;
+ $('lineGauge').hidden=!(fight&&State.S.maxDistance>0);
  $('conditions').hidden=!ready;
  if(p==='bite')qteHUD();
  if(ready&&!State.P.total&&!Rules.didCast)showCue('intro',icon('tap'),'轻点水面抛竿');
@@ -45,8 +46,24 @@ function sync(){
    icon('fish')+`<span class="pips">${[0,1,2].map(i=>`<i class="${i<State.E.caught%3?'on':''}"></i>`).join('')}</span>`+(State.E.perks.length?icon('spark')+State.E.perks.length:'')));
  $('conditions').innerHTML=tags.join('');
 }
+// 余线 = 可用线总长 − 当前放出距离（米）。遛鱼时显示在左下，与右侧线轮对称。
+// 余线低于 3 米与 advice 的“余线不足 3 米”同步转红。
+let lineKey='',linePct=-1,lineLow=null;
+function lineHUD(){
+ const s=State.S,left=Math.max(0,s.maxDistance-s.distance),low=left<3,total=s.maxDistance;
+ const key=left.toFixed(1)+'/'+total.toFixed(1);
+ if(key!==lineKey||low!==lineLow){
+  lineKey=key;lineLow=low;
+  $('lineLeft').innerHTML=left.toFixed(1)+'<small>m</small>';
+  $('lineGauge').toggleAttribute('data-low',low);
+  $('lineGauge').setAttribute('aria-label','余线 '+left.toFixed(1)+' 米，共 '+total.toFixed(1)+' 米');
+ }
+ const pct=Math.round(clamp(left/total,0,1)*1000)/10;
+ if(pct!==linePct){linePct=pct;$('lineFill').style.width=pct+'%'}
+}
 function battleHUD(){
  wheel.hidden=State.S.finished;
+ lineHUD();
  const advice=$('advice');
  // Only exceptional events interrupt the water view. Normal cues live on the rod.
  let msg='';

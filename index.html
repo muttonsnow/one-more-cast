@@ -142,6 +142,16 @@ h2,h3,p{margin:0}h2{font-family:"Songti SC","STSong","SimSun",serif;letter-spaci
 #wheel[data-input=feed] .feed{color:#85ffd8;opacity:1}
 #wheel[data-input=feed] .feed,#wheel[data-input=haul] .haul{filter:drop-shadow(0 0 4px currentColor)}
 #landed .values{gap:5cqw;padding:.5em .4em;max-width:96%;white-space:nowrap}
+#lineGauge{position:absolute;left:4.5%;top:71%;transform:translateY(-50%);width:min(31cqw,22cqh);display:grid;gap:5px;isolation:isolate;color:#fffced;text-shadow:0 1px 3px #062834,0 2px 8px #072532b3;pointer-events:none}
+#lineGauge:before{content:"";position:absolute;inset:-52% -16%;background:radial-gradient(ellipse,#042634c4 8%,transparent 72%);z-index:-1}
+#lineRead{display:flex;align-items:baseline;gap:5px;font-weight:750;line-height:1.1;white-space:nowrap}
+#lineRead .lbl{font-size:clamp(11px,2.9cqw,14px);font-weight:650;letter-spacing:.08em;opacity:.86}
+#lineLeft{font-size:clamp(19px,5.6cqw,25px);font-variant-numeric:tabular-nums}
+#lineLeft small{font-size:.52em;font-weight:600;opacity:.82;margin-left:2px}
+#lineTrack{height:6px;border-radius:3px;background:#05222d99;box-shadow:0 0 0 1px #d8f3ea2e,inset 0 1px 2px #00141c;overflow:hidden}
+#lineFill{display:block;height:100%;width:100%;border-radius:3px;background:linear-gradient(90deg,#ffc75f,#fff0b8);box-shadow:0 0 6px #ffd27880}
+#lineGauge[data-low] #lineLeft{color:#ffb097;text-shadow:0 1px 5px #521800}
+#lineGauge[data-low] #lineFill{background:linear-gradient(90deg,#ff6a45,#ffb097);box-shadow:0 0 7px #ff7b57a8}
 #landed .values b{font-size:.72em;line-height:1.25;color:#d0f3e5}
 #landed .values[data-size="2"] b{color:#ffdb80}
 @media(max-height:660px){
@@ -287,6 +297,10 @@ h2,h3,p{margin:0}h2{font-family:"Songti SC","STSong","SimSun",serif;letter-spaci
  <div id="qSteps"><i></i><i></i></div>
 </div>
 <div id="advice" role="status" hidden></div>
+<div id="lineGauge" role="group" hidden>
+ <div id="lineRead"><span class="lbl">余线</span><b id="lineLeft"></b></div>
+ <div id="lineTrack"><i id="lineFill"></i></div>
+</div>
 <div id="wheel" role="group" aria-label="线轮，顺时针收线，逆时针放线" hidden>
  <svg viewBox="0 0 160 160" aria-hidden="true">
   <defs>
@@ -2247,6 +2261,7 @@ function sync(){
  let b=ready?State.P.bait:State.S.castingBait;
  $('qte').hidden=p!=='bite';
  $('advice').hidden=!fight;
+ $('lineGauge').hidden=!(fight&&State.S.maxDistance>0);
  $('conditions').hidden=!ready;
  if(p==='bite')qteHUD();
  if(ready&&!State.P.total&&!Rules.didCast)showCue('intro',icon('tap'),'轻点水面抛竿');
@@ -2260,8 +2275,24 @@ function sync(){
    icon('fish')+`<span class="pips">${[0,1,2].map(i=>`<i class="${i<State.E.caught%3?'on':''}"></i>`).join('')}</span>`+(State.E.perks.length?icon('spark')+State.E.perks.length:'')));
  $('conditions').innerHTML=tags.join('');
 }
+// 余线 = 可用线总长 − 当前放出距离（米）。遛鱼时显示在左下，与右侧线轮对称。
+// 余线低于 3 米与 advice 的“余线不足 3 米”同步转红。
+let lineKey='',linePct=-1,lineLow=null;
+function lineHUD(){
+ const s=State.S,left=Math.max(0,s.maxDistance-s.distance),low=left<3,total=s.maxDistance;
+ const key=left.toFixed(1)+'/'+total.toFixed(1);
+ if(key!==lineKey||low!==lineLow){
+  lineKey=key;lineLow=low;
+  $('lineLeft').innerHTML=left.toFixed(1)+'<small>m</small>';
+  $('lineGauge').toggleAttribute('data-low',low);
+  $('lineGauge').setAttribute('aria-label','余线 '+left.toFixed(1)+' 米，共 '+total.toFixed(1)+' 米');
+ }
+ const pct=Math.round(clamp(left/total,0,1)*1000)/10;
+ if(pct!==linePct){linePct=pct;$('lineFill').style.width=pct+'%'}
+}
 function battleHUD(){
  wheel.hidden=State.S.finished;
+ lineHUD();
  const advice=$('advice');
  // Only exceptional events interrupt the water view. Normal cues live on the rod.
  let msg='';

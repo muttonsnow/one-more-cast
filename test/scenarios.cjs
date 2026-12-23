@@ -243,4 +243,98 @@ async function boot(ms) {
   };
 }
 
-module.exports = { play, menus, miss, sites, boot };
+
+// New-build only: verify the 余线 gauge mirrors maxDistance − distance every frame during a fight,
+// stays hidden in every other phase, flags <3 m, and updates the bar/text/low state together.
+function gauge(seed, seconds) {
+  const cur = () => (typeof State !== 'undefined') ? State : { P: P, S: S, E: E };
+  const dt = 1 / 60;
+  let a = (0x9e3779b9 ^ seed) | 0;
+  Math.random = function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  try { Object.defineProperty(Document.prototype, 'hidden', { get() { return true; }, configurable: true }); } catch (e) {}
+  const audioLog = [];
+  audio.play = function (n) { audioLog.push(n); };
+  T = 0; enter(0, 4242); T = 0;
+  const N = Math.round(seconds / dt);
+  const gEl = $('lineGauge'), leftEl = $('lineLeft'), fillEl = $('lineFill'), hudEl = $('hud');
+  const errs = [];
+  let prevTuple = null, fights = 0, fightFrames = 0, lowFrames = 0, minLeft = Infinity, maxLeft = 0, prevPhase = '', samples = [];
+  function expected(s) {
+    const left = Math.max(0, s.maxDistance - s.distance);
+    const pct = Math.round(Math.min(1, Math.max(0, left / s.maxDistance)) * 1000) / 10;
+    return { left, tuple: [left.toFixed(1) + 'm', pct + '%', left < 3 ? '1' : '0', '余线 ' + left.toFixed(1) + ' 米，共 ' + s.maxDistance.toFixed(1) + ' 米'].join('|') };
+  }
+  function actual() {
+    return [$('lineLeft').textContent, $('lineFill').style.width, gEl.hasAttribute('data-low') ? '1' : '0', gEl.getAttribute('aria-label')].join('|');
+  }
+  for (let i = 0; i < N; i++) {
+    const s = cur().S;
+    if (s.phase === 'fight' && prevPhase !== 'fight') fights++;
+    prevPhase = s.phase;
+    if (page) {
+      if (page === 'offer') { const b = document.querySelector('#panel [data-act="pick"]'); if (b) act('pick', b.dataset.v); else act('close'); }
+      else act('close');
+    } else if (s.phase === 'ready') {
+      if (s.age > 0.1) cast();
+    } else if (s.phase === 'submerged') {
+      if (s.age < s.limit && !s.q) beginBite();
+    } else if (s.phase === 'bite') {
+      const q = s.q;
+      if (q && s.age >= q.armed && s.age >= q.blocked && Math.abs(q.point - q.center) <= q.half * 0.55) flick(q.dir);
+    } else if (s.phase === 'fight') {
+      if (s.stamina === 0) {
+        if (!s.finished) { if (s.distance > 0.6) pushLine(1); else beginLift(); }
+      } else if (s.follow) {
+        pushLine(0);
+      } else {
+        moveRod(s.aimCenter);
+        let drive = 0;
+        if (s.tension < 48) drive = 1; else if (s.tension > 70) drive = -1;
+        if (s.swim === 'warn' && s.tension > 58) drive = -0.6;
+        if (s.swim === 'rush' && s.tension > 52) drive = -1;
+        if (s.swim === 'return') drive = s.distance > 4 ? 1 : 0.5;
+        pushLine(drive);
+      }
+    } else if (s.phase === 'escaped') {
+      releaseLine();
+    } else if (s.phase === 'landed') {
+      if (!s.slip && s.age > 0.25) keep();
+    }
+    tick(dt);
+    const now = cur(), ph = now.S.phase;
+    const visible = !hudEl.hidden && !gEl.hidden;
+    if (visible !== (ph === 'fight')) {
+      if (errs.length < 20) errs.push('visibility@' + i + ' phase=' + ph + ' visible=' + visible);
+    }
+    if (ph === 'fight') {
+      fightFrames++;
+      const e = expected(now.S);
+      const act = actual();
+      if (act !== e.tuple && act !== prevTuple) {
+        if (errs.length < 20) errs.push('value@' + i + ' exp=' + e.tuple + ' got=' + act);
+      }
+      prevTuple = e.tuple;
+      if (e.left < minLeft) minLeft = e.left;
+      if (e.left > maxLeft) maxLeft = e.left;
+      if (e.left < 3) lowFrames++;
+      if (i % 180 === 0 && samples.length < 8) samples.push([i, Math.round(e.left * 10) / 10]);
+    } else {
+      prevTuple = null;
+    }
+    if (page) { /* opening overlays is allowed; hud is hidden by CSS while a page is open */ }
+  }
+  // Synthetic thresholds at a fixed state: 20 m capacity, no fish motion.
+  const s0 = cur().S, saved = { maxDistance: s0.maxDistance, distance: s0.distance };
+  s0.maxDistance = 20; s0.distance = 18.43; lineHUD();
+  const low = actual();
+  s0.distance = 17; lineHUD();
+  const edge = actual();
+  s0.maxDistance = saved.maxDistance; s0.distance = saved.distance;
+  return {
+    frames: N, fights, fightFrames, lowFrames, minLeft: Math.round(minLeft * 100) / 100, maxLeft: Math.round(maxLeft * 100) / 100,
+    samples, errCount: errs.length, errors: errs,
+    synthetic: { low: low, edge: edge },
+  };
+}
+
+module.exports = { play, menus, miss, sites, boot, gauge };
