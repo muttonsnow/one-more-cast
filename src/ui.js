@@ -88,11 +88,9 @@ function qteHUD(){
  const q=State.S.q,win=Math.abs(q.point-q.center)<=q.half,miss=State.S.age<q.until;
  $('qClock').style.setProperty('--left',clamp(1-State.S.age/State.S.limit));
  $('qte').dataset.state=miss?'miss':win?'in':'seek';
- $('qte').dataset.dir=q.dir<0?'up':'down';
  $('cursor').style.top=(100*q.point)+'%';
  $('catchZone').style.height=(200*q.half)+'%';$('catchZone').style.top=(100*q.center)+'%';
- $('qArrow').style.top=100*q.center+'%';
- const txt=miss?q.feedback:'滑块进绿区时'+upDown(q.dir);
+ const txt=miss?q.feedback:'滑块进绿区时点击屏幕';
  if($('qCaption').textContent!==txt)$('qCaption').textContent=txt;
  $('qSteps').firstElementChild.classList.toggle('hit',q.hits>0);
 }

@@ -32,7 +32,7 @@ function play(seed, seconds, sampleEvery, dumpFrom, dumpTo) {
       if (s.age < s.limit && !s.q) { beginBite(); counts.bites++; }
     } else if (ph === 'bite') {
       const q = s.q;
-      if (q && s.age >= q.armed && s.age >= q.blocked && Math.abs(q.point - q.center) <= q.half * 0.55) flick(q.dir);
+      if (q && s.age >= q.armed && s.age >= q.blocked && Math.abs(q.point - q.center) <= q.half * 0.55) tapQTE();
     } else if (ph === 'fight') {
       if (s.stamina === 0) {
         if (!s.finished) { if (s.distance > 0.6) pushLine(1); else beginLift(); }
@@ -144,7 +144,7 @@ function menus(seed) {
 }
 
 // Mistake paths: skip the submerged strike (提竿晚了) on odd attempts and strike but
-// never flick (没钩稳) on even ones, so the timeout branches of tick() must run.
+// never tap (没钩稳) on even ones, so the timeout branches of tick() must run.
 function miss(seed, seconds) {
   const cur = () => (typeof State !== 'undefined') ? State : { P: P, S: S, E: E };
   const dt = 1 / 60;
@@ -169,7 +169,7 @@ function miss(seed, seconds) {
       if (page) act('close');
       else if (ph === 'ready') { if (s.age > 0.1) { cast(); counts.casts++; } }
       else if (ph === 'submerged') {
-        // odd attempts: never strike; even attempts: strike at once but never flick
+        // odd attempts: never strike; even attempts: strike at once but never tap
         if (attempts % 2 === 0 && s.age < 0.05) { beginBite(); counts.lateStrikes++; }
         else if (attempts % 2 === 1 && s.age > s.limit - 0.02) counts.skips++;
       }
@@ -280,7 +280,7 @@ function gauge(seed, seconds) {
       if (s.age < s.limit && !s.q) beginBite();
     } else if (s.phase === 'bite') {
       const q = s.q;
-      if (q && s.age >= q.armed && s.age >= q.blocked && Math.abs(q.point - q.center) <= q.half * 0.55) flick(q.dir);
+      if (q && s.age >= q.armed && s.age >= q.blocked && Math.abs(q.point - q.center) <= q.half * 0.55) tapQTE();
     } else if (s.phase === 'fight') {
       if (s.stamina === 0) {
         if (!s.finished) { if (s.distance > 0.6) pushLine(1); else beginLift(); }
@@ -395,4 +395,34 @@ async function resume(seed) {
   };
 }
 
-module.exports = { play, menus, miss, sites, boot, gauge, resume };
+// New-build only: bite QTE is tap-based. Pointerdown anywhere on the play field counts,
+// the old up/down arrow is gone, captions describe tapping, a tap outside the green zone
+// gives miss feedback, and two in-zone taps strike.
+function qte(seed) {
+  const cur = () => (typeof State !== 'undefined') ? State : { P: P, S: S, E: E };
+  const dt = 1 / 60;
+  try { Object.defineProperty(Document.prototype, 'hidden', { get() { return true; }, configurable: true }); } catch (e) {}
+  T = 0; enter(0, seed); T = 0;
+  const S = cur().S;
+  Object.assign(S, { phase: 'submerged', age: .1, limit: 1, fish: { id: 1, kg: 3 }, distance: 10, initial: 10, fx: .5, target: .2, tries: 1 });
+  beginBite();
+  const game = $('game'), qteEl = $('qte'), cap = $('qCaption');
+  const info = { hasArrow: !!$('qArrow'), qteHidden: qteEl.hidden, caption: cap.textContent, aria: qteEl.getAttribute('aria-label') };
+  const tap = (x, y) => game.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, button: 0, pointerId: 1, clientX: x, clientY: y }));
+  const step = (n = 1) => { for (let i = 0; i < n; i++) { S.age += dt; moveQTE(dt); } };
+  step(30);
+  let guard = 0;
+  while (Math.abs(S.q.point - S.q.center) <= S.q.half + .015 && guard++ < 240) step();
+  const beforeMiss = { out: Math.abs(S.q.point - S.q.center) > S.q.half + .015 };
+  tap(40, 120);
+  const afterMiss = { hits: S.q.hits, miss: S.q.miss, phase: S.phase, state: qteEl.dataset.state, caption: cap.textContent };
+  step(20);
+  let taps = 0;
+  for (let i = 0; i < 600 && S.phase === 'bite'; i++) {
+    if (S.age >= S.q.armed && S.age >= S.q.blocked && Math.abs(S.q.point - S.q.center) <= S.q.half * .55) { tap(200, 300); taps++; }
+    step();
+  }
+  return { info, beforeMiss, afterMiss, taps, phase: S.phase, qteHidden: qteEl.hidden };
+}
+
+module.exports = { play, menus, miss, sites, boot, gauge, resume, qte };

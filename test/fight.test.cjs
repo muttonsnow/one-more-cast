@@ -105,7 +105,7 @@ function startFight(engine, state, fish) {
   assert.equal(read({ tension: 40, swim: 'return' }), 'wind');
 }
 
-// --- 3. QTE: two aligned flicks in the arrow direction strike the fish ----------
+// --- 3. QTE: two taps in the green zone strike the fish; wild taps miss ---------
 {
   const { engine, state, log } = setup();
   const S = state.S;
@@ -113,27 +113,43 @@ function startFight(engine, state, fish) {
   engine.beginBite();
   assert.equal(S.phase, 'bite');
   assert.ok(S.q && S.q.hits === 0);
-  let flicks = 0;
+  let taps = 0;
   for (let i = 0; i < 600 && S.phase === 'bite'; i++) {
     S.age += DT; engine.moveQTE(DT);
     const q = S.q;
-    if (S.age >= q.armed && S.age >= q.blocked && Math.abs(q.point - q.center) <= q.half * .55) { engine.flick(q.dir); flicks++; }
+    if (S.age >= q.armed && S.age >= q.blocked && Math.abs(q.point - q.center) <= q.half * .55) { engine.tapQTE(); taps++; }
   }
   assert.equal(S.phase, 'fight');
-  assert.equal(flicks, 2);
+  assert.equal(taps, 2);
   assert.ok(S.stamina > 0 && S.stamina <= 100);
   assert.ok(log.includes('audio:strike'));
-  // wrong direction is rejected without changing phase
+  // a tap outside the green zone is rejected without changing phase
   const { engine: e2, state: st2, log: log2 } = setup();
   const S2 = st2.S;
   Object.assign(S2, { phase: 'submerged', age: .1, limit: 1, fish: { id: 1, kg: 3 }, distance: 10, initial: 10, fx: .5, target: 0, tries: 1 });
   e2.beginBite();
   S2.age += .5; e2.moveQTE(.5);
-  e2.flick(-S2.q.dir);
+  for (let i = 0; i < 120 && Math.abs(S2.q.point - S2.q.center) <= S2.q.half + .015; i++) { S2.age += DT; e2.moveQTE(DT); }
+  e2.tapQTE();
+  assert.equal(S2.q.hits, 0);
   assert.equal(S2.q.miss, 1);
   assert.equal(S2.phase, 'bite');
-  assert.ok(S2.q.feedback.startsWith('滑反了，再'), S2.q.feedback);
+  assert.equal(S2.q.feedback, '没进绿区，再点一次');
   assert.ok(log2.includes('audio:tap'));
+  // three wild taps lose the bite
+  const { engine: e3, state: st3, log: log3 } = setup();
+  const S3 = st3.S;
+  Object.assign(S3, { phase: 'submerged', age: .1, limit: 1, fish: { id: 1, kg: 3 }, distance: 10, initial: 10, fx: .5, target: 0, tries: 1 });
+  e3.beginBite();
+  for (let k = 0; k < 3; k++) {
+    S3.age += .5; e3.moveQTE(.5);
+    for (let i = 0; i < 120 && Math.abs(S3.q.point - S3.q.center) <= S3.q.half + .015; i++) { S3.age += DT; e3.moveQTE(DT); }
+    e3.tapQTE();
+  }
+  assert.equal(S3.q.hits, 0);
+  assert.equal(S3.q.miss, 3);
+  assert.ok(log3.includes('waitFish'));
+  assert.ok(log3.some(x => x.includes('提竿没抓准')));
 }
 
 // --- 4. a competent angler lands a fish; invariants hold every tick -------------

@@ -41,7 +41,7 @@ function keep(){return Rules.keep()}
 function tick(dt){return Rules.tick(dt)}
 function beginBite(){return Fight.beginBite()}
 function moveQTE(dt){return Fight.moveQTE(dt)}
-function flick(d){return Fight.flick(d)}
+function tapQTE(){return Fight.tapQTE()}
 function strike(){return Fight.strike()}
 function moveRod(x){return Fight.moveRod(x)}
 function pushLine(power){return Fight.pushLine(power)}

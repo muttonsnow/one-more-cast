@@ -113,10 +113,6 @@ h2,h3,p{margin:0}h2{font-family:"Songti SC","STSong","SimSun",serif;letter-spaci
 .q-lane:before{content:"";position:absolute;inset:4% 35%;background:repeating-linear-gradient(#f0fcf88f 0 2px,transparent 2px 10%)}
 #catchZone{position:absolute;inset-inline:-26%;background:#34cc91;transform:translateY(-50%);box-shadow:0 0 12px #5efdb987}
 #cursor{position:absolute;transform:translate(-50%,-50%);background:linear-gradient(#fff3ab,#ffae35);filter:drop-shadow(0 2px 3px #042834d6);height:10px;width:325%;left:50%;clip-path:polygon(0 50%,15% 0,85% 0,100% 50%,85% 100%,15% 100%)}
-#qArrow{position:absolute;color:#ffda76;display:grid;place-items:center;left:calc(100% + 12px);width:clamp(40px,11cqw,53px);aspect-ratio:1;transform:translateY(-50%);filter:drop-shadow(0 2px 3px #082832)}
-#qArrow svg{width:86%;height:86%}
-#qte[data-dir=down] #qArrow svg{transform:rotate(180deg)}
-#qte[data-state=in] #qArrow{color:#adffd2;filter:drop-shadow(0 1px 3px #074638) drop-shadow(0 0 6px #93ffbcaa)}
 #qte[data-state=in] #catchZone{background:#66eebb}
 #qCaption,#advice{font-size:clamp(14px,3.95cqw,18px);line-height:1.4;letter-spacing:.035em;padding:.48em .7em}
 #qCaption,#qSteps{position:absolute;left:50%;transform:translateX(-50%)}
@@ -277,7 +273,7 @@ h2,h3,p{margin:0}h2{font-family:"Songti SC","STSong","SimSun",serif;letter-spaci
 <body>
 <canvas id="backdrop" aria-hidden="true"></canvas>
 <main id="game" aria-label="我在钓鱼">
-<canvas id="scene" aria-label="点水面抛竿或收竿，浮漂点两下后完全沉没时点水面提竿，再看箭头上下滑两次。左右拖动控竿，顺时针转动线轮收线，逆时针放线"></canvas>
+<canvas id="scene" aria-label="点水面抛竿或收竿，浮漂点两下后完全沉没时点水面提竿，再在滑块进绿区时点击屏幕两次。左右拖动控竿，顺时针转动线轮收线，逆时针放线"></canvas>
 <div id="hud">
 <div id="top">
 <button id="location" data-act="map" aria-label="选择钓场"><span id="place"></span><span id="climate"></span></button>
@@ -289,10 +285,9 @@ h2,h3,p{margin:0}h2{font-family:"Songti SC","STSong","SimSun",serif;letter-spaci
 <div id="conditions"></div>
 <div id="fishing">
 <div id="tip" role="status" hidden></div>
-<div id="qte" hidden aria-label="提竿时机">
+<div id="qte" hidden aria-label="提竿时机：滑块进绿区时点击屏幕，共两次">
  <div id="qClock" aria-hidden="true"></div>
  <div class="q-lane"><div id="catchZone"></div><div id="cursor"></div></div>
- <div id="qArrow"><svg viewBox="0 0 32 32"><path d="M7 15l9-10 9 10M16 6v21" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
  <div id="qCaption" role="status"></div>
  <div id="qSteps"><i></i><i></i></div>
 </div>
@@ -1905,8 +1900,9 @@ return {resetState,enter,phase,weather,fishPool,chooseFish,makeFish,cast,waitFis
 // 所有表现与跨模块动作（清理输入、音效、震动、HUD、阶段切换、上岸）都经由 fx 回调。
 function createFight(fx){
 const S=State.S;
-// Two timed vertical flicks. A new direction is armed only after leaving
-// the previous pass. Swipes are judged against the last displayed position.
+// Two timed taps on the screen. Tap when the marker is inside the green zone;
+// a new pass is armed only after leaving the previous one. Taps are judged
+// against the last displayed marker position.
 function beginBite(){
  if(fx.inPage()||current()!=='submerged'||S.age>=S.limit)return;
  fx.clearControls();
@@ -1939,16 +1935,15 @@ function missBite(reason){
  fx.clearControls();fx.audio(current()==='bite'?'snap':'eddy');fx.buzz(36);fx.waitFish();
  fx.toast(icon('hook')+reason+'，等下一口',1600)
 }
-function flick(dir){
+function tapQTE(){
  if(fx.inPage()||current()!=='bite')return;
  let q=S.q;
  if(S.age<q.armed||S.age<q.blocked)return;
  const error=Math.abs(q.point-q.center);
- const timing=error<=q.half+.015;
- if(dir!==q.dir||!timing){
+ if(error>q.half+.015){
   q.miss++;q.blocked=S.age+.23;
-  if(q.miss>=3){missBite(dir!==q.dir?'方向滑反了':'提竿没抓准');return}
-  q.feedback=dir!==q.dir?'滑反了，再'+upDown(q.dir):'没进绿区，再'+upDown(q.dir);
+  if(q.miss>=3){missBite('提竿没抓准');return}
+  q.feedback='没进绿区，再点一次';
   q.until=S.age+.53;fx.audio('tap');fx.buzz(22);fx.qteHUD();return
  }
  q.hits++;if(error<.069)q.perfect++;
@@ -2229,7 +2224,7 @@ function tickFight(dt){
  }
  waterMotion(dt);fx.battleHUD()
 }
-return {beginBite,moveQTE,flick,strike,moveRod,pushLine,beginLift,tickFight,fishLoad,setFish,waterRead,advanceFish,pullFish,checkLine,missBite};
+return {beginBite,moveQTE,tapQTE,strike,moveRod,pushLine,beginLift,tickFight,fishLoad,setFish,waterRead,advanceFish,pullFish,checkLine,missBite};
 }
 
 ;
@@ -2324,11 +2319,9 @@ function qteHUD(){
  const q=State.S.q,win=Math.abs(q.point-q.center)<=q.half,miss=State.S.age<q.until;
  $('qClock').style.setProperty('--left',clamp(1-State.S.age/State.S.limit));
  $('qte').dataset.state=miss?'miss':win?'in':'seek';
- $('qte').dataset.dir=q.dir<0?'up':'down';
  $('cursor').style.top=(100*q.point)+'%';
  $('catchZone').style.height=(200*q.half)+'%';$('catchZone').style.top=(100*q.center)+'%';
- $('qArrow').style.top=100*q.center+'%';
- const txt=miss?q.feedback:'滑块进绿区时'+upDown(q.dir);
+ const txt=miss?q.feedback:'滑块进绿区时点击屏幕';
  if($('qCaption').textContent!==txt)$('qCaption').textContent=txt;
  $('qSteps').firstElementChild.classList.toggle('hit',q.hits>0);
 }
@@ -2471,7 +2464,7 @@ function pageView(kind,arg,state){
  html='<div class="guide">'+[
  ['tap','点水面抛竿、收竿','空格'],
  ['bobber','浮漂轻顿两次，沉没后点水面提竿','空格'],
- ['hook','提竿后看中央滑块','↑ ↓','进绿区就按亮箭头滑，上下各一次'],
+ ['hook','提竿后看中央滑块','点击','滑块进绿区时点击屏幕，共两次'],
  ['leftRight','顺竿尖箭头横拖，亮绿即稳','← →','竿身五道金纹代表鱼的体力，熄灭后持续收线'],
  ['reel','顺时针收线，逆时针放线','D / A','右手沿圆盘转动，转得越快收放越快'],
  ['warn','摆尾蓄力时先停转','','猛冲时放线并稳住竿尖，回游时换边压竿、收线'],
@@ -2980,6 +2973,8 @@ game.addEventListener('pointerdown',e=>{
   reelFinger={id:e.pointerId,cx:box.left+box.width/2,cy:box.top+box.height/2,radius:box.width/2,angle:null,travel:0};
   game.setPointerCapture(e.pointerId);e.preventDefault();trackReel(e);return
  }
+ // 提竿 QTE：滑块进绿区时点屏幕任意位置即可，按下立即判定。
+ if(current()==='bite'){e.preventDefault();tapQTE();return}
  if(finger)return;
  finger={id:e.pointerId,x,startX:x,startY:y,phase:current(),start:performance.now(),drag:false,aim:State.S.aim,last:0,pointY:y};
  if(current()==='fight')finger.range=W*.225;
@@ -2992,14 +2987,7 @@ function drag(e){
  let dx=e.clientX-p.startX,dy=e.clientY-p.startY;
  if(Math.hypot(dx,dy)>7)p.drag=true;
  if(!p.drag)return;
- if(p.phase==='bite'){
-  let y=e.clientY,travel=y-p.pointY,d=Math.sign(travel);
-  // After one stroke, rearm at its farthest point to accept a quick reversal.
-  if(p.last&&p.last===d){p.pointY=y;return}
-  if(Math.abs(travel)>=clamp(H*.030,15,26)&&Math.abs(travel)>Math.abs(e.clientX-p.x)*.7){
-   p.last=d;p.pointY=y;p.x=e.clientX;flick(d)
-  }
- }else if(p.phase==='fight'){
+ if(p.phase==='fight'){
   // The reel owns line length. Vertical drift of the steering thumb is ignored.
   if(Math.abs(dx)>4||Math.abs(p.aim-State.S.aim)>.05){
    let value=p.aim+dx/p.range;
@@ -3019,7 +3007,6 @@ function endPointer(e){
   return
  }
  const p=finger;if(!p||p.id!==e.pointerId)return;
- if(e.type==='pointerup'&&p.phase==='bite')drag(e);
  if(p!==finger)return;
  finger=null;
  if(e.type!=='pointerup'||p.drag||performance.now()-p.start>490||page)return;
@@ -3034,14 +3021,14 @@ game.addEventListener('click',e=>{
  if(!page&&['fight','bite','approach','submerged'].includes(current())&&!['sound','help'].includes(a))return;
  clearControls();audio.init();audio.play('tap');act(a,btn.dataset.v)
 });
-const keyset=['Space','ArrowLeft','ArrowRight','ArrowDown','ArrowUp','KeyA','KeyD'];
+const keyset=['Space','Enter','ArrowLeft','ArrowRight','ArrowDown','ArrowUp','KeyA','KeyD'];
 window.addEventListener('keydown',e=>{
  if(e.key==='Escape'){clearControls();if(page)closePage();else if(!['landed','escaped'].includes(current()))openPage('help');return}
  if(page||e.ctrlKey||e.metaKey||e.altKey||!keyset.includes(e.code))return;
  audio.init();e.preventDefault();if(e.repeat)return;
- if(e.code==='Space'){if(current()==='landed')keep();else lakeTap();return}
+ if(e.code==='Space'){if(current()==='landed')keep();else if(current()==='bite')tapQTE();else lakeTap();return}
  if(current()==='bite'){
-   if(e.code==='ArrowUp'||e.code==='ArrowDown')flick(e.code==='ArrowUp'?-1:1);
+   if(e.code==='ArrowUp'||e.code==='ArrowDown'||e.code==='Enter')tapQTE();
    return
  }
  heldKeys.add(e.code)
@@ -3119,7 +3106,7 @@ function keep(){return Rules.keep()}
 function tick(dt){return Rules.tick(dt)}
 function beginBite(){return Fight.beginBite()}
 function moveQTE(dt){return Fight.moveQTE(dt)}
-function flick(d){return Fight.flick(d)}
+function tapQTE(){return Fight.tapQTE()}
 function strike(){return Fight.strike()}
 function moveRod(x){return Fight.moveRod(x)}
 function pushLine(power){return Fight.pushLine(power)}

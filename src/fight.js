@@ -3,8 +3,9 @@
 // 所有表现与跨模块动作（清理输入、音效、震动、HUD、阶段切换、上岸）都经由 fx 回调。
 function createFight(fx){
 const S=State.S;
-// Two timed vertical flicks. A new direction is armed only after leaving
-// the previous pass. Swipes are judged against the last displayed position.
+// Two timed taps on the screen. Tap when the marker is inside the green zone;
+// a new pass is armed only after leaving the previous one. Taps are judged
+// against the last displayed marker position.
 function beginBite(){
  if(fx.inPage()||current()!=='submerged'||S.age>=S.limit)return;
  fx.clearControls();
@@ -37,16 +38,15 @@ function missBite(reason){
  fx.clearControls();fx.audio(current()==='bite'?'snap':'eddy');fx.buzz(36);fx.waitFish();
  fx.toast(icon('hook')+reason+'，等下一口',1600)
 }
-function flick(dir){
+function tapQTE(){
  if(fx.inPage()||current()!=='bite')return;
  let q=S.q;
  if(S.age<q.armed||S.age<q.blocked)return;
  const error=Math.abs(q.point-q.center);
- const timing=error<=q.half+.015;
- if(dir!==q.dir||!timing){
+ if(error>q.half+.015){
   q.miss++;q.blocked=S.age+.23;
-  if(q.miss>=3){missBite(dir!==q.dir?'方向滑反了':'提竿没抓准');return}
-  q.feedback=dir!==q.dir?'滑反了，再'+upDown(q.dir):'没进绿区，再'+upDown(q.dir);
+  if(q.miss>=3){missBite('提竿没抓准');return}
+  q.feedback='没进绿区，再点一次';
   q.until=S.age+.53;fx.audio('tap');fx.buzz(22);fx.qteHUD();return
  }
  q.hits++;if(error<.069)q.perfect++;
@@ -327,5 +327,5 @@ function tickFight(dt){
  }
  waterMotion(dt);fx.battleHUD()
 }
-return {beginBite,moveQTE,flick,strike,moveRod,pushLine,beginLift,tickFight,fishLoad,setFish,waterRead,advanceFish,pullFish,checkLine,missBite};
+return {beginBite,moveQTE,tapQTE,strike,moveRod,pushLine,beginLift,tickFight,fishLoad,setFish,waterRead,advanceFish,pullFish,checkLine,missBite};
 }

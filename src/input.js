@@ -69,6 +69,8 @@ game.addEventListener('pointerdown',e=>{
   reelFinger={id:e.pointerId,cx:box.left+box.width/2,cy:box.top+box.height/2,radius:box.width/2,angle:null,travel:0};
   game.setPointerCapture(e.pointerId);e.preventDefault();trackReel(e);return
  }
+ // 提竿 QTE：滑块进绿区时点屏幕任意位置即可，按下立即判定。
+ if(current()==='bite'){e.preventDefault();tapQTE();return}
  if(finger)return;
  finger={id:e.pointerId,x,startX:x,startY:y,phase:current(),start:performance.now(),drag:false,aim:State.S.aim,last:0,pointY:y};
  if(current()==='fight')finger.range=W*.225;
@@ -81,14 +83,7 @@ function drag(e){
  let dx=e.clientX-p.startX,dy=e.clientY-p.startY;
  if(Math.hypot(dx,dy)>7)p.drag=true;
  if(!p.drag)return;
- if(p.phase==='bite'){
-  let y=e.clientY,travel=y-p.pointY,d=Math.sign(travel);
-  // After one stroke, rearm at its farthest point to accept a quick reversal.
-  if(p.last&&p.last===d){p.pointY=y;return}
-  if(Math.abs(travel)>=clamp(H*.030,15,26)&&Math.abs(travel)>Math.abs(e.clientX-p.x)*.7){
-   p.last=d;p.pointY=y;p.x=e.clientX;flick(d)
-  }
- }else if(p.phase==='fight'){
+ if(p.phase==='fight'){
   // The reel owns line length. Vertical drift of the steering thumb is ignored.
   if(Math.abs(dx)>4||Math.abs(p.aim-State.S.aim)>.05){
    let value=p.aim+dx/p.range;
@@ -108,7 +103,6 @@ function endPointer(e){
   return
  }
  const p=finger;if(!p||p.id!==e.pointerId)return;
- if(e.type==='pointerup'&&p.phase==='bite')drag(e);
  if(p!==finger)return;
  finger=null;
  if(e.type!=='pointerup'||p.drag||performance.now()-p.start>490||page)return;
@@ -123,14 +117,14 @@ game.addEventListener('click',e=>{
  if(!page&&['fight','bite','approach','submerged'].includes(current())&&!['sound','help'].includes(a))return;
  clearControls();audio.init();audio.play('tap');act(a,btn.dataset.v)
 });
-const keyset=['Space','ArrowLeft','ArrowRight','ArrowDown','ArrowUp','KeyA','KeyD'];
+const keyset=['Space','Enter','ArrowLeft','ArrowRight','ArrowDown','ArrowUp','KeyA','KeyD'];
 window.addEventListener('keydown',e=>{
  if(e.key==='Escape'){clearControls();if(page)closePage();else if(!['landed','escaped'].includes(current()))openPage('help');return}
  if(page||e.ctrlKey||e.metaKey||e.altKey||!keyset.includes(e.code))return;
  audio.init();e.preventDefault();if(e.repeat)return;
- if(e.code==='Space'){if(current()==='landed')keep();else lakeTap();return}
+ if(e.code==='Space'){if(current()==='landed')keep();else if(current()==='bite')tapQTE();else lakeTap();return}
  if(current()==='bite'){
-   if(e.code==='ArrowUp'||e.code==='ArrowDown')flick(e.code==='ArrowUp'?-1:1);
+   if(e.code==='ArrowUp'||e.code==='ArrowDown'||e.code==='Enter')tapQTE();
    return
  }
  heldKeys.add(e.code)
