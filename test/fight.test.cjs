@@ -181,6 +181,9 @@ function startFight(engine, state, fish) {
   }
   assert.ok(landed, 'bot should land a 2.5 kg carp');
   assert.ok(ticks < 60 * 120);
+  // 节奏回归锁：2.5 kg 鲤鱼在熟练操作下约 28 秒，明显短于 20 秒说明体力掉得过快。
+  const secs = ticks * DT;
+  assert.ok(secs >= 20 && secs <= 70, `2.5 kg carp landed in ${secs.toFixed(1)}s, expected 20–70s`);
   assert.equal(S.stamina, 0);
   assert.ok(S.finished);
 }

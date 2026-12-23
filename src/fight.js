@@ -160,11 +160,11 @@ function advanceFish(dt){
   else stage('rush')
  }else if(S.swim==='rush'&&S.paceAge>=S.runLength){
   if(!S.dashSolved&&S.requiredRuns){
-   S.stamina=Math.min(100,S.stamina+2+5*S.load);S.distance+=.25+.7*S.load;
+   S.stamina=Math.min(100,S.stamina+(2+5*S.load)*.6);S.distance+=.25+.7*S.load;
    S.notice=S.given>S.runFeed?'猛冲时顺箭头稳住竿尖':'猛冲时逆时针放线';S.noticeUntil=S.age+1.05
   }else if(S.dashSolved){
    S.heldRuns++;
-   S.stamina=Math.max(1,8*(S.requiredRuns-S.heldRuns),S.stamina-(6-4*S.heavy));
+   S.stamina=Math.max(1,8*(S.requiredRuns-S.heldRuns),S.stamina-(6-4*S.heavy)*.6);
   }
   stage('return')
  }else if(S.swim==='return'&&S.paceAge>=S.restTime)stage('pull');
@@ -208,6 +208,8 @@ function checkLine(dt){
  if(S.distance>=S.maxDistance){loseFish('鱼跑了 · 放线太远');return false}
  return true
 }
+// 遛鱼节奏：体力消耗 ×.45、回复/反击收益 ×.60（相对原版），小鱼约 17–26 秒、
+// 中型约 26–34 秒、大鱼约 37–45 秒；两档同比例缩放以保留原有的出线与控竿博弈。
 function pullFish(dt){
  const held=braced(),rush=S.rushing,relief=S.swim==='return';
  const pull=Math.max(0,S.power),feed=Math.max(0,-S.power);
@@ -253,7 +255,7 @@ function pullFish(dt){
    S.turnWork+=dt*pull;
    if(S.turnWork>=.13&&S.controlled>=.16){
     S.countered=true;S.counterFlash=1;S.pulse=1;
-    S.stamina=Math.max(1,(S.requiredRuns-S.heldRuns)*8,S.stamina-5*S.heavy);
+    S.stamina=Math.max(1,(S.requiredRuns-S.heldRuns)*8,S.stamina-5*S.heavy*.6);
     S.distance-=.85*S.heavy;
     fx.audio('tick');fx.buzz([16,26,22])
    }
@@ -261,13 +263,13 @@ function pullFish(dt){
   if(drive>.12)S.lastPull=S.age;
   S.rodWork=Math.max(0,S.rodWork-dt*1.2)
  }else{
-  if((S.noControl>1.38||S.tension<20)&&S.age-S.lastPull>1.6)S.stamina=Math.min(100,S.stamina+dt*(1+3.2*S.load))
+  if((S.noControl>1.38||S.tension<20)&&S.age-S.lastPull>1.6)S.stamina=Math.min(100,S.stamina+dt*(1+3.2*S.load)*.6)
  }
  // Only larger catches require countering a run. A tiny fish can be
  // landed with one steady wind before the first burst.
  const floor=Math.max(0,(S.requiredRuns-S.heldRuns)*8,rush?3:0);
  if(work>0&&S.stamina>floor){
-  S.stamina=Math.max(floor,S.stamina-dt*work*.85/size);
+  S.stamina=Math.max(floor,S.stamina-dt*work*.45/size);
   S.spark=.8
  }
  if(S.stamina<.01){
