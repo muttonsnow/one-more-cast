@@ -1306,9 +1306,19 @@ function bobber(x,y,surface,z,t,afloat,ready,tilt){
  }
  c.save();c.translate(0,dip);c.rotate(tilt);
  if(ready){
-  line('#fffbdd',.95,0,11,0,25);
-  c.beginPath();c.arc(-3.5,25,3.5,0,Math.PI*1.14);c.strokeStyle='#172f3b';c.lineWidth=1.65;c.stroke();
-  oval(-6.7,23.6,2.7,2.8,'#ffa545','#873712',.8)
+  // 闲置时浮漂下方垂一段子线，末端是带金环眼的 J 形鱼钩。
+  line('#d6ece1d9',1.15,0,11,0,56.5);
+  line('#1b2f37',3.4,0,54.5,0,60);
+  line('#e9dcc0',1.3,-1.3,56.4,1.3,56.4);
+  c.save();c.lineCap='round';c.lineJoin='round';
+  c.beginPath();c.moveTo(0,60);c.lineTo(0,69.5);c.arc(-4,69.5,4,0,Math.PI*1.42,false);
+  c.strokeStyle='#51626a';c.lineWidth=2.3;c.stroke();
+  c.beginPath();c.moveTo(0,60);c.lineTo(0,69.5);
+  c.strokeStyle='#a3b6b6';c.lineWidth=.75;c.stroke();
+  c.restore();
+  line('#51626a',1.7,-4.96,65.5,-5.9,62.8);
+  oval(-7.5,66.2,2.75,2.75,null,'#e4b75c',1.7);
+  oval(-8.1,65.5,1.05,1.05,'#fff1c6')
  }
  // Lacquered antenna with alternating sight marks.
  line('#163340',3.2,0,-36,0,14);
