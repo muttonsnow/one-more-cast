@@ -237,12 +237,54 @@ function act(a,v){
  }
 }
 
-// Six columns. Saved coordinates belong to a stack or an individual catch.
+// Sample the actual silhouette once per species and growth stage.
+// Each row is a bit mask shared by hit testing, packing and sliding.
+const fishTiles=new Map();
+function fishShape(id,tier){
+ const key=id*3+tier;
+ if(fishTiles.has(key))return fishTiles.get(key);
+ const w=[7,10,13][tier],unit=24,cv=document.createElement('canvas');
+ cv.width=w*unit;cv.height=11*unit;
+ const c=cv.getContext('2d');
+ drawFish(c,id,cv.width/2,cv.height/2,cv.width-4,0,false,false,tier);
+ const pixels=c.getImageData(0,0,cv.width,cv.height).data;
+ let mask=[];
+ for(let y=0;y<11;y++){
+  let bits=0;
+  for(let x=0;x<w;x++){
+   let n=0;
+   for(let j=0;j<unit;j++)for(let k=0;k<unit;k++){
+    if(pixels[((y*unit+j)*cv.width+x*unit+k)*4+3]>80)n++
+   }
+   if(n>unit*unit*.085||y===5&&x>0&&x<w-1)bits|=1<<x
+  }
+  mask.push(bits)
+ }
+ // Join the forked tail and upturned mouth to the spine.
+ for(let x=0;x<w;x++){
+  const bit=1<<x;
+  if(!mask.some(row=>row&bit))mask[5]|=bit;
+  for(let y=0;y<11;y++)if(mask[y]&bit){
+   for(let j=y;j!==5;j+=Math.sign(5-j))mask[j]|=bit
+  }
+ }
+ let top=mask.findIndex(Boolean);
+ while(!mask.at(-1))mask.pop();
+ mask=mask.slice(top);
+ const h=mask.length;
+ let art='<canvas aria-hidden="true"></canvas>';
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(mask[y]&(1<<x)){
+  art+='<span style="grid-area:'+(y+1)+'/'+(x+1)+'"></span>'
+ }
+ const shape={w,h,mask,art,cv,top,unit};
+ fishTiles.set(key,shape);return shape
+}
+// Saved coordinates belong to a stack or an individual catch.
 function storageGrid(fish,pack=false){
- const rows=fish?6:4,items=[],slots=P.slots??={};
+ const cols=fish?16:6,rows=fish?16:4,items=[],slots=P.slots??={};
  if(fish)P.basket.forEach((f,i)=>{
   const tier=bodyTier(f),sp=species[f.id];
-  items.push({owner:f,key:'slot',w:[2,3,3][tier],h:tier===2?2:1,name:bodyLabel(f)+sp.name,art:smallFish(f.id,tier),type:'catch r'+sp.rarity,i})
+  items.push({owner:f,key:'slot',...fishShape(f.id,tier),name:bodyLabel(f)+sp.name,type:'catch r'+sp.rarity,i})
  });
  else{
   function add(key,w,name,art,type,n=''){
@@ -256,7 +298,7 @@ function storageGrid(fish,pack=false){
   for(let [m,n] of Object.entries(P.bag))if(n)add(m,1,m,matIcon(m),'supply',n)
  }
  function fits(a,x,y,z){
-  return x>=0&&y>=0&&x+a.w<=6&&y+a.h<=rows&&!items.some(b=>b!==a&&b.z===z&&x<b.x+b.w&&x+a.w>b.x&&y<b.y+b.h&&y+a.h>b.y)
+  return x>=0&&y>=0&&x+a.w<=cols&&y+a.h<=rows&&!items.some(b=>b!==a&&b.z===z&&x<b.x+b.w&&x+a.w>b.x&&y<b.y+b.h&&y+a.h>b.y&&(!fish||a.mask.some((bits,j)=>(bits<<x)&(b.mask[y+j-b.y]<<b.x))))
  }
  function place(a,x,y,z){
   Object.assign(a,{x,y,z});a.owner[a.key]=[x,y,z]
@@ -267,7 +309,7 @@ function storageGrid(fish,pack=false){
  }
  for(let a of items.filter(a=>a.z==null).sort((a,b)=>fish?0:b.w-a.w)){
   for(let j=0;;j++){
-   const x=j%6,y=Math.floor(j/6)%rows,z=Math.floor(j/(6*rows));
+   const x=j%cols,y=Math.floor(j/cols)%rows,z=Math.floor(j/(cols*rows));
    if((!fish||y+a.h<rows)&&fits(a,x,y,z)){place(a,x,y,z);break}
   }
  }
@@ -276,7 +318,7 @@ function storageGrid(fish,pack=false){
  const pages=[...new Set(items.map(a=>a.z))].sort((a,b)=>a-b);
  for(let a of items)place(a,a.x,a.y,pages.indexOf(a.z));
  save();
- return {items,rows,count:pages.length||1,fits,place}
+ return {items,cols,rows,count:pages.length||1,fits,place}
 }
 function mountStorage(fish){
  let board=storageGrid(fish),z=fish?(board.items[0]?.z||0):0,water=false;
@@ -304,7 +346,7 @@ function mountStorage(fish){
   const nav=(id,label,aria,off=false)=>'<button id="'+id+'" aria-label="'+aria+'" '+(off?'disabled':'')+'>'+label+'</button>';
   host.innerHTML='<div class="traybar">'+(fish?nav('waterView',icon(water?'basket':'waves')+(water?'格子':'观鱼'),'切换俯视和格子')+'<b>'+P.basket.length+'/32</b>':icon('leftRight')+' 拖动移格')+'<span class="space"></span>'+
    (water?'':(board.count>1?nav('prevSlot',icon('back'),'上一页',!z)+(z+1)+'/'+board.count+nav('nextSlot',icon('arrow'),'下一页',z===board.count-1):'')+nav('tidy','整理','自动整理'))+'</div>'+
-   (water?'<canvas id="tank" width="680" height="392" aria-label="俯视鱼篮里的游鱼"></canvas>':'<div id="gridTray" class="'+(fish?'aquatic':'')+'" style="--rows:'+board.rows+'">'+Array.from({length:board.rows*6},(_,k)=>'<i style="grid-area:'+(1+Math.floor(k/6))+'/'+(1+k%6)+'"></i>').join('')+'</div><div id="slotInfo"></div>');
+   (water?'<canvas id="tank" width="680" height="392" aria-label="俯视鱼篮里的游鱼"></canvas>':'<div id="gridTray" class="'+(fish?'aquatic':'')+'" style="--cols:'+board.cols+';--rows:'+board.rows+'">'+Array.from({length:board.rows*board.cols},(_,k)=>'<i style="grid-area:'+(1+Math.floor(k/board.cols))+'/'+(1+k%board.cols)+'"></i>').join('')+'</div><div id="slotInfo"></div>');
   if(fish)$('waterView').onclick=()=>{water=!water;render()};
   if(water){tankFish=P.basket.slice(0,10);paintTank(T);return}
   if(board.count>1){
@@ -320,12 +362,19 @@ function mountStorage(fish){
   for(let a of list){
    let el=a.el=document.createElement('button');
    el.className='piece '+a.type;
-   el.setAttribute('aria-label',a.name+' '+a.w+'×'+a.h);
+   el.setAttribute('aria-label',a.name+' '+(fish?a.art.split('<span').length-1:a.w*a.h)+' 格');
    el.innerHTML=a.art+(a.n?'<b>'+a.n+'</b>':'')+(a.key==='b'+P.bait?'<em>'+icon('check')+'</em>':'');
    tray.append(el);
    if(fish){
-    const cv=el.firstChild;cv.width=300;cv.height=a.h===2?180:a.w===3?110:134;
-    drawFish(cv.getContext('2d'),P.basket[a.i].id,150,cv.height/2,270,0,false,false,bodyTier(P.basket[a.i]))
+    el.style.gridTemplate='repeat('+a.h+',1fr) / repeat('+a.w+',1fr)';
+    const cv=el.firstChild,u=a.unit;
+    cv.width=a.w*u;cv.height=a.h*u;
+    const c=cv.getContext('2d');
+    c.drawImage(a.cv,0,-a.top*u);
+    for(let y=0;y<a.h;y++)for(let x=0;x<a.w;x++){
+     if(!(a.mask[y]&(1<<x)))c.clearRect(x*u,y*u,u,u);
+     c.clearRect(x*u,y*u,1,u);c.clearRect(x*u,y*u,u,1)
+    }
    }
    function position(){el.style.gridArea=(a.y+1)+'/'+(a.x+1)+'/span '+a.h+'/span '+a.w}
    position();

@@ -72,17 +72,17 @@
 .traybar{margin:8px 0;min-height:36px}
 .traybar button{background:#e1eadb;border-radius:12px;padding:0 10px;height:37px}
 .empty-slot{justify-content:center;height:62px}
-#gridTray{display:grid;grid-template:repeat(var(--rows),1fr)/repeat(6,1fr);aspect-ratio:6/var(--rows);gap:4px;padding:7px;border-radius:18px;background:#c5b998;box-shadow:inset 0 2px 4px #452c1d35}
+#gridTray{display:grid;grid-template:repeat(var(--rows),1fr)/repeat(var(--cols),1fr);aspect-ratio:var(--cols)/var(--rows);gap:4px;padding:7px;border-radius:18px;background:#c5b998;box-shadow:inset 0 2px 4px #452c1d35}
 #gridTray.aquatic{background:#7aaca5}
 #gridTray i{background:#fffde055;box-shadow:inset 0 2px 3px #53381820;border-radius:9px}
 #gridTray .piece{position:relative;min-width:0;min-height:0;border-radius:10px;touch-action:none;cursor:grab;color:#773f17;background:linear-gradient(150deg,#ffefb3,#efb668);box-shadow:inset 0 1px 1px #ffffffad,inset 0 -3px #47311e26,0 2px 3px #13252128;overflow:hidden}
 #gridTray i{grid-area:auto}
 #gridTray .tool{background:linear-gradient(150deg,#397a72,#153d43);color:#fff3c3}
 #gridTray .supply{background:linear-gradient(145deg,#fffdf1,#e7dcc2);color:#7d6536}
-#gridTray .catch{background:linear-gradient(145deg,#edfcf2,#aeddd3)}
-#gridTray .r1{background:linear-gradient(145deg,#e2fbff,#8fc6ec)}
-#gridTray .r2{background:linear-gradient(145deg,#f3ecff,#c5acef)}
-#gridTray .r3{background:linear-gradient(145deg,#fff9cc,#ffc56a)}
+#gridTray .catch{--tint:linear-gradient(145deg,#edfcf2,#aeddd3)}
+#gridTray .r1{--tint:linear-gradient(145deg,#e2fbff,#8fc6ec)}
+#gridTray .r2{--tint:linear-gradient(145deg,#f3ecff,#c5acef)}
+#gridTray .r3{--tint:linear-gradient(145deg,#fff9cc,#ffc56a)}
 #gridTray .piece[aria-pressed=true]{outline:3px solid #fff8d3;box-shadow:inset 0 0 0 2px #17826c,0 3px 6px #183b3b55;z-index:1}
 #gridTray .piece.dragging{transform:scale(1.04);cursor:grabbing;filter:brightness(1.07)}
 #gridTray .piece>svg{width:70%;height:69%}
@@ -94,3 +94,11 @@
 #slotInfo .row{border:0}
 #slotInfo+.wide,#trays+.wide{margin-top:2px}
 @media(max-height:650px){#panel #trays .row{padding:6px 0}#panel .tiles .tile{min-height:58px;padding:4px}}
+
+#gridTray.aquatic{gap:1px;background:#467d79}
+#gridTray.aquatic i{border-radius:3px;background:#ffffff24}
+#gridTray .piece.catch{display:grid;align-items:stretch;gap:1px;background:none;box-shadow:none;outline:0;border-radius:0;pointer-events:none}
+#gridTray .catch span{pointer-events:auto;touch-action:none;background:var(--tint);border-radius:3px;box-shadow:inset 0 -2px #133f4025}
+#gridTray .catch[aria-pressed=true] span{background:#ffdf8d;box-shadow:inset 0 0 0 1px #fff7c4}
+#panel #gridTray .catch canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;z-index:1}
+#gridTray .catch.dragging,#gridTray .catch:active{transform:none;filter:brightness(1.1)}
