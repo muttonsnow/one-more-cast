@@ -1,0 +1,216 @@
+'use strict';
+// Unit tests for the fight engine (src/fight.js) running in plain Node.
+// The engine is loaded into a bare vm context: no DOM, no localStorage, no audio.
+// This is only possible because fight.js talks to the rest of the game through `fx`.
+const vm = require('node:vm');
+const fs = require('node:fs');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+
+const src = path.join(__dirname, '..', 'src');
+const sandbox = { console, window: {} };
+vm.createContext(sandbox);
+for (const f of ['utils.js', 'icons.js', 'species.js', 'fight.js']) {
+  vm.runInContext(fs.readFileSync(path.join(src, f), 'utf8'), sandbox, { filename: f });
+}
+// species.js attaches to `window`, which is the global object in the browser.
+sandbox.species = sandbox.window.species;
+sandbox.bodyTier = sandbox.window.bodyTier;
+const { createFight, species } = sandbox;
+// top-level `const` in a vm script lives in the context's lexical scope, not on the sandbox object
+const sizeLimits = vm.runInContext('sizeLimits', sandbox);
+assert.equal(typeof createFight, 'function');
+assert.equal(typeof sandbox.document, 'undefined');
+assert.equal(typeof sandbox.localStorage, 'undefined');
+
+const DT = 1 / 60;
+function freshGame({ total = 5, rod = 0, perks = [] } = {}) {
+  const store = { P: { total, rod, hook: 0 }, E: { perks, season: '夏', kind: 0, caught: 0 }, S: {} };
+  const state = {
+    get P() { return store.P }, get E() { return store.E }, get S() { return store.S },
+    has(i) { return store.E.perks.includes(i) },
+    current() { return store.S.phase },
+  };
+  return state;
+}
+function makeFx(state, log) {
+  const S = state.S;
+  return {
+    inPage: () => false,
+    handsOff: () => true,
+    clearControls: () => log.push('clear'),
+    audio: n => log.push('audio:' + n),
+    buzz: () => log.push('buzz'),
+    phase: (p, limit = 0) => { log.push('phase:' + p); S.phase = p; S.age = 0; S.limit = limit; },
+    releaseLine: () => log.push('release'),
+    toast: html => log.push('toast:' + html.replace(/<[^>]+>/g, '')),
+    land: () => log.push('land'),
+    waitFish: () => log.push('waitFish'),
+    fishPool: () => [0, 1, 2, 3, 5, 6, 7],
+    makeFish: (id, min = 0) => ({ id, kg: Math.max(min, 2), price: 20 }),
+    qteHUD: () => {},
+    battleHUD: () => {},
+    hideToast: () => {},
+  };
+}
+function setup(opts) {
+  const state = freshGame(opts);
+  sandbox.State = state;
+  sandbox.has = state.has;
+  sandbox.current = state.current;
+  const log = [];
+  return { state, log, engine: createFight(makeFx(state, log)) };
+}
+function startFight(engine, state, fish) {
+  const S = state.S;
+  S.phase = 'fight'; S.age = 0; S.initial = 10; S.distance = 10; S.fx = .5; S.dir = 1; S.limit = 0; S.aim = 0; S.target = 0; S.tries = 1;
+  engine.setFish(fish);
+}
+
+// --- 1. fishLoad: monotonic in weight, continuous across body tiers -------------
+{
+  const { engine, state } = setup();
+  assert.equal(state.S.phase, undefined);
+  for (let id = 0; id < species.length; id++) {
+    const sp = species[id];
+    const limits = sizeLimits[id];
+    const weights = [sp.min, limits[0] - .001, limits[0], limits[1] - .001, limits[1], sp.max];
+    let prev = -1;
+    for (const kg of weights) {
+      const load = engine.fishLoad({ id, kg });
+      assert.ok(load > 0 && load <= 1 + 1e-12, `load ${load} out of range for species ${id} @ ${kg}`);
+      assert.ok(load >= prev - 1e-12, `load not monotonic for species ${id} @ ${kg}`);
+      prev = load;
+    }
+    const jump = Math.abs(engine.fishLoad({ id, kg: limits[0] }) - engine.fishLoad({ id, kg: limits[0] - 1e-6 }));
+    assert.ok(jump < 1e-4, `load jumps at tier cutoff for species ${id}: ${jump}`);
+  }
+}
+
+// --- 2. waterRead: one shared reading for line, spool and safety cues ----------
+{
+  const { engine } = setup();
+  const base = { finished: false, follow: 0, stamina: 50, tension: 50, rushing: false, swim: 'pull' };
+  const read = o => engine.waterRead({ ...base, ...o });
+  assert.equal(read({ finished: true }), 'idle');
+  assert.equal(read({ follow: 1 }), 'idle');
+  assert.equal(read({ stamina: 0 }), 'land');
+  assert.equal(read({ tension: 90 }), 'tight');
+  assert.equal(read({ tension: 10 }), 'slack');
+  assert.equal(read({ rushing: true, tension: 25 }), 'hold');
+  assert.equal(read({ rushing: true, tension: 40 }), 'run');
+  assert.equal(read({ swim: 'warn', tension: 50 }), 'charge');
+  assert.equal(read({ tension: 70 }), 'hold');
+  assert.equal(read({ tension: 50 }), 'wind');
+  assert.equal(read({ tension: 40, swim: 'return' }), 'wind');
+}
+
+// --- 3. QTE: two aligned flicks in the arrow direction strike the fish ----------
+{
+  const { engine, state, log } = setup();
+  const S = state.S;
+  Object.assign(S, { phase: 'submerged', age: .1, limit: 1, fish: { id: 1, kg: 3 }, distance: 10, initial: 10, fx: .5, target: .2, tries: 1 });
+  engine.beginBite();
+  assert.equal(S.phase, 'bite');
+  assert.ok(S.q && S.q.hits === 0);
+  let flicks = 0;
+  for (let i = 0; i < 600 && S.phase === 'bite'; i++) {
+    S.age += DT; engine.moveQTE(DT);
+    const q = S.q;
+    if (S.age >= q.armed && S.age >= q.blocked && Math.abs(q.point - q.center) <= q.half * .55) { engine.flick(q.dir); flicks++; }
+  }
+  assert.equal(S.phase, 'fight');
+  assert.equal(flicks, 2);
+  assert.ok(S.stamina > 0 && S.stamina <= 100);
+  assert.ok(log.includes('audio:strike'));
+  // wrong direction is rejected without changing phase
+  const { engine: e2, state: st2, log: log2 } = setup();
+  const S2 = st2.S;
+  Object.assign(S2, { phase: 'submerged', age: .1, limit: 1, fish: { id: 1, kg: 3 }, distance: 10, initial: 10, fx: .5, target: 0, tries: 1 });
+  e2.beginBite();
+  S2.age += .5; e2.moveQTE(.5);
+  e2.flick(-S2.q.dir);
+  assert.equal(S2.q.miss, 1);
+  assert.equal(S2.phase, 'bite');
+  assert.ok(S2.q.feedback.startsWith('滑反了，再'), S2.q.feedback);
+  assert.ok(log2.includes('audio:tap'));
+}
+
+// --- 4. a competent angler lands a fish; invariants hold every tick -------------
+{
+  const { engine, state, log } = setup();
+  startFight(engine, state, { id: 1, kg: 2.5 });
+  const S = state.S;
+  let ticks = 0, landed = false;
+  for (; ticks < 60 * 120; ticks++) {
+    if (S.stamina === 0) {
+      if (!S.finished) { if (S.distance > .6) engine.pushLine(1); else engine.beginLift(); }
+    } else if (S.follow) {
+      engine.pushLine(0);
+    } else {
+      engine.moveRod(S.aimCenter);
+      let drive = 0;
+      if (S.tension < 48) drive = 1; else if (S.tension > 70) drive = -1;
+      if (S.swim === 'warn' && S.tension > 58) drive = -0.6;
+      if (S.swim === 'rush' && S.tension > 52) drive = -1;
+      if (S.swim === 'return') drive = S.distance > 4 ? 1 : .5;
+      engine.pushLine(drive);
+    }
+    S.age += DT;
+    engine.tickFight(DT);
+    assert.ok(Number.isFinite(S.tension) && S.tension >= 0 && S.tension <= 100 + 1e-9, `tension invariant broken: ${S.tension}`);
+    assert.ok(Number.isFinite(S.stamina) && S.stamina >= 0, `stamina invariant broken: ${S.stamina}`);
+    assert.ok(Number.isFinite(S.distance) && S.distance >= 0, `distance invariant broken: ${S.distance}`);
+    if (log.includes('land')) { landed = true; break; }
+  }
+  assert.ok(landed, 'bot should land a 2.5 kg carp');
+  assert.ok(ticks < 60 * 120);
+  assert.equal(S.stamina, 0);
+  assert.ok(S.finished);
+}
+
+// --- 5. failure paths: slack line, high tension, too far ------------------------
+{
+  const { engine, state, log } = setup();
+  const S = state.S;
+  startFight(engine, state, { id: 2, kg: 6 });
+  S.maxDistance = 20; S.distance = 20;
+  assert.equal(engine.checkLine(DT), false);
+  assert.ok(log.includes('release'));
+  assert.ok(log.some(x => x.includes('放线太远')));
+}
+{
+  const { engine, state, log } = setup();
+  const S = state.S;
+  startFight(engine, state, { id: 2, kg: 6 });
+  S.tension = 98; S.power = 0; S.command = 1; S.aim = 1; S.aimCenter = -1; S.danger = 1.19;
+  assert.equal(engine.checkLine(DT), false);
+  assert.ok(log.some(x => x.includes('断线了')));
+}
+{
+  const { engine, state, log } = setup();
+  const S = state.S;
+  startFight(engine, state, { id: 2, kg: 6 });
+  S.tension = 2; S.slack = 1.1;
+  assert.equal(engine.checkLine(DT), false);
+  assert.ok(log.some(x => x.includes('脱钩了')));
+}
+// letting the fish run without touching the rod ends in a lost fish
+{
+  const { engine, state, log } = setup();
+  startFight(engine, state, { id: 2, kg: 6 });
+  const S = state.S;
+  for (let i = 0; i < 60 * 60 && !log.includes('release'); i++) { S.age += DT; engine.tickFight(DT); }
+  assert.ok(log.includes('release'), 'idle angler should lose the fish');
+}
+
+// --- 6. gear perks change the numbers, not the flow ------------------------------
+{
+  const a = setup(); startFight(a.engine, a.state, { id: 1, kg: 5 });
+  const b = setup({ rod: 1, perks: [2, 4] }); startFight(b.engine, b.state, { id: 1, kg: 5 });
+  assert.equal(a.state.S.maxDistance, b.state.S.maxDistance);
+  assert.equal(a.state.S.stamina, b.state.S.stamina);
+  assert.ok(b.state.S.rodWork === 0 && a.state.S.rodWork === 0);
+}
+
+console.log('fight.test.cjs: all assertions passed');

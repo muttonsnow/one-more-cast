@@ -205,3 +205,34 @@ function drawFrame(now){
  }
 }
 
+function qteHUD(){
+ const q=State.S.q,win=Math.abs(q.point-q.center)<=q.half,miss=State.S.age<q.until;
+ $('qClock').style.setProperty('--left',clamp(1-State.S.age/State.S.limit));
+ $('qte').dataset.state=miss?'miss':win?'in':'seek';
+ $('qte').dataset.dir=q.dir<0?'up':'down';
+ $('cursor').style.top=(100*q.point)+'%';
+ $('catchZone').style.height=(200*q.half)+'%';$('catchZone').style.top=(100*q.center)+'%';
+ $('qArrow').style.top=100*q.center+'%';
+ const txt=miss?q.feedback:'滑块进绿区时'+upDown(q.dir);
+ if($('qCaption').textContent!==txt)$('qCaption').textContent=txt;
+ $('qSteps').firstElementChild.classList.toggle('hit',q.hits>0);
+}
+
+// ---- 战斗引擎接线：规则全部在 fight.js；这里提供副作用与跨模块查询 ----
+const Fight=createFight({
+ inPage:()=>!!page,
+ handsOff:()=>!finger&&!reelFinger,
+ clearControls,buzz,toast,phase,releaseLine,land,waitFish,fishPool,makeFish,qteHUD,battleHUD,
+ audio:n=>audio.play(n),
+ hideToast:()=>{$('toast').hidden=true},
+});
+// 兼容旧调用点的薄委托，输入层与规则层仍按这些名字调用。
+function beginBite(){Fight.beginBite()}
+function moveQTE(dt){Fight.moveQTE(dt)}
+function flick(d){Fight.flick(d)}
+function strike(){Fight.strike()}
+function moveRod(x){Fight.moveRod(x)}
+function pushLine(power){Fight.pushLine(power)}
+function beginLift(){Fight.beginLift()}
+function tickFight(dt){Fight.tickFight(dt)}
+function fishLoad(f){return Fight.fishLoad(f)}
