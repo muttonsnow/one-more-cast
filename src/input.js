@@ -162,7 +162,3 @@ function swingCrank(){
 }
 window.addEventListener('keyup',e=>heldKeys.delete(e.code));
 window.addEventListener('blur',clearControls);
-document.addEventListener('visibilitychange',()=>{clearControls();lastFrame=-1;if(document.hidden)audio.sleep();else audio.init()});
-window.addEventListener('resize',()=>{clearControls();sizeScene()});
-document.addEventListener('contextmenu',e=>e.preventDefault());
-sizeScene();enter(0);requestAnimationFrame(drawFrame);

@@ -85,7 +85,7 @@ async function runScenario(htmlFile, fn, args) {
     }
     if (!booted) throw new Error('game did not boot: ' + htmlFile);
     const expr = `(${fn.toString()})(${args.map(a => JSON.stringify(a)).join(',')})`;
-    const r = await send('Runtime.evaluate', { expression: expr, returnByValue: true });
+    const r = await send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true });
     const details = r.result && r.result.exceptionDetails;
     if (details) throw new Error('scenario threw: ' + (details.exception ? (details.exception.description || details.exception.value) : details.text));
     ws.close();

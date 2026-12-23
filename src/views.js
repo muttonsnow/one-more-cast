@@ -1,3 +1,5 @@
+// views.js — 菜单与页面的纯视图模板：读取 State 与入参，输出标题与 HTML 字符串，不修改任何数据。
+// 页面路由在 menus.js，按钮动作在 actions.js。
 const shopGoods=[
  ['玉米饵 × 6','鲤鱼、草鱼偏爱，直接挂钩。',8,1],
  ['鲜虾饵 × 5','适合鲈鱼、翘嘴鲌。',13,2],
@@ -10,7 +12,7 @@ const shopGoods=[
  ['细刃钩','基础咬钩率增加 9 个百分点。',35,'hook']
 ];
 const amounts=[6,5,3,5,4,4,2,1,1];
-let mix,offers=[];
+
 function button(action,label,cls='btn',arg='',off=false,aria=''){
  return `<button class="${cls}" data-act="${action}" data-v="${arg}" ${aria?'aria-label="'+aria+'" title="'+aria+'"':''} ${off?'disabled':''}>${label}</button>`
 }
@@ -42,45 +44,11 @@ function perkBody(i){
 function siteBadge(i){return icon(['leaf','shield','clock'][i])}
 function mapWeather(){return icon(State.E.weather==='晴'?'sun':State.E.weather==='多云'?'cloud':State.E.season==='冬'?'snow':'rain')}
 function shopSymbol(i){return i<3?baitIcon(i+1):matIcon(shopGoods[i][3])}
-// Use the same renderer as a landed fish, with no catch, price, or save operation.
-let bookPreview=null;
-function previewBody(value){
- if(page!=='book')return;
- const id=Math.floor(value/3),tier=value%3,sp=species[id],limits=sizeLimits[id];
- if(!sp||!bodyLabels[tier])return;
- const low=[sp.min,...limits],high=[limits[0]-.01,limits[1]-.01,sp.max];
- bookPreview={phase:'landed',age:1,fish:{id,kg:low[tier]}};
- $('overlay').style.visibility='hidden';$('hud').hidden=true;
- const shown=$('study');shown.hidden=false;
- if(shown.dataset.id!==String(id)){
-  shown.dataset.id=id;
-  shown.innerHTML=`<div class="study-top"><div>${icon('book')} ${sp.name}</div>${button('unstudy',icon('x'),'round','',false,'返回图鉴')}</div><div class="study-bottom">${bodyLabels.map((label,k)=>button('study',`<strong>${label}</strong><small>${low[k].toFixed(2)}–${high[k].toFixed(2)} kg</small>`,'study-size',id*3+k)).join('')}</div>`
- }
- shown.querySelectorAll('.study-size').forEach((el,i)=>el.setAttribute('aria-pressed',String(i===tier)));
- art.paint(ctx,W,H,R,bookPreview,T,State.E)
-}
-function endPreview(){
- bookPreview=null;$('study').hidden=true;
- $('overlay').style.visibility='';$('hud').hidden=false;
- art.paint(ctx,W,H,R,State.S,T,State.E)
-}
-function closePage(){
- if(bookPreview)return endPreview();
- if(page==='offer')return;
- page='';$('overlay').hidden=true;$('panel').innerHTML='';sync();
-}
-function offerTraits(){
- let ids=traits.map((_,i)=>i).filter(i=>!has(i));offers=[];
- if(!State.E.perks.length)offers.push(1);
- while(offers.length<Math.min(2,ids.length)){let pool=ids.filter(i=>!offers.includes(i));offers.push(pool[Math.floor(Math.random()*pool.length)])}
- openPage('offer')
-}
-function openPage(kind,arg){
- if((current()==='fight'||current()==='bite'||current()==='approach'||current()==='submerged'||current()==='casting')&&kind!=='help')return;
- if(current()==='waiting'&&['bag','bait','shop','map','craft','book','traits'].includes(kind))return toast(badge('recall','先收竿'));
- let prev=page,panel=$('panel'),old=$('menuBody')?.scrollTop||0;page=kind;pageArg=arg;
+
+// 每种页面返回 {title, html, coins?, back?}；未知页面返回 null，由路由层关闭菜单。
+// state 携带菜单层的临时数据：{mix: 制饵进度, offers: 强化候选}。
+function pageView(kind,arg,state){
  let title='',html='',coins=true,back='';
- $('toast').hidden=true;
  switch(kind){
  case 'map':
  title='钓场';
@@ -123,7 +91,7 @@ function openPage(kind,arg){
  State.E.perks.map(i=>`<div class="choice perk">${perkBody(i)}</div>`).join('')+
  `<div class="menu-line muted">${icon('fish')} ×3 ${icon('arrow')} ${icon('spark')} +1　换点重置</div>`;break;
  case 'offer':
- title='选一项强化';coins=false;html=offers.map(i=>button('pick',perkBody(i)+icon('plus'),'choice perk',i,false,traits[i].join('，'))).join('');break;
+ title='选一项强化';coins=false;html=state.offers.map(i=>button('pick',perkBody(i)+icon('plus'),'choice perk',i,false,traits[i].join('，'))).join('');break;
  case 'basket':
  title='鱼篮';
  let sum=State.P.basket.reduce((a,b)=>a+b.price,0),kg=State.P.basket.reduce((a,b)=>a+b.kg,0);
@@ -133,7 +101,7 @@ function openPage(kind,arg){
  case 'split':{
  let f=State.P.basket[arg],sp=species[f.id];title=bodyLabel(f)+sp.name;back='basket';html=`<div class="menu-line">${smallFish(f.id,bodyTier(f))}${icon('arrow')} ${material(sp.mat,2)} ${material(sp.gear,1)}</div><div class="menu-line">${icon('spice')} 香料 20%</div>`+button('salvage',icon('split')+'确认拆解','wide',arg);break}
  case 'craft':
- title='制饵';back='bag';if(prev!=='craft')mix={id:1,step:0,spice:false,amount:0};html=craftHTML();break;
+ title='制饵';back='bag';html=craftHTML(state.mix);break;
  case 'notice':title='钓场';coins=false;html='<p>'+arg+'</p>'+button('close',icon('check'),'wide','',false,'确认');break;
  case 'help':
  title='操作';coins=false;
@@ -147,16 +115,11 @@ function openPage(kind,arg){
  ['fish','力竭后持续收线即可上岸','空格','距岸 1.6 米内也可点水面收鱼'],
  ['pack','背包换饵 · 每 3 条鱼选一次强化']
  ].map(([k,n,v,tip])=>`<div>${icon(k)}<span>${n}</span>${v?'<kbd>'+v+'</kbd>':''}${tip?'<small>'+tip+'</small>':''}</div>`).join('')+'</div>'+(State.saveOK?'':'<div class="shade">无法存档</div>')+button('close',icon('check'),'wide','',false,'继续钓鱼');break;
- default:return closePage()
+ default:return null
  }
- $('overlay').hidden=false;
- panel.innerHTML=`<div class="bar">${back?button(back,icon('back'),'back','',false,'返回'):''}<h2>${title}</h2><span class="space"></span>${coins?cash(State.P.coins):''}${kind!=='offer'?'<button aria-label="关闭" data-act="close" class="x">'+icon('x')+'</button>':''}</div><div id="menuBody">${html}</div>`;
- panel.querySelectorAll('[data-fish]').forEach(paintPreview);
- if(kind==='basket'||kind==='bag')mountStorage(kind==='basket');
- if(kind==='craft')bindBowl();
- $('menuBody').scrollTop=prev===kind?old:0
+ return {title,html,coins,back}
 }
-function craftHTML(){
+function craftHTML(mix){
  let id=mix.id,mat=id===1?'玉米粉':'虾粉',step=mix.step;
  let html=`<div class="columns">${[1,2].map(i=>button('recipe',baitIcon(i),i===id?'btn':'sub',i,false,baitNames[i])).join('')}</div><canvas id="bowl" aria-label="大碗，加入配料后在碗里划圈揉饵"></canvas>
  <div class="supply-grid">${['麦粉',mat,'秘制香料'].map(m=>material(m,State.P.bag[m])).join('')}</div>`;
@@ -169,7 +132,7 @@ function craftHTML(){
  else html+=button('finish',icon('check')+baitIcon(id)+' × '+(mix.spice?10:6),'wide','',false,'装入背包');
  return html
 }
-function paintBowl(){
+function paintBowl(mix){
  let cv=$('bowl');if(!cv)return;let c=cv.getContext('2d');c.clearRect(0,0,640,295);
  function ellipse(x,y,a,b,col){c.beginPath();c.ellipse(x,y,a,b,0,0,TAU);c.fillStyle=col;c.fill()}
  ellipse(321,199,206,91,'#683b2366');ellipse(320,163,190,124,'#2e575d');ellipse(320,141,198,125,'#ffeed4');ellipse(320,142,181,109,'#519493');ellipse(320,146,175,101,'#183f4c');
@@ -179,56 +142,4 @@ function paintBowl(){
  ellipse(x,y,19+8*k,13+6*k,mix.step>=3&&i%3?mix.id===1?'#efb849':'#df7950':'#ffdfa0')
  }
  if(mix.spice)for(let i=0;i<27;i++)ellipse(320+Math.sin(i*41)*48,166+Math.cos(i*19)*30,4,3,'#8a4122')
-}
-function stir(v){
- if(!mix||mix.step!==4||page!=='craft')return;
- mix.amount+=v;paintBowl();
- if(mix.amount>=10){mix.step=5;openPage('craft');audio.play('land')}
- else $('knead').value=Math.round(mix.amount*10)
-}
-function bindBowl(){
- let cv=$('bowl'),p;cv.width=640;cv.height=295;paintBowl();
- cv.onpointerdown=e=>{p=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)};
- cv.onpointermove=e=>{if(!p||!cv.hasPointerCapture(e.pointerId))return;stir(Math.hypot(e.clientX-p[0],e.clientY-p[1])/43);p=[e.clientX,e.clientY]};
- cv.onpointerup=cv.onpointercancel=()=>p=null
-}
-function act(a,v){
- let i=Number(v);
- switch(a){
- case 'study':return previewBody(i);
- case 'unstudy':return endPreview();
- case 'close':return closePage();
- case 'sound':audio.set(!audio.on);State.P.muted=!audio.on;State.save();sync();return;
-
- case 'keep':return keep();
- case 'travel':
- if(i===2&&State.P.coins<15)return;
- if(i===2)State.P.coins-=15;State.save();closePage();enter(i);toast(icon('pin')+' '+State.E.site);return;
- case 'buy':{
- let [name,,price,k]=shopGoods[i];if(owned(k)||State.P.coins<price)return;
- State.P.coins-=price;if(i>=7)State.P[k]=1;else if(i<3)State.P.stock[k]+=amounts[i];else State.P.bag[k]+=amounts[i];State.save();openPage('shop');sync();toast(shopSymbol(i)+' +'+amounts[i]+'　'+cash('−'+price));return}
- case 'upgrade':{
- let m=v==='rod'?'韧线纤维':'润滑油';if(State.P[v]||State.P.bag[m]<2)return;
- State.P.bag[m]-=2;State.P[v]=1;State.save();openPage('bag');toast(matIcon(v)+icon('check'));return}
- case 'equip':if(!i||State.P.stock[i]){State.P.bait=i;State.save();closePage();toast(baitIcon(i)+icon('check'))}return;
- case 'pick':if(page==='offer'&&offers.includes(i)&&!has(i)){State.E.perks.push(i);page='';closePage();toast(icon('spark')+' '+traits[i][0])}return;
- case 'sell':case 'sellAll':{
- let value=(a==='sell'?State.P.basket.splice(i,1):State.P.basket.splice(0)).reduce((s,f)=>s+f.price,0);
- State.P.coins+=value;State.save();sync();openPage('basket');toast(cash('+'+value));return}
- case 'split':return openPage('split',i);
- case 'salvage':{
- let f=State.P.basket.splice(i,1)[0];if(!f)return;let sp=species[f.id];State.P.bag[sp.mat]+=2;State.P.bag[sp.gear]++;
- let bonus=Math.random()<.2;if(bonus)State.P.bag['秘制香料']++;
- State.save();sync();openPage('basket');toast(matIcon(sp.mat)+' +2　'+matIcon(sp.gear)+' +1'+(bonus?'　'+icon('spice')+' +1':''));return}
- case 'recipe':mix={id:i,step:0,amount:0,spice:false};return openPage('craft');
- case 'spice':mix.spice=true;
- case 'add':mix.step++;return openPage('craft');
- case 'stir':return stir(3.4);
- case 'finish':{
- if(mix.step!==5)return;let mat=mix.id===1?'玉米粉':'虾粉';
- if(!State.P.bag['麦粉']||!State.P.bag[mat]||mix.spice&&!State.P.bag['秘制香料'])return;
- State.P.bag['麦粉']--;State.P.bag[mat]--;if(mix.spice)State.P.bag['秘制香料']--;
- State.P.stock[mix.id]+=mix.spice?10:6;State.save();openPage('bag');toast(baitIcon(mix.id)+' +'+(mix.spice?10:6));return}
- default:openPage(a)
- }
 }

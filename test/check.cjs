@@ -13,7 +13,7 @@ const root = path.resolve(__dirname, '..');
 function arg(name, fallback) { const i = process.argv.indexOf('--' + name); return i < 0 ? fallback : process.argv[i + 1]; }
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'omc-check-'));
 const scenario = arg('scenario', 'play');
-const args = arg('args', scenario === 'play' ? '[1,120,1,-1,-1]' : '[7]');
+const args = arg('args', scenario === 'play' ? '[1,120,1,-1,-1]' : scenario === 'boot' ? '[1500]' : '[7]');
 let base = arg('base');
 if (!base) {
   base = path.join(tmp, 'base.html');
@@ -31,7 +31,10 @@ function fail(msg) { failed = true; console.log('FAIL ' + msg); }
 if (!a.ok) fail('baseline errors: ' + a.errors.join(' | '));
 if (!b.ok) fail('current errors: ' + b.errors.join(' | '));
 const ra = a.result, rb = b.result;
-if (scenario === 'play') {
+if (scenario === 'boot') {
+  if (JSON.stringify(ra) !== JSON.stringify(rb)) fail('boot state differs: ' + JSON.stringify(ra) + ' vs ' + JSON.stringify(rb));
+  else console.log('boot: ' + JSON.stringify(ra));
+} else if (scenario === 'play') {
   if (ra.trace.length !== rb.trace.length) fail('trace length ' + ra.trace.length + ' vs ' + rb.trace.length);
   let diff = 0, first = -1;
   for (let i = 0; i < Math.min(ra.trace.length, rb.trace.length); i++) if (ra.trace[i] !== rb.trace[i]) { diff++; if (first < 0) first = i; }

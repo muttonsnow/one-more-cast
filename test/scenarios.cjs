@@ -143,4 +143,20 @@ function menus(seed) {
   return { out };
 }
 
-module.exports = { play, menus };
+// Real-time boot check: leave the requestAnimationFrame loop running for a while and
+// confirm the live game ticks, paints and stays exception-free.
+async function boot(ms) {
+  const cur = () => (typeof State !== 'undefined') ? State : { P: P, S: S, E: E };
+  await new Promise(r => setTimeout(r, ms));
+  const st = cur(), s = st.S, e = st.E;
+  scene.width = 400; scene.height = 700;
+  art.paint(ctx, 400, 700, 1, s, 0.5, e);
+  return {
+    phase: s.phase, age: s.age > 0, played: e.played > 0, weather: e.weather, siteValid: typeof e.site === 'string' && e.site.length > 0,
+    coins: st.P.coins, hudPhase: document.getElementById('hud').dataset.phase,
+    hudVisible: !document.getElementById('hud').hidden, backdrop: document.getElementById('backdrop').width,
+    canvasPainted: scene.toDataURL().length > 100000, title: document.title, parts: document.querySelectorAll('#hud button').length,
+  };
+}
+
+module.exports = { play, menus, boot };

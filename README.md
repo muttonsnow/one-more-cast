@@ -10,6 +10,8 @@
 
 ## 开发
 
-源码在 `src/`。在仓库根目录执行 `node src/build.cjs` 生成单文件游戏，无需安装第三方包。
+源码在 `src/`。在仓库根目录执行 `node src/build.cjs` 生成单文件游戏，无需安装第三方包。源码按依赖顺序拼成一个脚本：基础工具与数据 → 资源（鱼种/湖景/鱼体/音效）→ `State` 状态 → `art` 表现 → `game`/`fight` 规则 → `views`/`menus`/`actions`/`storage` 界面 → `input`/`main` 启动。
 
-[操作与系统说明](docs/说明.md) · [鱼种与体重分档](docs/鱼种参考.md)
+测试（需要本机 Chrome 或 Edge）：`node test/fight.test.cjs` 单测战斗引擎；`node test/check.cjs --scenario play` 与 `--scenario menus` 以 `main` 分支构建为基线做逐帧差分回归。
+
+[操作与系统说明](docs/说明.md) · [模块分层](docs/架构.md) · [鱼种与体重分档](docs/鱼种参考.md)

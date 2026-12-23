@@ -1,6 +1,6 @@
 const scene=$('scene'),ctx=scene.getContext('2d',{alpha:false});
 if(State.P.muted)audio.set(false);
-let W=0,H=0,R=1,T=0,page='',pageArg,mainTimer=0,refreshBack=true,toastTimer=0;
+let W=0,H=0,R=1,T=0,mainTimer=0,refreshBack=true,toastTimer=0;
 const has=State.has,current=State.current;
 function toast(text,ms=1850){clearTimeout(toastTimer);$('toast').innerHTML=text;$('toast').hidden=false;toastTimer=setTimeout(()=>$('toast').hidden=true,ms)}
 function buzz(n){try{if(navigator.vibrate)navigator.vibrate(n)}catch{}}
