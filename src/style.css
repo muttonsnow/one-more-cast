@@ -28,6 +28,10 @@ button:active{transform:scale(.965);filter:brightness(.91)}button:disabled{opaci
 @keyframes tap{50%{transform:scale(.84) translateY(1.5px)}}
 
 #tip.distance{font-size:15px}
+#tip.watch{top:60%;font-size:clamp(13px,3.7cqw,16px)}
+#hud[data-phase=waiting]~#toast{bottom:37%}
+#hud[data-phase=submerged] #wheel{pointer-events:none}
+#qClock{position:absolute;top:-2.8cqh;left:50%;width:31cqw;height:3px;transform:translateX(-50%) scaleX(var(--left,1));background:#ffde86;box-shadow:0 1px 4px #05263080}
 
 
 #deck{position:absolute;inset:auto 0 0;height:17.5%;display:flex;align-items:center;justify-content:space-between;padding:0 2.5% max(0px,calc(var(--foot) - 12px))}
@@ -94,7 +98,7 @@ h2,h3,p{margin:0}h2{font-family:"Songti SC","STSong","SimSun",serif;letter-spaci
 
 
 /* Shared visual language for striking and playing a fish */
-#hud:is([data-phase=bite],[data-phase=fight],[data-phase=approach]) :is(#deck button,#coins,#location){pointer-events:none}
+#hud:is([data-phase=bite],[data-phase=fight],[data-phase=approach],[data-phase=submerged]) :is(#deck button,#coins,#location){pointer-events:none}
 #hud:is([data-phase=bite],[data-phase=fight]) :is(#coins,#location){visibility:hidden}
 #qte,#advice{position:absolute;left:50%;font-weight:700;transform:translateX(-50%);white-space:nowrap}
 #qte{top:40%;height:25%;width:clamp(23px,6.4cqw,29px)}

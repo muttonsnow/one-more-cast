@@ -76,7 +76,7 @@ function offerTraits(){
  openPage('offer')
 }
 function openPage(kind,arg){
- if((current()==='fight'||current()==='bite'||current()==='approach'||current()==='casting')&&kind!=='help')return;
+ if((current()==='fight'||current()==='bite'||current()==='approach'||current()==='submerged'||current()==='casting')&&kind!=='help')return;
  if(current()==='waiting'&&['bag','bait','shop','map','craft','book','traits'].includes(kind))return toast(badge('recall','先收竿'));
  let prev=page,panel=$('panel'),old=$('menuBody')?.scrollTop||0;page=kind;pageArg=arg;
  let title='',html='',coins=true,back='';
@@ -139,10 +139,11 @@ function openPage(kind,arg){
  title='操作';coins=false;
  html='<div class="guide">'+[
  ['tap','点水面抛竿、收竿','空格'],
- ['hook','咬钩时看中央滑块','↑ ↓','进绿区就按亮箭头滑，上下各一次'],
+ ['bobber','浮漂轻顿两次，沉没后点水面提竿','空格'],
+ ['hook','提竿后看中央滑块','↑ ↓','进绿区就按亮箭头滑，上下各一次'],
  ['leftRight','顺竿尖箭头横拖，亮绿即稳','← →','竿身五道金纹代表鱼的体力，熄灭后持续收线'],
  ['reel','顺时针收线，逆时针放线','D / A','右手沿圆盘转动，转得越快收放越快'],
- ['warn','摆尾蓄力时先停转','','猛冲、竿尖变红时放线，回游线垂、亮蓝时收线'],
+ ['warn','摆尾蓄力时先停转','','猛冲时放线并稳住竿尖，回游时换边压竿、收线'],
  ['fish','力竭后持续收线即可上岸','空格','距岸 1.6 米内也可点水面收鱼'],
  ['pack','背包换饵 · 每 3 条鱼选一次强化']
  ].map(([k,n,v,tip])=>`<div>${icon(k)}<span>${n}</span>${v?'<kbd>'+v+'</kbd>':''}${tip?'<small>'+tip+'</small>':''}</div>`).join('')+'</div>'+(saveOK?'':'<div class="shade">无法存档</div>')+button('close',icon('check'),'wide','',false,'继续钓鱼');break;

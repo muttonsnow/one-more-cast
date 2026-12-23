@@ -49,7 +49,9 @@ function lakeTap(){
  if(page)return;
  switch(current()){
  case 'ready':cast();break;
- case 'waiting':case 'approach':audio.play('cast');releaseLine();break;
+ case 'waiting':audio.play('cast');releaseLine();break;
+ case 'approach':missBite('提竿早了');break;
+ case 'submerged':beginBite();break;
  case 'fight':if(S.stamina===0)beginLift();break;
  case 'escaped':releaseLine();break;
  }
@@ -59,7 +61,7 @@ game.addEventListener('pointerdown',e=>{
  audio.init();
  if(page||current()==='landed'||e.target.closest('button'))return;
  let x=e.clientX,y=e.clientY;
- if(!wheel.hidden&&e.target.closest('#wheel')){
+ if(current()!=='submerged'&&!wheel.hidden&&e.target.closest('#wheel')){
   if(reelFinger)return;
   const box=wheel.getBoundingClientRect();
   reelFinger={id:e.pointerId,cx:box.left+box.width/2,cy:box.top+box.height/2,radius:box.width/2,angle:null,travel:0};
@@ -116,7 +118,7 @@ game.addEventListener('click',e=>{
  if(e.target===$('overlay')||e.target===$('study'))return closePage();
  let btn=e.target.closest('[data-act]');if(!btn||btn.disabled)return;
  let a=btn.dataset.act;
- if(!page&&['fight','bite','approach'].includes(current())&&!['sound','help'].includes(a))return;
+ if(!page&&['fight','bite','approach','submerged'].includes(current())&&!['sound','help'].includes(a))return;
  clearControls();audio.init();audio.play('tap');act(a,btn.dataset.v)
 });
 const keyset=['Space','ArrowLeft','ArrowRight','ArrowDown','ArrowUp','KeyA','KeyD'];
@@ -134,7 +136,7 @@ window.addEventListener('keydown',e=>{
 function advanceKeys(dt){
  const keys=heldKeys,dx=+keys.has('ArrowRight')- +keys.has('ArrowLeft');
  if(!finger&&dx&&['fight','ready','waiting'].includes(current()))moveRod(S.aim+dx*dt*2.85);
- if(wheel.hidden)return;
+ if(wheel.hidden||current()==='submerged')return;
  let drive=0;
  if(reelFinger){
   drive=clamp(reelFinger.travel/Math.max(.04,dt),-1,1);

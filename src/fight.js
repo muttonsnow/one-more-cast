@@ -2,17 +2,18 @@
 // the previous pass. Swipes are judged against the last displayed position.
 const upDown=d=>d<0?'上滑':'下滑';
 function beginBite(){
+ if(page||current()!=='submerged'||S.age>=S.limit)return;
  clearControls();
- const starter=!P.total;
+ const starter=!P.total,load=fishLoad(S.fish);
  const q=S.q={
   hits:0,miss:0,dir:Math.random()<.5?-1:1,timer:0,center:.5,
-  half:starter?.175:.145,pass:starter?.57:.49,point:.5,until:0,feedback:'',
+  half:(starter?.175:.145)-.023*load,pass:(starter?.57:.49)-.048*load,point:.5,until:0,feedback:'',
   perfect:0,armed:0,blocked:0
  };
  $('toast').hidden=true;
  newPass(q);
- phase('bite',(starter?4.3:3.45)+(has(5)?1.2:0));
- buzz([32,45,48]);audio.play('bite')
+ phase('bite',(starter?4.3:3.45)-.32*load);
+ buzz([32,45,48]);audio.play('cast')
 }
 function newPass(q){
  q.center=.34+.32*Math.random();
@@ -29,7 +30,7 @@ function moveQTE(dt){
  qteHUD()
 }
 function missBite(reason){
- clearControls();audio.play('snap');buzz(36);waitFish();
+ clearControls();audio.play(current()==='bite'?'snap':'eddy');buzz(36);waitFish();
  toast(icon('hook')+reason+'，等下一口',1600)
 }
 function flick(dir){
@@ -51,6 +52,7 @@ function flick(dir){
 }
 function qteHUD(){
  const q=S.q,win=Math.abs(q.point-q.center)<=q.half,miss=S.age<q.until;
+ $('qClock').style.setProperty('--left',clamp(1-S.age/S.limit));
  $('qte').dataset.state=miss?'miss':win?'in':'seek';
  $('qte').dataset.dir=q.dir<0?'up':'down';
  $('cursor').style.top=(100*q.point)+'%';
@@ -78,11 +80,12 @@ function fishLoad(f){
 function setFish(f,bonus=0){
  S.fish=f;
  const tier=bodyTier(f),profile=behavior[f.id],load=fishLoad(f);
- S.tier=tier;S.profile=profile;S.load=load;
+ S.tier=tier;S.profile=profile;S.load=load;S.heavy=clamp((load-.30)/.57);
  S.effort=(.34+1.88*load)*[.89,1,1.05,.96,1.02,.95,1.09,1.12][f.id];
  S.tempo=profile[2]*(.79+.50*load);
  S.runGap=profile[0]*(1.4-.62*load);
  S.requiredRuns=f.kg<1.5?0:f.kg<7?1:2;
+ S.runFeed=.18+.26*load;
  S.stamina=100-bonus;S.rushing=false;S.finished=false;S.finishTime=0;S.home=0;
  S.tension=42;S.aim=0;S.command=0;S.power=0;
  S.dir=S.fx>.60?-1:S.fx<.40?1:Math.random()<.5?-1:1;
@@ -92,8 +95,9 @@ function setFish(f,bonus=0){
  S.swim='pull';S.paceAge=0;S.runs=0;
  S.danger=0;S.slack=0;S.controlled=0;S.noControl=0;S.follow=0;S.spark=0;S.pulse=0;
  S.aimCenter=-S.dir*.49;S.aimGoal=.49;S.drift=Math.random()*5;
- S.band=.94*(.416-.20*load-.028*tier);
+ S.band=.94*(.416-.20*load-.028*tier)-.012*S.heavy;
  S.dashSolved=false;S.heldRuns=0;S.given=0;S.rodWork=0;
+ S.braceTime=0;S.turnWork=0;S.countered=false;S.counterFlash=0;
  S.notice=bonus>=8?'完美提竿！':'';
  S.noticeUntil=S.age+.65;
  S.maxDistance=Math.max(18,S.initial+10)+tier*1.25
@@ -141,12 +145,13 @@ function stage(mode){
   if(S.fake)S.fakeLast=S.runs;
   audio.play('bite');buzz([20,35,16])
  }else if(mode==='rush'){
-  S.runs++;S.given=0;S.dashSolved=false;
+  S.runs++;S.given=0;S.braceTime=0;S.dashSolved=false;
   S.runLength=.72+.74*S.load+.19*Math.random();
   S.runForce=S.profile[1]*(.70+.51*S.load)*(.96+.08*Math.random());
   if(S.fx>.72&&S.dir>0||S.fx<.28&&S.dir<0)chooseSide();
   audio.play('splash');buzz(30)
  }else if(mode==='return'){
+  S.turnWork=0;S.countered=false;
   chooseSide();audio.play('eddy');S.restTime=1.24-.50*S.load+Math.random()*.38;S.pulse=.95;
   S.nextRun=S.age+S.runGap*(.94+.22*Math.random());
  }else if(mode==='pull'){
@@ -164,15 +169,16 @@ function advanceFish(dt){
  }else if(S.swim==='rush'&&S.paceAge>=S.runLength){
   if(!S.dashSolved&&S.requiredRuns){
    S.stamina=Math.min(100,S.stamina+2+5*S.load);S.distance+=.25+.7*S.load;
-   S.notice="猛冲时记得放线";S.noticeUntil=S.age+1.15
+   S.notice=S.given>S.runFeed?'猛冲时顺箭头稳住竿尖':'猛冲时逆时针放线';S.noticeUntil=S.age+1.05
   }else if(S.dashSolved){
    S.heldRuns++;
-   S.stamina=Math.max(1,8*(S.requiredRuns-S.heldRuns),S.stamina-6);
+   S.stamina=Math.max(1,8*(S.requiredRuns-S.heldRuns),S.stamina-(6-4*S.heavy));
   }
   stage('return')
  }else if(S.swim==='return'&&S.paceAge>=S.restTime)stage('pull');
  const intensity=S.tempo,wave=Math.sin(S.age*2.86*intensity+S.drift);
- const goal=-S.dir*clamp(S.aimGoal+.09*wave+.038*Math.sin(S.age*5.1),.28,1-S.band);
+ const surge=S.rushing?S.heavy*.16*Math.sin(Math.PI*S.paceAge/S.runLength):0;
+ const goal=-S.dir*clamp(S.aimGoal+.09*wave+.038*Math.sin(S.age*5.1)+surge,.28,1-S.band);
  let speed=(S.swim==='return'?2.05:1.65)*intensity;
  S.aimCenter+=clamp(goal-S.aimCenter,-dt*speed,dt*speed);
  let v=(.152+.066*wave)*intensity*(S.swim==='warn'?.18:S.rushing?2.35:braced()?.73:1.08);
@@ -217,20 +223,20 @@ function pullFish(dt){
  // Maintaining a bend and matching the fish's direction costs it energy.
  // A sustained hard wind, a sudden run and a slack return have distinct risks.
  let force=rush?(50+13*Math.sin(S.paceAge*5.4))*S.runForce:relief?-24:S.swim==='warn'?5:0;
- const leverage=held?1:1.45;
+ const leverage=held?1:1.45+.45*S.heavy;
  let slope=force+pull*(20*leverage+13*size)*gear-feed*(rush?74:56);
  if(!rush){
   slope+=(29-S.tension)*.51+(held?-3:4)+Math.sin(S.age*3+S.drift)*4;
- }else if(held)slope-=6;
+ }else slope+=held?-6-3*S.heavy:8*S.heavy;
  // Soften only rising peak loads, leaving ordinary reeling and release unchanged.
  if(slope>0)slope*=1-.30*clamp((S.tension-70)/15);
  S.tension+=dt*slope;
  let gained=pull*(has(4)?1.25:1)*(P.rod?1.13:1)*(held?2.15:.62)/Math.pow(size,.8);
  // A controlled burst spends line and fish energy together. On the turn,
  // recover the paid-out line by winding while the fish swims in.
- const returnSpeed=.78+(S.dashSolved?1.25*S.load:0);
+ const returnSpeed=.78+(S.dashSolved?1.25*S.load*(1-S.heavy*.6):0);
  let drift=rush?(S.dashSolved?.58:1.12)*S.runForce:relief?-returnSpeed:(held?.14:.42)*(.48+S.load);
- if(relief&&S.dashSolved)gained+=pull*S.load*(held?3.2:1.6);
+ if(relief&&S.dashSolved)gained+=pull*S.load*(held?3.2+1.8*S.heavy:1.6-S.heavy);
  S.distance+=dt*(drift+feed*(rush?1.15:1.85)-gained);
  if(!checkLine(dt))return;
  const sweet=S.tension>=23&&S.tension<=74;
@@ -240,12 +246,26 @@ function pullFish(dt){
  }else{S.noControl+=dt;S.controlled=0}
  if(rush){
   S.given+=dt*feed;
-  if(S.given>.18+.26*S.load&&S.tension>=15&&S.tension<=82)S.dashSolved=true;
+  // Let a player brace and give line in either order within the same run.
+  if(held&&S.tension>=15&&S.tension<=82)S.braceTime+=dt;
+  if(!S.dashSolved&&S.given>S.runFeed&&S.braceTime>=.28*S.heavy&&S.tension>=15&&S.tension<=82){
+   S.dashSolved=true;S.pulse=1;buzz(16)
+  }
  }
  let work=0;
  if(held&&sweet){
   let drive=rush?feed*.83:pull;
   work=(drive*(relief?20:16.4)+S.rodWork*3.6)*clamp(.65+S.controlled*.94,.65,1);
+  // Once the fish turns, catch its new direction and wind under load.
+  if(relief&&S.dashSolved&&S.heavy>0&&!S.countered&&S.aim*S.dir<0){
+   S.turnWork+=dt*pull;
+   if(S.turnWork>=.13&&S.controlled>=.16){
+    S.countered=true;S.counterFlash=1;S.pulse=1;
+    S.stamina=Math.max(1,(S.requiredRuns-S.heldRuns)*8,S.stamina-5*S.heavy);
+    S.distance-=.85*S.heavy;
+    audio.play('tick');buzz([16,26,22])
+   }
+  }
   if(drive>.12)S.lastPull=S.age;
   S.rodWork=Math.max(0,S.rodWork-dt*1.2)
  }else{
@@ -295,6 +315,7 @@ function waterMotion(dt){
  S.lastReading=state
 }
 function tickFight(dt){
+ S.counterFlash=Math.max(0,S.counterFlash-dt*2.7);
  S.spark=Math.max(0,S.spark-dt*3.6);S.pulse=Math.max(0,S.pulse-dt*1.85);
  S.power=lerp(S.power,S.command,1-Math.exp(-17*dt));
  if(Math.abs(S.power)<.018)S.power=0;

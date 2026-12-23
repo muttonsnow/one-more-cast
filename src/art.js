@@ -71,12 +71,13 @@ function bobber(x,y,surface,z,t,afloat,ready,tilt){
  c.save();c.translate(x,surface);c.scale(z,z);
  const dip=(y-surface)/z;
  if(afloat){
+  c.save();c.globalAlpha=clamp(1-dip/34);
   oval(0,1,13,2.8,'#103d5169');
   for(let i=0;i<5;i++){
    let k=i*3.5;
    oval(Math.sin(t*3+i)*1.4,4+k,Math.max(1,6-i*1.4),1.1,i<2?'#ff64387a':'#ffdd8c88')
   }
-  c.beginPath();c.rect(-28,-70,56,72);c.clip()
+  c.restore();c.beginPath();c.rect(-28,-70,56,72);c.clip()
  }
  c.save();c.translate(0,dip);c.rotate(tilt);
  if(ready){
@@ -101,7 +102,7 @@ function bobber(x,y,surface,z,t,afloat,ready,tilt){
  line('#fff0ab',1.4,-2,-14,2,-14);
  oval(-3.4,-9,1.25,2.5,'#ffefbb',null,1,.39);
  c.restore();
- if(afloat){oval(0,1,10,.95,'#effff0cf');oval(-13,.4,2,.6,'#fffada')}
+ if(afloat&&dip<32){oval(0,1,10,.95,'#effff0cf');oval(-13,.4,2,.6,'#fffada')}
  c.restore()
 }
 // Hand in the handle's local frame. Draw palm behind the cork, then
@@ -156,6 +157,10 @@ function strengthWrap(point,z,s){
   c.fillStyle='#426067';c.fillRect(-r,-2,2*r,4);
   c.fillStyle=s.stamina?'#ffce60':'#65ffcc';
   c.fillRect(-r,-2.3,2*r*(s.stamina?left:1),4.6);
+  if(s.counterFlash>0&&s.stamina){
+   const glint=clamp(1-Math.abs(i-(1-s.counterFlash)*6+1)*.8);
+   c.fillStyle='rgba(154,255,223,'+glint+')';c.fillRect(-r-1,-2.6,r*2+2,5.2)
+  }
   if(left>.5||!s.stamina)line('#ffffd1',1.3,-r*.68,-1,-r*.22,-1);
   c.restore()
  }
@@ -165,7 +170,7 @@ function drawPole(w,h,z,tx,ty,load,side,pose,s,hand){
  const fight=s.phase==='fight',tight=clamp(load+.18*Math.abs(s.power||0));
  const bx=pose?.bx??w*.50,by=(pose?.by??h*.858)-hand*42*z;
  // Bow the middle away from the pull, keeping the grip anchored.
- const bend=load*(.34+.66*load);
+ const bend=load*(.34+.66*load)+(fight&&s.rushing?.14*s.heavy:0);
  const heat=load>=.81?'#ff5434':load>=.66?'#ffc259':'';
  const cx=pose?pose.cx:side?clamp((bx+tx)*.5-side*w*.34*bend,.07*w,.93*w):bx+(tx-bx)*.38;
  const cy=pose?pose.cy:side?(by+ty)*.5-h*.171*bend:h*.60;
@@ -473,7 +478,12 @@ function rod(w,h,s,t){
    fy+=h*.123*home
   }
   ty+=Math.sin(t*15)*tension*3;tx=lerp(tx,fx,tension*.42);
-  if(run){fy+=Math.sin(t*12)*5;ty+=Math.sin(t*19)*7}
+  if(run){
+   const drag=s.heavy*Math.sin(Math.PI*clamp(s.paceAge/s.runLength));
+   fy+=Math.sin(t*12)*5;ty+=Math.sin(t*19)*7+h*.046*drag;
+   tx=lerp(tx,fx,drag*.25)
+  }
+  if(s.counterFlash>0)ty-=h*.051*Math.sin(s.counterFlash*Math.PI)*s.heavy;
   if(s.finished){let lift=clamp(s.finishTime/.66);ty-=h*.15*lift;fx=lerp(fx,w*.45,lift);fy-=h*.18*lift*lift}
  }
  if(!cast&&!ready&&s.feedAge<.4&&!s.finished){
@@ -483,10 +493,25 @@ function rod(w,h,s,t){
   if(!fight)pose={bx:.50*w,by:h*(.858+.019*whip),cx:w*.5+(tx-.5*w)*.38+w*.085*whip,cy:h*(.60-.026*whip)}
  }
  if(!ready&&!fight&&!cast)fy+=h*clamp((s.initial-s.distance)*.011,-.072,.082);
- let waterline=fy;
- if(s.phase==='approach')fy+=scale*Math.pow(Math.max(0,Math.sin(age*10)),3)*8;
- if(s.phase==='bite')fy+=scale*(22+3*Math.sin(age*15))*clamp(age*9);
- if(!ready&&!cast)rings(fx,waterline,w,t,fight?1.36:1);
+ const waterline=fy,dip=floatDip(s);
+ const underwater=s.phase==='submerged'||s.phase==='bite';
+ fy+=scale*41.5*dip;
+ if(s.phase==='bite'){
+  // Snap the rod back on the player's strike, then keep a loaded bend.
+  const lift=ease(age/.13),kick=lift*(1-ease((age-.13)/.24));
+  tx+=w*(.5-tx/w)*lift*.52;
+  ty-=h*(.046*lift+.093*kick);
+  tension=.29*lift+.26*kick;
+  pose={bx:w*.5,by:h*(.858-.035*kick),cx:tx*.5+w*.25+w*.08*tension,cy:h*(.60-.09*kick-.07*lift)}
+ }
+ if(!ready&&!cast)rings(fx,waterline,w,t,fight?1.36:1+.55*dip);
+ if(s.phase==='submerged'&&age<.52)splashAt(fx,waterline,scale*.63,age/.52);
+ if(s.phase==='approach'&&s.willBite){
+  for(const at of dipBeats){
+   const ripple=(age/s.limit-at)/.29;
+   if(ripple>=0&&ripple<1)oval(fx,waterline,(9+38*ripple)*scale,(2+8*ripple)*scale,null,'rgba(240,255,245,'+(.9*(1-ripple))+')',1.7*scale)
+  }
+ }
  if(fight)fightingFish(s,fx,fy,w,t,progress);
  const afloat=!ready&&!cast;
  if(s.phase==='waiting'&&s.landing&&age<.43)splashAt(fx,waterline,scale,age/.43);
@@ -496,7 +521,7 @@ function rod(w,h,s,t){
  const fly=cast?Math.sin(Math.PI*clamp((k-.42)/.58)):0;
  const tilt=.065*Math.sin(t*2.8)-fly*1.24+(cast?.65*Math.sin(Math.PI*clamp(k/.42)):0);
  const hookX=fight?fx+hookOffset*Math.cos(s.pitch):fx+14*scale*Math.sin(tilt);
- const hookY=fight?waterline+4*scale+Math.abs(hookOffset)*Math.sin(s.pitch):fy-14*scale*Math.cos(tilt);
+ const hookY=fight?waterline+4*scale+Math.abs(hookOffset)*Math.sin(s.pitch):Math.min(waterline,fy-14*scale*Math.cos(tilt));
  c.beginPath();c.moveTo(tx,ty);
  c.quadraticCurveTo((tx+hookX)/2+(fight?scale*slack*32:ready?0:-10+fly*w*.19),lerp(ty,hookY,.5)+(fight?scale*(4+slack*124):9-fly*h*.119),hookX,hookY);
  if(fight){
@@ -504,7 +529,7 @@ function rod(w,h,s,t){
  }
  c.strokeStyle=strain>=.875?'#ff6643':strain>.23?'#ffcb68':slack>.6?'#cbf6ff':'#fffde7f2';
  c.lineWidth=(fight?1.7+strain:1.2)*scale;c.stroke();
- if(!fight)bobber(fx,fy,waterline,scale,t,afloat,ready||cast,tilt);
+ if(!fight&&!underwater)bobber(fx,fy,waterline,scale,t,afloat,ready||cast,tilt);
  const resting=stow>.89&&(ready||cast&&k<.055);
  cradle(w,h,scale,false);
  if(!resting)cradle(w,h,scale,true);
@@ -512,31 +537,6 @@ function rod(w,h,s,t){
  drawPole(w,h,scale,tx,ty,tension,fight?s.bendSide:0,pose,s,hand);
  if(resting)cradle(w,h,scale,true);
  if(fight)rodGuide(s,tx,ty,scale,t)
-}
-function focus(w,h,s,t){
- let bit=s.phase==='bite',k=bit?1:clamp(s.age/s.limit);
- let r=Math.min(w*.208,h*.098),x=w*.5,y=h*.246;
- c.save();c.translate(x,y);
- // Diffuse underwater light, with no hard edge between the fish and the lake.
- c.save();c.scale(1.48,1);
- const light=c.createRadialGradient(0,0,0,0,0,1.48*r);
- light.addColorStop(0,'#b9f8ed');light.addColorStop(.4,'#8ae2dced');light.addColorStop(.73,'#27728990');light.addColorStop(1,'#1b586d00');
- c.fillStyle=light;c.fillRect(-1.5*r,-1.5*r,3*r,3*r);c.restore();
- for(let j=0;j<12;j++){let q=(j/12+t*.14)%1;oval(Math.sin(j*12.9)*r*.85,r*(1-2*q),j%3+1,j%3+1,null,'#defffb89',1)}
- let hx=r*.39,hy=r*(.1+.04*Math.sin(t*3)+(bit?.08:0));
- const lineFade=c.createLinearGradient(0,-1.25*r,0,hy);lineFade.addColorStop(0,'#16384200');lineFade.addColorStop(.6,'#163842');lineFade.addColorStop(1,'#163842');
- line(lineFade,1.6,hx,-1.25*r,hx,hy);
- c.strokeStyle='#183544';c.lineWidth=r*.037;c.beginPath();c.arc(hx-r*.103,hy,r*.103,0,Math.PI*1.18);c.stroke();
- poly('#183544',hx-r*.24,hy-.12*r,hx-.22*r,hy,hx-.14*r,hy-.046*r);
- oval(hx-.175*r,hy-.04*r,.068*r,.061*r,'#f9b449','#7e461e',1.3);
- let dist=bit?.02:.095+(1-k)**2*.68+.03*Math.sin(k*8);
- drawFish(c,s.fish.id,hx-r*(.71+dist),hy+r*.005,1.12*r,t*(bit?2:1),false,true);
- if(bit){
-  const remaining=clamp(1-s.age/s.limit),span=r*.78*remaining;
-  c.shadowColor='#0a3549';c.shadowBlur=5;c.lineCap='round';
-  line(remaining<.24?'#ff9970':'#ffdc71',3,-span,r*.86,span,r*.86)
- }
- c.restore();
 }
 function paint(ctx,w,h,ratio,s,t,env){
  c=ctx;ctx.setTransform(ratio,0,0,ratio,0,0);c.save();drawLake(c,w,h,t,env);c.restore();
@@ -548,7 +548,7 @@ function paint(ctx,w,h,ratio,s,t,env){
   drawTrophy(c,s.fish.id,w*.5,height,w*bodyLength(s.fish),t,bodyTier(s.fish),w,slip,h)
  }
  else rings(w*.5,h*.51,w,t,2)
- }else{pier(w,h,ratio);rod(w,h,s,t);if(s.phase==='approach'||s.phase==='bite')focus(w,h,s,t)}
+ }else{pier(w,h,ratio);rod(w,h,s,t)}
 }
 return {paint};
 })();

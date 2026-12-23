@@ -35,6 +35,10 @@ button:active{transform:scale(.965);filter:brightness(.91)}button:disabled{opaci
 @keyframes tap{50%{transform:scale(.84) translateY(1.5px)}}
 
 #tip.distance{font-size:15px}
+#tip.watch{top:60%;font-size:clamp(13px,3.7cqw,16px)}
+#hud[data-phase=waiting]~#toast{bottom:37%}
+#hud[data-phase=submerged] #wheel{pointer-events:none}
+#qClock{position:absolute;top:-2.8cqh;left:50%;width:31cqw;height:3px;transform:translateX(-50%) scaleX(var(--left,1));background:#ffde86;box-shadow:0 1px 4px #05263080}
 
 
 #deck{position:absolute;inset:auto 0 0;height:17.5%;display:flex;align-items:center;justify-content:space-between;padding:0 2.5% max(0px,calc(var(--foot) - 12px))}
@@ -101,7 +105,7 @@ h2,h3,p{margin:0}h2{font-family:"Songti SC","STSong","SimSun",serif;letter-spaci
 
 
 /* Shared visual language for striking and playing a fish */
-#hud:is([data-phase=bite],[data-phase=fight],[data-phase=approach]) :is(#deck button,#coins,#location){pointer-events:none}
+#hud:is([data-phase=bite],[data-phase=fight],[data-phase=approach],[data-phase=submerged]) :is(#deck button,#coins,#location){pointer-events:none}
 #hud:is([data-phase=bite],[data-phase=fight]) :is(#coins,#location){visibility:hidden}
 #qte,#advice{position:absolute;left:50%;font-weight:700;transform:translateX(-50%);white-space:nowrap}
 #qte{top:40%;height:25%;width:clamp(23px,6.4cqw,29px)}
@@ -263,7 +267,7 @@ h2,h3,p{margin:0}h2{font-family:"Songti SC","STSong","SimSun",serif;letter-spaci
 <body>
 <canvas id="backdrop" aria-hidden="true"></canvas>
 <main id="game" aria-label="我在钓鱼">
-<canvas id="scene" aria-label="点水面抛竿或收竿，咬钩时看箭头上下滑两次。左右拖动控竿，顺时针转动线轮收线，逆时针放线"></canvas>
+<canvas id="scene" aria-label="点水面抛竿或收竿，浮漂点两下后完全沉没时点水面提竿，再看箭头上下滑两次。左右拖动控竿，顺时针转动线轮收线，逆时针放线"></canvas>
 <div id="hud">
 <div id="top">
 <button id="location" data-act="map" aria-label="选择钓场"><span id="place"></span><span id="climate"></span></button>
@@ -276,6 +280,7 @@ h2,h3,p{margin:0}h2{font-family:"Songti SC","STSong","SimSun",serif;letter-spaci
 <div id="fishing">
 <div id="tip" role="status" hidden></div>
 <div id="qte" hidden aria-label="提竿时机">
+ <div id="qClock" aria-hidden="true"></div>
  <div class="q-lane"><div id="catchZone"></div><div id="cursor"></div></div>
  <div id="qArrow"><svg viewBox="0 0 32 32"><path d="M7 15l9-10 9 10M16 6v21" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
  <div id="qCaption" role="status"></div>
@@ -1025,6 +1030,7 @@ function play(id){
  else if(id==='bite'){tone(1160,450,.16,.18);tone(780,1350,.21,.15,.1);stream(1100,.9,'bandpass',.19,.19)}
  else if(id==='land'){[523,659,784,1046].forEach((v,i)=>tone(v,v,.55,.11,.095*i,'triangle'))}
  else if(id==='pickup'){stream(510,.6,'bandpass',.17,.14);tone(305,210,.08,.045,0,'triangle')}
+ else if(id==='dip'){stream(1200,.78,'bandpass',.095,.14);tone(340,670,.092,.062)}
  else if(id==='plop'){stream(1850,.7,'bandpass',.23,.34);tone(305,640,.115,.11);tone(470,880,.1,.045,.064)}
  else if(id==='cast'){stream(670,.5,'bandpass',.32,.5);tone(490,150,.24,.05)}
  else if(id==='snap'){tone(420,84,.33,.13,0,'triangle');stream(1800,.5,'highpass',.19,.14)}
@@ -1113,12 +1119,13 @@ function bobber(x,y,surface,z,t,afloat,ready,tilt){
  c.save();c.translate(x,surface);c.scale(z,z);
  const dip=(y-surface)/z;
  if(afloat){
+  c.save();c.globalAlpha=clamp(1-dip/34);
   oval(0,1,13,2.8,'#103d5169');
   for(let i=0;i<5;i++){
    let k=i*3.5;
    oval(Math.sin(t*3+i)*1.4,4+k,Math.max(1,6-i*1.4),1.1,i<2?'#ff64387a':'#ffdd8c88')
   }
-  c.beginPath();c.rect(-28,-70,56,72);c.clip()
+  c.restore();c.beginPath();c.rect(-28,-70,56,72);c.clip()
  }
  c.save();c.translate(0,dip);c.rotate(tilt);
  if(ready){
@@ -1143,7 +1150,7 @@ function bobber(x,y,surface,z,t,afloat,ready,tilt){
  line('#fff0ab',1.4,-2,-14,2,-14);
  oval(-3.4,-9,1.25,2.5,'#ffefbb',null,1,.39);
  c.restore();
- if(afloat){oval(0,1,10,.95,'#effff0cf');oval(-13,.4,2,.6,'#fffada')}
+ if(afloat&&dip<32){oval(0,1,10,.95,'#effff0cf');oval(-13,.4,2,.6,'#fffada')}
  c.restore()
 }
 // Hand in the handle's local frame. Draw palm behind the cork, then
@@ -1198,6 +1205,10 @@ function strengthWrap(point,z,s){
   c.fillStyle='#426067';c.fillRect(-r,-2,2*r,4);
   c.fillStyle=s.stamina?'#ffce60':'#65ffcc';
   c.fillRect(-r,-2.3,2*r*(s.stamina?left:1),4.6);
+  if(s.counterFlash>0&&s.stamina){
+   const glint=clamp(1-Math.abs(i-(1-s.counterFlash)*6+1)*.8);
+   c.fillStyle='rgba(154,255,223,'+glint+')';c.fillRect(-r-1,-2.6,r*2+2,5.2)
+  }
   if(left>.5||!s.stamina)line('#ffffd1',1.3,-r*.68,-1,-r*.22,-1);
   c.restore()
  }
@@ -1207,7 +1218,7 @@ function drawPole(w,h,z,tx,ty,load,side,pose,s,hand){
  const fight=s.phase==='fight',tight=clamp(load+.18*Math.abs(s.power||0));
  const bx=pose?.bx??w*.50,by=(pose?.by??h*.858)-hand*42*z;
  // Bow the middle away from the pull, keeping the grip anchored.
- const bend=load*(.34+.66*load);
+ const bend=load*(.34+.66*load)+(fight&&s.rushing?.14*s.heavy:0);
  const heat=load>=.81?'#ff5434':load>=.66?'#ffc259':'';
  const cx=pose?pose.cx:side?clamp((bx+tx)*.5-side*w*.34*bend,.07*w,.93*w):bx+(tx-bx)*.38;
  const cy=pose?pose.cy:side?(by+ty)*.5-h*.171*bend:h*.60;
@@ -1515,7 +1526,12 @@ function rod(w,h,s,t){
    fy+=h*.123*home
   }
   ty+=Math.sin(t*15)*tension*3;tx=lerp(tx,fx,tension*.42);
-  if(run){fy+=Math.sin(t*12)*5;ty+=Math.sin(t*19)*7}
+  if(run){
+   const drag=s.heavy*Math.sin(Math.PI*clamp(s.paceAge/s.runLength));
+   fy+=Math.sin(t*12)*5;ty+=Math.sin(t*19)*7+h*.046*drag;
+   tx=lerp(tx,fx,drag*.25)
+  }
+  if(s.counterFlash>0)ty-=h*.051*Math.sin(s.counterFlash*Math.PI)*s.heavy;
   if(s.finished){let lift=clamp(s.finishTime/.66);ty-=h*.15*lift;fx=lerp(fx,w*.45,lift);fy-=h*.18*lift*lift}
  }
  if(!cast&&!ready&&s.feedAge<.4&&!s.finished){
@@ -1525,10 +1541,25 @@ function rod(w,h,s,t){
   if(!fight)pose={bx:.50*w,by:h*(.858+.019*whip),cx:w*.5+(tx-.5*w)*.38+w*.085*whip,cy:h*(.60-.026*whip)}
  }
  if(!ready&&!fight&&!cast)fy+=h*clamp((s.initial-s.distance)*.011,-.072,.082);
- let waterline=fy;
- if(s.phase==='approach')fy+=scale*Math.pow(Math.max(0,Math.sin(age*10)),3)*8;
- if(s.phase==='bite')fy+=scale*(22+3*Math.sin(age*15))*clamp(age*9);
- if(!ready&&!cast)rings(fx,waterline,w,t,fight?1.36:1);
+ const waterline=fy,dip=floatDip(s);
+ const underwater=s.phase==='submerged'||s.phase==='bite';
+ fy+=scale*41.5*dip;
+ if(s.phase==='bite'){
+  // Snap the rod back on the player's strike, then keep a loaded bend.
+  const lift=ease(age/.13),kick=lift*(1-ease((age-.13)/.24));
+  tx+=w*(.5-tx/w)*lift*.52;
+  ty-=h*(.046*lift+.093*kick);
+  tension=.29*lift+.26*kick;
+  pose={bx:w*.5,by:h*(.858-.035*kick),cx:tx*.5+w*.25+w*.08*tension,cy:h*(.60-.09*kick-.07*lift)}
+ }
+ if(!ready&&!cast)rings(fx,waterline,w,t,fight?1.36:1+.55*dip);
+ if(s.phase==='submerged'&&age<.52)splashAt(fx,waterline,scale*.63,age/.52);
+ if(s.phase==='approach'&&s.willBite){
+  for(const at of dipBeats){
+   const ripple=(age/s.limit-at)/.29;
+   if(ripple>=0&&ripple<1)oval(fx,waterline,(9+38*ripple)*scale,(2+8*ripple)*scale,null,'rgba(240,255,245,'+(.9*(1-ripple))+')',1.7*scale)
+  }
+ }
  if(fight)fightingFish(s,fx,fy,w,t,progress);
  const afloat=!ready&&!cast;
  if(s.phase==='waiting'&&s.landing&&age<.43)splashAt(fx,waterline,scale,age/.43);
@@ -1538,7 +1569,7 @@ function rod(w,h,s,t){
  const fly=cast?Math.sin(Math.PI*clamp((k-.42)/.58)):0;
  const tilt=.065*Math.sin(t*2.8)-fly*1.24+(cast?.65*Math.sin(Math.PI*clamp(k/.42)):0);
  const hookX=fight?fx+hookOffset*Math.cos(s.pitch):fx+14*scale*Math.sin(tilt);
- const hookY=fight?waterline+4*scale+Math.abs(hookOffset)*Math.sin(s.pitch):fy-14*scale*Math.cos(tilt);
+ const hookY=fight?waterline+4*scale+Math.abs(hookOffset)*Math.sin(s.pitch):Math.min(waterline,fy-14*scale*Math.cos(tilt));
  c.beginPath();c.moveTo(tx,ty);
  c.quadraticCurveTo((tx+hookX)/2+(fight?scale*slack*32:ready?0:-10+fly*w*.19),lerp(ty,hookY,.5)+(fight?scale*(4+slack*124):9-fly*h*.119),hookX,hookY);
  if(fight){
@@ -1546,7 +1577,7 @@ function rod(w,h,s,t){
  }
  c.strokeStyle=strain>=.875?'#ff6643':strain>.23?'#ffcb68':slack>.6?'#cbf6ff':'#fffde7f2';
  c.lineWidth=(fight?1.7+strain:1.2)*scale;c.stroke();
- if(!fight)bobber(fx,fy,waterline,scale,t,afloat,ready||cast,tilt);
+ if(!fight&&!underwater)bobber(fx,fy,waterline,scale,t,afloat,ready||cast,tilt);
  const resting=stow>.89&&(ready||cast&&k<.055);
  cradle(w,h,scale,false);
  if(!resting)cradle(w,h,scale,true);
@@ -1554,31 +1585,6 @@ function rod(w,h,s,t){
  drawPole(w,h,scale,tx,ty,tension,fight?s.bendSide:0,pose,s,hand);
  if(resting)cradle(w,h,scale,true);
  if(fight)rodGuide(s,tx,ty,scale,t)
-}
-function focus(w,h,s,t){
- let bit=s.phase==='bite',k=bit?1:clamp(s.age/s.limit);
- let r=Math.min(w*.208,h*.098),x=w*.5,y=h*.246;
- c.save();c.translate(x,y);
- // Diffuse underwater light, with no hard edge between the fish and the lake.
- c.save();c.scale(1.48,1);
- const light=c.createRadialGradient(0,0,0,0,0,1.48*r);
- light.addColorStop(0,'#b9f8ed');light.addColorStop(.4,'#8ae2dced');light.addColorStop(.73,'#27728990');light.addColorStop(1,'#1b586d00');
- c.fillStyle=light;c.fillRect(-1.5*r,-1.5*r,3*r,3*r);c.restore();
- for(let j=0;j<12;j++){let q=(j/12+t*.14)%1;oval(Math.sin(j*12.9)*r*.85,r*(1-2*q),j%3+1,j%3+1,null,'#defffb89',1)}
- let hx=r*.39,hy=r*(.1+.04*Math.sin(t*3)+(bit?.08:0));
- const lineFade=c.createLinearGradient(0,-1.25*r,0,hy);lineFade.addColorStop(0,'#16384200');lineFade.addColorStop(.6,'#163842');lineFade.addColorStop(1,'#163842');
- line(lineFade,1.6,hx,-1.25*r,hx,hy);
- c.strokeStyle='#183544';c.lineWidth=r*.037;c.beginPath();c.arc(hx-r*.103,hy,r*.103,0,Math.PI*1.18);c.stroke();
- poly('#183544',hx-r*.24,hy-.12*r,hx-.22*r,hy,hx-.14*r,hy-.046*r);
- oval(hx-.175*r,hy-.04*r,.068*r,.061*r,'#f9b449','#7e461e',1.3);
- let dist=bit?.02:.095+(1-k)**2*.68+.03*Math.sin(k*8);
- drawFish(c,s.fish.id,hx-r*(.71+dist),hy+r*.005,1.12*r,t*(bit?2:1),false,true);
- if(bit){
-  const remaining=clamp(1-s.age/s.limit),span=r*.78*remaining;
-  c.shadowColor='#0a3549';c.shadowBlur=5;c.lineCap='round';
-  line(remaining<.24?'#ff9970':'#ffdc71',3,-span,r*.86,span,r*.86)
- }
- c.restore();
 }
 function paint(ctx,w,h,ratio,s,t,env){
  c=ctx;ctx.setTransform(ratio,0,0,ratio,0,0);c.save();drawLake(c,w,h,t,env);c.restore();
@@ -1590,7 +1596,7 @@ function paint(ctx,w,h,ratio,s,t,env){
   drawTrophy(c,s.fish.id,w*.5,height,w*bodyLength(s.fish),t,bodyTier(s.fish),w,slip,h)
  }
  else rings(w*.5,h*.51,w,t,2)
- }else{pier(w,h,ratio);rod(w,h,s,t);if(s.phase==='approach'||s.phase==='bite')focus(w,h,s,t)}
+ }else{pier(w,h,ratio);rod(w,h,s,t)}
 }
 return {paint};
 })();
@@ -1658,7 +1664,7 @@ function showClimate(){
  $('climate').innerHTML=icon(sym);$('location').setAttribute('aria-label',E.site+' · '+E.season+'季 · '+E.weather+' · '+E.depth+' 米，切换钓场');
 }
 function phase(p,limit=0){
- if(p==='fight'||p==='landed'||p==='escaped')clearControls();S.phase=p;S.age=0;S.limit=limit;sync();
+ if(p==='submerged'||p==='fight'||p==='landed'||p==='escaped')clearControls();S.phase=p;S.age=0;S.limit=limit;sync();
 }
 function showCue(key,value,label){
  let el=$('tip');
@@ -1671,7 +1677,7 @@ function showCue(key,value,label){
 function sync(){
  let p=current(),ready=p==='ready',catching=p==='landed'||p==='escaped',fight=p==='fight';
  $('hud').hidden=catching;$('landed').hidden=!catching;$('hud').dataset.phase=p;
- wheel.hidden=!(fight||p==='waiting'||p==='approach');
+ wheel.hidden=!(fight||p==='waiting'||p==='approach'||p==='submerged');
  if(catching){$('toast').hidden=true;return}
  $('place').innerHTML=icon('pin');showClimate();
  $('coins').innerHTML=icon('coin')+P.coins;
@@ -1701,7 +1707,7 @@ function battleHUD(){
  // Only exceptional events interrupt the water view. Normal cues live on the rod.
  let msg='';
  if(S.follow)msg='大鱼追来 · 松手 1 秒换钓';
- else if(S.age<S.noticeUntil&&S.notice==='大鱼抢钩！')msg=S.notice;
+ else if(S.age<S.noticeUntil&&S.notice&&S.notice!=='完美提竿！')msg=S.notice;
  else if(S.stamina>0&&S.maxDistance-S.distance<3)msg='余线不足 3 米';
  if(advice.textContent!==msg)advice.textContent=msg;
  advice.hidden=!msg
@@ -1737,14 +1743,33 @@ function cast(){
 }
 function waitFish(){
  S.landing=current()==='casting';
+ S.resurface=floatDip(S);
  const delay=(1.7+Math.random()*2.4)*(S.castingBait===3?.56:1)*(has(0)?.65:1)*(E.poor?3.7:1);
- phase('waiting',!P.total&&!S.tries?1.65:delay)
+ phase('waiting',!P.total&&!S.tries?1.65:delay);
+ if(!P.total&&!S.tries)showCue('watch','浮漂轻顿两次，沉没后点水面','等浮漂完全沉没再点水面提竿')
+}
+// Share the two low points between the antenna, its wake and the sound.
+const dipBeats=[.17,.535];
+function floatDip(s){
+ if(s.phase==='submerged'||s.phase==='bite')return 1;
+ if(s.phase==='waiting')return (s.resurface||0)*clamp(1-s.age/.26)**2;
+ if(s.phase!=='approach')return 0;
+ const u=clamp(s.age/s.limit);
+ const dip=(center,width)=>Math.sin(Math.PI*clamp((u-center)/width+.5))**2;
+ if(!s.willBite)return .21*dip(.47,.82);
+ return .38*dip(dipBeats[0],.30)+.61*dip(dipBeats[1],.33)+clamp((u-.79)/.21)**1.65
 }
 function approach(){
  let id=chooseFish(S.castingBait),f=species[id],b=S.castingBait;
  let chance=(f.chance+(b===f.bait?13:0)+(b===3?20:0)+(P.hook?9:0)+(has(0)?9:0))/100;
  S.tries++;S.willBite=(!P.total&&S.tries===1)||S.tries>=3||Math.random()<chance;
- S.fish=makeFish(id);phase('approach',1.22+Math.random()*.76)
+ S.fish=makeFish(id);
+ phase('approach',S.willBite?1.87+Math.random()*.34-.35*fishLoad(S.fish):.73)
+}
+function takeFloat(){
+ const windowTime=P.total?1.07-.36*fishLoad(S.fish):1.4;
+ phase('submerged',windowTime+(has(5)?1.2:0));
+ audio.play('plop');buzz(24)
 }
 function releaseLine(msg){
  const stow=current()==='waiting'||current()==='approach'?
@@ -1800,6 +1825,9 @@ function tick(dt){
  }
  if(E.played>=E.nextCheck){E.nextCheck+=15;encounter();if(page)return}
  if(current()==='fight'){tickFight(dt);return}
+ if(current()==='approach'&&S.willBite){
+  for(const at of dipBeats)if(S.age-dt<at*S.limit&&S.age>=at*S.limit)audio.play('dip')
+ }
  if(current()==='bite')moveQTE(dt);
  if(S.age<S.limit)return;
  switch(current()){
@@ -1807,8 +1835,9 @@ function tick(dt){
  case 'waiting':approach();break;
  case 'approach':
  if(!S.willBite){waitFish();break}
- beginBite();break;
- case 'bite':missBite('错过咬口');break;
+ takeFloat();break;
+ case 'submerged':missBite('提竿晚了');break;
+ case 'bite':missBite('没钩稳');break;
  }
 }
 function sizeScene(){
@@ -1818,7 +1847,7 @@ function sizeScene(){
 let lastFrame=-1;
 function drawFrame(now){
  requestAnimationFrame(drawFrame);if(document.hidden)return;
- let gap=now-lastFrame,fast=S.feedAge<.4||S.stow&&S.age<.42||['fight','casting','bite','landed'].includes(current());
+ let gap=now-lastFrame,fast=S.feedAge<.4||S.stow&&S.age<.42||['fight','casting','approach','submerged','bite','landed'].includes(current());
  if(gap<(bookPreview?31:page?48:fast?14:31))return;
  let dt=lastFrame<0?0:Math.min(.12,gap*.001);lastFrame=now;T+=dt;
  if(!page)advanceKeys(dt);
@@ -1839,17 +1868,18 @@ function drawFrame(now){
 // the previous pass. Swipes are judged against the last displayed position.
 const upDown=d=>d<0?'上滑':'下滑';
 function beginBite(){
+ if(page||current()!=='submerged'||S.age>=S.limit)return;
  clearControls();
- const starter=!P.total;
+ const starter=!P.total,load=fishLoad(S.fish);
  const q=S.q={
   hits:0,miss:0,dir:Math.random()<.5?-1:1,timer:0,center:.5,
-  half:starter?.175:.145,pass:starter?.57:.49,point:.5,until:0,feedback:'',
+  half:(starter?.175:.145)-.023*load,pass:(starter?.57:.49)-.048*load,point:.5,until:0,feedback:'',
   perfect:0,armed:0,blocked:0
  };
  $('toast').hidden=true;
  newPass(q);
- phase('bite',(starter?4.3:3.45)+(has(5)?1.2:0));
- buzz([32,45,48]);audio.play('bite')
+ phase('bite',(starter?4.3:3.45)-.32*load);
+ buzz([32,45,48]);audio.play('cast')
 }
 function newPass(q){
  q.center=.34+.32*Math.random();
@@ -1866,7 +1896,7 @@ function moveQTE(dt){
  qteHUD()
 }
 function missBite(reason){
- clearControls();audio.play('snap');buzz(36);waitFish();
+ clearControls();audio.play(current()==='bite'?'snap':'eddy');buzz(36);waitFish();
  toast(icon('hook')+reason+'，等下一口',1600)
 }
 function flick(dir){
@@ -1888,6 +1918,7 @@ function flick(dir){
 }
 function qteHUD(){
  const q=S.q,win=Math.abs(q.point-q.center)<=q.half,miss=S.age<q.until;
+ $('qClock').style.setProperty('--left',clamp(1-S.age/S.limit));
  $('qte').dataset.state=miss?'miss':win?'in':'seek';
  $('qte').dataset.dir=q.dir<0?'up':'down';
  $('cursor').style.top=(100*q.point)+'%';
@@ -1915,11 +1946,12 @@ function fishLoad(f){
 function setFish(f,bonus=0){
  S.fish=f;
  const tier=bodyTier(f),profile=behavior[f.id],load=fishLoad(f);
- S.tier=tier;S.profile=profile;S.load=load;
+ S.tier=tier;S.profile=profile;S.load=load;S.heavy=clamp((load-.30)/.57);
  S.effort=(.34+1.88*load)*[.89,1,1.05,.96,1.02,.95,1.09,1.12][f.id];
  S.tempo=profile[2]*(.79+.50*load);
  S.runGap=profile[0]*(1.4-.62*load);
  S.requiredRuns=f.kg<1.5?0:f.kg<7?1:2;
+ S.runFeed=.18+.26*load;
  S.stamina=100-bonus;S.rushing=false;S.finished=false;S.finishTime=0;S.home=0;
  S.tension=42;S.aim=0;S.command=0;S.power=0;
  S.dir=S.fx>.60?-1:S.fx<.40?1:Math.random()<.5?-1:1;
@@ -1929,8 +1961,9 @@ function setFish(f,bonus=0){
  S.swim='pull';S.paceAge=0;S.runs=0;
  S.danger=0;S.slack=0;S.controlled=0;S.noControl=0;S.follow=0;S.spark=0;S.pulse=0;
  S.aimCenter=-S.dir*.49;S.aimGoal=.49;S.drift=Math.random()*5;
- S.band=.94*(.416-.20*load-.028*tier);
+ S.band=.94*(.416-.20*load-.028*tier)-.012*S.heavy;
  S.dashSolved=false;S.heldRuns=0;S.given=0;S.rodWork=0;
+ S.braceTime=0;S.turnWork=0;S.countered=false;S.counterFlash=0;
  S.notice=bonus>=8?'完美提竿！':'';
  S.noticeUntil=S.age+.65;
  S.maxDistance=Math.max(18,S.initial+10)+tier*1.25
@@ -1978,12 +2011,13 @@ function stage(mode){
   if(S.fake)S.fakeLast=S.runs;
   audio.play('bite');buzz([20,35,16])
  }else if(mode==='rush'){
-  S.runs++;S.given=0;S.dashSolved=false;
+  S.runs++;S.given=0;S.braceTime=0;S.dashSolved=false;
   S.runLength=.72+.74*S.load+.19*Math.random();
   S.runForce=S.profile[1]*(.70+.51*S.load)*(.96+.08*Math.random());
   if(S.fx>.72&&S.dir>0||S.fx<.28&&S.dir<0)chooseSide();
   audio.play('splash');buzz(30)
  }else if(mode==='return'){
+  S.turnWork=0;S.countered=false;
   chooseSide();audio.play('eddy');S.restTime=1.24-.50*S.load+Math.random()*.38;S.pulse=.95;
   S.nextRun=S.age+S.runGap*(.94+.22*Math.random());
  }else if(mode==='pull'){
@@ -2001,15 +2035,16 @@ function advanceFish(dt){
  }else if(S.swim==='rush'&&S.paceAge>=S.runLength){
   if(!S.dashSolved&&S.requiredRuns){
    S.stamina=Math.min(100,S.stamina+2+5*S.load);S.distance+=.25+.7*S.load;
-   S.notice="猛冲时记得放线";S.noticeUntil=S.age+1.15
+   S.notice=S.given>S.runFeed?'猛冲时顺箭头稳住竿尖':'猛冲时逆时针放线';S.noticeUntil=S.age+1.05
   }else if(S.dashSolved){
    S.heldRuns++;
-   S.stamina=Math.max(1,8*(S.requiredRuns-S.heldRuns),S.stamina-6);
+   S.stamina=Math.max(1,8*(S.requiredRuns-S.heldRuns),S.stamina-(6-4*S.heavy));
   }
   stage('return')
  }else if(S.swim==='return'&&S.paceAge>=S.restTime)stage('pull');
  const intensity=S.tempo,wave=Math.sin(S.age*2.86*intensity+S.drift);
- const goal=-S.dir*clamp(S.aimGoal+.09*wave+.038*Math.sin(S.age*5.1),.28,1-S.band);
+ const surge=S.rushing?S.heavy*.16*Math.sin(Math.PI*S.paceAge/S.runLength):0;
+ const goal=-S.dir*clamp(S.aimGoal+.09*wave+.038*Math.sin(S.age*5.1)+surge,.28,1-S.band);
  let speed=(S.swim==='return'?2.05:1.65)*intensity;
  S.aimCenter+=clamp(goal-S.aimCenter,-dt*speed,dt*speed);
  let v=(.152+.066*wave)*intensity*(S.swim==='warn'?.18:S.rushing?2.35:braced()?.73:1.08);
@@ -2054,20 +2089,20 @@ function pullFish(dt){
  // Maintaining a bend and matching the fish's direction costs it energy.
  // A sustained hard wind, a sudden run and a slack return have distinct risks.
  let force=rush?(50+13*Math.sin(S.paceAge*5.4))*S.runForce:relief?-24:S.swim==='warn'?5:0;
- const leverage=held?1:1.45;
+ const leverage=held?1:1.45+.45*S.heavy;
  let slope=force+pull*(20*leverage+13*size)*gear-feed*(rush?74:56);
  if(!rush){
   slope+=(29-S.tension)*.51+(held?-3:4)+Math.sin(S.age*3+S.drift)*4;
- }else if(held)slope-=6;
+ }else slope+=held?-6-3*S.heavy:8*S.heavy;
  // Soften only rising peak loads, leaving ordinary reeling and release unchanged.
  if(slope>0)slope*=1-.30*clamp((S.tension-70)/15);
  S.tension+=dt*slope;
  let gained=pull*(has(4)?1.25:1)*(P.rod?1.13:1)*(held?2.15:.62)/Math.pow(size,.8);
  // A controlled burst spends line and fish energy together. On the turn,
  // recover the paid-out line by winding while the fish swims in.
- const returnSpeed=.78+(S.dashSolved?1.25*S.load:0);
+ const returnSpeed=.78+(S.dashSolved?1.25*S.load*(1-S.heavy*.6):0);
  let drift=rush?(S.dashSolved?.58:1.12)*S.runForce:relief?-returnSpeed:(held?.14:.42)*(.48+S.load);
- if(relief&&S.dashSolved)gained+=pull*S.load*(held?3.2:1.6);
+ if(relief&&S.dashSolved)gained+=pull*S.load*(held?3.2+1.8*S.heavy:1.6-S.heavy);
  S.distance+=dt*(drift+feed*(rush?1.15:1.85)-gained);
  if(!checkLine(dt))return;
  const sweet=S.tension>=23&&S.tension<=74;
@@ -2077,12 +2112,26 @@ function pullFish(dt){
  }else{S.noControl+=dt;S.controlled=0}
  if(rush){
   S.given+=dt*feed;
-  if(S.given>.18+.26*S.load&&S.tension>=15&&S.tension<=82)S.dashSolved=true;
+  // Let a player brace and give line in either order within the same run.
+  if(held&&S.tension>=15&&S.tension<=82)S.braceTime+=dt;
+  if(!S.dashSolved&&S.given>S.runFeed&&S.braceTime>=.28*S.heavy&&S.tension>=15&&S.tension<=82){
+   S.dashSolved=true;S.pulse=1;buzz(16)
+  }
  }
  let work=0;
  if(held&&sweet){
   let drive=rush?feed*.83:pull;
   work=(drive*(relief?20:16.4)+S.rodWork*3.6)*clamp(.65+S.controlled*.94,.65,1);
+  // Once the fish turns, catch its new direction and wind under load.
+  if(relief&&S.dashSolved&&S.heavy>0&&!S.countered&&S.aim*S.dir<0){
+   S.turnWork+=dt*pull;
+   if(S.turnWork>=.13&&S.controlled>=.16){
+    S.countered=true;S.counterFlash=1;S.pulse=1;
+    S.stamina=Math.max(1,(S.requiredRuns-S.heldRuns)*8,S.stamina-5*S.heavy);
+    S.distance-=.85*S.heavy;
+    audio.play('tick');buzz([16,26,22])
+   }
+  }
   if(drive>.12)S.lastPull=S.age;
   S.rodWork=Math.max(0,S.rodWork-dt*1.2)
  }else{
@@ -2132,6 +2181,7 @@ function waterMotion(dt){
  S.lastReading=state
 }
 function tickFight(dt){
+ S.counterFlash=Math.max(0,S.counterFlash-dt*2.7);
  S.spark=Math.max(0,S.spark-dt*3.6);S.pulse=Math.max(0,S.pulse-dt*1.85);
  S.power=lerp(S.power,S.command,1-Math.exp(-17*dt));
  if(Math.abs(S.power)<.018)S.power=0;
@@ -2280,7 +2330,7 @@ function offerTraits(){
  openPage('offer')
 }
 function openPage(kind,arg){
- if((current()==='fight'||current()==='bite'||current()==='approach'||current()==='casting')&&kind!=='help')return;
+ if((current()==='fight'||current()==='bite'||current()==='approach'||current()==='submerged'||current()==='casting')&&kind!=='help')return;
  if(current()==='waiting'&&['bag','bait','shop','map','craft','book','traits'].includes(kind))return toast(badge('recall','先收竿'));
  let prev=page,panel=$('panel'),old=$('menuBody')?.scrollTop||0;page=kind;pageArg=arg;
  let title='',html='',coins=true,back='';
@@ -2343,10 +2393,11 @@ function openPage(kind,arg){
  title='操作';coins=false;
  html='<div class="guide">'+[
  ['tap','点水面抛竿、收竿','空格'],
- ['hook','咬钩时看中央滑块','↑ ↓','进绿区就按亮箭头滑，上下各一次'],
+ ['bobber','浮漂轻顿两次，沉没后点水面提竿','空格'],
+ ['hook','提竿后看中央滑块','↑ ↓','进绿区就按亮箭头滑，上下各一次'],
  ['leftRight','顺竿尖箭头横拖，亮绿即稳','← →','竿身五道金纹代表鱼的体力，熄灭后持续收线'],
  ['reel','顺时针收线，逆时针放线','D / A','右手沿圆盘转动，转得越快收放越快'],
- ['warn','摆尾蓄力时先停转','','猛冲、竿尖变红时放线，回游线垂、亮蓝时收线'],
+ ['warn','摆尾蓄力时先停转','','猛冲时放线并稳住竿尖，回游时换边压竿、收线'],
  ['fish','力竭后持续收线即可上岸','空格','距岸 1.6 米内也可点水面收鱼'],
  ['pack','背包换饵 · 每 3 条鱼选一次强化']
  ].map(([k,n,v,tip])=>`<div>${icon(k)}<span>${n}</span>${v?'<kbd>'+v+'</kbd>':''}${tip?'<small>'+tip+'</small>':''}</div>`).join('')+'</div>'+(saveOK?'':'<div class="shade">无法存档</div>')+button('close',icon('check'),'wide','',false,'继续钓鱼');break;
@@ -2755,7 +2806,9 @@ function lakeTap(){
  if(page)return;
  switch(current()){
  case 'ready':cast();break;
- case 'waiting':case 'approach':audio.play('cast');releaseLine();break;
+ case 'waiting':audio.play('cast');releaseLine();break;
+ case 'approach':missBite('提竿早了');break;
+ case 'submerged':beginBite();break;
  case 'fight':if(S.stamina===0)beginLift();break;
  case 'escaped':releaseLine();break;
  }
@@ -2765,7 +2818,7 @@ game.addEventListener('pointerdown',e=>{
  audio.init();
  if(page||current()==='landed'||e.target.closest('button'))return;
  let x=e.clientX,y=e.clientY;
- if(!wheel.hidden&&e.target.closest('#wheel')){
+ if(current()!=='submerged'&&!wheel.hidden&&e.target.closest('#wheel')){
   if(reelFinger)return;
   const box=wheel.getBoundingClientRect();
   reelFinger={id:e.pointerId,cx:box.left+box.width/2,cy:box.top+box.height/2,radius:box.width/2,angle:null,travel:0};
@@ -2822,7 +2875,7 @@ game.addEventListener('click',e=>{
  if(e.target===$('overlay')||e.target===$('study'))return closePage();
  let btn=e.target.closest('[data-act]');if(!btn||btn.disabled)return;
  let a=btn.dataset.act;
- if(!page&&['fight','bite','approach'].includes(current())&&!['sound','help'].includes(a))return;
+ if(!page&&['fight','bite','approach','submerged'].includes(current())&&!['sound','help'].includes(a))return;
  clearControls();audio.init();audio.play('tap');act(a,btn.dataset.v)
 });
 const keyset=['Space','ArrowLeft','ArrowRight','ArrowDown','ArrowUp','KeyA','KeyD'];
@@ -2840,7 +2893,7 @@ window.addEventListener('keydown',e=>{
 function advanceKeys(dt){
  const keys=heldKeys,dx=+keys.has('ArrowRight')- +keys.has('ArrowLeft');
  if(!finger&&dx&&['fight','ready','waiting'].includes(current()))moveRod(S.aim+dx*dt*2.85);
- if(wheel.hidden)return;
+ if(wheel.hidden||current()==='submerged')return;
  let drive=0;
  if(reelFinger){
   drive=clamp(reelFinger.travel/Math.max(.04,dt),-1,1);

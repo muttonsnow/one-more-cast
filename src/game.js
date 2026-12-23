@@ -59,7 +59,7 @@ function showClimate(){
  $('climate').innerHTML=icon(sym);$('location').setAttribute('aria-label',E.site+' · '+E.season+'季 · '+E.weather+' · '+E.depth+' 米，切换钓场');
 }
 function phase(p,limit=0){
- if(p==='fight'||p==='landed'||p==='escaped')clearControls();S.phase=p;S.age=0;S.limit=limit;sync();
+ if(p==='submerged'||p==='fight'||p==='landed'||p==='escaped')clearControls();S.phase=p;S.age=0;S.limit=limit;sync();
 }
 function showCue(key,value,label){
  let el=$('tip');
@@ -72,7 +72,7 @@ function showCue(key,value,label){
 function sync(){
  let p=current(),ready=p==='ready',catching=p==='landed'||p==='escaped',fight=p==='fight';
  $('hud').hidden=catching;$('landed').hidden=!catching;$('hud').dataset.phase=p;
- wheel.hidden=!(fight||p==='waiting'||p==='approach');
+ wheel.hidden=!(fight||p==='waiting'||p==='approach'||p==='submerged');
  if(catching){$('toast').hidden=true;return}
  $('place').innerHTML=icon('pin');showClimate();
  $('coins').innerHTML=icon('coin')+P.coins;
@@ -102,7 +102,7 @@ function battleHUD(){
  // Only exceptional events interrupt the water view. Normal cues live on the rod.
  let msg='';
  if(S.follow)msg='大鱼追来 · 松手 1 秒换钓';
- else if(S.age<S.noticeUntil&&S.notice==='大鱼抢钩！')msg=S.notice;
+ else if(S.age<S.noticeUntil&&S.notice&&S.notice!=='完美提竿！')msg=S.notice;
  else if(S.stamina>0&&S.maxDistance-S.distance<3)msg='余线不足 3 米';
  if(advice.textContent!==msg)advice.textContent=msg;
  advice.hidden=!msg
@@ -138,14 +138,33 @@ function cast(){
 }
 function waitFish(){
  S.landing=current()==='casting';
+ S.resurface=floatDip(S);
  const delay=(1.7+Math.random()*2.4)*(S.castingBait===3?.56:1)*(has(0)?.65:1)*(E.poor?3.7:1);
- phase('waiting',!P.total&&!S.tries?1.65:delay)
+ phase('waiting',!P.total&&!S.tries?1.65:delay);
+ if(!P.total&&!S.tries)showCue('watch','浮漂轻顿两次，沉没后点水面','等浮漂完全沉没再点水面提竿')
+}
+// Share the two low points between the antenna, its wake and the sound.
+const dipBeats=[.17,.535];
+function floatDip(s){
+ if(s.phase==='submerged'||s.phase==='bite')return 1;
+ if(s.phase==='waiting')return (s.resurface||0)*clamp(1-s.age/.26)**2;
+ if(s.phase!=='approach')return 0;
+ const u=clamp(s.age/s.limit);
+ const dip=(center,width)=>Math.sin(Math.PI*clamp((u-center)/width+.5))**2;
+ if(!s.willBite)return .21*dip(.47,.82);
+ return .38*dip(dipBeats[0],.30)+.61*dip(dipBeats[1],.33)+clamp((u-.79)/.21)**1.65
 }
 function approach(){
  let id=chooseFish(S.castingBait),f=species[id],b=S.castingBait;
  let chance=(f.chance+(b===f.bait?13:0)+(b===3?20:0)+(P.hook?9:0)+(has(0)?9:0))/100;
  S.tries++;S.willBite=(!P.total&&S.tries===1)||S.tries>=3||Math.random()<chance;
- S.fish=makeFish(id);phase('approach',1.22+Math.random()*.76)
+ S.fish=makeFish(id);
+ phase('approach',S.willBite?1.87+Math.random()*.34-.35*fishLoad(S.fish):.73)
+}
+function takeFloat(){
+ const windowTime=P.total?1.07-.36*fishLoad(S.fish):1.4;
+ phase('submerged',windowTime+(has(5)?1.2:0));
+ audio.play('plop');buzz(24)
 }
 function releaseLine(msg){
  const stow=current()==='waiting'||current()==='approach'?
@@ -201,6 +220,9 @@ function tick(dt){
  }
  if(E.played>=E.nextCheck){E.nextCheck+=15;encounter();if(page)return}
  if(current()==='fight'){tickFight(dt);return}
+ if(current()==='approach'&&S.willBite){
+  for(const at of dipBeats)if(S.age-dt<at*S.limit&&S.age>=at*S.limit)audio.play('dip')
+ }
  if(current()==='bite')moveQTE(dt);
  if(S.age<S.limit)return;
  switch(current()){
@@ -208,8 +230,9 @@ function tick(dt){
  case 'waiting':approach();break;
  case 'approach':
  if(!S.willBite){waitFish();break}
- beginBite();break;
- case 'bite':missBite('错过咬口');break;
+ takeFloat();break;
+ case 'submerged':missBite('提竿晚了');break;
+ case 'bite':missBite('没钩稳');break;
  }
 }
 function sizeScene(){
@@ -219,7 +242,7 @@ function sizeScene(){
 let lastFrame=-1;
 function drawFrame(now){
  requestAnimationFrame(drawFrame);if(document.hidden)return;
- let gap=now-lastFrame,fast=S.feedAge<.4||S.stow&&S.age<.42||['fight','casting','bite','landed'].includes(current());
+ let gap=now-lastFrame,fast=S.feedAge<.4||S.stow&&S.age<.42||['fight','casting','approach','submerged','bite','landed'].includes(current());
  if(gap<(bookPreview?31:page?48:fast?14:31))return;
  let dt=lastFrame<0?0:Math.min(.12,gap*.001);lastFrame=now;T+=dt;
  if(!page)advanceKeys(dt);
