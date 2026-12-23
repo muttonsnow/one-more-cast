@@ -162,7 +162,7 @@ function land(){
  let record=!P.records[f.id]||P.records[f.id]<f.kg;
  $('landed').innerHTML=`<div class="title"><div class="stars" role="img" aria-label="${rarity[sp.rarity]}">${icon('star').repeat(sp.rarity+1)}</div>
  <h1>${sp.name}${record&&!flee?badge('trophy','个人纪录'):''}</h1></div>
- <div class="stats"><div class="values" data-size="${bodyTier(f)}"><b>${bodyLabel(f)}</b><span aria-label="重量 ${f.kg} 千克">${icon('weight')}${f.kg.toFixed(2)} <small>kg</small></span><i></i><span aria-label="预计售价 ${f.price} 币">${cash(f.price)}</span></div>
+ <div class="stats"><div class="values" data-size="${bodyTier(f)}"><b>${bodyLabel(f)}</b><span aria-label="重量 ${f.kg} 千克">${icon('weight')}${f.kg.toFixed(2)} <small>kg</small></span><span aria-label="预计售价 ${f.price} 币">${cash(f.price)}</span></div>
  <button class="primary" data-act="keep" aria-label="放入鱼篮" ${flee?'disabled':''}>${icon(flee?'waves':'stash')}</button></div>`
 }
 function showEscape(){

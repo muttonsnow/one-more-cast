@@ -71,6 +71,22 @@ function paintStoredFish(a){
  drawFish(c,f.id,0,slim||tier===0?0:length*.02,length,0,false,false,tier)
 }
 
+// Show the rod's reach directly, even when stored upright.
+function storedRod(vertical){
+ const view=vertical?'0 0 50 150':'0 0 150 50';
+ const angle=vertical?'translate(0 150) rotate(-90)':'';
+ return `<svg class="stored-rod" viewBox="${view}" aria-hidden="true"><g transform="${angle}">
+  <path d="M12 34Q105 9 141 14L40 31Z" fill="${P.rod?'#e79d3c':'#8fd8c8'}"/>
+  <path d="M48 25Q109 11 141 14M140 14L42 31M141 14v11" fill="none" stroke="#d3e8cf" stroke-width=".9"/>
+  <path d="M8 36 53 25" stroke="#8b512c" stroke-width="7"/>
+  <path d="M7 34 52 23" stroke="#ffd28a" stroke-width="4"/>
+  <path d="M27 31 44 27" stroke="#174652" stroke-width="7"/>
+  <path d="m9 31 2 8m38-18 2 8m5-8 1 6m21-10 1 5m22-9 1 5m19-6v4" stroke="#ffe7a5" stroke-width="2"/>
+  <circle cx="38" cy="34" r="8" fill="#e8a355"/><circle cx="38" cy="33" r="6" fill="#266478"/>
+  <path d="m38 33 7 5m96-12v4q-2 5-5 0v-2" stroke="#fff0c4" stroke-width="1.5" fill="none"/>
+  <circle cx="45" cy="38" r="2" fill="#ffdc8b"/></g></svg>`
+}
+
 function mountStorage(fish){
  let board=storageGrid(fish),z=board.items[0]?.z||0,selected=null,drag=null;
  const host=$('trays');
@@ -113,7 +129,19 @@ function mountStorage(fish){
   const el=a.el;
   el.style.gridArea=area(a.x,a.y,a.w,a.h);
   el.setAttribute('aria-label',a.name+' '+a.w+'×'+a.h+' 格');
+  const vertical=a.h>a.w;
+  if(a.key==='rod'&&el.dataset.vertical!==String(vertical))el.innerHTML=storedRod(vertical);
+  el.dataset.vertical=vertical;
   if(fish&&el.firstChild.width!==a.w*96)paintStoredFish(a)
+ }
+ function markCells(){
+  for(let i=0;i<rows*cols;i++)tray.children[i].classList.remove('occupied');
+  for(const a of board.items){
+   if(a.z!==z||a===drag?.a&&drag.moved)continue;
+   for(let y=a.y;y<a.y+a.h;y++)for(let x=a.x;x<a.x+a.w;x++){
+    tray.children[y*cols+x].classList.add('occupied')
+   }
+  }
  }
  function show(pageIndex,focus){
   z=pageIndex;
@@ -125,6 +153,7 @@ function mountStorage(fish){
    a.el.hidden=a.z!==z;
    if(!a.el.hidden)position(a)
   }
+  markCells();
   if(!drag)select(focus||board.items.find(a=>a.key==='b'+P.bait)||board.items.find(a=>a.z===z))
  }
  prev.onclick=()=>{if(!drag)show(z-1)};
@@ -147,7 +176,7 @@ function mountStorage(fish){
    if(d<distance&&board.fits(a,x,y,z,a.h,a.w)){distance=d;best={x,y}}
   }
   if(!best)return toast('没有足够的空间',1100);
-  board.place(a,best.x,best.y,z,true);position(a);save()
+  board.place(a,best.x,best.y,z,true);position(a);markCells();save()
  }
  turn.onclick=rotate;
  // A full page can still be rearranged by exchanging two equal footprints.
@@ -176,7 +205,7 @@ function mountStorage(fish){
   if(e.pointerId!==drag?.id)return;
   const d=drag,a=d.a,dx=e.clientX-d.startX,dy=e.clientY-d.startY;
   if(!d.moved&&Math.hypot(dx,dy)<5)return;
-  d.moved=true;
+  if(!d.moved){d.moved=true;markCells()}
   a.el.classList.add('dragging');
   a.el.style.transform='translate('+dx+'px,'+dy+'px)';
   // Hover a page arrow to carry the same item between trays.

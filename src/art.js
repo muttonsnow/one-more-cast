@@ -321,15 +321,15 @@ function rodGuide(s,tx,ty,z,t){
  c.save();c.translate(tx,ty);c.scale(z,z);
  if(s.tension>=81){
   const r=9+1.6*Math.sin(t*16);
-  oval(0,0,r,r,'#ff542fbb','#fff5c6',1.4);
+  oval(0,0,r,r,'#f34122');
   line('#fff8e4',2.2,0,-4,0,1);oval(0,4,1.25,1.25,'#fff8e4')
  }else if(s.tension<=16){
   const r=8+1.7*Math.sin(t*12);
-  oval(0,0,r,r,'#168edb','#efffff',1.5);
+  oval(0,0,r,r,'#168edb');
   line('#eaffff',2,-4,-2,0,3,4,-2)
  }else if(steady){
   oval(0,0,9,9,'#6effce40');
-  oval(0,0,4.8,4.8,'#65ffbc','#084d44',1.8);
+  oval(0,0,4.8,4.8,'#65ffbc');
   oval(-1,-1,1.6,1.6,'#f7ffdf')
  }
  if(!steady){
@@ -517,18 +517,26 @@ function focus(w,h,s,t){
  let bit=s.phase==='bite',k=bit?1:clamp(s.age/s.limit);
  let r=Math.min(w*.208,h*.098),x=w*.5,y=h*.246;
  c.save();c.translate(x,y);
- c.shadowColor='#122f4399';c.shadowBlur=18;oval(0,0,r,r,'#336f78',bit?'#ffcf65':'#fff8db',3);c.shadowBlur=0;
- c.clip();let g=c.createLinearGradient(0,-r,0,r);g.addColorStop(0,'#a7eee3');g.addColorStop(1,'#317684');c.fillStyle=g;c.fillRect(-r,-r,r*2,r*2);
- poly('#e7fff932',-.85*r,-r,-.4*r,-r,.35*r,r,.25*r,r);poly('#fff7d831',-.25*r,-r,.4*r,-r,.67*r,r,.53*r,r);
+ // Diffuse underwater light, with no hard edge between the fish and the lake.
+ c.save();c.scale(1.48,1);
+ const light=c.createRadialGradient(0,0,0,0,0,1.48*r);
+ light.addColorStop(0,'#b9f8ed');light.addColorStop(.4,'#8ae2dced');light.addColorStop(.73,'#27728990');light.addColorStop(1,'#1b586d00');
+ c.fillStyle=light;c.fillRect(-1.5*r,-1.5*r,3*r,3*r);c.restore();
  for(let j=0;j<12;j++){let q=(j/12+t*.14)%1;oval(Math.sin(j*12.9)*r*.85,r*(1-2*q),j%3+1,j%3+1,null,'#defffb89',1)}
  let hx=r*.39,hy=r*(.1+.04*Math.sin(t*3)+(bit?.08:0));
- line('#163842',1.6,hx,-r,hx,hy);
+ const lineFade=c.createLinearGradient(0,-1.25*r,0,hy);lineFade.addColorStop(0,'#16384200');lineFade.addColorStop(.6,'#163842');lineFade.addColorStop(1,'#163842');
+ line(lineFade,1.6,hx,-1.25*r,hx,hy);
  c.strokeStyle='#183544';c.lineWidth=r*.037;c.beginPath();c.arc(hx-r*.103,hy,r*.103,0,Math.PI*1.18);c.stroke();
  poly('#183544',hx-r*.24,hy-.12*r,hx-.22*r,hy,hx-.14*r,hy-.046*r);
  oval(hx-.175*r,hy-.04*r,.068*r,.061*r,'#f9b449','#7e461e',1.3);
  let dist=bit?.02:.095+(1-k)**2*.68+.03*Math.sin(k*8);
  drawFish(c,s.fish.id,hx-r*(.71+dist),hy+r*.005,1.12*r,t*(bit?2:1),false,true);
- c.restore();if(bit){c.strokeStyle='#ffb736';c.lineWidth=5;c.beginPath();c.arc(x,y,r+2,-Math.PI/2,TAU*(1-s.age/s.limit)-Math.PI/2);c.stroke()}
+ if(bit){
+  const remaining=clamp(1-s.age/s.limit),span=r*.78*remaining;
+  c.shadowColor='#0a3549';c.shadowBlur=5;c.lineCap='round';
+  line(remaining<.24?'#ff9970':'#ffdc71',3,-span,r*.86,span,r*.86)
+ }
+ c.restore();
 }
 function paint(ctx,w,h,ratio,s,t,env){
  c=ctx;ctx.setTransform(ratio,0,0,ratio,0,0);c.save();drawLake(c,w,h,t,env);c.restore();

@@ -78,7 +78,7 @@ function offerTraits(){
 function openPage(kind,arg){
  if((current()==='fight'||current()==='bite'||current()==='approach'||current()==='casting')&&kind!=='help')return;
  if(current()==='waiting'&&['bag','bait','shop','map','craft','book','traits'].includes(kind))return toast(badge('recall','先收竿'));
- let prev=page,panel=$('panel'),old=panel.scrollTop;page=kind;pageArg=arg;
+ let prev=page,panel=$('panel'),old=$('menuBody')?.scrollTop||0;page=kind;pageArg=arg;
  let title='',html='',coins=true,back='';
  $('toast').hidden=true;
  switch(kind){
@@ -149,11 +149,11 @@ function openPage(kind,arg){
  default:return closePage()
  }
  $('overlay').hidden=false;
- panel.innerHTML=`<div class="bar">${back?button(back,icon('back'),'back','',false,'返回'):''}<h2>${title}</h2><span class="space"></span>${coins?cash(P.coins):''}${kind!=='offer'?'<button aria-label="关闭" data-act="close" class="x">'+icon('x')+'</button>':''}</div>${html}`;
+ panel.innerHTML=`<div class="bar">${back?button(back,icon('back'),'back','',false,'返回'):''}<h2>${title}</h2><span class="space"></span>${coins?cash(P.coins):''}${kind!=='offer'?'<button aria-label="关闭" data-act="close" class="x">'+icon('x')+'</button>':''}</div><div id="menuBody">${html}</div>`;
  panel.querySelectorAll('[data-fish]').forEach(paintPreview);
- panel.scrollTop=prev===kind?old:0;
  if(kind==='basket'||kind==='bag')mountStorage(kind==='basket');
- if(kind==='craft')bindBowl()
+ if(kind==='craft')bindBowl();
+ $('menuBody').scrollTop=prev===kind?old:0
 }
 function craftHTML(){
  let id=mix.id,mat=id===1?'玉米粉':'虾粉',step=mix.step;
@@ -169,9 +169,8 @@ function craftHTML(){
  return html
 }
 function paintBowl(){
- let cv=$('bowl');if(!cv)return;let c=cv.getContext('2d');c.fillStyle='#ad7648';c.fillRect(0,0,640,295);
+ let cv=$('bowl');if(!cv)return;let c=cv.getContext('2d');c.clearRect(0,0,640,295);
  function ellipse(x,y,a,b,col){c.beginPath();c.ellipse(x,y,a,b,0,0,TAU);c.fillStyle=col;c.fill()}
- for(let i=0;i<24;i++){c.fillStyle=i%5?'#b881514d':'#76472088';c.fillRect(0,i*13,640,4)}
  ellipse(321,199,206,91,'#683b2366');ellipse(320,163,190,124,'#2e575d');ellipse(320,141,198,125,'#ffeed4');ellipse(320,142,181,109,'#519493');ellipse(320,146,175,101,'#183f4c');
  if(mix.step>=2)ellipse(320,159,153,85,'#75bfc1');
  let k=Math.min(1,mix.amount/10);if(mix.step)for(let i=0;i<118;i++){
