@@ -41,7 +41,7 @@ function perkBody(i){
  const effect=['等候 −35%','松手 1 秒换钓','收线张力增幅 −25%','金鲤 ×6','收线 +25%','提竿 +1.2 s','售价 +30%','大鱼 ↑'][i];
  return `<span class="menu-pic">${perkSymbol(i)}</span><span><strong>${traits[i][0]}</strong><small>${effect}</small></span>`
 }
-function siteBadge(i){return icon(['leaf','shield','clock'][i])}
+function siteBadge(i){return icon(['leaf','shield','clock','fish'][i])}
 function mapWeather(){return icon(State.E.weather==='晴'?'sun':State.E.weather==='多云'?'cloud':State.E.season==='冬'?'snow':'rain')}
 function shopSymbol(i){return i<3?baitIcon(i+1):matIcon(shopGoods[i][3])}
 
@@ -56,6 +56,7 @@ function pageView(kind,arg,state){
  row('野钓区',grade(0),button('travel',icon('pin'),'btn',0,false,'进入野钓区'),siteBadge(0))+
  row('保护区',`${icon('warn')} 巡查 · 没收钓具及鱼获<br>${cash('−35')}`,button('travel',icon('pin'),'btn',1,false,'进入保护区'),siteBadge(1))+
  row('收费钓场',`${cash(5)} / min · 偶有空塘`,button('travel',cash(15),'btn',2,State.P.coins<15,'15 币入场，每分钟 5 币'),siteBadge(2))+
+ row('大鱼试钓场','只出大型鱼 · 免费试钓<br>用于测试遛大鱼的难度',button('travel',icon('pin'),'btn',3,false,'进入大鱼试钓场'),siteBadge(3))+
  `<div class="menu-line muted">${icon('spark')} 换点重置强化</div>`;break;
  case 'bag':
  title='背包';

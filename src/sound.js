@@ -1,5 +1,5 @@
 const audio=(()=>{
-let ac,master,wind,water,noise,enabled=true,last=-1,nextBird=3,nextDrop=0;
+let ac,master,wind,water,noise,enabled=true,last=-1,nextBird=3,nextAmb=0,nextLap=1.2;
 function volume(node,v,time=.07){if(node)node.gain.setTargetAtTime(v,ac.currentTime,time)}
 function stream(f,q,type,level,duration,delay=0){
  let src=ac.createBufferSource(),flt=ac.createBiquadFilter(),g=ac.createGain(),now=ac.currentTime+delay;
@@ -9,13 +9,24 @@ function stream(f,q,type,level,duration,delay=0){
  else g.gain.value=level;
  src.start(now,Math.random()*2);if(duration)src.stop(now+duration+.01);return g;
 }
+// 环境水波：慢起慢落，避免短促噪声突然顶出来。
+function swell(f,q,type,level,rise=.6,fall=.9){
+ if(!ac||!enabled)return;
+ let src=ac.createBufferSource(),flt=ac.createBiquadFilter(),g=ac.createGain(),now=ac.currentTime;
+ src.buffer=noise;src.loop=true;flt.type=type;flt.frequency.value=f;flt.Q.value=q;
+ src.connect(flt).connect(g).connect(master);
+ g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(level,now+rise);g.gain.exponentialRampToValueAtTime(.0001,now+rise+fall);
+ src.start(now,Math.random()*2);src.stop(now+rise+fall+.05)
+}
 function init(){
  if(!enabled)return;
  try{
  if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=.66;master.connect(ac.destination);
  noise=ac.createBuffer(1,ac.sampleRate*3,ac.sampleRate);let a=noise.getChannelData(0);
  for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;
- wind=stream(335,.3,'lowpass',.075);water=stream(1550,.8,'bandpass',.024)}
+ // 压低风声底噪，水声改成低频柔和带通；两者从 0 缓慢淡入，不再一开声就砸出来。
+ wind=stream(255,.42,'lowpass',.0001);water=stream(560,.62,'bandpass',.0001);
+ const now=ac.currentTime;wind.gain.setTargetAtTime(.026,now,1.1);water.gain.setTargetAtTime(.014,now,1.4)}
  if(ac.state==='suspended')ac.resume().catch(()=>{})
  }catch(e){enabled=false}
 }
@@ -43,8 +54,16 @@ function play(id){
 }
 function update(t,rain){
  if(!ac||!enabled||ac.state!=='running')return;
- if(t>=nextBird){nextBird=t+5+Math.random()*11;if(rain<.55){let f=1800+Math.random()*1000;for(let j=0;j<3;j++){tone(f*.89,f*1.33,.12,.029,.24*j);tone(f*1.33,f,.13,.02,.24*j+.095)}}}
- if(t>=nextDrop){nextDrop=t+.18+Math.random()*.45;volume(wind,.08+.03*Math.sin(t*.53)+rain*.07,.6);volume(water,.02+rain*.06+Math.random()*.01,.3);let hz=250+Math.random()*560;tone(hz,hz*1.5,.1,.006);stream(650+Math.random()*1300,.7,'bandpass',.02,.28)}
+ if(t>=nextAmb){
+  nextAmb=t+.4;
+  volume(wind,.022+.007*Math.sin(t*.31)+rain*.03,1.1);
+  volume(water,.011+.004*Math.sin(t*.23+1.2)+rain*.028,1.1)
+ }
+ if(t>=nextBird){nextBird=t+5+Math.random()*11;if(rain<.55){let f=1800+Math.random()*1000;for(let j=0;j<3;j++){tone(f*.89,f*1.33,.14,.018,.24*j);tone(f*1.33,f,.15,.013,.24*j+.095)}}}
+ if(t>=nextLap){
+  nextLap=t+2.4+Math.random()*4.2;
+  if(rain<.85)swell(480+Math.random()*260,.58,'bandpass',.012+rain*.015,.6+Math.random()*.35,.85+Math.random()*.5)
+ }
 }
-return {init,play,update,get on(){return enabled},set(on){enabled=on;if(on)init();if(master)volume(master,on?.66:0)},sleep(){if(ac)ac.suspend().catch(()=>{})}};
+return {init,play,update,get on(){return enabled},set(on){enabled=on;if(on)init();if(master)volume(master,on?.66:0,.25)},sleep(){if(ac)ac.suspend().catch(()=>{})}};
 })();

@@ -42,6 +42,7 @@ function sync(){
  const tag=(a,caption,svg)=>`<button data-act="${a}" aria-label="${caption}">${svg}</button>`;
  if(State.E.kind===1||b===3)tags.push(tag('map','有巡查风险',icon('shield')));
  if(State.E.kind===2)tags.push(tag('map','每分钟 5 币',icon('clock')+cash('−5')));
+ if(State.E.kind===3)tags.push(tag('map','大鱼试钓场 · 只出大型鱼',icon('weight')));
  if(State.E.caught||State.E.perks.length)tags.push(tag('traits','鱼汛 '+State.E.caught%3+'/3，强化 '+State.E.perks.length,
    icon('fish')+`<span class="pips">${[0,1,2].map(i=>`<i class="${i<State.E.caught%3?'on':''}"></i>`).join('')}</span>`+(State.E.perks.length?icon('spark')+State.E.perks.length:'')));
  $('conditions').innerHTML=tags.join('');

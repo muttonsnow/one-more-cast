@@ -17,7 +17,7 @@ for (const f of ['utils.js', 'data.js', 'icons.js', 'motion.js', 'species.js', '
 sandbox.species = sandbox.window.species;
 sandbox.bodyTier = sandbox.window.bodyTier;
 const { createRules, species } = sandbox;
-const { spots, traits } = vm.runInContext('({ spots, traits })', sandbox);
+const { spots, traits, sizeLimits } = vm.runInContext('({ spots, traits, sizeLimits })', sandbox);
 const vmMath = vm.runInContext('Math', sandbox);
 const realRandom = vmMath.random;
 let queue = [];
@@ -504,6 +504,54 @@ function startGame(opts) {
   assert.equal(g2.state.E.kind, 0);
   assert.equal(g2.ui.lastPage[0], 'notice');
   assert.equal(g2.ui.lastPage[1], '余额不足，已返回野钓区。');
+  restoreRandom();
+}
+
+// --- 12. big-fish test scene (kind 3): only large fish, free, no patrol --------------
+{
+  const all = Array.from({ length: species.length }, (_, i) => i);
+  for (let seed = 1; seed <= 5; seed++) {
+    const g = startGame({ kind: 3, seed });
+    assert.equal(g.state.E.kind, 3);
+    assert.equal(g.state.E.site, spots[3][seed % 5]);
+    assert.equal(g.state.E.poor, false);
+    assert.deepEqual(Array.from(g.rules.fishPool()), all, 'test scene ignores season and offers every species');
+  }
+  const g = startGame({ kind: 3, seed: 77, P: Object.assign(blankP(), { coins: 50, stock: [0, 4, 2, 3], bait: 3, basket: [{ id: 1, kg: 4, price: 10 }] }) });
+  setRandom(0.5); useQueue();
+  for (let id = 0; id < species.length; id++) {
+    for (let k = 0; k < 40; k++) {
+      const f = g.rules.makeFish(id);
+      assert.ok(f.kg >= sizeLimits[id][1] && f.kg <= species[id].max, `id ${id} kg ${f.kg}`);
+      assert.equal(sandbox.bodyTier(f), 2, `id ${id} must be large`);
+      assert.ok(f.price >= 1);
+    }
+  }
+  for (let k = 0; k < 100; k++) {
+    const id = g.rules.chooseFish(3);
+    assert.ok(id >= 0 && id < species.length);
+  }
+  // explicit min (follow-fish prize) is respected and clamped to the species max
+  const prize = g.rules.makeFish(0, 1.3);
+  assert.ok(prize.kg >= 1.3 && prize.kg <= 1.5);
+  assert.equal(g.rules.makeFish(0, 99).kg, 1.5);
+  // live bait + long play never triggers a patrol or fee
+  g.state.S.phase = 'waiting'; g.state.S.castingBait = 3; g.state.E.played = 999;
+  const coins = g.state.P.coins;
+  setRandom(0); useQueue();
+  g.rules.encounter();
+  assert.equal(g.state.E.kind, 3);
+  assert.equal(g.state.P.coins, coins);
+  assert.equal(g.state.P.basket.length, 1);
+  assert.equal(g.state.P.stock[3], 3);
+  assert.equal(g.ui.lastPage, undefined);
+  // tick keeps the player in the test scene without charging over 90 s
+  const f = startGame({ kind: 3, seed: 5, P: Object.assign(blankP(), { coins: 100 }) });
+  setRandom(0.5); useQueue();
+  for (let i = 0; i < 60 * 90; i++) f.rules.tick(1 / 60);
+  assert.equal(f.state.E.kind, 3);
+  assert.equal(f.state.P.coins, 100);
+  assert.equal(f.state.E.nextFee, 60);
   restoreRandom();
 }
 

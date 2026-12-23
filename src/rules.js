@@ -27,16 +27,25 @@ function weather(dt){
  State.E.cloud=lerp([0,.64,1][l],[0,.64,1][r],f);State.E.rain=lerp(l===2?1:0,r===2?1:0,f);
  let v=State.E.rain>.23?(State.E.season==='冬'?'小雪':'小雨'):State.E.cloud>.25?'多云':'晴';if(v!==State.E.weather){State.E.weather=v;fx.showClimate()}
 }
-function fishPool(){return species.map((sp,id)=>id).filter(i=>species[i].seasons.includes(State.E.season)&&species[i].sites.includes(State.E.kind))}
+function fishPool(){
+ if(State.E.kind===3)return species.map((sp,id)=>id);
+ return species.map((sp,id)=>id).filter(i=>species[i].seasons.includes(State.E.season)&&species[i].sites.includes(State.E.kind))
+}
 function chooseFish(b){
  let ids=fishPool(),weights=ids.map(id=>{
- let f=species[id],scale=[[1,.59,.108,.013],[1,1.32,.85,.095],[1,1.06,.55,.06]][State.E.kind][f.rarity];
+ let f=species[id],scale=[[1,.59,.108,.013],[1,1.32,.85,.095],[1,1.06,.55,.06],[1,1,1,.35]][State.E.kind][f.rarity];
  return scale*(b===f.bait?2.1:1)*(id===7&&has(3)?6:1)*(State.E.depth>4&&f.rarity>0?1.15:1)
  });
  let n=Math.random()*weights.reduce((a,v)=>a+v,0);return ids.find((id,i)=>(n-=weights[i])<0)??ids[0];
 }
 function makeFish(id,min=0){
- let f=species[id],v=+Math.min(f.max,Math.max(min, f.min+(f.max-f.min)*Math.random()**(has(7)?1.5:State.E.kind===2?2.25:3))).toFixed(2);
+ let f=species[id],lo=Math.max(min,f.min),v;
+ if(State.E.kind===3){
+  // 大鱼试钓场：每条鱼都从该鱼种的大型下限抽起，体重在大型区间内均匀分布。
+  lo=Math.min(f.max,Math.max(lo,sizeLimits[id][1]));
+  v=lo+(f.max-lo)*Math.random()
+ }else v=f.min+(f.max-f.min)*Math.random()**(has(7)?1.5:State.E.kind===2?2.25:3);
+ v=+Math.min(f.max,Math.max(min,v)).toFixed(2);
  return {id,kg:v,price:Math.max(1,Math.round(v*f.price*(has(6)?1.3:1)))}
 }
 function cast(){
@@ -88,6 +97,7 @@ function keep(){
  releaseLine();if(State.E.caught%3===0&&State.E.perks.length<traits.length)fx.offerTraits();
 }
 function encounter(){
+ if(State.E.kind===3)return;
  let live=State.S.castingBait===3&&current()!=='ready';
  if(current()==='landed'||current()==='escaped'||(State.E.kind!==1&&!live))return;
  let risk=(State.E.kind===1?clamp(.012+State.E.played*.00043,0,.135):0)+(live?.105:0);

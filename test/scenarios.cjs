@@ -425,4 +425,28 @@ function qte(seed) {
   return { info, beforeMiss, afterMiss, taps, phase: S.phase, qteHidden: qteEl.hidden };
 }
 
-module.exports = { play, menus, miss, sites, boot, gauge, resume, qte };
+// New-build only: the map menu exposes the big-fish test scene (kind 3), travelling
+// there is free, keeps 100 coins and shows its tag in the HUD; the scene renders.
+function bigfish(seed) {
+ let a = (0x9e3779b9 ^ seed) | 0;
+ Math.random = function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+ const cur = () => (typeof State !== 'undefined') ? State : { P: P, S: S, E: E };
+ try { Object.defineProperty(Document.prototype, 'hidden', { get() { return true; }, configurable: true }); } catch (e) {}
+ T = 0; enter(0, 4242); T = 0;
+ openPage('map');
+ const mapHtml = $('panel').innerHTML;
+ const hasRow = mapHtml.includes('大鱼试钓场') && mapHtml.includes('data-v="3"');
+ const oldDateNow = Date.now; Date.now = () => 1700000000000;
+ act('travel', 3);
+ T = 0.5;
+ art.paint(ctx, 400, 700, 1, cur().S, T, cur().E);
+ const shot = scene.toDataURL();
+ Date.now = oldDateNow;
+ return {
+  hasRow, kind: cur().E.kind, site: cur().E.site, page, coins: cur().P.coins,
+  mapTag: $('conditions').innerHTML.includes('大鱼试钓场'),
+  renderLen: shot.length, hudPhase: $('hud').dataset.phase,
+ };
+}
+
+module.exports = { play, menus, miss, sites, boot, gauge, resume, qte, bigfish };
