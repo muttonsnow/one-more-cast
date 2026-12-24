@@ -159,32 +159,32 @@ function startGame(opts) {
 {
   const { state, log, rules } = startGame();
   rules.cast();
-  assert.equal(state.S.biteLeft, 15, 'normal cast plans a 15 s wait until the float goes under');
+  assert.equal(state.S.biteLeft, 7, 'normal cast plans a 7 s wait until the float goes under');
   setRandom(0.5); useQueue();
   rules.waitFish();
   assert.equal(state.S.phase, 'waiting');
-  assert.ok(Math.abs(state.S.limit - (15 - 1.75)) < 1e-9);
+  assert.ok(Math.abs(state.S.limit - (7 - 1.75)) < 1e-9);
   assert.equal(state.S.landing, true);
   assert.ok(log.includes('showCue:watch'));
-  // completed casts keep the same ~15 s target (the wait phase leaves 1.75 s for the last approach)
+  // completed casts keep the same ~7 s target (the wait phase leaves 1.75 s for the last approach)
   state.P.total = 3; state.S.tries = 1; state.S.biteLeft = 0;
   rules.waitFish();
-  assert.ok(Math.abs(state.S.limit - (15 - 1.75)) < 1e-9);
+  assert.ok(Math.abs(state.S.limit - (7 - 1.75)) < 1e-9);
   // live bait is 0.56x faster, perk 0 is 0.65x faster
   state.S.biteLeft = 0; state.S.castingBait = 3;
   rules.waitFish();
-  assert.ok(Math.abs(state.S.limit - (15 * 0.56 - 1.75)) < 1e-9);
-  // 15 * 0.56 * 0.65 = 5.46 clamps up to the 6 s floor
+  assert.ok(Math.abs(state.S.limit - (7 * 0.56 - 1.75)) < 1e-9);
+  // 7 * 0.56 * 0.65 = 2.548 仍高于 2 秒下限
   state.S.biteLeft = 0; state.E.perks = [0];
   rules.waitFish();
-  assert.ok(Math.abs(state.S.limit - (6 - 1.75)) < 1e-9);
+  assert.ok(Math.abs(state.S.limit - (7 * 0.56 * 0.65 - 1.75)) < 1e-9);
   // poor pond is 3.7x slower
   state.S.biteLeft = 0; state.E.poor = true;
   rules.waitFish();
-  assert.ok(Math.abs(state.S.limit - (15 * 0.56 * 0.65 * 3.7 - 1.75)) < 1e-9);
+  assert.ok(Math.abs(state.S.limit - (7 * 0.56 * 0.65 * 3.7 - 1.75)) < 1e-9);
   state.S.biteLeft = 0; state.S.castingBait = 0; state.E.perks = [];
   rules.waitFish();
-  assert.ok(Math.abs(state.S.limit - (15 * 3.7 - 1.75)) < 1e-9);
+  assert.ok(Math.abs(state.S.limit - (7 * 3.7 - 1.75)) < 1e-9);
   restoreRandom();
 }
 
@@ -315,6 +315,12 @@ function startGame(opts) {
   gs.rules.land();
   assert.equal(gs.state.S.slip, true);
   assert.ok(gs.log.includes('showLanded:1:true:true'), 'slip is reported to the panel');
+  // 提前脱手只有千分之一的概率：0.2% 的随机数不再脱手
+  const gs2 = startGame({ P: Object.assign(blankP(), { total: 2, records: { 1: 2 } }) });
+  Object.assign(gs2.state.S, { phase: 'fight', age: 1, stamina: 0, finished: true, finishTime: 0.7, fish: { id: 1, kg: 3.2, price: 26 } });
+  setRandom(0.002); useQueue();
+  gs2.rules.land();
+  assert.equal(gs2.state.S.slip, false, 'early slip is a 1/1000 roll');
   // let the slipped fish go: after 1.4 s it becomes escaped and the escape art is shown
   const ge = startGame({ P: Object.assign(blankP(), { total: 2 }) });
   Object.assign(ge.state.S, { phase: 'fight', age: 1, stamina: 0, finished: true, finishTime: 0.7, fish: { id: 1, kg: 3.2, price: 26 } });
@@ -333,7 +339,8 @@ function startGame(opts) {
     gh.rules.land();
     const S = gh.state.S;
     assert.equal(S.slip, false, 'normal landing should not start as a random slip');
-    assert.ok(S.escapeAt > 4 && S.jumpAt < S.escapeAt && S.struggleAt < S.jumpAt, 'hold timeout timeline');
+    assert.equal(S.escapeAt, 60, 'a fish kept in hand escapes exactly after 1 minute');
+    assert.ok(S.jumpAt < S.escapeAt && S.struggleAt < S.jumpAt, 'hold timeout timeline');
     const dt = 1 / 60;
     // still held right before the jump, and the struggle cue has fired
     while (S.age < S.jumpAt - 0.05) gh.rules.tick(dt);
@@ -395,7 +402,7 @@ function startGame(opts) {
   setRandom(0.5); useQueue();
   g.rules.tick(0.83); // pass casting limit
   assert.equal(g.state.S.phase, 'waiting');
-  assert.ok(g.state.S.limit > 11, 'normal cast should wait ~15 s before the approach: ' + g.state.S.limit);
+  assert.ok(g.state.S.limit > 4, 'normal cast should wait ~7 s before the approach: ' + g.state.S.limit);
   g.rules.tick(50);
   assert.equal(g.state.S.phase, 'approach');
   const approachLimit = g.state.S.limit;
@@ -638,7 +645,7 @@ function startGame(opts) {
   assert.ok(at(12).scale === at(18).scale, 'beyond 11 m the scale stays at its smallest');
 }
 
-// --- 14. 上钩前节奏：抛竿到浮漂完全沉没约 15 秒，活饵缩短 ---------------
+// --- 14. 上钩前节奏：抛竿到浮漂完全沉没约 7 秒，活饵缩短 ---------------
 {
   const timeToSubmerged = extra => {
     const g = startGame(extra);
@@ -649,9 +656,9 @@ function startGame(opts) {
     return t;
   };
   const normal = timeToSubmerged();
-  assert.ok(normal >= 14.5 && normal <= 16.5, `normal cast should bite around 15 s, got ${normal.toFixed(2)} s`);
+  assert.ok(normal >= 6.5 && normal <= 7.7, `normal cast should bite around 7 s, got ${normal.toFixed(2)} s`);
   const live = timeToSubmerged({ P: Object.assign(blankP(), { bait: 3, stock: [0, 4, 2, 1] }) });
-  assert.ok(live >= 7.5 && live <= 10, `live bait should bite around 8.4 s, got ${live.toFixed(2)} s`);
+  assert.ok(live >= 3.5 && live <= 4.5, `live bait should bite around 3.9 s, got ${live.toFixed(2)} s`);
 }
 
 // --- 15. 四件套：漂座读口窗口、大物掉落 ----------------------------------------------

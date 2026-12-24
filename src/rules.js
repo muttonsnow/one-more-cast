@@ -5,12 +5,12 @@ function createRules(fx){
 const has=State.has,current=State.current;
 const fishLoad=f=>fx.fight().fishLoad(f);
 let didCast=false;
-// 上钩前等待：从抛竿到浮漂完全沉没约 15 秒。先按剩余时间等鱼，给最后一次试探留约 1.75 秒；
-// 活饵、聚鱼窝、空塘沿用原倍率，并限制在 6–75 秒内。
-const BITE_DELAY=15,APPROACH_LEAD=1.75;
+// 上钩前等待：从抛竿到浮漂完全沉没平均约 7 秒。先按剩余时间等鱼，给最后一次试探留约 1.75 秒；
+// 活饵、聚鱼窝、空塘沿用原倍率，并限制在 2–35 秒内。
+const BITE_DELAY=7,APPROACH_LEAD=1.75;
 function biteDelay(){
  const mult=(State.S.castingBait===3?.56:1)*(has(0)?.65:1)*(State.E.poor?3.7:1);
- return clamp(BITE_DELAY*mult,6,75);
+ return clamp(BITE_DELAY*mult,2,35);
 }
 
 // 原地清空 State.S 再重填，保持对象身份，战斗引擎在 createFight 时取的引用长期有效。
@@ -92,13 +92,14 @@ function releaseLine(msg){
  resetState(State.S.aim);State.S.stow=stow;
  if(State.P.bait&&!State.P.stock[State.P.bait])State.P.bait=0;State.save();fx.sync();if(msg)fx.toast(msg)
 }
-// 鱼提在手里：落地后约 4.6 秒内不放入鱼篮就会溜走；最后半秒多是从手上蹦起跳走的动画，
-// 之前约 1 秒鱼会越挣越凶并甩出水声作为提醒。随机脱手（slip）走同一条时间轴，1.4 秒后滑走。
-const HOLD_TIME=4.6,JUMP_TIME=.55,SLIP_ESCAPE=1.4,STRUGGLE_LEAD=.95;
+// 鱼提在手里：1 分钟内不放入鱼篮，只有约千分之一的概率提前脱手；提满 1 分钟必定挣脱。
+// 最后半秒多是从手上蹦起跳走的动画，之前约 1 秒鱼会越挣越凶并甩出水声作为提醒。
+// 随机脱手（slip）走同一条时间轴，1.4 秒后滑走。
+const HOLD_TIME=60,JUMP_TIME=.55,SLIP_ESCAPE=1.4,STRUGGLE_LEAD=.95;
 function land(){
  if(current()!=='fight'||State.S.stamina!==0||!State.S.finished||State.S.finishTime<.66)return;
  let f=State.S.fish;State.S.distance=0;
- let flee=Math.random()<.002+.012*clamp(f.kg/18);
+ let flee=Math.random()<.001;
  State.S.slip=flee;
  State.S.escapeAt=flee?SLIP_ESCAPE:HOLD_TIME;
  State.S.jumpAt=State.S.escapeAt-JUMP_TIME;
