@@ -574,6 +574,8 @@ function startGame(opts) {
   assert.ok(near.scale > mid.scale && mid.scale > far.scale, 'paying out line should shrink the float');
   assert.ok(at(12).y < at(8).y, 'feeding from 8 to 12 m moves farther, never closer');
   assert.ok(at(1).far === 0 && at(20).far === 1, 'distance maps onto the 0..1 far range');
+  assert.ok(at(2).scale - at(10).scale > .3, 'fights in the common 2–10 m range should visibly shrink/grow: ' + at(2).scale + ' vs ' + at(10).scale);
+  assert.ok(at(12).scale === at(18).scale, 'beyond 11 m the scale stays at its smallest');
 }
 
 // --- 14. 上钩前节奏：抛竿到浮漂完全沉没约 15 秒，活饵缩短 ---------------

@@ -12,12 +12,13 @@ const Motion = (() => {
   if (!s.willBite) return .21 * dip(.47, .82);
   return .38 * dip(dipBeats[0], .30) + .61 * dip(dipBeats[1], .33) + clamp((u - .79) / .21) ** 1.65
  }
- // 遛鱼画面透视：distance 是已放出的线长（鱼离岸距离），放线越多画面位置越高、越小（更远），
- // 收线越多位置越低、越大（更近）。绝对映射，不再用相对 initial 的进度，避免超过起钓距离后卡住。
- function fightLayout(s,h){
-  const span=Math.max(8,(s.maxDistance||20)-1),far=clamp((s.distance-1)/span,0,1);
-  return {far,y:h*(.56-.16*far),scale:1-.36*far};
- }
+// 遛鱼画面透视：distance 是已放出的线长（鱼离岸距离），放线越多画面位置越高、越小（更远），
+// 收线越多位置越低、越大（更近）。绝对映射，不再用相对 initial 的进度，避免超过起钓距离后卡住。
+// 常见遛鱼距离只有 1–11 米，所以 1→11 米就用满 0.58–1 的缩放，让鱼影、水花与浮漂的前后大小变化看得出来。
+function fightLayout(s,h){
+ const span=Math.min(11,Math.max(8,(s.maxDistance||20)-1)),far=clamp((s.distance-1)/span,0,1);
+ return {far,y:h*(.56-.16*far),scale:1-.42*far};
+}
  // 竿尖趋势预告：预判绿框下一步会往哪一侧移动（+1 右 / -1 左），只读遛鱼状态、不改规则。
  // kind: 'charge' 鱼蓄力即将猛冲（贴边掉头已计入）、'run' 猛冲中定向拉扯、
  //       'turn' 掉头/回游换边、'drift' 平时缓慢漂移（不单独提示）。urgency 0–1 表示临近程度。
