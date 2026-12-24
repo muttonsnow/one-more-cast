@@ -205,6 +205,51 @@ function startFight(engine, state, fish) {
   assert.ok(log3.some(x => x.includes('提竿没抓准')));
 }
 
+// --- 3b. big fish (≥5 kg) needs two successful in-zone strikes; small/medium one ---
+{
+  const needFor = kg => {
+    const { engine, state } = setup();
+    Object.assign(state.S, { phase: 'submerged', age: .1, limit: 1, fish: { id: 2, kg }, distance: 10, initial: 10, fx: .5, target: .2, tries: 1 });
+    engine.beginBite();
+    return state.S.q.need;
+  };
+  assert.equal(needFor(0.5), 1);
+  assert.equal(needFor(4.99), 1);
+  assert.equal(needFor(5), 2);
+  assert.equal(needFor(18), 2);
+
+  const { engine, state, log } = setup();
+  const S = state.S;
+  Object.assign(S, { phase: 'submerged', age: .1, limit: 1, fish: { id: 2, kg: 8 }, distance: 10, initial: 10, fx: .5, target: .2, tries: 1 });
+  engine.beginBite();
+  assert.equal(S.phase, 'bite');
+  assert.equal(S.q.need, 2);
+  assert.ok(S.limit > 3.9, 'big-fish QTE should allow extra time for the second strike: ' + S.limit);
+  const waitZone = () => {
+    for (let i = 0; i < 600; i++) {
+      const q = S.q;
+      if (S.age >= q.armed && S.age >= q.blocked && Math.abs(q.point - q.center) <= q.half * .55) return;
+      S.age += DT; engine.moveQTE(DT);
+    }
+    throw new Error('never reached green zone');
+  };
+  waitZone();
+  engine.beginSwipe(); engine.swipeMove(.5); engine.releaseSwipe(.5);
+  assert.equal(S.phase, 'bite', 'one strike should not hook a big fish');
+  assert.equal(S.q.hits, 1);
+  assert.equal(S.q.damage, 12);
+  assert.ok(S.q.feedback.includes('补一竿'), S.q.feedback);
+  assert.ok(!log.includes('phase:fight'), 'fight should not start after the first strike');
+  waitZone();
+  engine.beginSwipe(); engine.swipeMove(1); engine.releaseSwipe(1);
+  assert.equal(S.phase, 'fight');
+  assert.equal(S.q.hits, 2);
+  assert.equal(S.q.damage, 32);
+  assert.equal(S.stamina, 100 - 32, 'big fish opening stamina should subtract both strikes');
+  assert.ok(S.notice.includes('补竿') && S.notice.includes('-32'), S.notice);
+  assert.equal(log.filter(x => x === 'audio:strike').length, 1, 'strike sound only on the final strike');
+}
+
 // --- 4. a competent angler lands a fish; invariants hold every tick -------------
 {
   const { engine, state, log } = setup();

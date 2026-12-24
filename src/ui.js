@@ -119,16 +119,25 @@ function showEscape(){
  $('landed').innerHTML=`<div class="title" aria-label="鱼挣脱了"><div class="stars">${icon("broken")}</div><h1>鱼挣脱了</h1></div><div id="tipFree">${icon("tap")}</div>`
 }
 function qteHUD(){
- const q=State.S.q,win=Math.abs(q.point-q.center)<=q.half,sw=!!(q.swipe&&current()==='bite');
+ const q=State.S.q,need=q.need||1,win=Math.abs(q.point-q.center)<=q.half,sw=!!(q.swipe&&current()==='bite');
  const miss=State.S.age<q.until&&!sw,caught=sw?q.swipe.wasInZone:q.hits>0,power=clamp(q.power||0,0,1);
+ const steps=$('qSteps');
+ if(+steps.dataset.need!==need){
+  steps.dataset.need=need;
+  steps.querySelectorAll(':scope>i').forEach(el=>el.remove());
+  const bar=steps.querySelector('#qPower');
+  for(let i=0;i<need;i++)bar.before(document.createElement('i'));
+ }
  $('qClock').style.setProperty('--left',clamp(1-State.S.age/State.S.limit));
  $('qte').dataset.state=miss?'miss':(win||caught)?'in':'seek';
  $('qte').toggleAttribute('data-swipe',sw);
  $('cursor').style.top=(100*q.point)+'%';
  $('catchZone').style.height=(200*q.half)+'%';$('catchZone').style.top=(100*q.center)+'%';
- const txt=miss?q.feedback:sw?(caught?(power>=.8?'完美发力！松手起竿':'继续上滑，越快越远伤害越高'):'向上滑，让滑块经过绿区'):'滑块经过绿区时向上滑动提竿';
+ const between=q.hits>0&&q.hits<need;
+ const txt=miss?q.feedback:sw?(caught?(q.hits<need-1?'刺中了！松手补下一竿':power>=.8?'完美发力！松手起竿':'继续上滑，越快越远伤害越高'):'向上滑，让滑块经过绿区'):between?(q.feedback||'再向上滑动补一竿！'):'滑块经过绿区时向上滑动提竿';
  if($('qCaption').textContent!==txt)$('qCaption').textContent=txt;
- $('qSteps').firstElementChild.classList.toggle('hit',caught||win);
+ const lit=Math.min(need,q.hits+((sw?caught:win)?1:0));
+ [...steps.children].forEach((el,i)=>el.tagName==='I'&&el.classList.toggle('hit',i<lit));
  $('qPower').firstElementChild.style.transform='scaleX('+power.toFixed(2)+')';
 }
 function sizeScene(){

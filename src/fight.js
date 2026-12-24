@@ -4,26 +4,27 @@
 function createFight(fx){
 const S=State.S;
 // 上钩提竿 QTE：按住并向上滑动。滑动过程中滑块经过绿区即算抓准时机，
-// 滑得越远、越快，起手对鱼体力的初次伤害越高（一次有效的向上滑动即可刺鱼）。
+// 滑得越远、越快，当次对鱼体力的起手伤害越高（4–20）。
+// 小型/中型鱼成功一次即可刺鱼；大型鱼（≥5 kg）要连续成功两次，伤害累计。
 function beginBite(){
  if(fx.inPage()||current()!=='submerged'||S.age>=S.limit)return;
  fx.clearControls();
- const starter=!State.P.total,load=fishLoad(S.fish);
+ const starter=!State.P.total,load=fishLoad(S.fish),need=bodyTier(S.fish)===2?2:1;
  const q=S.q={
-  hits:0,miss:0,dir:Math.random()<.5?-1:1,timer:0,center:.5,
+  hits:0,need,damage:0,miss:0,dir:Math.random()<.5?-1:1,timer:0,center:.5,
   half:(starter?.175:.145)-.021*load,pass:(starter?.63:.55)-.046*load,point:.5,until:0,feedback:'',
   power:0,swipe:null,armed:0,blocked:0
  };
  fx.hideToast();
  newPass(q);
- fx.phase('bite',(starter?4.3:3.45)-.32*load);
+ fx.phase('bite',(starter?4.3:3.45)-.32*load+(need>1?.9:0));
  fx.buzz([32,45,48]);fx.audio('cast')
 }
 function newPass(q){
  q.center=.34+.32*Math.random();
  q.timer=0;q.start=q.dir<0?.98:.02;q.point=q.start;
  q.armed=(q.hits?S.age:0)+.10;
- q.until=0;q.feedback='';
+ q.until=0;q.feedback='';q.power=0;
 }
 function moveQTE(dt){
  const q=S.q;
@@ -79,8 +80,14 @@ function releaseSwipe(power){
   q.feedback='滑块没经过绿区，再滑一次';
   q.until=S.age+.55;fx.audio('tap');fx.buzz(22);fx.qteHUD();return
  }
- q.hits=1;q.power=clamp(power,0,1);
- strike(q.power)
+ const p=clamp(power,0,1);
+ q.hits++;q.power=p;q.damage=(q.damage||0)+hookDamage(p);
+ if(q.hits<q.need){
+  newPass(q);
+  q.feedback='刺中了！等滑块再过绿区，补一竿';
+  fx.audio('dip');fx.buzz(24);fx.qteHUD();return
+ }
+ strike(p)
 }
 
 // Quick fish change direction frequently. Heavy fish pull for longer.
@@ -120,12 +127,14 @@ function setFish(f,bonus=0){
  S.maxDistance=Math.max(18,S.initial+10)+tier*1.25
 }
 function strike(power=0){
- if(fx.inPage()||current()!=='bite'||!S.q||S.q.hits<1)return;
- const p=clamp(power,0,1),bonus=hookDamage(p);
+ if(fx.inPage()||current()!=='bite'||!S.q||S.q.hits<S.q.need)return;
+ const p=clamp(power,0,1),bonus=clamp(S.q.damage||hookDamage(p),0,100);
  fx.audio('strike');fx.buzz(38);
  S.initial=S.distance=clamp(S.distance,5.5,15);
  S.fx=clamp(.5+S.target*.27,.24,.76);S.age=0;setFish(S.fish,bonus);
- S.notice=(p>=.8?'暴击提竿！':p>=.5?'有力提竿！':'提竿成功')+' 鱼体力 -'+bonus;
+ const grade=p>=.8?'暴击':p>=.5?'有力':'';
+ const lead=S.q.need>1?(grade?grade+'补竿！':'补竿成功！'):(grade?grade+'提竿！':'提竿成功');
+ S.notice=lead+' 鱼体力 -'+bonus;
  S.noticeUntil=S.age+1.35;
  fx.phase('fight')
 }

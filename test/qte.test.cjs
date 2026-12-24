@@ -43,4 +43,20 @@ assert.ok(r.strong.stamina < r.weak.stamina, 'longer/faster swipe should deal mo
 assert.ok(r.strong.notice.includes('鱼体力 -'), r.strong.notice);
 assert.equal(r.qteHidden, true);
 
-console.log('qte.test.cjs: swipe up sets the hook, taps are ignored, off-zone gives feedback, strong swipe deals ' + (100 - r.strong.stamina) + ' vs weak ' + (100 - r.weak.stamina) + ' opening damage');
+// Big fish (≥5 kg): one in-zone swipe only lands the first hit; a second swipe hooks it.
+assert.equal(r.big.info.need, 2, 'a 8 kg fish should need two strikes');
+assert.equal(r.big.info.pips, 2, 'big fish QTE should show two strike pips');
+assert.equal(r.big.first.ok, true);
+assert.equal(r.big.first.phase, 'bite', 'one strike must not hook a big fish yet');
+assert.equal(r.big.first.hits, 1);
+assert.ok(r.big.first.damage > 0, 'first strike should deal damage: ' + r.big.first.damage);
+assert.equal(r.big.first.lit, 1, 'first pip should light after the first strike');
+assert.ok(r.big.first.caption.includes('补一竿'), 'feedback after first strike: ' + r.big.first.caption);
+assert.equal(r.big.second.ok, true);
+assert.equal(r.big.second.phase, 'fight', 'second in-zone strike hooks the big fish');
+assert.equal(r.big.second.hits, 2);
+assert.equal(r.big.second.stamina, 100 - r.big.second.damage, 'opening stamina should subtract both strikes');
+assert.ok(r.big.second.notice.includes('补竿') && r.big.second.notice.includes('-' + r.big.second.damage), r.big.second.notice);
+assert.equal(r.qteHidden, true);
+
+console.log('qte.test.cjs: swipe up sets the hook, taps are ignored, off-zone gives feedback, strong swipe deals ' + (100 - r.strong.stamina) + ' vs weak ' + (100 - r.weak.stamina) + ' opening damage; 8 kg fish needs 2 strikes (' + r.big.second.damage + ' total damage)');

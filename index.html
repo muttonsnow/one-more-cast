@@ -312,7 +312,7 @@ h2,h3,p{margin:0}h2{font-family:"Songti SC","STSong","SimSun",serif;letter-spaci
 <body>
 <canvas id="backdrop" aria-hidden="true"></canvas>
 <main id="game" aria-label="我在钓鱼">
-<canvas id="scene" aria-label="点水面抛竿或收竿，浮漂点两下后完全沉没时点水面提竿，再在滑块进绿区时点击屏幕两次。左右拖动控竿，顺时针转动线轮收线，逆时针放线"></canvas>
+<canvas id="scene" aria-label="点水面抛竿或收竿，浮漂点两下后完全沉没时点水面提竿，再在滑块经过绿区时按住向上滑动刺鱼，大型鱼要连续两次。左右拖动控竿，顺时针转动线轮收线，逆时针放线"></canvas>
 <div id="hud">
 <div id="top">
 <button id="location" data-act="map" aria-label="选择钓场"><span id="place"></span><span id="climate"></span></button>
@@ -325,7 +325,7 @@ h2,h3,p{margin:0}h2{font-family:"Songti SC","STSong","SimSun",serif;letter-spaci
 <div id="conditions"></div>
 <div id="fishing">
 <div id="tip" role="status" hidden></div>
-<div id="qte" hidden aria-label="提竿：滑块经过绿区时向上滑动，滑得越远越快提竿越有力">
+<div id="qte" hidden aria-label="提竿：滑块经过绿区时向上滑动，滑得越远越快当次伤害越高；大型鱼要连续成功两次">
  <div id="qClock" aria-hidden="true"></div>
  <div class="q-lane"><div id="catchZone"></div><div id="cursor"></div></div>
  <div id="qCaption" role="status"></div>
@@ -2098,26 +2098,27 @@ return {resetState,enter,phase,weather,fishPool,chooseFish,makeFish,cast,waitFis
 function createFight(fx){
 const S=State.S;
 // 上钩提竿 QTE：按住并向上滑动。滑动过程中滑块经过绿区即算抓准时机，
-// 滑得越远、越快，起手对鱼体力的初次伤害越高（一次有效的向上滑动即可刺鱼）。
+// 滑得越远、越快，当次对鱼体力的起手伤害越高（4–20）。
+// 小型/中型鱼成功一次即可刺鱼；大型鱼（≥5 kg）要连续成功两次，伤害累计。
 function beginBite(){
  if(fx.inPage()||current()!=='submerged'||S.age>=S.limit)return;
  fx.clearControls();
- const starter=!State.P.total,load=fishLoad(S.fish);
+ const starter=!State.P.total,load=fishLoad(S.fish),need=bodyTier(S.fish)===2?2:1;
  const q=S.q={
-  hits:0,miss:0,dir:Math.random()<.5?-1:1,timer:0,center:.5,
+  hits:0,need,damage:0,miss:0,dir:Math.random()<.5?-1:1,timer:0,center:.5,
   half:(starter?.175:.145)-.021*load,pass:(starter?.63:.55)-.046*load,point:.5,until:0,feedback:'',
   power:0,swipe:null,armed:0,blocked:0
  };
  fx.hideToast();
  newPass(q);
- fx.phase('bite',(starter?4.3:3.45)-.32*load);
+ fx.phase('bite',(starter?4.3:3.45)-.32*load+(need>1?.9:0));
  fx.buzz([32,45,48]);fx.audio('cast')
 }
 function newPass(q){
  q.center=.34+.32*Math.random();
  q.timer=0;q.start=q.dir<0?.98:.02;q.point=q.start;
  q.armed=(q.hits?S.age:0)+.10;
- q.until=0;q.feedback='';
+ q.until=0;q.feedback='';q.power=0;
 }
 function moveQTE(dt){
  const q=S.q;
@@ -2173,8 +2174,14 @@ function releaseSwipe(power){
   q.feedback='滑块没经过绿区，再滑一次';
   q.until=S.age+.55;fx.audio('tap');fx.buzz(22);fx.qteHUD();return
  }
- q.hits=1;q.power=clamp(power,0,1);
- strike(q.power)
+ const p=clamp(power,0,1);
+ q.hits++;q.power=p;q.damage=(q.damage||0)+hookDamage(p);
+ if(q.hits<q.need){
+  newPass(q);
+  q.feedback='刺中了！等滑块再过绿区，补一竿';
+  fx.audio('dip');fx.buzz(24);fx.qteHUD();return
+ }
+ strike(p)
 }
 
 // Quick fish change direction frequently. Heavy fish pull for longer.
@@ -2214,12 +2221,14 @@ function setFish(f,bonus=0){
  S.maxDistance=Math.max(18,S.initial+10)+tier*1.25
 }
 function strike(power=0){
- if(fx.inPage()||current()!=='bite'||!S.q||S.q.hits<1)return;
- const p=clamp(power,0,1),bonus=hookDamage(p);
+ if(fx.inPage()||current()!=='bite'||!S.q||S.q.hits<S.q.need)return;
+ const p=clamp(power,0,1),bonus=clamp(S.q.damage||hookDamage(p),0,100);
  fx.audio('strike');fx.buzz(38);
  S.initial=S.distance=clamp(S.distance,5.5,15);
  S.fx=clamp(.5+S.target*.27,.24,.76);S.age=0;setFish(S.fish,bonus);
- S.notice=(p>=.8?'暴击提竿！':p>=.5?'有力提竿！':'提竿成功')+' 鱼体力 -'+bonus;
+ const grade=p>=.8?'暴击':p>=.5?'有力':'';
+ const lead=S.q.need>1?(grade?grade+'补竿！':'补竿成功！'):(grade?grade+'提竿！':'提竿成功');
+ S.notice=lead+' 鱼体力 -'+bonus;
  S.noticeUntil=S.age+1.35;
  fx.phase('fight')
 }
@@ -2589,16 +2598,25 @@ function showEscape(){
  $('landed').innerHTML=`<div class="title" aria-label="鱼挣脱了"><div class="stars">${icon("broken")}</div><h1>鱼挣脱了</h1></div><div id="tipFree">${icon("tap")}</div>`
 }
 function qteHUD(){
- const q=State.S.q,win=Math.abs(q.point-q.center)<=q.half,sw=!!(q.swipe&&current()==='bite');
+ const q=State.S.q,need=q.need||1,win=Math.abs(q.point-q.center)<=q.half,sw=!!(q.swipe&&current()==='bite');
  const miss=State.S.age<q.until&&!sw,caught=sw?q.swipe.wasInZone:q.hits>0,power=clamp(q.power||0,0,1);
+ const steps=$('qSteps');
+ if(+steps.dataset.need!==need){
+  steps.dataset.need=need;
+  steps.querySelectorAll(':scope>i').forEach(el=>el.remove());
+  const bar=steps.querySelector('#qPower');
+  for(let i=0;i<need;i++)bar.before(document.createElement('i'));
+ }
  $('qClock').style.setProperty('--left',clamp(1-State.S.age/State.S.limit));
  $('qte').dataset.state=miss?'miss':(win||caught)?'in':'seek';
  $('qte').toggleAttribute('data-swipe',sw);
  $('cursor').style.top=(100*q.point)+'%';
  $('catchZone').style.height=(200*q.half)+'%';$('catchZone').style.top=(100*q.center)+'%';
- const txt=miss?q.feedback:sw?(caught?(power>=.8?'完美发力！松手起竿':'继续上滑，越快越远伤害越高'):'向上滑，让滑块经过绿区'):'滑块经过绿区时向上滑动提竿';
+ const between=q.hits>0&&q.hits<need;
+ const txt=miss?q.feedback:sw?(caught?(q.hits<need-1?'刺中了！松手补下一竿':power>=.8?'完美发力！松手起竿':'继续上滑，越快越远伤害越高'):'向上滑，让滑块经过绿区'):between?(q.feedback||'再向上滑动补一竿！'):'滑块经过绿区时向上滑动提竿';
  if($('qCaption').textContent!==txt)$('qCaption').textContent=txt;
- $('qSteps').firstElementChild.classList.toggle('hit',caught||win);
+ const lit=Math.min(need,q.hits+((sw?caught:win)?1:0));
+ [...steps.children].forEach((el,i)=>el.tagName==='I'&&el.classList.toggle('hit',i<lit));
  $('qPower').firstElementChild.style.transform='scaleX('+power.toFixed(2)+')';
 }
 function sizeScene(){
@@ -2742,7 +2760,7 @@ function pageView(kind,arg,state){
  html='<div class="guide">'+[
  ['tap','点水面抛竿、收竿','空格'],
  ['bobber','浮漂轻顿两次，沉没后点水面提竿','空格'],
- ['hook','提竿后看中央滑块','点击','滑块进绿区时点击屏幕，共两次'],
+ ['hook','提竿后看中央滑块','上滑','滑块经过绿区时按住屏幕向上滑动；小鱼滑中一次就刺鱼，大型鱼（≥5 kg）要连续成功两次，每次按力度扣鱼体力'],
  ['leftRight','顺竿尖箭头横拖，亮绿即稳','← →','顶部仪表（可在设置里整体隐藏为只看竿尖预告）的体力条代表鱼的体力，耗尽后持续收线'],
  ['reel','顺时针收线，逆时针放线','D / A','右手沿圆盘转动；点背包里的鱼竿可调卸力，鱼拉过卸力会自动出线'],
  ['warn','摆尾蓄力时先停转','','猛冲时放线并稳住竿尖，回游时换边压竿、收线'],

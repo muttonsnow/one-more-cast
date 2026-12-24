@@ -436,7 +436,17 @@ function qte(seed) {
   const liveStrong = { caption: cap.textContent, power: powerBar.style.transform };
   ev('pointerup', 180, 220);
   const strong = { ok: okStrong, phase: S.phase, stamina: S.stamina, notice: S.notice, live: liveStrong };
-  return { info, tap, off, weak, strong, phase: S.phase, qteHidden: qteEl.hidden };
+  // Big fish (≥5 kg) needs two successful in-zone swipes; damage from both adds up.
+  Object.assign(S, { phase: 'submerged', age: .1, limit: 1, fish: { id: 2, kg: 8 }, distance: 10, initial: 10, fx: .5, target: .2, tries: 1 });
+  beginBite();
+  const pips = () => [...document.querySelectorAll('#qSteps>i')];
+  const bigInfo = { need: S.q.need, pips: pips().length, caption: cap.textContent };
+  const swipeUp = () => { ev('pointerdown', 180, 520); ev('pointermove', 180, 430); ev('pointerup', 180, 430); };
+  step(6); const okBig1 = readyZone(); swipeUp();
+  const bigFirst = { ok: okBig1, phase: S.phase, hits: S.q.hits, damage: S.q.damage, caption: cap.textContent, lit: pips().filter(p => p.classList.contains('hit')).length };
+  step(8); const okBig2 = readyZone(); swipeUp();
+  const bigSecond = { ok: okBig2, phase: S.phase, hits: S.q.hits, damage: S.q.damage, stamina: S.stamina, notice: S.notice, lit: pips().filter(p => p.classList.contains('hit')).length };
+  return { info, tap, off, weak, strong, big: { info: bigInfo, first: bigFirst, second: bigSecond }, phase: S.phase, qteHidden: qteEl.hidden };
 }
 
 // New-build only: the map menu exposes the big-fish test scene (kind 3), travelling
