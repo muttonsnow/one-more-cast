@@ -67,7 +67,7 @@ function lakeTap(){
  case 'escaped':releaseLine();break;
  }
 }
-// 提竿 QTE：按住后向上滑动。滑得越远、越快，力度越大，起手对鱼体力的初次伤害越高。
+// 提竿 QTE：按住后向上滑动。滑得越远、越快，力度越大，起手越有力（鱼一开始就越被动）。
 // 有效上滑距离按竖向位移计算，横向偏得越多折减越多；速度只算真正移动之后的时间。
 function swipeSample(e,now,sw){
  const up=sw.y0-e.clientY,side=Math.abs(e.clientX-sw.x0);

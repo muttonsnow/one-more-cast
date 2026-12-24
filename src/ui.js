@@ -21,6 +21,7 @@ function showCue(key,value,label){
 function sync(){
  let p=current(),ready=p==='ready',catching=p==='landed'||p==='escaped',fight=p==='fight';
  $('hud').hidden=catching;$('landed').hidden=!catching;$('hud').dataset.phase=p;
+ if(!catching)$('landed').removeAttribute('data-struggle');
  wheel.hidden=!(fight||p==='waiting'||p==='approach'||p==='submerged');
  spoolHUD();
  if(catching){$('toast').hidden=true;return}
@@ -113,20 +114,23 @@ function battleHUD(){
  let msg='';
  if(S.follow)msg='大鱼追来 · 松手 1 秒换钓';
  else if(S.age<S.noticeUntil&&S.notice)msg=S.notice;
- else if(S.stamina>0&&S.maxDistance-S.distance<3)msg='余线不足 3 米';
+ else if(S.stamina>0&&S.maxDistance-S.distance<3)msg='线快放完了 · 快收线';
  if(advice.textContent!==msg)advice.textContent=msg;
  advice.hidden=!msg
 }
-// 上岸面板由规则层传入结果（flee = 落地后挣脱），这里只负责排版。
+// 上岸面板由规则层传入结果（flee = 落地后随机脱手），这里只负责排版。
+// 提在手里太久鱼会挣扎跳走：进入挣扎阶段后 #landed[data-struggle] 亮起警告，提示尽快放入鱼篮。
 function showLanded(f,record,flee){
  const sp=species[f.id];
+ $('landed').removeAttribute('data-struggle');
  $('landed').innerHTML=`<div class="title"><div class="stars" role="img" aria-label="${rarity[sp.rarity]}">${icon('star').repeat(sp.rarity+1)}</div>
  <h1>${sp.name}${record&&!flee?badge('trophy','个人纪录'):''}</h1></div>
- <div class="stats"><div class="values" data-size="${bodyTier(f)}"><b>${bodyLabel(f)}</b><span aria-label="重量 ${f.kg} 千克">${icon('weight')}${f.kg.toFixed(2)} <small>kg</small></span><span aria-label="预计售价 ${f.price} 币">${cash(f.price)}</span></div>
+ <div class="stats"><p class="holdWarn" aria-live="polite">鱼在拼命挣扎，快放进鱼篮！</p><div class="values" data-size="${bodyTier(f)}"><b>${bodyLabel(f)}</b><span aria-label="重量 ${f.kg} 千克">${icon('weight')}${f.kg.toFixed(2)} <small>kg</small></span><span aria-label="预计售价 ${f.price} 币">${cash(f.price)}</span></div>
  <button class="primary" data-act="keep" aria-label="放入鱼篮" ${flee?'disabled':''}>${icon(flee?'waves':'stash')}</button></div>`
 }
 function showEscape(){
- $('landed').innerHTML=`<div class="title" aria-label="鱼挣脱了"><div class="stars">${icon("broken")}</div><h1>鱼挣脱了</h1></div><div id="tipFree">${icon("tap")}</div>`
+ $('landed').removeAttribute('data-struggle');
+ $('landed').innerHTML=`<div class="title" aria-label="鱼溜走了"><div class="stars">${icon("broken")}</div><h1>鱼溜走了</h1></div><div id="tipFree">${icon("tap")}</div>`
 }
 function qteHUD(){
  const q=State.S.q,need=q.need||1,win=Math.abs(q.point-q.center)<=q.half,sw=!!(q.swipe&&current()==='bite');
@@ -144,7 +148,7 @@ function qteHUD(){
  $('cursor').style.top=(100*q.point)+'%';
  $('catchZone').style.height=(200*q.half)+'%';$('catchZone').style.top=(100*q.center)+'%';
  const between=q.hits>0&&q.hits<need;
- const txt=miss?q.feedback:sw?(caught?(q.hits<need-1?'刺中了！松手补下一竿':power>=.8?'完美发力！松手起竿':'继续上滑，越快越远伤害越高'):'向上滑，让滑块经过绿区'):between?(q.feedback||'再向上滑动补一竿！'):'滑块经过绿区时向上滑动提竿';
+ const txt=miss?q.feedback:sw?(caught?(q.hits<need-1?'刺中了！松手补下一竿':power>=.8?'完美发力！松手起竿':'继续上滑，滑得越远越有力'):'向上滑，让滑块经过绿区'):between?(q.feedback||'再向上滑动补一竿！'):'滑块经过绿区时向上滑动提竿';
  if($('qCaption').textContent!==txt)$('qCaption').textContent=txt;
  const lit=Math.min(need,q.hits+((sw?caught:win)?1:0));
  [...steps.children].forEach((el,i)=>el.tagName==='I'&&el.classList.toggle('hit',i<lit));
@@ -174,5 +178,9 @@ function drawFrame(now){
  }
   if(!$('hud').hidden&&!page){
    if($('tip').className==='distance'&&State.S.cueUntil<T)$('tip').hidden=true;
- }
+  }
+  if(current()==='landed'){
+   const el=$('landed'),st=State.S.struggleAt!=null&&State.S.age>=State.S.struggleAt?'1':'';
+   if(el.dataset.struggle!==st)el.dataset.struggle=st;
+  }
 }

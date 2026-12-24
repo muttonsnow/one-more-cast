@@ -90,11 +90,18 @@ function releaseLine(msg){
  resetState(State.S.aim);State.S.stow=stow;
  if(State.P.bait&&!State.P.stock[State.P.bait])State.P.bait=0;State.save();fx.sync();if(msg)fx.toast(msg)
 }
+// 鱼提在手里：落地后约 4.6 秒内不放入鱼篮就会溜走；最后半秒多是从手上蹦起跳走的动画，
+// 之前约 1 秒鱼会越挣越凶并甩出水声作为提醒。随机脱手（slip）走同一条时间轴，1.4 秒后滑走。
+const HOLD_TIME=4.6,JUMP_TIME=.55,SLIP_ESCAPE=1.4,STRUGGLE_LEAD=.95;
 function land(){
  if(current()!=='fight'||State.S.stamina!==0||!State.S.finished||State.S.finishTime<.66)return;
  let f=State.S.fish;State.S.distance=0;
  let flee=Math.random()<.002+.012*clamp(f.kg/18);
  State.S.slip=flee;
+ State.S.escapeAt=flee?SLIP_ESCAPE:HOLD_TIME;
+ State.S.jumpAt=State.S.escapeAt-JUMP_TIME;
+ State.S.struggleAt=Math.max(flee?.25:0,State.S.jumpAt-STRUGGLE_LEAD);
+ State.S.struggled=false;
  phase('landed');fx.audio('land');fx.buzz([34,48,60]);
  let record=!State.P.records[f.id]||State.P.records[f.id]<f.kg;
  fx.showLanded(f,record,flee);
@@ -123,8 +130,16 @@ function tick(dt){
  if(State.S.biteLeft>0&&['casting','waiting','approach'].includes(current()))State.S.biteLeft=Math.max(0,State.S.biteLeft-dt);
  State.S.crankGrip=clamp((State.S.crankGrip||0)+dt*(fx.now()<State.S.crankUntil?8:-5));
  if(current()==='casting'&&State.S.age>=.34&&State.S.age-dt<.34)fx.audio('cast');
- if(current()==='landed'&&State.S.slip&&State.S.age>1.4){phase('escaped');fx.audio('splash');fx.showEscape();return}
- if(current()==='landed'||current()==='escaped')return;
+ if(current()==='landed'){
+  if(!State.S.struggled&&State.S.age>=State.S.struggleAt){
+   State.S.struggled=true;fx.audio('flop');fx.buzz([18,24,20])
+  }
+  if(State.S.age>=State.S.escapeAt){
+   State.S.slip=true;phase('escaped');fx.audio('splash');fx.showEscape()
+  }
+  return
+ }
+ if(current()==='escaped')return;
  State.E.played+=dt;weather(dt);
  if(State.E.kind===2&&State.E.played>=State.E.nextFee){
   if(State.P.coins<5){enter(0);fx.openPage('notice','余额不足，已返回野钓区。');return}

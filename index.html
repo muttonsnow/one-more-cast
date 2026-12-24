@@ -88,6 +88,9 @@ h2,h3,p{margin:0}h2{font-family:"Songti SC","STSong","SimSun",serif;letter-spaci
 #landed .values span{display:flex;align-items:center;gap:6px}#landed .values>span>svg{color:#cbede4;width:1.05em;height:1.05em}
 #landed .values small{font-size:.75em;font-weight:500;color:#daf1e7}
 #landed .primary svg{width:74%;height:74%}
+#landed .holdWarn{margin:0;height:1.45em;display:flex;align-items:center;font-size:clamp(13px,3.7cqw,17px);font-weight:700;letter-spacing:.06em;color:#ffd08a;text-shadow:0 1px 4px #4a1c00;opacity:0;transform:translateY(4px);transition:opacity .25s,transform .25s;pointer-events:none}
+#landed[data-struggle="1"] .holdWarn{opacity:1;transform:none;animation:holdWarn .5s ease-in-out infinite alternate}
+@keyframes holdWarn{to{color:#ff9a72}}
 #tipFree{position:absolute;top:60%;font-size:34px;color:#153c45;animation:tap .85s infinite}
 #scene{cursor:crosshair}
 #tip.finish,#tip.intro{padding:0;pointer-events:none;animation:none;color:#4e331b;font-size:clamp(28px,8cqw,38px);filter:drop-shadow(0 2px 3px #19404572)}
@@ -99,7 +102,7 @@ h2,h3,p{margin:0}h2{font-family:"Songti SC","STSong","SimSun",serif;letter-spaci
 @keyframes ping{from{opacity:1;transform:translate(-50%,-50%) scale(.26)}to{opacity:0;transform:translate(-50%,-50%) scale(2.2)}}
 @keyframes showhand{0%,100%{opacity:0}28%,65%{opacity:.89}}
 
-@media(prefers-reduced-motion:reduce){#tip svg,#tip:after,#tip.intro{animation:none!important}}
+@media(prefers-reduced-motion:reduce){#tip svg,#tip:after,#tip.intro,#landed .holdWarn{animation:none!important}}
 
 
 @media(max-height:640px){#panel{max-height:calc(100% - var(--safe));padding-bottom:var(--foot)}#panel .bar{padding:4px 0;margin:0}#landed{padding-top:calc(var(--safe) + 4cqh);padding-bottom:calc(var(--foot) + 2cqh)}}
@@ -329,7 +332,7 @@ h2,h3,p{margin:0}h2{font-family:"Songti SC","STSong","SimSun",serif;letter-spaci
 <div id="conditions"></div>
 <div id="fishing">
 <div id="tip" role="status" hidden></div>
-<div id="qte" hidden aria-label="提竿：滑块经过绿区时向上滑动，滑得越远越快当次伤害越高；大型鱼要连续成功两次">
+<div id="qte" hidden aria-label="提竿：滑块经过绿区时向上滑动，滑得越远越快鱼越容易被刺牢；大型鱼要连续成功两次">
  <div id="qClock" aria-hidden="true"></div>
  <div class="q-lane"><div id="catchZone"></div><div id="cursor"></div></div>
  <div id="qCaption" role="status"></div>
@@ -1440,29 +1443,33 @@ window.drawLake.invalidate=function(){cached=null}
     pg('#feb678',-37,42,-26,49,-21,57,-34,55);
     ctx.restore();
   }
-  window.drawTrophy=function(ctx,id,cx,cy,length,t=0,body=1,width=length/[.66,.90,1.2][body],slip=0,height=0){
+  window.drawTrophy=function(ctx,id,cx,cy,length,t=0,body=1,width=length/[.66,.90,1.2][body],slip=0,height=0,flop=0){
     const p=(models[id]||models[0]).p,def=shapes[body];
-    const speed=def.tempo,burst=pow(.5+.5*cos(2.72*t*speed+.57),7);
-    const leap=sin(t*24*speed)*burst,form=pose(id,t,body,leap);
+    const speed=def.tempo,tt=t*(1+.9*flop),thrash=sin(tt*19)*flop;
+    const burst=pow(.5+.5*cos(2.72*tt*speed+.57),7);
+    const leap=sin(tt*24*speed)*burst,form=pose(id,tt,body,leap);
     const {px,py,bend}=form,z=length/500;
     const belly=x=>py(x,interp(p,x,2))+bend(x);
     const lift=sin(t*2.4)*.006*width;
-    const angle=-.042+sin(t*2.45)*.016+leap*.033;
-    const y=cy+lift+leap*.011*length;
+    const angle=-.042+sin(t*2.45)*.016+leap*.033+thrash*.09;
+    const y=cy+lift+leap*.011*length-abs(sin(tt*13))*height*.03*flop;
     // Project the contact points to screen space. Hands stay human-sized
     // instead of growing with a trophy fish.
     for(const x of def.grip){
       const side=x<250?1:-1,dx=(px(x)-250)*z,dy=belly(x)*z;
       const tilt=Math.atan2(belly(x+18)-belly(x-18),px(x+18)-px(x-18));
       const unit=width/402;
-      const wrist=angle-leap*.027;
+      const wrist=angle-leap*.027+thrash*.03;
       cradle(ctx,side,cx+dx*cos(wrist)-dy*sin(wrist),
         cy+lift+dx*sin(wrist)+dy*cos(wrist)-unit*10,unit,
         side*max(-.42,min(.42,tilt+angle)),side*(.035+.022*sin(t*1.4)));
     }
-    ctx.save();ctx.translate(cx+.25*width*slip,y+.65*height*slip*slip);ctx.rotate(angle+.32*slip);
-    ctx.scale(z,z);ctx.translate(-250,0);
-    fish(ctx,id,length,t,false,leap,form);
+    // 鱼脱手跳走：先向上蹦起，再沿弧线甩出画面；双手留在原处抓空。
+    const hop=sin(PI*clamp(slip));
+    const jx=cx+width*(.34*slip+.72*slip*slip),jy=y-height*.62*hop+height*.30*slip*slip*slip;
+    ctx.save();ctx.translate(jx,jy);ctx.rotate(angle+.9*slip+.55*slip*slip);
+    const sc=z*(1-.1*slip);ctx.scale(sc,sc);ctx.translate(-250,0);
+    fish(ctx,id,length,tt,false,leap,form);
     ctx.restore();
   };
 })();
@@ -1522,6 +1529,7 @@ function play(id){
  else if(id==='plop'){stream(1850,.7,'bandpass',.23,.34);tone(305,640,.115,.11);tone(470,880,.1,.045,.064)}
  else if(id==='cast'){stream(670,.5,'bandpass',.32,.5);tone(490,150,.24,.05)}
  else if(id==='snap'){tone(420,84,.33,.13,0,'triangle');stream(1800,.5,'highpass',.19,.14)}
+ else if(id==='flop'){stream(1500,.8,'bandpass',.2,.11);tone(220,120,.095,.07,0,'triangle');stream(2700,.9,'bandpass',.06,.07,.03)}
  else tone(540,780,.095,.055)
 }
 function update(t,rain){
@@ -1888,7 +1896,7 @@ function drawPole(w,h,z,tx,ty,load,side,pose,s,hand){
 // 只有用力拉（鱼猛冲 / 竿线绷紧 / 持续收线）时才偶尔把一小截鱼背拉出水面。
 function fightingWater(s,x,y,w,h,t,persp){
  const active=s.stamina>0&&!s.follow,run=active&&s.rushing,charge=active&&s.swim==='warn';
- const returning=active&&s.swim==='return',z=(w/396)*persp;
+ const returning=active&&s.swim==='return',dive=active?clamp(s.dive||0):0,z=(w/396)*persp;
  const size=w*(.19+.10*s.load+.025*s.tier)*persp,heading=s.facing<0?-1:1;
  const u=charge?clamp(s.paceAge/s.runWarning):0;
  // 画面透视：以 1–11 米近端（y=.56h 时 squash≈.274）为基准 1，越远越扁；
@@ -1918,7 +1926,7 @@ function fightingWater(s,x,y,w,h,t,persp){
   ell(-heading*size*(.35+.3*k),2*z,size*(.34+.2*k),size*(.12+.05*k),'#0b2b3566',null,1);
   ell(-heading*size*(.35+.3*k),2*z,size*(.30+.2*k),size*(.09+.045*k),null,'rgba(214,255,243,'+(.25+.35*k)+')',1.6*z);
  }
- if(run||returning||charge){
+ if(charge||returning){
   for(let side of [-1,1])for(let i=0;i<3;i++){
    const k=(s.paceAge*(run?2.4:charge?2:1.2)+i/3)%1;
    const span=run?1.05:.62,lead=.34-.55*k,lo=lead-span;
@@ -1931,22 +1939,36 @@ function fightingWater(s,x,y,w,h,t,persp){
   }
   c.globalAlpha=1
  }
- if(run||charge){
-  const n=run?19:6;
-  for(let i=0;i<n;i++){
-   const k=(i/n+s.paceAge*(run?2.15:1.55))%1;
-   const dx=size*((run?.22:-.24)-k*(run?.82:.18)+Math.cos(i*14.3)*.18);
-   const dy=-(run?.46:.2)*size*3.4*k*(1-k)*(.6+.4*Math.sin(i*11));
+ if(charge){
+  for(let i=0;i<6;i++){
+   const k=(i/6+s.paceAge*1.55)%1;
+   const dx=size*(-.24-k*.18+Math.cos(i*14.3)*.18);
+   const dy=-.2*size*3.4*k*(1-k)*(.6+.4*Math.sin(i*11));
    const rr=(1.25+2.3*k)*z,fr=place(dx,rr);
    c.globalAlpha=(1-k*k)*.95;
    oval(dx*fr,dy,rr*fr,(2.6+2*k)*z,'#eeffff',null,1,-.5)
   }
   c.globalAlpha=1
  }
- // 偶尔破水：用力拉时，用正弦脉冲间歇露出一小截鱼背/背鳍剪影。
+ // 猛冲下潜：鱼把浮漂和线一起拽进水里，水面只剩打转的漩涡、下沉的暗影与气泡，不再向天空方向窜。
+ if(dive>.02){
+  const r=size*(.66+.4*dive);
+  ell(0,0,r,r*.36,'rgba(8,38,52,'+(.46*dive).toFixed(3)+')',null,1);
+  ell(0,0,r*.7,r*.23,null,'rgba(226,255,247,'+(.62*dive).toFixed(3)+')',1.9*z);
+  for(let i=0;i<3;i++){
+   const u=(s.paceAge*.95+i/3)%1,rr=r*(.3+.95*u);
+   ell(0,0,rr,rr*.34,null,'rgba(224,255,246,'+((1-u)*.6*dive).toFixed(3)+')',(1.8-.6*u)*z);
+  }
+  for(let i=0;i<8;i++){
+   const u=(s.paceAge*1.45+i/8)%1,bx=Math.sin(i*9.1+s.paceAge*4.6)*r*.52,by=-u*size*.52;
+   const rr=(1.1+1.9*u)*z,fr=place(bx,rr);
+   oval(bx*fr,by,rr*fr,rr*.9,'rgba(234,255,255,'+((1-u)*.85).toFixed(3)+')',null,.8)
+  }
+ }
+ // 偶尔破水：用力拉时，用正弦脉冲间歇露出一小截鱼背/背鳍剪影。下潜时鱼在水下，不再露背。
  const strain=active?clamp((s.tension-62)/24):0;
  const haul=s.power>.4?clamp((s.power-.3)/.5)*clamp((s.tension-38)/22):0;
- const effort=Math.max(run?1:0,strain,haul);
+ const effort=Math.max(strain,haul)*(1-dive);
  const pulse=Math.sin(s.age*3.3+s.drift*2.4)*2.6-1.55;
  const peek=effort>0?clamp(pulse)*(effort*effort*(3-2*effort)):0;
  if(peek>.02){
@@ -2087,22 +2109,21 @@ function waterContact(h,s,t){
   return {x:.46+s.aim*.28,y:.49,power,phase:t*8,depth:floatDepth(s)}
  }
  if(s.phase==='fight'){
-  const view=Motion.fightLayout(s,h);
-  const surge=s.rushing&&s.stamina>0;
+  const view=Motion.fightLayout(s,h),dive=clamp(s.dive||0);
   let x=s.fx,y=view.y/h+s.surge+bob;
   if(s.stamina===0){
    x=lerp(x,.445,s.home||0);y=lerp(y,.60,s.home||0)
   }
-  if(surge)y+=Math.sin(t*12)*5/h;
-  // 猛冲时浮漂被向上抬，但不能越过对岸水线（左右岸角比中间高），涟漪才不会跑到岸上。
+  // 猛冲时鱼向下潜，浮漂被拖进水里（rod() 里按 dive 把漂身沉到水面以下），
+  // 涟漪仍留在湖面内：不能越过对岸水线（左右岸角比中间高）。
   const top=shoreTop(x)+.014;
   if(y<top)y=top;
   if(s.finished){
    const k=clamp(s.finishTime/.66);
    x=lerp(x,.45,k);y-=.10*k*k
   }
-  const power=(surge?1.9:s.swim==='warn'?1.15:.55+.004*s.tension)*view.scale;
-  return {x,y,view,power,phase:t*10,depth:view.scale}
+  const power=(dive>.15?1.1+.8*dive:s.swim==='warn'?1.15:.55+.004*s.tension)*view.scale;
+  return {x,y,view,power,phase:t*10,depth:view.scale,dive}
  }
  const x=.46+s.target*.28,y=.49+bob+clamp((s.initial-s.distance)*.011,-.072,.082);
  const splash=s.phase==='submerged'||(s.phase==='waiting'&&s.landing);
@@ -2114,7 +2135,7 @@ function waterContact(h,s,t){
 function waterFx(w,h,s,t,hit){
  const fx=w*hit.x,fy=h*hit.y,fight=s.phase==='fight',age=s.age,scale=w/396;
  if(!(s.phase==='ready'||s.phase==='casting'))
-  rings(fx,fy,w,h,t,fight?(.95+.55*clamp(s.tension/100))*hit.view.scale:1+.55*(hit.dip||0),scale*hit.depth);
+  rings(fx,fy,w,h,t,fight?(.95+.55*clamp(s.tension/100)+.45*clamp(s.dive||0))*hit.view.scale:1+.55*(hit.dip||0),scale*hit.depth);
  if(s.phase==='submerged'&&age<.52)splashAt(fx,fy,scale*.63,age/.52);
  if(s.phase==='approach'&&s.willBite){
   for(const at of Motion.dipBeats){
@@ -2128,6 +2149,7 @@ function waterFx(w,h,s,t,hit){
 function rod(w,h,s,t,hit){
  let fight=s.phase==='fight',ready=s.phase==='ready',cast=s.phase==='casting',age=s.age,scale=w/396;
  let tension=s.tension/100,k=cast?clamp(age/s.limit):0;
+ const dive=fight?clamp(s.dive||0):0;
  let fx=w*hit.x,fy=h*hit.y;
  let tx=w*(.65+s.aim*.29+.016*Math.sin(t*1.2)),ty=h*.364+Math.sin(t*2)*2;
  const stow=s.stow?clamp(((cast?s.stow.start:0)+age)/.42):1;
@@ -2155,7 +2177,7 @@ function rod(w,h,s,t,hit){
   ty+=Math.sin(t*15)*tension*3;tx=lerp(tx,fx,tension*.42);
   if(run){
    const drag=s.heavy*Math.sin(Math.PI*clamp(s.paceAge/s.runLength));
-   ty+=Math.sin(t*19)*7+h*.046*drag;
+   ty+=Math.sin(t*19)*7+h*.046*drag+h*.03*dive;
    tx=lerp(tx,fx,drag*.25)
   }
   // 蓄力前摇：鱼摆尾蓄力时竿尖先向绿框将要滑去的一侧微偏并轻颤，提前半拍给方向。
@@ -2192,7 +2214,9 @@ function rod(w,h,s,t,hit){
  const rest=(ready||cast)?ease(stow)*(1-ease(k/.16)):0;
  const tilt=(.065-.053*rest)*Math.sin(t*2.8)-fly*1.24+(cast?.65*Math.sin(Math.PI*clamp(k/.42)):0)+(fight?s.surge*1.6:0);
  const drag=fight&&s.rushing&&s.stamina>0?7*Math.sin(Math.PI*clamp(s.paceAge/s.runLength)):0;
- const floatY=fy+drag*z;
+ // 猛冲下潜：浮漂被拖入水下，dip 超过漂身长度即被水面裁掉（看不见浮标），回游后再浮起。
+ const sink=dive*(tip+20);
+ const floatY=fy+(drag+sink)*z;
  const endX=fx+tip*z*Math.sin(tilt);
  const endY=Math.min(waterline,floatY-tip*z*Math.cos(tilt));
  const bendX=fight?scale*slack*32:lerp(-10-fly*w*.13,8*scale,rest);
@@ -2204,7 +2228,7 @@ function rod(w,h,s,t,hit){
  }
  c.strokeStyle=strain>=.875?'#ff6643':strain>.23?'#ffcb68':slack>.6?'#cbf6ff':'#fffde7f2';
  c.lineWidth=(fight?1.7+strain:1.2-.22*rest)*scale;c.stroke();
- if(!underwater)bobber(fx,floatY,waterline,z,t,afloat,tilt,tip);
+ if(!underwater&&dive<.98)bobber(fx,floatY,waterline,z,t,afloat,tilt,tip);
  const hand=ready?1-ease((stow-.58)/.42):cast?Math.max(1-ease((stow-.58)/.42),ease(k/.12)):1;
  drawPole(w,h,scale,tx,ty,tension,fight?s.bendSide:0,pose,s,hand);
  if(fight)rodGuide(s,tx,ty,scale,t)
@@ -2217,9 +2241,23 @@ function paint(ctx,w,h,ratio,s,t,env){
  if(over){
  let g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#082b40ab');g.addColorStop(.5,'#12364432');g.addColorStop(1,'#051f2b99');c.fillStyle=g;c.fillRect(0,0,w,h);
  if(s.phase==='landed'){
-  const k=clamp(s.age/.45),slip=s.slip?clamp((s.age-1.05)/.35):0;
+  const k=clamp(s.age/.45);
+  // 提在手里太久：鱼先越挣越凶，最后从手上蹦起、划一道弧线跳出画面。
+  const escapeAt=s.escapeAt??1e9,jumpAt=s.jumpAt??1e9,struggleAt=s.struggleAt??1e9;
+  const jump=clamp((s.age-jumpAt)/Math.max(.05,escapeAt-jumpAt));
+  const flop=clamp((s.age-struggleAt)/.9);
   const height=h*(.41+Math.max(0,w/h-.49)*.16+.3*(1-k)**3);
-  drawTrophy(c,s.fish.id,w*.5,height,w*bodyLength(s.fish),t,bodyTier(s.fish),w,slip,h)
+  const width=w*bodyLength(s.fish);
+  if(jump>0&&jump<1){
+   // 跃起时甩出的水珠，沿鱼跳走的弧线往后散开。
+   for(let i=0;i<6;i++){
+    const u=jump-.07*(i+1);
+    if(u<=0)continue;
+    const hx=w*.5+width*(.34*u+.72*u*u),hy=height-height*.62*Math.sin(Math.PI*u)+.30*height*u*u*u;
+    oval(hx+Math.sin(i*7.3+jump*11)*width*.05,hy+Math.cos(i*5.1+jump*7)*height*.05,width*(.011+.006*i),width*(.007+.004*i),'#eafff6',null,.8)
+   }
+  }
+  drawTrophy(c,s.fish.id,w*.5,height,width,t,bodyTier(s.fish),w,jump,h,flop)
  }
  else rings(w*.5,h*.51,w,h,t,2)
  }else{pier(w,h,ratio);rod(w,h,s,t,hit)}
@@ -2323,11 +2361,18 @@ function releaseLine(msg){
  resetState(State.S.aim);State.S.stow=stow;
  if(State.P.bait&&!State.P.stock[State.P.bait])State.P.bait=0;State.save();fx.sync();if(msg)fx.toast(msg)
 }
+// 鱼提在手里：落地后约 4.6 秒内不放入鱼篮就会溜走；最后半秒多是从手上蹦起跳走的动画，
+// 之前约 1 秒鱼会越挣越凶并甩出水声作为提醒。随机脱手（slip）走同一条时间轴，1.4 秒后滑走。
+const HOLD_TIME=4.6,JUMP_TIME=.55,SLIP_ESCAPE=1.4,STRUGGLE_LEAD=.95;
 function land(){
  if(current()!=='fight'||State.S.stamina!==0||!State.S.finished||State.S.finishTime<.66)return;
  let f=State.S.fish;State.S.distance=0;
  let flee=Math.random()<.002+.012*clamp(f.kg/18);
  State.S.slip=flee;
+ State.S.escapeAt=flee?SLIP_ESCAPE:HOLD_TIME;
+ State.S.jumpAt=State.S.escapeAt-JUMP_TIME;
+ State.S.struggleAt=Math.max(flee?.25:0,State.S.jumpAt-STRUGGLE_LEAD);
+ State.S.struggled=false;
  phase('landed');fx.audio('land');fx.buzz([34,48,60]);
  let record=!State.P.records[f.id]||State.P.records[f.id]<f.kg;
  fx.showLanded(f,record,flee);
@@ -2356,8 +2401,16 @@ function tick(dt){
  if(State.S.biteLeft>0&&['casting','waiting','approach'].includes(current()))State.S.biteLeft=Math.max(0,State.S.biteLeft-dt);
  State.S.crankGrip=clamp((State.S.crankGrip||0)+dt*(fx.now()<State.S.crankUntil?8:-5));
  if(current()==='casting'&&State.S.age>=.34&&State.S.age-dt<.34)fx.audio('cast');
- if(current()==='landed'&&State.S.slip&&State.S.age>1.4){phase('escaped');fx.audio('splash');fx.showEscape();return}
- if(current()==='landed'||current()==='escaped')return;
+ if(current()==='landed'){
+  if(!State.S.struggled&&State.S.age>=State.S.struggleAt){
+   State.S.struggled=true;fx.audio('flop');fx.buzz([18,24,20])
+  }
+  if(State.S.age>=State.S.escapeAt){
+   State.S.slip=true;phase('escaped');fx.audio('splash');fx.showEscape()
+  }
+  return
+ }
+ if(current()==='escaped')return;
  State.E.played+=dt;weather(dt);
  if(State.E.kind===2&&State.E.played>=State.E.nextFee){
   if(State.P.coins<5){enter(0);fx.openPage('notice','余额不足，已返回野钓区。');return}
@@ -2392,8 +2445,9 @@ return {resetState,enter,phase,weather,fishPool,chooseFish,makeFish,cast,waitFis
 function createFight(fx){
 const S=State.S;
 // 上钩提竿 QTE：按住并向上滑动。滑动过程中滑块经过绿区即算抓准时机，
-// 滑得越远、越快，当次对鱼体力的起手伤害越高（4–20）。
-// 小型/中型鱼成功一次即可刺鱼；大型鱼（≥5 kg）要连续成功两次，伤害累计。
+// 滑得越远、越快，起手越有力（内部仍换算成 4–20 的初始优势，但界面只用震动、水花与
+// 「完美/有力/提竿成功」这类定性反馈，不显示任何数值）。
+// 小型/中型鱼成功一次即可刺鱼；大型鱼（≥5 kg）要连续成功两次，优势累计。
 function beginBite(){
  if(fx.inPage()||current()!=='submerged'||S.age>=S.limit)return;
  fx.clearControls();
@@ -2432,7 +2486,7 @@ function inZone(){
  const q=S.q;
  return !!q&&Math.abs(q.point-q.center)<=q.half+.015
 }
-// 起手伤害只由滑动力度（距离+速度）决定：最轻 4，拉满 20。
+// 起手优势只由滑动力度（距离+速度）决定：最轻 4，拉满 20（内部数值，界面只给定性反馈）。
 function hookDamage(power){
  return Math.round(4+16*clamp(power,0,1))
 }
@@ -2501,7 +2555,7 @@ function setFish(f,bonus=0){
  S.stamina=100-bonus;S.rushing=false;S.finished=false;S.finishTime=0;S.home=0;
  S.tension=42;S.aim=0;S.command=0;S.power=0;
  S.dir=S.fx>.60?-1:S.fx<.40?1:Math.random()<.5?-1:1;
- S.tailTime=0;S.facing=S.dir;S.pitch=0;S.surge=0;S.bendSide=S.dir;S.creakAt=0;S.lastReading='';
+ S.tailTime=0;S.facing=S.dir;S.pitch=0;S.surge=0;S.dive=0;S.relief=0;S.bendSide=S.dir;S.creakAt=0;S.lastReading='';
  S.turnAt=S.age+1.95/S.tempo;S.lastPull=S.age;
  S.nextRun=S.age+S.runGap*(.94+.12*Math.random());
  S.swim='pull';S.paceAge=0;S.runs=0;
@@ -2517,13 +2571,15 @@ function setFish(f,bonus=0){
 function strike(power=0){
  if(fx.inPage()||current()!=='bite'||!S.q||S.q.hits<S.q.need)return;
  const p=clamp(power,0,1),bonus=clamp(S.q.damage||hookDamage(p),0,100);
- fx.audio('strike');fx.buzz(38);
+ // 起手反馈不报数值：按力度分档给震感、水纹与定性提示（越用力水花越大、震动越重）。
+ fx.audio('strike');fx.buzz(p>=.8?[54,34,72]:p>=.5?[42,30,52]:[32,24,36]);
  S.initial=S.distance=clamp(S.distance,5.5,15);
  S.fx=clamp(.5+S.target*.27,.24,.76);S.age=0;setFish(S.fish,bonus);
- const grade=p>=.8?'暴击':p>=.5?'有力':'';
+ const grade=p>=.8?'完美':p>=.5?'有力':'';
  const lead=S.q.need>1?(grade?grade+'补竿！':'补竿成功！'):(grade?grade+'提竿！':'提竿成功');
- S.notice=lead+' 鱼体力 -'+bonus;
+ S.notice=lead;
  S.noticeUntil=S.age+1.35;
+ S.pulse=clamp(.45+.55*p,0,1);S.spark=clamp(.4+.6*p,0,1);
  fx.phase('fight')
 }
 function braced(){return Math.abs(S.aim-S.aimCenter)<=S.band}
@@ -2552,7 +2608,7 @@ function loseFish(reason){
 function beginLift(){
  if(current()!=='fight'||S.stamina>0||S.finished||S.follow||S.distance>1.6)return;
  fx.clearControls();S.finished=true;S.finishTime=0;S.liftFrom=S.distance;
- S.tension=14;S.power=0;fx.audio('cast')
+ S.power=0;fx.audio('cast')
 }
 function stage(mode){
  S.swim=mode;S.paceAge=0;S.rushing=mode==='rush';
@@ -2644,9 +2700,12 @@ function pullFish(dt){
  const held=braced(),rush=S.rushing,relief=S.swim==='return';
  const pull=Math.max(0,S.power),feed=Math.max(0,-S.power);
  const size=S.effort,gear=(has(2)?.75:1)*(State.P.rod?.86:1);
+ // 回游的松弛力平滑过渡：猛冲刚结束的一瞬间不会从满拉力直接跳到负值，
+ // 避免不控线时张力断崖式下跌。
+ S.relief=lerp(S.relief||0,relief?1:0,1-Math.exp(-5*dt));
  // Maintaining a bend and matching the fish's direction costs it energy.
  // A sustained hard wind, a sudden run and a slack return have distinct risks.
- let force=rush?(50+13*Math.sin(S.paceAge*5.4))*S.runForce:relief?-24:S.swim==='warn'?5:0;
+ let force=rush?(50+13*Math.sin(S.paceAge*5.4))*S.runForce:relief?-24*S.relief:S.swim==='warn'?5:0;
  const leverage=held?1:1.45+.45*S.heavy;
  let slope=force+pull*(20*leverage+13*size)*gear-feed*(rush?74:56);
  if(!rush){
@@ -2654,12 +2713,17 @@ function pullFish(dt){
  }else slope+=held?-6-3*S.heavy:8*S.heavy;
  // Soften only rising peak loads, leaving ordinary reeling and release unchanged.
  if(slope>0)slope*=1-.30*clamp((S.tension-70)/15);
+ // 不主动放线时限制张力自然回落速度：回游、松手时张力平稳下滑，而不是一下掉一大截。
+ if(slope<0&&feed<.08)slope=Math.max(slope,-(11+5*S.heavy));
  const raw=S.tension+dt*slope,cap=dragCap();
  // 鱼的拉力超过卸力设定时线杯打滑：张力封顶在卸力值，多出的力变成自动出线。
  // 主动收线（pull）时不打滑——猛冲时硬收线仍会把线绷断。
+ // 若收线时把张力拉高到卸力值之上、随后松手，张力按有限速度回落到卸力值（约半秒），
+ // 而不是一帧从八十多直接掉到卸力值，避免「不控线时张力突然下降一大截」。
  if(raw>cap&&pull<.08){
-  const over=raw-cap;
-  S.tension=cap;
+  const capped=S.tension<=cap+1e-6;
+  const over=capped?raw-cap:Math.max(0,Math.min(raw-cap,dt*Math.max(0,slope)));
+  S.tension=capped?cap:Math.max(cap,S.tension+Math.min(0,slope*dt)-dt*30);
   S.distance+=Math.min(over,4)*DRAG_SLIP;
  }else S.tension=raw;
  let gained=pull*(has(4)?1.25:1)*(State.P.rod?1.13:1)*(held?2.15:.62)/Math.pow(size,.8);
@@ -2711,7 +2775,8 @@ function pullFish(dt){
  }
  if(S.stamina<.01){
   S.stamina=0;S.pulse=1;
-  S.tension=clamp(S.tension,28,48);S.danger=0;S.slack=0;
+  // 力竭瞬间不改写张力：随后在 tickFight 里让张力平缓回落到安全区间，不再突然掉一大截。
+  S.danger=0;S.slack=0;
   S.rushing=false;fx.audio('bite');fx.buzz([26,34,32])
  }
  S.distance=Math.max(.85+.026*S.stamina,S.distance)
@@ -2736,7 +2801,9 @@ function waterMotion(dt){
  S.tailTime+=dt*(!active?.32:charge?3.6:run?4.35:back?.85:1.25);
  S.facing+=clamp(S.dir-S.facing,-dt*8,dt*8);
  S.pitch=lerp(S.pitch,charge?.29:run?-.31:back?.39:0,blend);
- S.surge=lerp(S.surge,charge?.012:run?-.047:back?.052:0,blend*.68);
+ // 猛冲时浮漂被拖入水下（看不见浮标），不再向远岸/天空方向窜；回游后再浮起。
+ S.surge=lerp(S.surge,charge?.012:back?.052:0,blend*.68);
+ S.dive=lerp(S.dive||0,run?1:0,1-Math.exp(-(run?15:6.5)*dt));
  const side=clamp((S.fx-.5)*2.4-S.aim*.85+.32*S.dir,-1,1);
  S.bendSide=lerp(S.bendSide,Math.abs(side)<.24?Math.sign(S.bendSide):Math.sign(side),blend*.68);
  const state=waterRead(S);
@@ -2754,9 +2821,13 @@ function tickFight(dt){
  if(S.finished){
   S.finishTime+=dt;let k=clamp(S.finishTime/.66);
   S.distance=S.liftFrom*(1-k)**2;
+  // 提鱼出水时张力平滑收回到松弛状态，不在一帧里骤降。
+  S.tension=lerp(S.tension,14,1-Math.exp(-4.5*dt));
   if(k>=1){fx.land();return}
  }else if(S.stamina===0){
-  S.tension=lerp(S.tension,24,dt*2.5);S.fx=lerp(S.fx,.5,dt*.92);
+  // 力竭后张力按指数曲线缓慢回落/回升到安全区间（约 1 秒半回到 40 上下），
+  // 不会像以前那样一两帧从七八十掉到二三十。
+  S.tension=lerp(S.tension,34,1-Math.exp(-1.15*dt));S.fx=lerp(S.fx,.5,dt*.92);
   const rate=S.power>=0?(7.5-2.6*S.load)*(has(4)?1.25:1):1.85;
   S.distance=clamp(S.distance-dt*S.power*rate,.6,S.maxDistance);
   if(S.distance<=.6&&S.command>0)beginLift();
@@ -2794,6 +2865,7 @@ function showCue(key,value,label){
 function sync(){
  let p=current(),ready=p==='ready',catching=p==='landed'||p==='escaped',fight=p==='fight';
  $('hud').hidden=catching;$('landed').hidden=!catching;$('hud').dataset.phase=p;
+ if(!catching)$('landed').removeAttribute('data-struggle');
  wheel.hidden=!(fight||p==='waiting'||p==='approach'||p==='submerged');
  spoolHUD();
  if(catching){$('toast').hidden=true;return}
@@ -2886,20 +2958,23 @@ function battleHUD(){
  let msg='';
  if(S.follow)msg='大鱼追来 · 松手 1 秒换钓';
  else if(S.age<S.noticeUntil&&S.notice)msg=S.notice;
- else if(S.stamina>0&&S.maxDistance-S.distance<3)msg='余线不足 3 米';
+ else if(S.stamina>0&&S.maxDistance-S.distance<3)msg='线快放完了 · 快收线';
  if(advice.textContent!==msg)advice.textContent=msg;
  advice.hidden=!msg
 }
-// 上岸面板由规则层传入结果（flee = 落地后挣脱），这里只负责排版。
+// 上岸面板由规则层传入结果（flee = 落地后随机脱手），这里只负责排版。
+// 提在手里太久鱼会挣扎跳走：进入挣扎阶段后 #landed[data-struggle] 亮起警告，提示尽快放入鱼篮。
 function showLanded(f,record,flee){
  const sp=species[f.id];
+ $('landed').removeAttribute('data-struggle');
  $('landed').innerHTML=`<div class="title"><div class="stars" role="img" aria-label="${rarity[sp.rarity]}">${icon('star').repeat(sp.rarity+1)}</div>
  <h1>${sp.name}${record&&!flee?badge('trophy','个人纪录'):''}</h1></div>
- <div class="stats"><div class="values" data-size="${bodyTier(f)}"><b>${bodyLabel(f)}</b><span aria-label="重量 ${f.kg} 千克">${icon('weight')}${f.kg.toFixed(2)} <small>kg</small></span><span aria-label="预计售价 ${f.price} 币">${cash(f.price)}</span></div>
+ <div class="stats"><p class="holdWarn" aria-live="polite">鱼在拼命挣扎，快放进鱼篮！</p><div class="values" data-size="${bodyTier(f)}"><b>${bodyLabel(f)}</b><span aria-label="重量 ${f.kg} 千克">${icon('weight')}${f.kg.toFixed(2)} <small>kg</small></span><span aria-label="预计售价 ${f.price} 币">${cash(f.price)}</span></div>
  <button class="primary" data-act="keep" aria-label="放入鱼篮" ${flee?'disabled':''}>${icon(flee?'waves':'stash')}</button></div>`
 }
 function showEscape(){
- $('landed').innerHTML=`<div class="title" aria-label="鱼挣脱了"><div class="stars">${icon("broken")}</div><h1>鱼挣脱了</h1></div><div id="tipFree">${icon("tap")}</div>`
+ $('landed').removeAttribute('data-struggle');
+ $('landed').innerHTML=`<div class="title" aria-label="鱼溜走了"><div class="stars">${icon("broken")}</div><h1>鱼溜走了</h1></div><div id="tipFree">${icon("tap")}</div>`
 }
 function qteHUD(){
  const q=State.S.q,need=q.need||1,win=Math.abs(q.point-q.center)<=q.half,sw=!!(q.swipe&&current()==='bite');
@@ -2917,7 +2992,7 @@ function qteHUD(){
  $('cursor').style.top=(100*q.point)+'%';
  $('catchZone').style.height=(200*q.half)+'%';$('catchZone').style.top=(100*q.center)+'%';
  const between=q.hits>0&&q.hits<need;
- const txt=miss?q.feedback:sw?(caught?(q.hits<need-1?'刺中了！松手补下一竿':power>=.8?'完美发力！松手起竿':'继续上滑，越快越远伤害越高'):'向上滑，让滑块经过绿区'):between?(q.feedback||'再向上滑动补一竿！'):'滑块经过绿区时向上滑动提竿';
+ const txt=miss?q.feedback:sw?(caught?(q.hits<need-1?'刺中了！松手补下一竿':power>=.8?'完美发力！松手起竿':'继续上滑，滑得越远越有力'):'向上滑，让滑块经过绿区'):between?(q.feedback||'再向上滑动补一竿！'):'滑块经过绿区时向上滑动提竿';
  if($('qCaption').textContent!==txt)$('qCaption').textContent=txt;
  const lit=Math.min(need,q.hits+((sw?caught:win)?1:0));
  [...steps.children].forEach((el,i)=>el.tagName==='I'&&el.classList.toggle('hit',i<lit));
@@ -2947,7 +3022,11 @@ function drawFrame(now){
  }
   if(!$('hud').hidden&&!page){
    if($('tip').className==='distance'&&State.S.cueUntil<T)$('tip').hidden=true;
- }
+  }
+  if(current()==='landed'){
+   const el=$('landed'),st=State.S.struggleAt!=null&&State.S.age>=State.S.struggleAt?'1':'';
+   if(el.dataset.struggle!==st)el.dataset.struggle=st;
+  }
 }
 
 ;
@@ -3064,7 +3143,7 @@ function pageView(kind,arg,state){
  html='<div class="guide">'+[
  ['tap','点水面抛竿、收竿','空格'],
  ['bobber','浮漂轻顿两次，沉没后点水面提竿','空格'],
- ['hook','提竿后看中央滑块','上滑','滑块经过绿区时按住屏幕向上滑动；小鱼滑中一次就刺鱼，大型鱼（≥5 kg）要连续成功两次，每次按力度扣鱼体力'],
+ ['hook','提竿后看中央滑块','上滑','滑块经过绿区时按住屏幕向上滑动；滑得越远越快，鱼越容易被刺牢，小鱼滑中一次就刺鱼，大型鱼（≥5 kg）要连续成功两次'],
  ['leftRight','顺竿尖箭头横拖，亮绿即稳','← →','顶部仪表（可在设置里整体隐藏）的体力条代表鱼的体力，耗尽后持续收线'],
  ['reel','顺时针收线，逆时针放线','D / A','右手沿圆盘转动；点背包里的鱼竿可调卸力，鱼拉过卸力会自动出线'],
  ['warn','摆尾蓄力时先停转','','猛冲时放线并稳住竿尖，回游时换边压竿、收线'],
@@ -3636,7 +3715,7 @@ function lakeTap(){
  case 'escaped':releaseLine();break;
  }
 }
-// 提竿 QTE：按住后向上滑动。滑得越远、越快，力度越大，起手对鱼体力的初次伤害越高。
+// 提竿 QTE：按住后向上滑动。滑得越远、越快，力度越大，起手越有力（鱼一开始就越被动）。
 // 有效上滑距离按竖向位移计算，横向偏得越多折减越多；速度只算真正移动之后的时间。
 function swipeSample(e,now,sw){
  const up=sw.y0-e.clientY,side=Math.abs(e.clientX-sw.x0);

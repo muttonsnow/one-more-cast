@@ -35,12 +35,12 @@ assert.equal(r.weak.ok, true);
 assert.equal(r.weak.phase, 'fight', 'weak in-zone swipe should still hook the fish');
 assert.ok(r.weak.live.caption.startsWith('继续上滑'), 'live caption during swipe: ' + r.weak.live.caption);
 assert.ok(r.weak.live.power.includes('scaleX('), 'power bar should update during swipe: ' + r.weak.live.power);
-assert.ok(r.weak.notice.includes('鱼体力 -'), 'strike notice should show stamina damage: ' + r.weak.notice);
+assert.ok(r.weak.notice.includes('提竿') && r.weak.notice.endsWith('！') && !/\d/.test(r.weak.notice) && !r.weak.notice.includes('体力'), 'strike notice should be a qualitative cue: ' + r.weak.notice);
 
 assert.equal(r.strong.ok, true);
 assert.equal(r.strong.phase, 'fight');
 assert.ok(r.strong.stamina < r.weak.stamina, 'longer/faster swipe should deal more opening damage');
-assert.ok(r.strong.notice.includes('鱼体力 -'), r.strong.notice);
+assert.ok(r.strong.notice.includes('完美提竿') && !/\d/.test(r.strong.notice) && !r.strong.notice.includes('暴击'), r.strong.notice);
 assert.equal(r.qteHidden, true);
 
 // Big fish (≥5 kg): one in-zone swipe only lands the first hit; a second swipe hooks it.
@@ -56,7 +56,7 @@ assert.equal(r.big.second.ok, true);
 assert.equal(r.big.second.phase, 'fight', 'second in-zone strike hooks the big fish');
 assert.equal(r.big.second.hits, 2);
 assert.equal(r.big.second.stamina, 100 - r.big.second.damage, 'opening stamina should subtract both strikes');
-assert.ok(r.big.second.notice.includes('补竿') && r.big.second.notice.includes('-' + r.big.second.damage), r.big.second.notice);
+assert.ok(r.big.second.notice.includes('补竿') && !/\d/.test(r.big.second.notice) && !r.big.second.notice.includes('暴击'), r.big.second.notice);
 assert.equal(r.qteHidden, true);
 
 console.log('qte.test.cjs: swipe up sets the hook, taps are ignored, off-zone gives feedback, strong swipe deals ' + (100 - r.strong.stamina) + ' vs weak ' + (100 - r.weak.stamina) + ' opening damage; 8 kg fish needs 2 strikes (' + r.big.second.damage + ' total damage)');

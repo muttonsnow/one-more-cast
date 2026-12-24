@@ -269,29 +269,33 @@
     pg('#feb678',-37,42,-26,49,-21,57,-34,55);
     ctx.restore();
   }
-  window.drawTrophy=function(ctx,id,cx,cy,length,t=0,body=1,width=length/[.66,.90,1.2][body],slip=0,height=0){
+  window.drawTrophy=function(ctx,id,cx,cy,length,t=0,body=1,width=length/[.66,.90,1.2][body],slip=0,height=0,flop=0){
     const p=(models[id]||models[0]).p,def=shapes[body];
-    const speed=def.tempo,burst=pow(.5+.5*cos(2.72*t*speed+.57),7);
-    const leap=sin(t*24*speed)*burst,form=pose(id,t,body,leap);
+    const speed=def.tempo,tt=t*(1+.9*flop),thrash=sin(tt*19)*flop;
+    const burst=pow(.5+.5*cos(2.72*tt*speed+.57),7);
+    const leap=sin(tt*24*speed)*burst,form=pose(id,tt,body,leap);
     const {px,py,bend}=form,z=length/500;
     const belly=x=>py(x,interp(p,x,2))+bend(x);
     const lift=sin(t*2.4)*.006*width;
-    const angle=-.042+sin(t*2.45)*.016+leap*.033;
-    const y=cy+lift+leap*.011*length;
+    const angle=-.042+sin(t*2.45)*.016+leap*.033+thrash*.09;
+    const y=cy+lift+leap*.011*length-abs(sin(tt*13))*height*.03*flop;
     // Project the contact points to screen space. Hands stay human-sized
     // instead of growing with a trophy fish.
     for(const x of def.grip){
       const side=x<250?1:-1,dx=(px(x)-250)*z,dy=belly(x)*z;
       const tilt=Math.atan2(belly(x+18)-belly(x-18),px(x+18)-px(x-18));
       const unit=width/402;
-      const wrist=angle-leap*.027;
+      const wrist=angle-leap*.027+thrash*.03;
       cradle(ctx,side,cx+dx*cos(wrist)-dy*sin(wrist),
         cy+lift+dx*sin(wrist)+dy*cos(wrist)-unit*10,unit,
         side*max(-.42,min(.42,tilt+angle)),side*(.035+.022*sin(t*1.4)));
     }
-    ctx.save();ctx.translate(cx+.25*width*slip,y+.65*height*slip*slip);ctx.rotate(angle+.32*slip);
-    ctx.scale(z,z);ctx.translate(-250,0);
-    fish(ctx,id,length,t,false,leap,form);
+    // 鱼脱手跳走：先向上蹦起，再沿弧线甩出画面；双手留在原处抓空。
+    const hop=sin(PI*clamp(slip));
+    const jx=cx+width*(.34*slip+.72*slip*slip),jy=y-height*.62*hop+height*.30*slip*slip*slip;
+    ctx.save();ctx.translate(jx,jy);ctx.rotate(angle+.9*slip+.55*slip*slip);
+    const sc=z*(1-.1*slip);ctx.scale(sc,sc);ctx.translate(-250,0);
+    fish(ctx,id,length,tt,false,leap,form);
     ctx.restore();
   };
 })();

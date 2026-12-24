@@ -311,6 +311,40 @@ function startGame(opts) {
   for (let i = 0; i < 90; i++) ge.rules.tick(1 / 60);
   assert.equal(ge.state.S.phase, 'escaped');
   assert.ok(ge.log.includes('audio:splash') && ge.log.includes('showEscape'));
+  // hold timeout: a fish kept in hand too long struggles, leaps away and escapes;
+  // putting it in the basket before the timeout still works.
+  {
+    const gh = startGame({ P: Object.assign(blankP(), { total: 2 }) });
+    Object.assign(gh.state.S, { phase: 'fight', age: 1, stamina: 0, finished: true, finishTime: 0.7, fish: { id: 1, kg: 3.2, price: 26 } });
+    setRandom(0.9); useQueue();
+    gh.rules.land();
+    const S = gh.state.S;
+    assert.equal(S.slip, false, 'normal landing should not start as a random slip');
+    assert.ok(S.escapeAt > 4 && S.jumpAt < S.escapeAt && S.struggleAt < S.jumpAt, 'hold timeout timeline');
+    const dt = 1 / 60;
+    // still held right before the jump, and the struggle cue has fired
+    while (S.age < S.jumpAt - 0.05) gh.rules.tick(dt);
+    assert.equal(S.phase, 'landed');
+    assert.ok(S.struggled && gh.log.includes('audio:flop'), 'struggle cue should fire before the fish leaps');
+    // jump window begins, fish is still in hand until escapeAt
+    while (S.age < S.escapeAt - 0.02) gh.rules.tick(dt);
+    assert.equal(S.phase, 'landed');
+    while (S.age < S.escapeAt + 0.05) gh.rules.tick(dt);
+    assert.equal(S.phase, 'escaped');
+    assert.ok(gh.log.includes('audio:splash') && gh.log.includes('showEscape'));
+    assert.ok(!gh.log.some(x => x.startsWith('showLanded') && x.endsWith(':true')), 'hold timeout is not a random slip at landing');
+    // keeping during the struggle (before the jump completes) still saves the fish
+    const gk2 = startGame({ P: Object.assign(blankP(), { total: 2 }) });
+    Object.assign(gk2.state.S, { phase: 'fight', age: 1, stamina: 0, finished: true, finishTime: 0.7, fish: { id: 1, kg: 3.2, price: 26 } });
+    setRandom(0.9); useQueue();
+    gk2.rules.land();
+    const S2 = gk2.state.S;
+    while (S2.age < S2.struggleAt + 0.3) gk2.rules.tick(dt);
+    assert.equal(S2.phase, 'landed');
+    gk2.rules.keep();
+    assert.equal(S2.phase, 'ready');
+    assert.equal(gk2.state.P.basket.length, 1);
+  }
   // keep: while slipped nothing happens; otherwise records, basket, totals, milestone offer
   const gk = startGame({ P: Object.assign(blankP(), { total: 2 }) });
   Object.assign(gk.state.S, { phase: 'landed', age: 0.3, slip: true, fish: { id: 1, kg: 3.2, price: 26 }, aim: 0 });

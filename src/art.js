@@ -320,7 +320,7 @@ function drawPole(w,h,z,tx,ty,load,side,pose,s,hand){
 // 只有用力拉（鱼猛冲 / 竿线绷紧 / 持续收线）时才偶尔把一小截鱼背拉出水面。
 function fightingWater(s,x,y,w,h,t,persp){
  const active=s.stamina>0&&!s.follow,run=active&&s.rushing,charge=active&&s.swim==='warn';
- const returning=active&&s.swim==='return',z=(w/396)*persp;
+ const returning=active&&s.swim==='return',dive=active?clamp(s.dive||0):0,z=(w/396)*persp;
  const size=w*(.19+.10*s.load+.025*s.tier)*persp,heading=s.facing<0?-1:1;
  const u=charge?clamp(s.paceAge/s.runWarning):0;
  // 画面透视：以 1–11 米近端（y=.56h 时 squash≈.274）为基准 1，越远越扁；
@@ -350,7 +350,7 @@ function fightingWater(s,x,y,w,h,t,persp){
   ell(-heading*size*(.35+.3*k),2*z,size*(.34+.2*k),size*(.12+.05*k),'#0b2b3566',null,1);
   ell(-heading*size*(.35+.3*k),2*z,size*(.30+.2*k),size*(.09+.045*k),null,'rgba(214,255,243,'+(.25+.35*k)+')',1.6*z);
  }
- if(run||returning||charge){
+ if(charge||returning){
   for(let side of [-1,1])for(let i=0;i<3;i++){
    const k=(s.paceAge*(run?2.4:charge?2:1.2)+i/3)%1;
    const span=run?1.05:.62,lead=.34-.55*k,lo=lead-span;
@@ -363,22 +363,36 @@ function fightingWater(s,x,y,w,h,t,persp){
   }
   c.globalAlpha=1
  }
- if(run||charge){
-  const n=run?19:6;
-  for(let i=0;i<n;i++){
-   const k=(i/n+s.paceAge*(run?2.15:1.55))%1;
-   const dx=size*((run?.22:-.24)-k*(run?.82:.18)+Math.cos(i*14.3)*.18);
-   const dy=-(run?.46:.2)*size*3.4*k*(1-k)*(.6+.4*Math.sin(i*11));
+ if(charge){
+  for(let i=0;i<6;i++){
+   const k=(i/6+s.paceAge*1.55)%1;
+   const dx=size*(-.24-k*.18+Math.cos(i*14.3)*.18);
+   const dy=-.2*size*3.4*k*(1-k)*(.6+.4*Math.sin(i*11));
    const rr=(1.25+2.3*k)*z,fr=place(dx,rr);
    c.globalAlpha=(1-k*k)*.95;
    oval(dx*fr,dy,rr*fr,(2.6+2*k)*z,'#eeffff',null,1,-.5)
   }
   c.globalAlpha=1
  }
- // 偶尔破水：用力拉时，用正弦脉冲间歇露出一小截鱼背/背鳍剪影。
+ // 猛冲下潜：鱼把浮漂和线一起拽进水里，水面只剩打转的漩涡、下沉的暗影与气泡，不再向天空方向窜。
+ if(dive>.02){
+  const r=size*(.66+.4*dive);
+  ell(0,0,r,r*.36,'rgba(8,38,52,'+(.46*dive).toFixed(3)+')',null,1);
+  ell(0,0,r*.7,r*.23,null,'rgba(226,255,247,'+(.62*dive).toFixed(3)+')',1.9*z);
+  for(let i=0;i<3;i++){
+   const u=(s.paceAge*.95+i/3)%1,rr=r*(.3+.95*u);
+   ell(0,0,rr,rr*.34,null,'rgba(224,255,246,'+((1-u)*.6*dive).toFixed(3)+')',(1.8-.6*u)*z);
+  }
+  for(let i=0;i<8;i++){
+   const u=(s.paceAge*1.45+i/8)%1,bx=Math.sin(i*9.1+s.paceAge*4.6)*r*.52,by=-u*size*.52;
+   const rr=(1.1+1.9*u)*z,fr=place(bx,rr);
+   oval(bx*fr,by,rr*fr,rr*.9,'rgba(234,255,255,'+((1-u)*.85).toFixed(3)+')',null,.8)
+  }
+ }
+ // 偶尔破水：用力拉时，用正弦脉冲间歇露出一小截鱼背/背鳍剪影。下潜时鱼在水下，不再露背。
  const strain=active?clamp((s.tension-62)/24):0;
  const haul=s.power>.4?clamp((s.power-.3)/.5)*clamp((s.tension-38)/22):0;
- const effort=Math.max(run?1:0,strain,haul);
+ const effort=Math.max(strain,haul)*(1-dive);
  const pulse=Math.sin(s.age*3.3+s.drift*2.4)*2.6-1.55;
  const peek=effort>0?clamp(pulse)*(effort*effort*(3-2*effort)):0;
  if(peek>.02){
@@ -519,22 +533,21 @@ function waterContact(h,s,t){
   return {x:.46+s.aim*.28,y:.49,power,phase:t*8,depth:floatDepth(s)}
  }
  if(s.phase==='fight'){
-  const view=Motion.fightLayout(s,h);
-  const surge=s.rushing&&s.stamina>0;
+  const view=Motion.fightLayout(s,h),dive=clamp(s.dive||0);
   let x=s.fx,y=view.y/h+s.surge+bob;
   if(s.stamina===0){
    x=lerp(x,.445,s.home||0);y=lerp(y,.60,s.home||0)
   }
-  if(surge)y+=Math.sin(t*12)*5/h;
-  // 猛冲时浮漂被向上抬，但不能越过对岸水线（左右岸角比中间高），涟漪才不会跑到岸上。
+  // 猛冲时鱼向下潜，浮漂被拖进水里（rod() 里按 dive 把漂身沉到水面以下），
+  // 涟漪仍留在湖面内：不能越过对岸水线（左右岸角比中间高）。
   const top=shoreTop(x)+.014;
   if(y<top)y=top;
   if(s.finished){
    const k=clamp(s.finishTime/.66);
    x=lerp(x,.45,k);y-=.10*k*k
   }
-  const power=(surge?1.9:s.swim==='warn'?1.15:.55+.004*s.tension)*view.scale;
-  return {x,y,view,power,phase:t*10,depth:view.scale}
+  const power=(dive>.15?1.1+.8*dive:s.swim==='warn'?1.15:.55+.004*s.tension)*view.scale;
+  return {x,y,view,power,phase:t*10,depth:view.scale,dive}
  }
  const x=.46+s.target*.28,y=.49+bob+clamp((s.initial-s.distance)*.011,-.072,.082);
  const splash=s.phase==='submerged'||(s.phase==='waiting'&&s.landing);
@@ -546,7 +559,7 @@ function waterContact(h,s,t){
 function waterFx(w,h,s,t,hit){
  const fx=w*hit.x,fy=h*hit.y,fight=s.phase==='fight',age=s.age,scale=w/396;
  if(!(s.phase==='ready'||s.phase==='casting'))
-  rings(fx,fy,w,h,t,fight?(.95+.55*clamp(s.tension/100))*hit.view.scale:1+.55*(hit.dip||0),scale*hit.depth);
+  rings(fx,fy,w,h,t,fight?(.95+.55*clamp(s.tension/100)+.45*clamp(s.dive||0))*hit.view.scale:1+.55*(hit.dip||0),scale*hit.depth);
  if(s.phase==='submerged'&&age<.52)splashAt(fx,fy,scale*.63,age/.52);
  if(s.phase==='approach'&&s.willBite){
   for(const at of Motion.dipBeats){
@@ -560,6 +573,7 @@ function waterFx(w,h,s,t,hit){
 function rod(w,h,s,t,hit){
  let fight=s.phase==='fight',ready=s.phase==='ready',cast=s.phase==='casting',age=s.age,scale=w/396;
  let tension=s.tension/100,k=cast?clamp(age/s.limit):0;
+ const dive=fight?clamp(s.dive||0):0;
  let fx=w*hit.x,fy=h*hit.y;
  let tx=w*(.65+s.aim*.29+.016*Math.sin(t*1.2)),ty=h*.364+Math.sin(t*2)*2;
  const stow=s.stow?clamp(((cast?s.stow.start:0)+age)/.42):1;
@@ -587,7 +601,7 @@ function rod(w,h,s,t,hit){
   ty+=Math.sin(t*15)*tension*3;tx=lerp(tx,fx,tension*.42);
   if(run){
    const drag=s.heavy*Math.sin(Math.PI*clamp(s.paceAge/s.runLength));
-   ty+=Math.sin(t*19)*7+h*.046*drag;
+   ty+=Math.sin(t*19)*7+h*.046*drag+h*.03*dive;
    tx=lerp(tx,fx,drag*.25)
   }
   // 蓄力前摇：鱼摆尾蓄力时竿尖先向绿框将要滑去的一侧微偏并轻颤，提前半拍给方向。
@@ -624,7 +638,9 @@ function rod(w,h,s,t,hit){
  const rest=(ready||cast)?ease(stow)*(1-ease(k/.16)):0;
  const tilt=(.065-.053*rest)*Math.sin(t*2.8)-fly*1.24+(cast?.65*Math.sin(Math.PI*clamp(k/.42)):0)+(fight?s.surge*1.6:0);
  const drag=fight&&s.rushing&&s.stamina>0?7*Math.sin(Math.PI*clamp(s.paceAge/s.runLength)):0;
- const floatY=fy+drag*z;
+ // 猛冲下潜：浮漂被拖入水下，dip 超过漂身长度即被水面裁掉（看不见浮标），回游后再浮起。
+ const sink=dive*(tip+20);
+ const floatY=fy+(drag+sink)*z;
  const endX=fx+tip*z*Math.sin(tilt);
  const endY=Math.min(waterline,floatY-tip*z*Math.cos(tilt));
  const bendX=fight?scale*slack*32:lerp(-10-fly*w*.13,8*scale,rest);
@@ -636,7 +652,7 @@ function rod(w,h,s,t,hit){
  }
  c.strokeStyle=strain>=.875?'#ff6643':strain>.23?'#ffcb68':slack>.6?'#cbf6ff':'#fffde7f2';
  c.lineWidth=(fight?1.7+strain:1.2-.22*rest)*scale;c.stroke();
- if(!underwater)bobber(fx,floatY,waterline,z,t,afloat,tilt,tip);
+ if(!underwater&&dive<.98)bobber(fx,floatY,waterline,z,t,afloat,tilt,tip);
  const hand=ready?1-ease((stow-.58)/.42):cast?Math.max(1-ease((stow-.58)/.42),ease(k/.12)):1;
  drawPole(w,h,scale,tx,ty,tension,fight?s.bendSide:0,pose,s,hand);
  if(fight)rodGuide(s,tx,ty,scale,t)
@@ -649,9 +665,23 @@ function paint(ctx,w,h,ratio,s,t,env){
  if(over){
  let g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#082b40ab');g.addColorStop(.5,'#12364432');g.addColorStop(1,'#051f2b99');c.fillStyle=g;c.fillRect(0,0,w,h);
  if(s.phase==='landed'){
-  const k=clamp(s.age/.45),slip=s.slip?clamp((s.age-1.05)/.35):0;
+  const k=clamp(s.age/.45);
+  // 提在手里太久：鱼先越挣越凶，最后从手上蹦起、划一道弧线跳出画面。
+  const escapeAt=s.escapeAt??1e9,jumpAt=s.jumpAt??1e9,struggleAt=s.struggleAt??1e9;
+  const jump=clamp((s.age-jumpAt)/Math.max(.05,escapeAt-jumpAt));
+  const flop=clamp((s.age-struggleAt)/.9);
   const height=h*(.41+Math.max(0,w/h-.49)*.16+.3*(1-k)**3);
-  drawTrophy(c,s.fish.id,w*.5,height,w*bodyLength(s.fish),t,bodyTier(s.fish),w,slip,h)
+  const width=w*bodyLength(s.fish);
+  if(jump>0&&jump<1){
+   // 跃起时甩出的水珠，沿鱼跳走的弧线往后散开。
+   for(let i=0;i<6;i++){
+    const u=jump-.07*(i+1);
+    if(u<=0)continue;
+    const hx=w*.5+width*(.34*u+.72*u*u),hy=height-height*.62*Math.sin(Math.PI*u)+.30*height*u*u*u;
+    oval(hx+Math.sin(i*7.3+jump*11)*width*.05,hy+Math.cos(i*5.1+jump*7)*height*.05,width*(.011+.006*i),width*(.007+.004*i),'#eafff6',null,.8)
+   }
+  }
+  drawTrophy(c,s.fish.id,w*.5,height,width,t,bodyTier(s.fish),w,jump,h,flop)
  }
  else rings(w*.5,h*.51,w,h,t,2)
  }else{pier(w,h,ratio);rod(w,h,s,t,hit)}

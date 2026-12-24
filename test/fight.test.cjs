@@ -138,7 +138,8 @@ function startFight(engine, state, fish) {
   assert.equal(swipes, 1);
   assert.ok(S.stamina > 0 && S.stamina < 100);
   assert.ok(log.includes('audio:strike'));
-  assert.ok(S.notice.includes('鱼体力 -'), 'strike notice should show initial damage: ' + S.notice);
+  assert.ok(S.notice.includes('提竿') && S.notice.endsWith('！'), 'strike notice should be a qualitative cue: ' + S.notice);
+  assert.ok(!/\d/.test(S.notice) && !S.notice.includes('暴击') && !S.notice.includes('体力'), 'strike notice must not show numbers or crit wording: ' + S.notice);
   // timing also counts when the marker sweeps through the zone while finger is already down
   {
     const { engine: e4, state: st4 } = setup();
@@ -165,7 +166,7 @@ function startFight(engine, state, fish) {
       assert.ok(Math.abs(sg.q.point - sg.q.center) <= sg.q.half * .55);
       g.engine.beginSwipe(); g.engine.releaseSwipe(power);
       assert.equal(sg.phase, 'fight');
-      return { stamina: sg.stamina, notice: sg.notice, engine: g.engine };
+      return { stamina: sg.stamina, notice: sg.notice, engine: g.engine, pulse: sg.pulse, spark: sg.spark };
     };
     const weak = strikeWith(0), strong = strikeWith(1);
     assert.equal(weak.stamina, 100 - 4);
@@ -173,8 +174,9 @@ function startFight(engine, state, fish) {
     assert.equal(strong.engine.hookDamage(1), 20);
     assert.equal(strong.engine.hookDamage(0), 4);
     assert.equal(strong.engine.hookDamage(.5), 12);
-    assert.ok(weak.notice.includes('提竿成功') && weak.notice.includes('-4'), weak.notice);
-    assert.ok(strong.notice.includes('暴击提竿') && strong.notice.includes('-20'), strong.notice);
+    assert.ok(weak.notice.includes('提竿成功') && !/\d/.test(weak.notice), weak.notice);
+    assert.ok(strong.notice.includes('完美提竿') && !/\d/.test(strong.notice), strong.notice);
+    assert.ok(strong.pulse > weak.pulse && strong.spark > weak.spark, 'stronger swipe should drive stronger visual feedback');
   }
   // a swipe that never crosses the green zone is rejected without changing phase
   const { engine: e2, state: st2, log: log2 } = setup();
@@ -246,7 +248,7 @@ function startFight(engine, state, fish) {
   assert.equal(S.q.hits, 2);
   assert.equal(S.q.damage, 32);
   assert.equal(S.stamina, 100 - 32, 'big fish opening stamina should subtract both strikes');
-  assert.ok(S.notice.includes('补竿') && S.notice.includes('-32'), S.notice);
+  assert.ok(S.notice.includes('补竿') && !/\d/.test(S.notice) && !S.notice.includes('暴击'), S.notice);
   assert.equal(log.filter(x => x === 'audio:strike').length, 1, 'strike sound only on the final strike');
 }
 
@@ -379,6 +381,69 @@ function startFight(engine, state, fish) {
     const snap = run(0, { command: 1, power: 1, seconds: 4 });
     assert.ok(snap.log.some(x => x.includes('断线了')), 'hard winding against a run should still be able to break the line');
   }
+}
+
+// --- 8. dive on a run + smooth tension when the angler lets go -------------------
+{
+  // a run drives the float under quickly (dive → 1) and eases back up once the run ends
+  const { engine, state } = setup();
+  startFight(engine, state, { id: 2, kg: 6 });
+  const S = state.S;
+  Object.assign(S, { swim: 'rush', rushing: true, paceAge: 0, runLength: 4, runForce: 1.15, runFeed: .4, aim: 1, aimCenter: -1, tension: 50 });
+  for (let i = 0; i < 12; i++) { S.age += DT; engine.tickFight(DT); }
+  assert.ok(S.dive > .8, 'rush should pull the float under quickly: ' + S.dive);
+  assert.ok(S.pitch < 0, 'fish should pitch downward while diving: ' + S.pitch);
+  Object.assign(S, { swim: 'return', rushing: false, paceAge: 0, restTime: 2 });
+  const d0 = S.dive;
+  for (let i = 0; i < 6; i++) { S.age += DT; engine.tickFight(DT); }
+  assert.ok(S.dive < d0 && S.dive > .12, 'dive should ease back instead of snapping to 0: ' + d0 + ' -> ' + S.dive);
+  for (let i = 0; i < 60; i++) { S.age += DT; engine.tickFight(DT); }
+  assert.ok(S.dive < .05, 'float should be back on the surface after the run: ' + S.dive);
+}
+{
+  // rush → return with no input: tension falls gently, never a cliff in one frame
+  const { engine, state } = setup();
+  startFight(engine, state, { id: 2, kg: 6 });
+  const S = state.S;
+  Object.assign(S, { swim: 'rush', rushing: true, paceAge: 0, runLength: 1.0, runForce: 1.15, runFeed: .4, aim: 1, aimCenter: -1, tension: 58, power: 0, command: 0 });
+  let prev = S.tension, worst = 0, worstAt = '';
+  for (let i = 0; i < 60 * 6 && S.phase === 'fight'; i++) {
+    S.age += DT; engine.tickFight(DT);
+    const drop = prev - S.tension;
+    if (drop > worst) { worst = drop; worstAt = 't=' + (i * DT).toFixed(2) + ' swim=' + S.swim + ' tension=' + S.tension.toFixed(1); }
+    prev = S.tension;
+  }
+  assert.ok(worst < .5, `tension dropped ${worst.toFixed(2)} in one frame without input (${worstAt})`);
+}
+{
+  // letting go after winding tension above the drag cap: it eases back to the cap, not a cliff
+  const { engine, state } = setup();
+  startFight(engine, state, { id: 1, kg: 2.5 });
+  const S = state.S;
+  Object.assign(S, { swim: 'pull', rushing: false, tension: 82, power: 0, command: 0, aim: 1, aimCenter: -1, turnAt: 999, nextRun: 999, distance: 10 });
+  let prev = S.tension, worst = 0;
+  for (let i = 0; i < 60; i++) {
+    S.age += DT; S.turnAt += DT; S.nextRun += DT;
+    engine.tickFight(DT);
+    worst = Math.max(worst, prev - S.tension); prev = S.tension;
+  }
+  assert.ok(worst < .85, 'releasing at high tension should ease down, worst frame drop ' + worst.toFixed(2));
+  assert.ok(S.tension > 50 && S.tension < 70, 'after 1 s of easing from 82 tension should be near the cap: ' + S.tension.toFixed(1));
+  assert.ok(S.distance < 10.6, 'easing tension from above the cap should not dump line: ' + S.distance.toFixed(2));
+}
+{
+  // exhausting the fish no longer snaps tension to the safe zone; it eases down smoothly
+  const { engine, state } = setup();
+  startFight(engine, state, { id: 1, kg: 2.5 });
+  const S = state.S;
+  Object.assign(S, { stamina: .001, tension: 88, power: 0, command: 0, aim: 0, aimCenter: 0, swim: 'pull', rushing: false });
+  S.age += DT; engine.pullFish(DT);
+  assert.equal(S.stamina, 0);
+  assert.ok(S.tension > 84, 'tension must not snap to the safe zone on exhaustion: ' + S.tension);
+  let prev = S.tension, worst = 0;
+  for (let i = 0; i < 60; i++) { S.age += DT; engine.tickFight(DT); worst = Math.max(worst, prev - S.tension); prev = S.tension; }
+  assert.ok(worst < 1.3, 'tired fish tension should ease down smoothly, worst frame drop ' + worst.toFixed(2));
+  assert.ok(S.tension > 42 && S.tension < 62, 'after 1 s of a tired fish tension should still be easing: ' + S.tension.toFixed(1));
 }
 
 console.log('fight.test.cjs: all assertions passed');

@@ -81,6 +81,9 @@ h2,h3,p{margin:0}h2{font-family:"Songti SC","STSong","SimSun",serif;letter-spaci
 #landed .values span{display:flex;align-items:center;gap:6px}#landed .values>span>svg{color:#cbede4;width:1.05em;height:1.05em}
 #landed .values small{font-size:.75em;font-weight:500;color:#daf1e7}
 #landed .primary svg{width:74%;height:74%}
+#landed .holdWarn{margin:0;height:1.45em;display:flex;align-items:center;font-size:clamp(13px,3.7cqw,17px);font-weight:700;letter-spacing:.06em;color:#ffd08a;text-shadow:0 1px 4px #4a1c00;opacity:0;transform:translateY(4px);transition:opacity .25s,transform .25s;pointer-events:none}
+#landed[data-struggle="1"] .holdWarn{opacity:1;transform:none;animation:holdWarn .5s ease-in-out infinite alternate}
+@keyframes holdWarn{to{color:#ff9a72}}
 #tipFree{position:absolute;top:60%;font-size:34px;color:#153c45;animation:tap .85s infinite}
 #scene{cursor:crosshair}
 #tip.finish,#tip.intro{padding:0;pointer-events:none;animation:none;color:#4e331b;font-size:clamp(28px,8cqw,38px);filter:drop-shadow(0 2px 3px #19404572)}
@@ -92,7 +95,7 @@ h2,h3,p{margin:0}h2{font-family:"Songti SC","STSong","SimSun",serif;letter-spaci
 @keyframes ping{from{opacity:1;transform:translate(-50%,-50%) scale(.26)}to{opacity:0;transform:translate(-50%,-50%) scale(2.2)}}
 @keyframes showhand{0%,100%{opacity:0}28%,65%{opacity:.89}}
 
-@media(prefers-reduced-motion:reduce){#tip svg,#tip:after,#tip.intro{animation:none!important}}
+@media(prefers-reduced-motion:reduce){#tip svg,#tip:after,#tip.intro,#landed .holdWarn{animation:none!important}}
 
 
 @media(max-height:640px){#panel{max-height:calc(100% - var(--safe));padding-bottom:var(--foot)}#panel .bar{padding:4px 0;margin:0}#landed{padding-top:calc(var(--safe) + 4cqh);padding-bottom:calc(var(--foot) + 2cqh)}}
