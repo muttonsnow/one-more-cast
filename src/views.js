@@ -1,6 +1,6 @@
 // views.js — 菜单与页面的纯视图模板：读取 State 与入参，输出标题与 HTML 字符串，不修改任何数据。
 // 页面路由在 menus.js，按钮动作在 actions.js。
-// 商店货物：[名称, 说明, 价格, 类别, 键, 数量]。类别 bait→stock[key]；mat→bag[key]；part→parts[key]（通用款综合套）。
+// 商店货物：[名称, 说明, 价格, 类别, 键, 数量]。类别 bait→stock[key]；mat→bag[key]；part→parts[key]（通用款配件）。
 const shopGoods=[
  ['玉米饵 × 6','鲤鱼、草鱼偏爱，直接挂钩。',8,'bait',1,6],
  ['鲜虾饵 × 5','适合鲈鱼、翘嘴鲌。',13,'bait',2,5],
@@ -118,7 +118,7 @@ function pageView(kind,arg,state){
  ['reel','顺时针收线，逆时针放线','D / A','右手沿圆盘转动；点背包里的手竿打开四槽装配台，可换配件、调卸力；卸力只切当前摩擦片覆盖的档位'],
  ['warn','摆尾蓄力时先停转','','猛冲时放线并稳住竿尖，回游时换边压竿、收线'],
  ['fish','力竭后持续收线即可上岸','空格','距岸 1.6 米内也可点水面收鱼'],
- ['gear','四件套：漂读口 · 钩刺鱼 · 杯存线 · 片泄力','','点背包里的配件再点槽位（或直接拖进槽位）装上；点已装槽位卸下放回背包；三套预设一键换整套。只有线与钩会磨损：断线断钩只损失线和钩，浮漂与摩擦片不会坏'],
+ ['gear','四件套：漂读口 · 钩刺鱼 · 杯存线 · 片泄力','','点背包里的配件再点槽位（或直接拖进槽位）装上；点已装槽位卸下放回背包。只有线与钩会磨损：断线断钩只损失线和钩，浮漂与摩擦片不会坏'],
  ['pack','背包换饵 · 点手竿换配件 · 每 3 条鱼选一次强化']
  ].map(([k,n,v,tip])=>`<div>${icon(k)}<span>${n}</span>${v?'<kbd>'+v+'</kbd>':''}${tip?'<small>'+tip+'</small>':''}</div>`).join('')+'</div>'+(State.saveOK?'':'<div class="shade">无法存档</div>')+button('close',icon('check'),'wide','',false,'继续钓鱼');break;
  default:return null
@@ -141,7 +141,7 @@ function craftHTML(mix){
  }else if(step===3)html+='<div class="columns">'+button('add',icon('mix'),'sub','',false,'揉饵')+button('spice',icon('spice')+' +4','btn','',!State.P.bag['秘制香料'],'加香料，多做 4 份')+'</div>';
  else if(step===4)html+=button('stir',icon('mix')+'<progress id="knead" value="0" max="100" aria-label="揉饵进度"></progress>','wide','',false,'在碗里划圈或点按揉饵');
  else html+=button('finish',icon('check')+baitIcon(id)+' × '+(mix.spice?10:6),'wide','',false,'装入背包');
- return html+`<h3>配件工坊</h3><div class="menu-line muted">${icon('gear')} 拆鱼得材料，做出小物灵敏套四件；通用款在商店，大物专用件由大鱼试钓场与稀有鱼掉落</div>`+Object.keys(partRecipes).map(partRecipeRow).join('')
+ return html+`<h3>配件工坊</h3><div class="menu-line muted">${icon('gear')} 拆鱼得材料，做出四件进阶配件；通用款在商店，高级专用件由大鱼试钓场与稀有鱼掉落</div>`+Object.keys(partRecipes).map(partRecipeRow).join('')
 }
 function paintBowl(mix){
  let cv=$('bowl');if(!cv)return;let c=cv.getContext('2d');c.clearRect(0,0,640,295);

@@ -12,7 +12,7 @@ const dragLevels = [
 ];
 const dragDefault = 2;
 // 钓竿四部件：漂座（浮漂·读口）、钩位（钓钩·刺鱼持鱼）、线杯（线圈·线强余量）、轮盖里的摩擦片（泄力手感）。
-// 槽位空着时用 0 号基础件兜底；每件只在卡上写一句主收益 gain 与一句代价 cost，数值都从参数读。
+// 槽位空着时用 0 号基础件兜底；gain/cost 用于商店与制作台的文字说明，装配台改为图形化指标 partBars。
 // look 是外观参数：漂尾长度/粗细/配色、钩门大小/线径、线杯满线厚/线色、垫片颜色、收放线音高。
 const partSlots = [
  { key: 'float', name: '漂座', icon: 'bobber' },
@@ -38,19 +38,29 @@ const parts = {
  padB: { slot: 'pad', name: '石墨中片', tier: 1, source: '商店', gain: '耐热好，热衰减 −30%', cost: '出线略涩（打滑出线 −8%），只到 偏紧', levels: [1, 2, 3], slip: .92, heat: .7, fade: .045, look: { color: '#7d8c95', snd: 1.05 } },
  padC: { slot: 'pad', name: '碳纤硬片', tier: 2, source: '大鱼掉落', gain: '能锁到 紧 86%，耐热（热衰减 −45%）', cost: '片硬不顺（打滑出线 −20%），最低只到 适中', levels: [2, 3, 4], slip: .8, heat: .55, fade: .03, look: { color: '#3d5566', snd: 1.18 } }
 };
-// 制作台配方：小物灵敏套的四件用鱼获拆出的材料做（韧线纤维做线杯、润滑油做摩擦片、鱼骨/羽毛/软木做钩和漂）。
+// 制作台配方：四件进阶配件用鱼获拆出的材料做（韧线纤维做线杯、润滑油做摩擦片、鱼骨/羽毛/软木做钩和漂）。
 const partRecipes = {
  floatA: { mats: [['软木', 2], ['羽毛', 1]] },
  hookA: { mats: [['鱼骨', 2], ['羽毛', 1]] },
  spoolA: { mats: [['韧线纤维', 2]] },
  padA: { mats: [['润滑油', 2]] }
 };
-// 三个预设位：一键换整套；还没集齐的部件用基础件兜底。
-const rigPresets = {
- small: { name: '小物', set: { float: 'floatA', hook: 'hookA', spool: 'spoolA', pad: 'padA' } },
- all: { name: '综合', set: { float: 'floatB', hook: 'hookB', spool: 'spoolB', pad: 'padB' } },
- big: { name: '大物', set: { float: 'floatC', hook: 'hookC', spool: 'spoolC', pad: 'padC' } }
+// 配件卡的图形化指标：每个槽位取关键读数，按同槽四件的取值范围折算成 1–5 格。
+// 界面只画格子与颜色，不再写长句：比基础件高＝绿，比基础件低＝橙，持平＝灰。
+const partMetrics = {
+ float: [['读口', p => p.window], ['入口', p => p.chance], ['醒目', p => p.look.tailW]],
+ hook: [['入口', p => p.chance], ['绿区', p => p.qte * 1000], ['承重', p => p.rating], ['刺鱼', p => p.dmg]],
+ spool: [['线强', p => p.line], ['余线', p => p.cap], ['收线', p => p.speed]],
+ pad: [['顺滑', p => p.slip], ['耐热', p => -p.heat - p.fade * 10]]
 };
+function partBars(p) {
+ const base = basePart(p.slot), ids = Object.keys(parts).filter(id => parts[id].slot === p.slot);
+ return partMetrics[p.slot].map(([k, get]) => {
+  const vals = ids.map(id => get(parts[id])), lo = Math.min(...vals), hi = Math.max(...vals);
+  const v = get(p), n = hi === lo ? 3 : Math.max(1, Math.min(5, Math.round(1 + 4 * (v - lo) / (hi - lo))));
+  return { k, n, d: Math.sign(v - get(base)) };
+ });
+}
 const traits = [
  ['聚鱼窝', '缩短等鱼时间，偏食鱼更容易咬钩。'],
  ['大鱼追食', '小鱼引来大鱼时，松手 1 秒换钓。'],
@@ -82,26 +92,20 @@ function dragIndex() {
 function nextDragIndex() { const L = dragLevelsFor(), i = dragIndex(); return L[(L.indexOf(i) + 1) % L.length] }
 // 收放线音高：线杯越深线越粗音越低，摩擦片越硬棘轮声越脆。
 function gearSound() { const G = gearNow(); return { reel: G.spool.look.snd || 1, click: G.pad.look.snd || 1 } }
-// 抛竿前的一句话搭配提示：先指出最可能出问题的一对，其次认出三套预设，最后才是一般提醒。
+// 抛竿前的一句话提醒：只在搭配里出现明显冲突或取舍时给一句，均衡搭配保持安静不打扰。
 function rigHint() {
- const G = gearNow(), g = State.P.gear || {}, line = G.spool.line, cap = G.spool.cap;
+ const G = gearNow(), line = G.spool.line, cap = G.spool.cap;
  const hard = G.pad.levels.includes(4), loose = G.pad.levels.includes(0);
  const lightLine = line < .95, heavyLine = line > 1.15, lightHook = G.hook.rating <= 3, heavyHook = G.hook.rating >= 12;
- const dull = G.float.window < 0, sharp = G.float.window >= .3, shy = G.float.chance < 0;
- const is = name => partSlots.every(s => (g[s.key] || '') === rigPresets[name].set[s.key]);
+ const dull = G.float.window < 0;
  if (lightLine && hard) return '细线配硬片，大鱼猛冲易断线';
  if (heavyLine && lightHook) return '粗线配小钩，线还结实钩先被拉直';
- if (is('small')) return '小物灵敏套：轻口也清晰，碰到大鱼别恋战';
- if (is('all')) return '综合套：不偏科，大小鱼都能周旋';
- if (is('big')) return '大物硬扛套：拉不直也难断线，收线会慢些';
+ if (lightLine && lightHook) return '细线小钩，轻口清晰，碰到大鱼别恋战';
+ if (lightLine && cap < 0) return '浅杯细线，大鱼一冲线杯先见底';
+ if (heavyLine && heavyHook && !loose) return '深杯大钩很稳，拉不直也难断线，收线会慢些';
+ if (heavyLine && heavyHook) return '深杯大钩很稳，最低卸力仍偏松，小鱼也能出线';
  if (lightHook && dull) return '漂钝钩小，轻口鱼容易错过一口';
  if (heavyHook && dull) return '大钩配钝漂，入口慢还容易错过一口';
- if (lightLine && cap < 0) return '浅杯细线，大鱼一冲线杯先见底';
- if (lightLine && lightHook) return '小物灵敏套：轻口也清晰，碰到大鱼别恋战';
- if (heavyLine && heavyHook && !loose) return '大物硬扛套：拉不直也难断线，收线会慢些';
- if (heavyLine && heavyHook) return '深杯大钩很稳，最低卸力仍偏松，小鱼也能出线';
  if (dull) return '粗尾漂醒目但偏钝，提竿要更快';
- if (shy && G.hook.chance < 0) return '钩重漂乱，咬钩偏慢，耐心等一口';
- if (!sharp && shy) return '中尾漂偏钝，浪大时读口会差一点';
- return '综合套：不偏科，大小鱼都能周旋';
+ return '';
 }

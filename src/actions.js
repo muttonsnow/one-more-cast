@@ -27,7 +27,7 @@ function act(a,v){
  }
  State.P.coins-=price;if(kind==='bait')State.P.stock[key]+=amount;else State.P.bag[key]+=amount;State.save();openPage('shop');sync();toast(shopSymbol(i)+' +'+amount+'　'+cash('−'+price));return}
  case 'build':{
- // 制作台做小物灵敏套配件：扣材料、放回背包；每件只做一次。
+ // 制作台做进阶配件：扣材料、放回背包；每件只做一次。
  const r=partRecipes[v],p=parts[v];if(!r||!p||ownsPart(v)||!r.mats.every(([m,n])=>State.P.bag[m]>=n))return;
  for(const [m,n] of r.mats)State.P.bag[m]-=n;
  State.P.parts=State.P.parts||[];State.P.parts.push(v);State.save();openPage('craft');sync();

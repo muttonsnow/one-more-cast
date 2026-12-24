@@ -34,18 +34,20 @@ assert.equal(h.hudFight.saved, 2, 'HUD drag change in fight should save');
 assert.equal(r.rodOpen.hidden, false, 'clicking the rod should open its workbench popup');
 assert.equal(r.rodOpen.hasBtn, true, 'rod workbench should expose a drag button');
 assert.equal(r.rodOpen.value, 2, 'default drag should be 适中 (2)');
-assert.ok(r.rodOpen.label.includes('切换'), 'drag button label: ' + r.rodOpen.label);
+assert.ok(r.rodOpen.aria.includes('切换卸力档位'), 'drag button aria: ' + r.rodOpen.aria);
 
 assert.equal(r.seq.length, 6, 'clicking drag should cycle levels');
 assert.deepEqual(r.seq.map(s => s.value), [3, 1, 2, 3, 1, 2], 'base pad cycles 适中→偏紧→偏松→适中 inside its allowed range');
 for (const s of r.seq) assert.equal(s.saved, s.value, 'each drag change should be saved immediately');
 assert.equal(r.afterCycle.value, 2);
 
-// Clicking a spare part piece (no rod selected) shows its part card (one gain + one cost) and no drag button.
+// Clicking a spare part piece (no rod selected) shows its visual part card (gauge bars, no drag button).
 assert.equal(r.partPop.hidden, false, 'clicking a spare part should open its popup');
 assert.equal(r.partPop.hasBtn, false, 'part popup must not expose the drag control');
 assert.equal(r.partPop.rig, false, 'only the rod opens the four-slot workbench');
-assert.ok(r.partPop.text.includes('中号韧钩') && r.partPop.text.includes('＋') && r.partPop.text.includes('－'), 'part popup shows name, gain and cost: ' + r.partPop.text);
+assert.ok(r.partPop.text.includes('中号韧钩'), 'part popup shows the part name: ' + r.partPop.text);
+assert.ok(r.partPop.bars.length >= 2, 'part popup shows gauge bars, not long text: ' + r.partPop.bars.join('/'));
+assert.equal(r.partPop.tip, '点手竿装配', 'part popup points to the rod workbench: ' + r.partPop.tip);
 
 assert.ok(r.audioLog.includes('tick:1'), 'drag clicks play the pad tick at base pad pitch: ' + r.audioLog);
 

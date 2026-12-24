@@ -30,9 +30,9 @@ function boot(save) {
   const { run } = boot(null);
   const info = run(`(() => {
     const slots = partSlots.map(s => s.key);
-    const out = { slots, icons: partSlots.map(s => !!icons[s.icon]), bySlot: {}, presets: {}, recipes: {} };
+    const out = { slots, icons: partSlots.map(s => !!icons[s.icon]), bySlot: {}, bars: {}, recipes: {} };
     for (const s of slots) out.bySlot[s] = Object.keys(parts).filter(id => parts[id].slot === s);
-    for (const [k, pr] of Object.entries(rigPresets)) out.presets[k] = { name: pr.name, set: pr.set };
+    for (const id of Object.keys(parts)) out.bars[id] = partBars(parts[id]);
     for (const [k, r] of Object.entries(partRecipes)) out.recipes[k] = { mats: r.mats };
     out.parts = Object.fromEntries(Object.entries(parts).map(([id, p]) => [id, { slot: p.slot, tier: p.tier, source: p.source, gain: p.gain, cost: p.cost, look: p.look, name: p.name }]));
     out.mats = Object.keys(parts).length;
@@ -64,15 +64,20 @@ function boot(save) {
   assert.notEqual(info.parts.padA.look.color, info.parts.padC.look.color, 'pad colours differ');
   assert.ok(info.parts.spoolC.look.snd < info.parts.spoolA.look.snd, 'deep spool sounds lower');
   assert.ok(info.parts.padC.look.snd > info.parts.padA.look.snd, 'hard pad clicks crisper');
-  // recipes: craft parts consume the new fish materials; every preset is a complete 4-part set
+  // recipes: craft parts consume the new fish materials
   assert.equal(Object.keys(info.recipes).length, 4);
   for (const [id, r] of Object.entries(info.recipes)) {
     assert.equal(info.parts[id].source, '制作台');
     assert.ok(r.mats.length >= 1 && r.mats.every(([m, n]) => typeof m === 'string' && n > 0), `${id} recipe mats`);
   }
-  assert.deepEqual(Object.keys(info.presets).sort(), ['all', 'big', 'small']);
-  for (const [k, pr] of Object.entries(info.presets)) {
-    for (const s of info.slots) assert.equal(info.parts[pr.set[s]].slot, s, `${k} preset slot ${s}`);
+  // partBars: every part renders the same metric keys in 1–5 cells; the base part is all-neutral
+  for (const id of Object.keys(info.parts)) {
+    const bars = info.bars[id];
+    assert.ok(bars.length >= 2, `${id} has metric bars`);
+    for (const b of bars) assert.ok(b.k && b.n >= 1 && b.n <= 5 && Number.isInteger(b.n), `${id} bar ${b.k} in 1..5`);
+  }
+  for (const s of info.slots) {
+    assert.ok(info.bars[s + '0'].every(b => b.d === 0), `${s} base part bars are neutral`);
   }
 }
 
@@ -128,28 +133,28 @@ function boot(save) {
   assert.deepEqual(res.sndBase, { reel: 1, click: 1 });
 }
 
-// --- 3. pre-cast hint: warning pairs first, then named presets, then gentle reminders ---
+// --- 3. pre-cast hint: only warning/conflict combos speak; balanced rigs stay silent ---
 {
   const { run } = boot(null);
   const hint = (gear) => run(`(() => { State.P.gear = Object.assign({ float: '', hook: '', spool: '', pad: '' }, ${JSON.stringify(gear)}); return rigHint(); })()`);
-  const small = { float: 'floatA', hook: 'hookA', spool: 'spoolA', pad: 'padA' };
-  const all = { float: 'floatB', hook: 'hookB', spool: 'spoolB', pad: 'padB' };
-  const big = { float: 'floatC', hook: 'hookC', spool: 'spoolC', pad: 'padC' };
-  assert.equal(hint({}), '综合套：不偏科，大小鱼都能周旋');
-  assert.equal(hint(all), '综合套：不偏科，大小鱼都能周旋');
-  assert.equal(hint(small), '小物灵敏套：轻口也清晰，碰到大鱼别恋战');
-  assert.equal(hint(big), '大物硬扛套：拉不直也难断线，收线会慢些');
+  // 均衡或基础搭配保持安静，不打扰玩家
+  assert.equal(hint({}), '');
+  assert.equal(hint({ float: 'floatB', hook: 'hookB', spool: 'spoolB', pad: 'padB' }), '');
+  assert.equal(hint({ float: 'floatA', hook: 'hookA', spool: 'spoolA', pad: 'padA' }), '细线小钩，轻口清晰，碰到大鱼别恋战');
+  assert.equal(hint({ float: 'floatC', hook: 'hookC', spool: 'spoolC', pad: 'padC' }), '深杯大钩很稳，拉不直也难断线，收线会慢些');
   assert.equal(hint({ spool: 'spoolA', pad: 'padC' }), '细线配硬片，大鱼猛冲易断线');
   assert.equal(hint({ spool: 'spoolC', hook: 'hookA' }), '粗线配小钩，线还结实钩先被拉直');
+  assert.equal(hint({ spool: 'spoolA', hook: 'hookA' }), '细线小钩，轻口清晰，碰到大鱼别恋战');
   assert.equal(hint({ hook: 'hookA', float: 'floatC' }), '漂钝钩小，轻口鱼容易错过一口');
   assert.equal(hint({ hook: 'hookC', float: 'floatC' }), '大钩配钝漂，入口慢还容易错过一口');
   assert.equal(hint({ spool: 'spoolA' }), '浅杯细线，大鱼一冲线杯先见底');
+  assert.equal(hint({ spool: 'spoolC', hook: 'hookC', pad: 'padC' }), '深杯大钩很稳，拉不直也难断线，收线会慢些');
   assert.equal(hint({ spool: 'spoolC', hook: 'hookC', pad: 'padA' }), '深杯大钩很稳，最低卸力仍偏松，小鱼也能出线');
   assert.equal(hint({ float: 'floatC' }), '粗尾漂醒目但偏钝，提竿要更快');
-  assert.equal(hint({ float: 'floatB', hook: 'hookB' }), '钩重漂乱，咬钩偏慢，耐心等一口');
-  assert.equal(hint({ float: 'floatB' }), '中尾漂偏钝，浪大时读口会差一点');
-  // 每一句提示都不为空且不超过一行
-  const allHints = [small, all, big, { spool: 'spoolA', pad: 'padC' }, { spool: 'spoolC', hook: 'hookA' }, { hook: 'hookA', float: 'floatC' }, { hook: 'hookC', float: 'floatC' }, { spool: 'spoolA' }, { spool: 'spoolC', hook: 'hookC', pad: 'padA' }, { float: 'floatC' }, { float: 'floatB', hook: 'hookB' }, { float: 'floatB' }, {}].map(hint);
+  assert.equal(hint({ float: 'floatB', hook: 'hookB' }), '');
+  assert.equal(hint({ float: 'floatB' }), '');
+  // 非空提示都不超一行
+  const allHints = [{ float: 'floatA', hook: 'hookA', spool: 'spoolA', pad: 'padA' }, { float: 'floatC', hook: 'hookC', spool: 'spoolC', pad: 'padC' }, { spool: 'spoolA', pad: 'padC' }, { spool: 'spoolC', hook: 'hookA' }, { hook: 'hookA', float: 'floatC' }, { hook: 'hookC', float: 'floatC' }, { spool: 'spoolA' }, { spool: 'spoolC', hook: 'hookC', pad: 'padA' }, { float: 'floatC' }].map(hint);
   for (const h of allHints) assert.ok(h.length >= 8 && h.length <= 26 && !h.includes('\n'), h);
 }
 

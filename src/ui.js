@@ -33,9 +33,9 @@ function sync(){
  $('basketLabel').textContent=State.P.basket.length||'';$('basketLabel').hidden=!State.P.basket.length;
  $('basketBtn').setAttribute('aria-label','鱼篮，'+State.P.basket.length+' 条鱼');
  dragHUD();
- // 抛竿前的一句话搭配提示：只在 ready 阶段贴着湖面上沿显示。
+ // 抛竿前的一句话提醒：只在搭配有冲突或取舍时贴着湖面上沿显示，均衡搭配不出现。
  const hintEl=$('rigHint');
- if(ready){const h=rigHint();if(hintEl.textContent!==h)hintEl.textContent=h;hintEl.hidden=false}
+ if(ready){const h=rigHint();if(hintEl.textContent!==h)hintEl.textContent=h;hintEl.hidden=!h}
  else hintEl.hidden=true;
  let b=ready?State.P.bait:State.S.castingBait;
  $('qte').hidden=p!=='bite';

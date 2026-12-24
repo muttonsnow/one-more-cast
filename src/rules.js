@@ -108,7 +108,7 @@ function land(){
  let record=!State.P.records[f.id]||State.P.records[f.id]<f.kg;
  fx.showLanded(f,record,flee);
 }
-// 大鱼试钓场或稀有/传说鱼入篮时，按顺序送一件大物专用件（浮漂→钩→线杯→摩擦片）；集齐后不再掉。
+// 大鱼试钓场或稀有/传说鱼入篮时，按顺序送一件高级专用件（浮漂→钩→线杯→摩擦片）；集齐后不再掉。
 function rareDrop(f){
  if(bodyTier(f)!==2||!(State.E.kind===3||species[f.id].rarity>=2))return null;
  State.P.parts=State.P.parts||[];

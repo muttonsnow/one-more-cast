@@ -128,52 +128,71 @@
 .switch[aria-checked="true"]{background:#1d7c6d;border-color:#8fe0c4}
 .switch[aria-checked="true"] i{transform:translateX(23px);background:#fff6d6}
 
-/* 手竿四槽装配台：挂在托盘下方的小浮窗。左侧立竿小图，右侧漂座/钩位/线杯/摩擦片四槽；
-   下面三套预设、所选部件卡（一条主收益一条代价）、卸力切换、抛竿前提醒与背包链接。 */
-#trayPop.rig{width:min(344px,100%);max-width:min(344px,calc(100vw - 26px));padding:9px 10px 7px}
+/* 手竿四槽装配台：挂在托盘下方的小浮窗。左侧立竿小图，右侧漂座/钩位/线杯/摩擦片四槽（槽内带小样）；
+   下方是图形化的部件卡（来源徽章＋格条＋摩擦片档位条）、卸力五档小柱与背包链接，尽量用图标与刻度代替文字。 */
+#trayPop.rig{width:min(344px,100%);max-width:min(344px,calc(100vw - 26px));padding:8px 9px 6px}
 .p-float{--pc:#ffb347}.p-hook{--pc:#bfe9e4}.p-spool{--pc:#ffe9ae}.p-pad{--pc:#e6a578}
-.rigTop{display:flex;align-items:stretch;gap:8px}
-.rigRod{flex:none;width:56px;display:flex;align-items:center;justify-content:center;padding:2px 0;border-radius:10px;background:radial-gradient(circle at 50% 36%,#1e5860,#0b2d38 74%);border:1px solid #ffe2a12e;box-shadow:inset 0 1px 0 #ffffff14}
-.rigArt{display:block;width:50px;height:86px}
+.rigTop{display:flex;align-items:stretch;gap:7px}
+.rigRod{flex:none;width:54px;display:flex;align-items:center;justify-content:center;padding:2px 0;border-radius:10px;background:radial-gradient(circle at 50% 36%,#1e5860,#0b2d38 74%);border:1px solid #ffe2a12e;box-shadow:inset 0 1px 0 #ffffff14}
+.rigArt{display:block;width:48px;height:84px}
 .rigSlots{flex:1;min-width:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
-.rigSlot{position:relative;display:flex;align-items:center;gap:5px;min-width:0;padding:5px 13px 5px 5px;border-radius:9px;text-align:left;line-height:1.2;color:#eaf7f0;background:#ffffff0d;border:1px solid #ffffff1c}
-.rigSlot .rigTxt{min-width:0;flex:1;display:block}
-.rigSlot small{display:block;font-size:9.5px;font-weight:650;color:#93c6c0;letter-spacing:.04em}
-.rigSlot b{display:block;font-size:11.5px;font-weight:750;color:#fff3d0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rigSlot{position:relative;display:flex;align-items:center;gap:6px;min-width:0;padding:4px 5px 4px 6px;border-radius:9px;text-align:left;line-height:1.15;color:#eaf7f0;background:#ffffff0d;border:1px solid #ffffff1c}
+.rigSlot .rigTxt{min-width:0;flex:1;display:block;margin-right:2px}
+.rigSlot small{display:block;font-size:9px;font-weight:650;color:#93c6c0;letter-spacing:.04em;line-height:1.15}
+.rigSlot b{display:block;font-size:10.5px;font-weight:750;color:#fff3d0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rigSlot .rigSw{flex:none;display:block;width:20px;height:20px;filter:drop-shadow(0 1px 1px #00151c99)}
 .rigSlot.base{border-style:dashed;background:#ffffff07}
 .rigSlot.base b{color:#bcd9d2;font-weight:600}
+.rigSlot.base .rigSw{opacity:.78}
 .rigSlot.on{border-color:#ffe2a1;background:linear-gradient(160deg,#ffecad1f,#ffd47a0a);box-shadow:inset 0 0 0 1px #ffe2a16b,0 0 9px #ffd4783d}
-.rigSlot.want{border-color:#8ef0c4;border-style:solid;box-shadow:0 0 0 1px #8ef0c46b,0 0 10px #58efad55}
-.rigSlot.drop{border-color:#8ef0c4;border-style:solid;background:#58efad30;box-shadow:0 0 12px #58efad99}
+.rigSlot.want{border-color:#8ef0c4;border-style:solid;box-shadow:0 0 0 1px #8ef0c46b,0 0 10px #58efad55;animation:rigWant 1.1s ease-in-out infinite}
+@keyframes rigWant{50%{box-shadow:0 0 0 1px #8ef0c4a8,0 0 14px #58efad88}}
+.rigSlot.drop{border-color:#8ef0c4;border-style:solid;background:#58efad30;box-shadow:0 0 12px #58efad99;animation:none}
 .rigSlot:disabled{opacity:.52}
 .rigIco{display:grid;place-items:center;flex:none;width:23px;height:23px;border-radius:7px;background:#082630;color:var(--pc,#ffdf99);font-size:14px;box-shadow:inset 0 0 0 1px #ffffff14}
 .rigIco svg{width:14px;height:14px}
-.rigDot{position:absolute;right:5px;top:5px;width:6px;height:6px;border-radius:50%;box-shadow:0 0 0 1px #00171e99}
-.rigCard .rigIco{width:22px;height:22px;font-size:13px}
-.rigCard .rigIco svg{width:14px;height:14px}
 .menu-pic.p-float,.menu-pic.p-hook,.menu-pic.p-spool,.menu-pic.p-pad{color:var(--pc)}
-.rigPresets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:7px}
-.rigPreset{min-height:30px;padding:0 4px;border-radius:9px;gap:4px;font-size:12.5px;font-weight:700;color:#ffe4a0;background:#ffffff10;border:1px solid #ffe2a12e;white-space:nowrap}
-.rigPreset.cur{color:#3a2708;background:linear-gradient(#ffe7a8,#f2b458);border-color:#fff2cb;box-shadow:0 0 8px #ffd4784d}
-.rigPreset i{font-style:normal;font-size:10px;font-weight:650;padding:1px 4px;border-radius:6px;color:#ffbf94;background:#3a1c0e99}
-.rigPreset.cur i{color:#5a2c08;background:#ffdca0aa}
-.rigCard{margin-top:7px;padding:6px 8px 7px;border-radius:10px;background:#08273180;border:1px solid #ffe2a12b}
+.rigTip{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:6px;padding:5px 8px;border-radius:9px;border:1px dashed #b8e3da2b;font-size:11px;font-weight:600;color:#9ac9c2}
+.rigTip svg{flex:none;width:13px;height:13px}
+.rigCard{margin-top:6px;padding:6px 8px 7px;border-radius:10px;background:#08273180;border:1px solid #ffe2a12b}
 .rigCard.base{background:#0827314d}
-.rigCardHead{display:flex;align-items:center;gap:6px;min-width:0;white-space:nowrap}
-.rigCardHead b{font-size:13.5px;font-weight:750;color:#fff3d0}
-.rigCardHead small{margin-left:auto;font-size:10px;font-weight:600;color:#93c6c0;overflow:hidden;text-overflow:ellipsis}
-.rigGain,.rigCost{display:inline-flex;align-items:baseline;gap:3px;margin-top:4px;font-size:12px;line-height:1.45;font-weight:600;font-style:normal;color:#c9f7dd}
-.rigCost{color:#ffcab0}
-.rigGain i,.rigCost i{font-style:normal;font-weight:800}
-.rigGain i{color:#8ef0c4}.rigCost i{color:#ff9a7e}
-.rigCard .rigGain,.rigCard .rigCost{display:flex}
-.rigNote{margin:5px 0 0;font-size:11px;line-height:1.45;font-weight:500;color:#a9d6cf}
-.rigUnload{width:100%;min-height:30px;margin-top:5px;border-radius:8px;font-size:12px;font-weight:700;color:#ffe4a0;background:#ffffff12;border:1px solid #ffe2a338}
-.rigHintInline{margin-top:7px;padding:5px 8px;border-radius:9px;background:#113b444d;border:1px dashed #8ef0c44d;font-size:11.5px;line-height:1.45;font-weight:650;color:#cdf5e6}
-.rigHintInline:before{content:"抛竿前";margin-right:5px;font-size:10px;font-weight:650;letter-spacing:.06em;color:#8cc7bd}
-#trayPop.rig .pop-drag{margin-top:7px;padding-top:6px}
-#trayPop.rig .pop-drag>span{display:flex;flex-direction:column;gap:1px;min-width:0}
-#trayPop.rig .pop-drag small{font-size:10px;line-height:1.35;font-weight:600;color:#8fc2bb}
+.rigCardHead{display:flex;align-items:center;gap:5px;min-width:0;white-space:nowrap}
+.rigCardHead b{min-width:0;font-size:13px;font-weight:750;color:#fff3d0;overflow:hidden;text-overflow:ellipsis}
+.rigCardHead .rigIco{width:22px;height:22px;font-size:13px}
+.rigTier{display:inline-flex;flex:none;align-items:center;gap:2px}
+.rigTier i{width:5px;height:5px;border-radius:50%;background:#ffd77d;box-shadow:0 0 4px #ffd47888}
+.rigSrc{display:grid;place-items:center;flex:none;width:20px;height:20px;margin-left:auto;border-radius:6px;background:#ffffff0f;color:#9fd6cd}
+.rigSrc svg{width:12px;height:12px}
+.rigUnload{display:inline-flex;align-items:center;flex:none;gap:3px;min-height:24px;padding:0 7px 0 5px;border-radius:7px;font-size:11.5px;font-weight:700;color:#ffd9a8;background:#ffffff12;border:1px solid #ffe2a340}
+.rigUnload svg{width:13px;height:13px}
+.rigRange{display:flex;gap:3px;margin-top:6px}
+.rigRange i{flex:1;display:grid;place-items:center;height:18px;border-radius:5px;font-size:9.5px;font-weight:650;font-style:normal;line-height:1;color:#7fa9a4;background:#ffffff0a;border:1px solid #ffffff12}
+.rigRange i.on{color:#ffe7b0;background:#ffd4781f;border-color:#ffd47855}
+.rigRange i.cur{color:#3a2708;background:linear-gradient(#ffe7a8,#f2b458);border-color:#fff2cb}
+.rigBars{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px;margin-top:6px}
+.rigStat{display:flex;align-items:center;gap:5px;min-width:0}
+.rigStat i{flex:none;width:24px;font-size:10px;font-weight:650;font-style:normal;color:#9fd0c8;letter-spacing:.02em}
+.rigStat b{flex:1;display:flex;gap:2px;min-width:0}
+.rigStat s{flex:1;height:6px;border-radius:3px;background:#ffffff16;text-decoration:none}
+.rigStat s.on{background:#7fb8b1}
+.rigStat.up s.on{background:#8ef0c4;box-shadow:0 0 4px #58efad55}
+.rigStat.down s.on{background:#ff9a7e;box-shadow:0 0 4px #ff7a5e44}
+.rigStat.up i{color:#bdf3df}
+.rigStat.down i{color:#ffc4ad}
+.rigHintInline{display:flex;align-items:center;gap:5px;margin-top:6px;padding:4px 8px;border-radius:8px;background:#3a2a114d;border:1px solid #ffd47840;font-size:11px;line-height:1.35;font-weight:650;color:#ffe2b8}
+.rigHintInline svg{flex:none;width:13px;height:13px;color:#ffca6b}
+#trayPop.rig .pop-drag{margin-top:6px;padding-top:6px;gap:8px}
+.rigDragLabel{flex:none;font-size:11px;font-weight:650;color:#9fd0c8;letter-spacing:.04em}
+.rigSteps{flex:1;display:flex;align-items:flex-end;gap:4px;min-width:0;height:34px}
+.rigStep{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:1px;height:34px;padding:0 0 1px;border-radius:6px;background:#ffffff0a;border:1px solid #ffffff12;color:#9fd0c8;line-height:1}
+.rigStep i{display:block;width:58%;border-radius:3px 3px 1px 1px;background:#63a7a0}
+.rigStep b{font-size:9.5px;font-weight:700;font-variant-numeric:tabular-nums}
+.rigStep.off{opacity:.34;cursor:default}
+.rigStep:not(.off):hover{background:#ffffff12}
+.rigStep.cur{background:linear-gradient(#ffe7a81f,#f2b45814);border-color:#ffe2a1a8;color:#ffe7b0;box-shadow:0 0 7px #ffd47833}
+.rigStep.cur i{background:linear-gradient(#ffe7a8,#f2b458);box-shadow:0 0 5px #ffd47888}
+.rigCycle{flex:none;display:grid;place-items:center;width:32px;min-height:32px;padding:0!important}
+.rigCycle svg{width:16px;height:16px}
 #trayPop.rig .pop-links{margin-top:6px;padding-top:5px}
 #panel .row small .rigGain,#panel .row small .rigCost{font-size:13px;margin-top:2px}
 .rigRow .btn{max-width:132px;padding:8px 9px;gap:2px 5px;flex-wrap:wrap}
