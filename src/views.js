@@ -102,7 +102,7 @@ function pageView(kind,arg,state){
  case 'notice':title='钓场';coins=false;html='<p>'+arg+'</p>'+button('close',icon('check'),'wide','',false,'确认');break;
  case 'settings':
  title='设置';coins=false;
- html=row('显示顶部仪表','遛鱼时在屏幕顶部显示体力、张力和左右控竿轨道；关闭后全部隐藏，改由竿尖空心箭头和鱼的蓄力前摇提前预告绿框走向',`<button class="switch" role="switch" aria-checked="${State.P.showStamina!==false}" aria-label="显示顶部仪表" data-act="stamina"><i></i></button>`)+
+ html=row('显示顶部仪表','遛鱼时在屏幕顶部显示体力、张力和左右控竿轨道；关闭后全部隐藏，改看竿尖金色箭头与鱼的蓄力前摇',`<button class="switch" role="switch" aria-checked="${State.P.showStamina!==false}" aria-label="显示顶部仪表" data-act="stamina"><i></i></button>`)+
  `<div class="menu-line muted">${icon('cog')} 设置会自动保存在本机浏览器</div>`;
  break;
  case 'help':
@@ -111,7 +111,7 @@ function pageView(kind,arg,state){
  ['tap','点水面抛竿、收竿','空格'],
  ['bobber','浮漂轻顿两次，沉没后点水面提竿','空格'],
  ['hook','提竿后看中央滑块','上滑','滑块经过绿区时按住屏幕向上滑动；小鱼滑中一次就刺鱼，大型鱼（≥5 kg）要连续成功两次，每次按力度扣鱼体力'],
- ['leftRight','顺竿尖箭头横拖，亮绿即稳','← →','顶部仪表（可在设置里整体隐藏为只看竿尖预告）的体力条代表鱼的体力，耗尽后持续收线'],
+ ['leftRight','顺竿尖箭头横拖，亮绿即稳','← →','顶部仪表（可在设置里整体隐藏）的体力条代表鱼的体力，耗尽后持续收线'],
  ['reel','顺时针收线，逆时针放线','D / A','右手沿圆盘转动；点背包里的鱼竿可调卸力，鱼拉过卸力会自动出线'],
  ['warn','摆尾蓄力时先停转','','猛冲时放线并稳住竿尖，回游时换边压竿、收线'],
  ['fish','力竭后持续收线即可上岸','空格','距岸 1.6 米内也可点水面收鱼'],

@@ -508,8 +508,9 @@ function settings(seed) {
  return { hasBtn, opened, initial, afterOff, afterOn, on, off };
 }
 
-// New-build trend cues: Motion.guideTrend predictions, charge water pre-swing and rod-tip
-// hollow arrows for left/right warnings, plus the stronger hot style when the top HUD is off.
+// Trend cues: Motion.guideTrend predictions and charge water/rod-tip pre-swing.
+// The rod-tip forecast arrow has been removed (it clashed with the solid gold arrow),
+// so hiding the top HUD must no longer change the canvas.
 function trend(seed) {
  const cur = () => (typeof State !== 'undefined') ? State : { P: P, S: S, E: E };
  enter(0, 4242);
@@ -548,12 +549,14 @@ function trend(seed) {
  const chargeLeft = draw({ swim: 'warn', dir: -1, fx: .5, paceAge: .5, aim: .1 });
  const rushShot = draw({ rushing: true, swim: 'pull', dir: 1, paceAge: .5, aim: -.1 });
  const backShot = draw({ swim: 'return', dir: -1, paceAge: .2, aim: .1 });
+ const rushOther = draw({ rushing: true, swim: 'pull', dir: -1, paceAge: .5, aim: .1 });
  cur().P.showStamina = false;
  const chargeRightHidden = draw({ swim: 'warn', dir: 1, fx: .5, paceAge: .5, aim: -.1 });
  cur().P.showStamina = true;
  // Restore live game to a harmless ready state so the running loop does not draw a fake fight.
  cur().S.phase = 'ready'; cur().S.age = 0; cur().P.showStamina = true; sync();
- return { unit, chargeDiffers: chargeRight !== chargeLeft, hiddenDiffers: chargeRight !== chargeRightHidden,
+ return { unit, chargeDiffers: chargeRight !== chargeLeft, hiddenSame: chargeRight === chargeRightHidden,
+  rushDiffers: rushShot !== rushOther,
   rushLen: rushShot.length, backLen: backShot.length, chargeLen: chargeRight.length,
   hasGuide: typeof Motion.guideTrend === 'function' };
 }

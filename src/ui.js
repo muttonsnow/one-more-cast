@@ -98,7 +98,7 @@ function battleHUD(){
  const box=$('control'),pressure=$('pressure'),advice=$('advice'),hudOn=State.P.showStamina!==false;
  wheel.hidden=S.finished;
  spoolHUD();
- // 关闭「显示顶部仪表」时整套顶部仪表（体力、张力、左右轨道）都隐藏，改由竿尖趋势预告导航。
+ // 关闭「显示顶部仪表」时整套顶部仪表（体力、张力、左右轨道）都隐藏，靠竿尖金色箭头与蓄力前摇判断。
  pressure.hidden=!hudOn;
  box.hidden=!hudOn||tired||!!S.follow;
  box.dataset.dir=held?'ok':S.aim>S.aimCenter?'left':'right';

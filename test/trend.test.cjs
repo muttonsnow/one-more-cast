@@ -42,7 +42,8 @@ assert.equal(g({ follow: 1 }), null);
 assert.equal(g({ finished: true }), null);
 assert.equal(g({ swim: 'warn', stamina: 0 }), null);
 
-// Browser: painted charge/rush/return frames differ by predicted side and by HUD-hidden hot style.
+// Browser: painted charge frames still differ by side (water/rod-tip pre-swing), rush frames
+// differ by aim side, and hiding the HUD no longer adds any forecast arrow to the rod tip.
 const out = execFileSync(process.execPath, [
   path.join(__dirname, 'run.cjs'), '--html', path.join(root, 'index.html'), '--scenario', 'trend', '--args', '[4242]',
 ], { encoding: 'utf8', maxBuffer: 1 << 26 });
@@ -56,7 +57,8 @@ assert.deepEqual(r.unit.run, ['run', -1, 0.5]);
 assert.deepEqual(r.unit.runEnd, ['turn', 1, 0.69]);
 assert.deepEqual(r.unit.back, ['turn', 1, 0.75]);
 assert.equal(r.unit.tired, null);
-assert.equal(r.chargeDiffers, true, 'charge frame should differ between left/right forecasts');
-assert.equal(r.hiddenDiffers, true, 'rod-tip forecast should be more prominent when the top HUD is hidden');
+assert.equal(r.chargeDiffers, true, 'charge frame should differ between left/right pre-swing');
+assert.equal(r.rushDiffers, true, 'rush frame should differ between left/right aim');
+assert.equal(r.hiddenSame, true, 'hiding the top HUD must not draw a forecast arrow at the rod tip');
 assert.ok(r.rushLen > 100000 && r.backLen > 100000 && r.chargeLen > 100000, 'fight frames should paint');
-console.log('trend.test.cjs: guideTrend forecasts, charge pre-swing and hidden-HUD rod-tip boost ok');
+console.log('trend.test.cjs: guideTrend forecasts, charge pre-swing and no rod-tip forecast arrow ok');

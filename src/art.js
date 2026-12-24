@@ -359,9 +359,7 @@ function fightingWater(s,x,y,w,t,persp){
  }
  c.restore()
 }
-// 竿尖两层提示：靠近竿尖的实心金箭头 = 现在该把竿往哪推（进当前绿框）；
-// 外侧的流动虚线空心箭头 = 绿框下一步会被带向哪一侧（蓄力/猛冲/掉头）。
-// 顶部仪表隐藏时提示更醒目（多一格箭头 + 根部脉环），不看顶部也能预判。
+// 竿尖提示：靠近竿尖的实心金箭头 = 现在该把竿往哪推（进当前绿框），不再画外侧预告箭头以免与它混淆。
 function rodGuide(s,tx,ty,z,t){
  if(!s.stamina||s.follow)return;
  const diff=s.aimCenter-s.aim,steady=Math.abs(diff)<=s.band;
@@ -388,33 +386,6 @@ function rodGuide(s,tx,ty,z,t){
    line('#ffdb73',3.2,a-5,-7,a+2,0,a-5,7)
   }
   c.restore()
- }
- // 趋势预告：按预判侧别画流动虚线与空心箭头头；蓄力/掉头时根部加呼吸环。
- const hint=Motion.guideTrend(s),hot=State.P.showStamina===false;
- if(hint&&hint.kind!=='drift'&&s.stamina>0){
-  const k=hint.kind,side=hint.side||1,charge=k==='charge',run=k==='run',turn=k==='turn';
-  const col=charge?'#ffe2a0':run?'#9deaff':'#e7d5ff';
-  const pulse=.5+.5*Math.sin(t*15);
-  c.save();c.scale(side,1);c.lineCap='round';c.lineJoin='round';
-  const x0=hot?32:33,x1=hot?52:48,flow=(t*(run?34:charge?17:11))%8;
-  c.globalAlpha=charge?.55+.35*pulse:.9;
-  c.setLineDash([4.2,3.2]);c.lineDashOffset=-flow;
-  line('#0d2a31cc',hot?5:4.4,x0,0,x1,0);
-  line(col,hot?2.4:2,x0,0,x1,0);
-  c.setLineDash([]);
-  // 空心箭头头：只有描边没有填充，与内侧实心金箭头区分。
-  const tipX=x1+6.4;
-  c.globalAlpha=charge?.65+.3*pulse:.95;
-  line('#0d2a31cc',hot?5:4.6,tipX-5.6,-5,tipX,0,tipX-5.6,5);
-  line(col,hot?2.5:2.1,tipX-5.6,-5,tipX,0,tipX-5.6,5);
-  if(hot){
-   const r=(charge?6.4+2.6*pulse:4.6+1.2*Math.sin(t*8));
-   oval(x0-4.6,0,r,r,null,col+'ee',1.6);
-  }else if(charge||turn){
-   const r=charge?3.4+2.2*pulse:3.2+1.1*Math.sin(t*8);
-   oval(x0-4,0,r,r,charge?'#ffdf9633':null,col+'dd',1.3);
-  }
-  c.restore();
  }
  c.restore()
 }

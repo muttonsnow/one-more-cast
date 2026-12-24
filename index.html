@@ -1692,9 +1692,7 @@ function fightingWater(s,x,y,w,t,persp){
  }
  c.restore()
 }
-// 竿尖两层提示：靠近竿尖的实心金箭头 = 现在该把竿往哪推（进当前绿框）；
-// 外侧的流动虚线空心箭头 = 绿框下一步会被带向哪一侧（蓄力/猛冲/掉头）。
-// 顶部仪表隐藏时提示更醒目（多一格箭头 + 根部脉环），不看顶部也能预判。
+// 竿尖提示：靠近竿尖的实心金箭头 = 现在该把竿往哪推（进当前绿框），不再画外侧预告箭头以免与它混淆。
 function rodGuide(s,tx,ty,z,t){
  if(!s.stamina||s.follow)return;
  const diff=s.aimCenter-s.aim,steady=Math.abs(diff)<=s.band;
@@ -1721,33 +1719,6 @@ function rodGuide(s,tx,ty,z,t){
    line('#ffdb73',3.2,a-5,-7,a+2,0,a-5,7)
   }
   c.restore()
- }
- // 趋势预告：按预判侧别画流动虚线与空心箭头头；蓄力/掉头时根部加呼吸环。
- const hint=Motion.guideTrend(s),hot=State.P.showStamina===false;
- if(hint&&hint.kind!=='drift'&&s.stamina>0){
-  const k=hint.kind,side=hint.side||1,charge=k==='charge',run=k==='run',turn=k==='turn';
-  const col=charge?'#ffe2a0':run?'#9deaff':'#e7d5ff';
-  const pulse=.5+.5*Math.sin(t*15);
-  c.save();c.scale(side,1);c.lineCap='round';c.lineJoin='round';
-  const x0=hot?32:33,x1=hot?52:48,flow=(t*(run?34:charge?17:11))%8;
-  c.globalAlpha=charge?.55+.35*pulse:.9;
-  c.setLineDash([4.2,3.2]);c.lineDashOffset=-flow;
-  line('#0d2a31cc',hot?5:4.4,x0,0,x1,0);
-  line(col,hot?2.4:2,x0,0,x1,0);
-  c.setLineDash([]);
-  // 空心箭头头：只有描边没有填充，与内侧实心金箭头区分。
-  const tipX=x1+6.4;
-  c.globalAlpha=charge?.65+.3*pulse:.95;
-  line('#0d2a31cc',hot?5:4.6,tipX-5.6,-5,tipX,0,tipX-5.6,5);
-  line(col,hot?2.5:2.1,tipX-5.6,-5,tipX,0,tipX-5.6,5);
-  if(hot){
-   const r=(charge?6.4+2.6*pulse:4.6+1.2*Math.sin(t*8));
-   oval(x0-4.6,0,r,r,null,col+'ee',1.6);
-  }else if(charge||turn){
-   const r=charge?3.4+2.2*pulse:3.2+1.1*Math.sin(t*8);
-   oval(x0-4,0,r,r,charge?'#ffdf9633':null,col+'dd',1.3);
-  }
-  c.restore();
  }
  c.restore()
 }
@@ -2586,7 +2557,7 @@ function battleHUD(){
  const box=$('control'),pressure=$('pressure'),advice=$('advice'),hudOn=State.P.showStamina!==false;
  wheel.hidden=S.finished;
  spoolHUD();
- // 关闭「显示顶部仪表」时整套顶部仪表（体力、张力、左右轨道）都隐藏，改由竿尖趋势预告导航。
+ // 关闭「显示顶部仪表」时整套顶部仪表（体力、张力、左右轨道）都隐藏，靠竿尖金色箭头与蓄力前摇判断。
  pressure.hidden=!hudOn;
  box.hidden=!hudOn||tired||!!S.follow;
  box.dataset.dir=held?'ok':S.aim>S.aimCenter?'left':'right';
@@ -2771,7 +2742,7 @@ function pageView(kind,arg,state){
  case 'notice':title='钓场';coins=false;html='<p>'+arg+'</p>'+button('close',icon('check'),'wide','',false,'确认');break;
  case 'settings':
  title='设置';coins=false;
- html=row('显示顶部仪表','遛鱼时在屏幕顶部显示体力、张力和左右控竿轨道；关闭后全部隐藏，改由竿尖空心箭头和鱼的蓄力前摇提前预告绿框走向',`<button class="switch" role="switch" aria-checked="${State.P.showStamina!==false}" aria-label="显示顶部仪表" data-act="stamina"><i></i></button>`)+
+ html=row('显示顶部仪表','遛鱼时在屏幕顶部显示体力、张力和左右控竿轨道；关闭后全部隐藏，改看竿尖金色箭头与鱼的蓄力前摇',`<button class="switch" role="switch" aria-checked="${State.P.showStamina!==false}" aria-label="显示顶部仪表" data-act="stamina"><i></i></button>`)+
  `<div class="menu-line muted">${icon('cog')} 设置会自动保存在本机浏览器</div>`;
  break;
  case 'help':
@@ -2780,7 +2751,7 @@ function pageView(kind,arg,state){
  ['tap','点水面抛竿、收竿','空格'],
  ['bobber','浮漂轻顿两次，沉没后点水面提竿','空格'],
  ['hook','提竿后看中央滑块','上滑','滑块经过绿区时按住屏幕向上滑动；小鱼滑中一次就刺鱼，大型鱼（≥5 kg）要连续成功两次，每次按力度扣鱼体力'],
- ['leftRight','顺竿尖箭头横拖，亮绿即稳','← →','顶部仪表（可在设置里整体隐藏为只看竿尖预告）的体力条代表鱼的体力，耗尽后持续收线'],
+ ['leftRight','顺竿尖箭头横拖，亮绿即稳','← →','顶部仪表（可在设置里整体隐藏）的体力条代表鱼的体力，耗尽后持续收线'],
  ['reel','顺时针收线，逆时针放线','D / A','右手沿圆盘转动；点背包里的鱼竿可调卸力，鱼拉过卸力会自动出线'],
  ['warn','摆尾蓄力时先停转','','猛冲时放线并稳住竿尖，回游时换边压竿、收线'],
  ['fish','力竭后持续收线即可上岸','空格','距岸 1.6 米内也可点水面收鱼'],
