@@ -2,7 +2,7 @@ const game=$('game'),wheel=$('wheel'),rotor=$('rotor'),heldKeys=new Set();
 // Fingers own their controls until release, even when their paths cross.
 let finger=null,reelFinger=null,rotorAngle=0,clickTravel=0,reelTravel=0;
 let reelDriving=false,idleDist=null,lastReelPhase='',biteSpinAge=1;
-const IDLE_TURN_PER_M=TAU*1.45,IDLE_MAX_SPIN=TAU*2,BITE_SPIN_TIME=.72,BITE_SPIN_TURNS=.78;
+const IDLE_TURN_PER_M=TAU*1.75,IDLE_MAX_SPIN=TAU*3.5,RUSH_SPIN_BOOST=1.55,BITE_SPIN_TIME=.72,BITE_SPIN_TURNS=.78;
 const fullSpeed=TAU*.85;
 function clearControls(){
  finger=reelFinger=null;heldKeys.clear();
@@ -10,7 +10,7 @@ function clearControls(){
  reelDriving=false;idleDist=null;
  wheel.dataset.input=''
 }
-// 棘轮放线声只在逆时针放线（手动或鱼拉线）时响，转得越快越密；顺时针收线只留轻微摇轮声。
+// 逆时针放线（手动或鱼拉线）带棘轮咔哒声，转得越快越密；顺时针收线有清晰的摇轮与棘爪声。
 function rotateReel(delta){
  rotorAngle=(rotorAngle+delta)%TAU;
  rotor.style.transform='rotate('+rotorAngle+'rad)';
@@ -162,8 +162,8 @@ function advanceKeys(dt){
  if(wheel.dataset.input!==mode)wheel.dataset.input=mode
 }
 // 玩家不转线轮时：鱼咬钩（上钩瞬间）线轮自动向左（逆时针，放线）空转约四分之三圈；
-// 遛鱼时鱼把线往外拉多少米，线轮就按比例向左转多少，并带棘轮放线声，速度随出线加快。
-// 自动空转与手动放线共用同一棘轮声，收线则始终没有棘轮咔哒声。
+// 遛鱼时鱼把线往外拉多少米，线轮就按比例向左转多少；真猛冲时额外加快，更接近泄力报警狂响。
+// 自动空转与手动操作共用同一套声效：向左是棘轮，向右是摇轮。
 function idleReel(dt){
  const phase=current(),s=State.S;
  if(phase!==lastReelPhase){
@@ -181,7 +181,7 @@ function idleReel(dt){
  if(reelDriving){idleDist=s.distance;return}
  if(idleDist===null){idleDist=s.distance;return}
  const out=s.distance-idleDist;idleDist=s.distance;
- if(out>0)rotateReel(-Math.min(out*IDLE_TURN_PER_M,IDLE_MAX_SPIN*dt))
+ if(out>0)rotateReel(-Math.min(out*IDLE_TURN_PER_M*(s.rushing?RUSH_SPIN_BOOST:1),IDLE_MAX_SPIN*dt))
 }
 function swingCrank(){
  State.S.crankUntil=T+.16;

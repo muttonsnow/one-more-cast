@@ -39,8 +39,8 @@ function tone(a,b,d,v=.08,delay=0,wave='sine'){
 }
 function play(id){
  if(!ac||!enabled)return;
- if(id==='tick'){if(ac.currentTime-last<.042)return;last=ac.currentTime;stream(2800,1,'highpass',.11,.032);tone(1010,500,.038,.075,0,'triangle')}
- else if(id==='reel'){if(ac.currentTime-lastReel<.085)return;lastReel=ac.currentTime;stream(420,.7,'lowpass',.032,.07);tone(165,108,.075,.02,0,'triangle')}
+ if(id==='tick'){if(ac.currentTime-last<.024)return;last=ac.currentTime;stream(2800,1,'highpass',.11,.032);tone(1010,500,.038,.075,0,'triangle')}
+ else if(id==='reel'){if(ac.currentTime-lastReel<.07)return;lastReel=ac.currentTime;stream(460,.72,'lowpass',.062,.075);tone(205,122,.085,.052,0,'triangle');stream(2300,1,'highpass',.038,.02)}
  else if(id==='splash'||id==='strike'){stream(1150,.7,'bandpass',.34,.5);stream(3700,.75,'bandpass',.14,.65,.07);for(let j=0;j<6;j++)tone(270+Math.random()*530,1280,.1,.075,j*.052);if(id==='strike')tone(450,1450,.29,.15)}
  else if(id==='strain'){tone(260,415,.35,.085,0,'triangle');tone(405,570,.23,.055,.12,'triangle');stream(2350,.65,'bandpass',.06,.32)}
  else if(id==='eddy'){stream(650,.58,'bandpass',.23,.46);tone(395,168,.25,.065)}
