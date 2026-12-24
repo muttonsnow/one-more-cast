@@ -13,12 +13,9 @@
 <canvas id="scene" aria-label="点水面抛竿或收竿，浮漂点两下后完全沉没时点水面提竿，再在滑块经过绿区时按住向上滑动刺鱼，大型鱼要连续两次。左右拖动控竿，顺时针转动线轮收线，逆时针放线"></canvas>
 <div id="hud">
 <div id="top">
-<button id="location" data-act="map" aria-label="选择钓场"><span id="place"></span><span id="climate"></span></button>
-<div class="space"></div>
 <button class="coin" id="coins" data-act="shop" aria-label="渔具店"></button>
-<button class="round" id="sound" data-act="sound" aria-label="切换声音"></button>
+<button id="location" data-act="map" aria-label="选择钓场"><span id="place"></span><small id="climate"></small></button>
 <button class="round" id="settings" data-act="settings" aria-label="设置"></button>
-<button class="round" id="help" data-act="help" aria-label="玩法说明"></button>
 </div>
 <div id="conditions"></div>
 <div id="fishing">
@@ -92,7 +89,6 @@
 <button data-act="bag" id="packBtn" aria-label="背包"></button>
 
 <button data-act="basket" id="basketBtn" aria-label="鱼篮"><span id="basketLabel"></span></button>
-<button data-act="drag" id="hudDrag" aria-label="卸力档位，点按切换"></button>
 </div>
 </div>
 </div>

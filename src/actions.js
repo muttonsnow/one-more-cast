@@ -6,13 +6,8 @@ function act(a,v){
  case 'study':return previewBody(i);
  case 'unstudy':return endPreview();
  case 'close':return closePage();
- case 'sound':audio.set(!audio.on);State.P.muted=!audio.on;State.save();sync();return;
+ case 'sound':audio.init();audio.set(!audio.on);State.P.muted=!audio.on;State.save();sync();if(page==='settings')openPage('settings');return;
  case 'stamina':State.P.showStamina=State.P.showStamina===false;State.save();openPage('settings');sync();return;
- case 'drag':{
- // 钓鱼界面底部的卸力按钮：只在当前摩擦片能覆盖的档位里循环切档，立即存档并刷新读数。
- const i=nextDragIndex();
- State.P.drag=i;State.save();audio.play('tick',gearSound());dragHUD();sync();
- const dl=dragLevels[i];toast(icon('reel')+' 卸力 '+dl.name+' '+dl.cap+'%');return}
 
  case 'keep':return keep();
  case 'travel':

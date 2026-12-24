@@ -1,9 +1,9 @@
 'use strict';
 // Headless check for the four-slot rod workbench inside the bag popup: picking a spare part then
 // tapping the right slot installs it, tapping the installed slot unloads it, dragging a part into a
-// slot installs it, the visual part card uses gauge bars / source badge / drag-level strip (no presets),
-// looks and the HUD drag range follow the installed parts, the pre-cast hint shows on the lake, and
-// a full bag rolls the change back.
+// slot installs it, the visual part card uses gauge bars / source badge and the friction pad card's
+// level strip is the only drag control (no bottom drag row, no HUD drag pill), looks and the pre-cast
+// hint follow the installed parts, and a full bag rolls the change back.
 const { execFileSync } = require('node:child_process');
 const path = require('node:path');
 const assert = require('node:assert/strict');
@@ -18,20 +18,20 @@ const SLOTS = ['float', 'hook', 'spool', 'pad'];
 const gearOf = s => JSON.parse(s.gear);
 const pick = (o, k) => SLOTS.map(s => o.slots[s][k]);
 const texts = o => SLOTS.map(s => o.slots[s].text);
-const rangeNames = o => (o.card && o.card.range) ? o.card.range.filter(i => i.on).map(i => i.name) : [];
+const range = o => (o && (o.range || (o.card && o.card.range))) || [];
+const rangeOn = o => range(o).filter(i => i.on).map(i => i.name);
+const rangeCur = o => range(o).filter(i => i.cur).map(i => i.name);
+const rangeOff = o => range(o).filter(i => i.disabled).map(i => i.name);
 
-// 1) Opening the rod: four base slots, a tip line, the drag-level strip (no preset buttons).
+// 1) Opening the rod: four base slots, a tip line, no part card and no separate drag controls.
 assert.equal(r.open.hidden, false);
 assert.equal(r.open.rig, true, 'the rod opens the workbench-style popup');
 assert.deepEqual(pick(r.open, 'base'), [true, true, true, true], 'empty slots fall back to base parts');
 assert.ok(r.open.slots.float.text.includes('基础漂') && r.open.slots.hook.text.includes('普通钩') && r.open.slots.spool.text.includes('基础线杯') && r.open.slots.pad.text.includes('基础摩擦片'), 'base slot names: ' + texts(r.open).join(' | '));
-assert.equal(r.open.card, null, 'no part card until a part is picked');
+assert.equal(r.open.card, null, 'no part card until a slot or part is picked');
 assert.equal(r.open.tip, '选配件，再点槽位或拖入', 'tip line guides the player: ' + r.open.tip);
+assert.equal(r.open.hasSteps, false, 'workbench has no bottom drag row or cycle button');
 assert.equal(r.open.slots.float.sw, true, 'each slot shows a visual swatch');
-assert.deepEqual(r.open.steps.map(s => s.on), [false, true, true, true, false], 'base pad strip lights 偏松/适中/偏紧: ' + JSON.stringify(r.open.steps.map(s => s.cap + (s.on ? '*' : ''))));
-assert.ok(r.open.steps[2].cur, 'current level (适中) is marked');
-assert.ok(r.open.dragAria.includes('卸力档位，当前 适中 62%'), 'drag strip aria: ' + r.open.dragAria);
-assert.equal(r.open.hudDrag, '卸力 适中 62%', 'bottom button mirrors the pad level');
 assert.equal(r.open.hint, '', 'no conflict hint for the base rig');
 assert.equal(gearOf(r.open).float, '', 'no upgrade part installed yet');
 
@@ -84,58 +84,73 @@ assert.ok(ds.after.slots.hook.text.includes('中号韧钩') && !ds.after.slots.h
 assert.ok(ds.after.toast.includes('已装上 中号韧钩'), 'drop toast: ' + ds.after.toast);
 assert.ok(!ds.after.parts.split(',').includes('hookB'), 'dropped part leaves the bag: ' + ds.after.parts);
 
-// 7) Base pad card: its drag-level strip lights 偏松/适中/偏紧 and carries no unload button.
+// 7) Base pad card: its level strip turns into the drag control (偏松/适中/偏紧 enabled, 松/紧 disabled).
 assert.equal(r.padBase.slots.pad.base, true, 'pad slot starts base');
 assert.ok(r.padBase.card.base && r.padBase.card.hasUnload === false, 'base pad card cannot be unloaded');
-assert.deepEqual(rangeNames(r.padBase), ['偏松', '适中', '偏紧'], 'base pad strip: ' + rangeNames(r.padBase).join('/'));
-assert.ok(r.padBase.card.range.find(i => i.name === '适中').cur, '适中 is the current level');
+assert.equal(r.padBase.card.rangeLive, true, 'base pad strip is interactive');
+assert.deepEqual(range(r.padBase).map(i => i.name), ['松', '偏松', '适中', '偏紧', '紧'], 'strip lists all five levels');
+assert.ok(range(r.padBase).every(i => i.tag === 'button' && i.op === 'dragset'), 'levels are drag buttons');
+assert.deepEqual(rangeOn(r.padBase), ['偏松', '适中', '偏紧'], 'base pad strip: ' + rangeOn(r.padBase).join('/'));
+assert.deepEqual(rangeOff(r.padBase), ['松', '紧'], 'base pad disables 松/紧');
+assert.deepEqual(rangeCur(r.padBase), ['适中'], '适中 is the current level');
+assert.equal(r.baseTo3, 'clicked', 'tapping 偏紧 works');
+assert.equal(r.base3.drag, 3, 'tapping 偏紧 sets drag 3');
+assert.equal(r.base3.saved, 3, 'new level saved immediately');
+assert.deepEqual(rangeCur(r.base3), ['偏紧'], 'strip moves to 偏紧');
 
 // 8) Carbon hard pad: gauge bars go 顺滑↓ / 耐热↑, strip moves to 适中/偏紧/紧, source = 大鱼掉落.
 assert.equal(gearOf(r.padHard).pad, 'padC', 'carbon pad installs in the pad socket');
 assert.equal(r.padHard.slots.pad.base, false, 'pad slot upgraded');
 assert.ok(r.padHard.slots.pad.text.includes('碳纤硬片'), 'slot shows the carbon pad: ' + r.padHard.slots.pad.text);
 assert.deepEqual(r.padHard.card.bars.map(b => [b.k, b.d]), [['顺滑', -1], ['耐热', 1]], 'carbon pad trades slip for heat-resistance');
-assert.deepEqual(rangeNames(r.padHard), ['适中', '偏紧', '紧'], 'carbon pad strip: ' + rangeNames(r.padHard).join('/'));
+assert.deepEqual(rangeOn(r.padHard), ['适中', '偏紧', '紧'], 'carbon pad strip: ' + rangeOn(r.padHard).join('/'));
+assert.deepEqual(rangeOff(r.padHard), ['松', '偏松'], 'carbon pad disables 松/偏松');
 assert.equal(r.padHard.card.src, '大鱼掉落', 'carbon pad comes from a big-fish drop');
 assert.equal(r.padHard.card.tier, 2, 'carbon pad is tier 2');
-// tapping a lit level switches the drag; the disabled 松 level is refused
-assert.equal(r.stepHard4.drag, 4, 'tapping 紧 sets drag to 86%');
-assert.equal(r.stepHard4.saved, 4, 'the new level is saved');
-assert.equal(r.stepOff.drag, 4, 'tapping the disabled 松 level does nothing');
-assert.equal(r.cycleHard.drag, 2, 'the cycle button wraps 紧→适中');
+assert.equal(r.padHard.drag, 3, 'changing pads keeps the level when the new pad still covers it');
+assert.equal(r.hardTo4, 'clicked', 'tapping 紧 works');
+assert.equal(r.hard4.drag, 4, 'tapping 紧 sets drag to 86%');
+assert.equal(r.hard4.saved, 4, 'the new level is saved');
+assert.deepEqual(rangeCur(r.hard4.card), ['紧'], 'strip marks 紧');
+assert.equal(r.hardOff, 'disabled', '松 is disabled on the carbon pad');
+assert.equal(r.hard0.drag, 4, 'tapping the disabled 松 level does nothing');
+assert.equal(r.hardTo2, 'clicked', 'tapping 适中 works');
+assert.equal(r.hard2.drag, 2, '适中 sets drag 2');
+assert.deepEqual(rangeCur(r.hard2.card), ['适中'], 'strip marks 适中');
 
 // 9) Unloading the carbon pad returns to the base pad and its three-level range.
 assert.equal(gearOf(r.unloadPad).pad, '', 'unloaded pad falls back to base');
 assert.ok(r.unloadPad.card.base && !r.unloadPad.card.hasUnload, 'base pad card cannot be unloaded');
 assert.ok(r.unloadPad.toast.includes('已卸下 碳纤硬片'), 'pad unload toast: ' + r.unloadPad.toast);
-assert.deepEqual(rangeNames(r.unloadPad), ['偏松', '适中', '偏紧'], 'base pad narrows the drag range: ' + rangeNames(r.unloadPad).join('/'));
+assert.deepEqual(rangeOn(r.unloadPad), ['偏松', '适中', '偏紧'], 'base pad narrows the drag range: ' + rangeOn(r.unloadPad).join('/'));
+assert.equal(r.unloadPad.drag, 2, 'drag snaps back into the base pad range');
 
-// 10) The bottom HUD drag button follows the installed pad's levels (base pad: 偏松/适中/偏紧 only).
-assert.deepEqual(r.hudBase0, { drag: 3, text: '卸力 偏紧 74%' }, 'base pad advances 适中→偏紧');
-assert.deepEqual(r.hudBase1, { drag: 1, text: '卸力 偏松 52%' }, 'base pad has no 紧 level: 偏紧 wraps back to 偏松');
-
-// 11) Soft pad: gauge bars go 顺滑↑ / 耐热↓, strip gains the 松 level, bottom button follows.
+// 10) Soft pad: gauge bars go 顺滑↑ / 耐热↓, strip gains the 松 level and tapping it sets 42%.
 assert.equal(gearOf(r.padSoft).pad, 'padA', 'soft pad installs');
 assert.deepEqual(r.padSoft.card.bars.map(b => [b.k, b.d]), [['顺滑', 1], ['耐热', -1]], 'soft pad trades heat for smooth slip');
-assert.deepEqual(rangeNames(r.padSoft), ['松', '偏松', '适中'], 'soft pad strip: ' + rangeNames(r.padSoft).join('/'));
+assert.deepEqual(rangeOn(r.padSoft), ['松', '偏松', '适中'], 'soft pad strip: ' + rangeOn(r.padSoft).join('/'));
+assert.deepEqual(rangeOff(r.padSoft), ['偏紧', '紧'], 'soft pad disables 偏紧/紧');
 assert.equal(r.padSoft.card.src, '制作台', 'soft pad is crafted');
-assert.deepEqual(r.hudSoft, { drag: 0, text: '卸力 松 42%' }, 'soft pad offers the 松 level the base pad lacks');
+assert.equal(r.softTo0, 'clicked', 'tapping 松 works');
+assert.equal(r.soft0.drag, 0, 'soft pad offers the 松 level the base pad lacks');
+assert.equal(r.soft0.saved, 0, '松 saved immediately');
+assert.deepEqual(rangeCur(r.soft0.card), ['松'], 'strip marks 松');
 
-// 12) A conflicting rig (细线浅杯 + 碳纤硬片) shows the same one-line hint in the bench and on the lake.
+// 11) A conflicting rig (细线浅杯 + 碳纤硬片) shows the same one-line hint in the bench and on the lake.
 assert.equal(gearOf(r.conflict).spool, 'spoolA', 'conflict rig: shallow spool');
 assert.equal(gearOf(r.conflict).pad, 'padC', 'conflict rig: carbon pad');
 assert.ok(r.conflict.hint.includes('细线配硬片'), 'bench hint names the conflict: ' + r.conflict.hint);
 assert.deepEqual(r.hintConflict, { hidden: false, text: '细线配硬片，大鱼猛冲易断线' }, 'lake hint shows the conflict');
 assert.deepEqual(r.hintBlank, { hidden: true, text: '' }, 'empty rig keeps the lake hint hidden');
 
-// 13) Spool + pad looks: wound line colour/thickness and the washer colour follow the installed parts.
+// 12) Spool + pad looks: wound line colour/thickness and the washer colour follow the installed parts.
 assert.equal(r.spoolC.line, '#dbe8b3', 'deep spool line colour');
 assert.equal(r.spoolC.coil, '#6f6a3d', 'deep spool coil colour');
 assert.equal(r.spoolC.width, '26.00', 'deep spool shows a thick full wound line');
 assert.equal(r.spoolA.width, '21.50', 'shallow spool shows a thinner wound line');
 assert.notEqual(r.spoolA.line, r.spoolC.line, 'shallow and deep spools use different line colours');
 
-// 14) Bag full: unloading is rolled back (gear, bag and save untouched) and tells the player to free a slot.
+// 13) Bag full: unloading is rolled back (gear, bag and save untouched) and tells the player to free a slot.
 assert.equal(r.fullRollback.gear, r.fullRollback.before.split(' | ')[0], 'failed unload restores the gear');
 assert.equal(r.fullRollback.parts, r.fullRollback.before.split(' | ')[1], 'failed unload restores the bag');
 assert.equal(r.fullRollback.toast, '背包没空位，先腾出格子', 'full bag toast: ' + r.fullRollback.toast);
@@ -144,9 +159,9 @@ assert.equal(r.rollbackRecovered.gear, '{"float":"","hook":"","spool":"","pad":"
 assert.equal(r.rollbackRecovered.parts, 'floatB,floatC', 'unloaded part lands in the bag');
 assert.equal(r.rollbackRecovered.toast, '已卸下 粗尾夜光漂，放回背包', 'successful unload toast: ' + r.rollbackRecovered.toast);
 
-// 15) Drag clicks use the pad's own ratchet pitch.
+// 14) Drag clicks use the pad's own ratchet pitch.
 assert.ok(r.audio.includes('tick:1'), 'base pad click pitch: ' + r.audio);
 assert.ok(r.audio.includes('tick:0.86'), 'soft pad click is softer: ' + r.audio);
 assert.ok(r.audio.includes('tick:1.18'), 'carbon pad click is crisper: ' + r.audio);
 
-console.log('rigdom.test.cjs: workbench tap-to-install/unload, drag drop, gauge-bar card, drag-level strip, HUD drag range, look/hint updates and full-bag rollback ok');
+console.log('rigdom.test.cjs: workbench tap-to-install/unload, drag drop, gauge-bar card, pad-card drag strip, look/hint updates and full-bag rollback ok');

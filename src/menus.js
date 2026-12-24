@@ -43,7 +43,11 @@ function openPage(kind,arg){
  if(!view)return closePage();
  const {title,html,coins,back}=view;
  $('overlay').hidden=false;$('overlay').classList.remove('bench');
- panel.innerHTML=`<div class="bar">${back?button(back,icon('back'),'back','',false,'返回'):''}<h2>${title}</h2><span class="space"></span>${coins?cash(State.P.coins):''}${kind!=='offer'?'<button aria-label="关闭" data-act="close" class="x">'+icon('x')+'</button>':''}</div><div id="menuBody">${html}</div>`;
+ // 背包 / 图鉴 / 商店共用同一页头：三个页签并排切换，不再互相跳转返回。
+ const tabs=kind==='bag'||kind==='book'||kind==='shop'
+  ?`<div class="pageTabs" role="tablist" aria-label="背包、图鉴、商店">${[['bag','背包'],['book','图鉴'],['shop','商店']].map(([k,n])=>`<button role="tab" class="${k===kind?'on':''}" aria-selected="${k===kind}" data-act="${k}" data-v="">${n}</button>`).join('')}</div>`
+  :`<h2>${title}</h2>`;
+ panel.innerHTML=`<div class="bar">${back?button(back,icon('back'),'back','',false,'返回'):''}${tabs}<span class="space"></span>${coins?cash(State.P.coins):''}${kind!=='offer'?'<button aria-label="关闭" data-act="close" class="x">'+icon('x')+'</button>':''}</div><div id="menuBody">${html}</div>`;
  panel.querySelectorAll('[data-fish]').forEach(paintPreview);
  if(kind==='basket'||kind==='bag')mountStorage(kind==='basket');
  if(kind==='craft')bindBowl();

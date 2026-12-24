@@ -129,7 +129,7 @@ function mountStorage(fish){
 
  // —— 小浮窗内容：只展示被点击物品的说明与相关按钮；手竿浮窗是四槽装配台 ——
  const rotBtn=a=>a.w!==a.h?`<button class="popAct" data-op="rotate" id="turnSlot" aria-label="旋转${a.name}">${icon('turn')}旋转</button>`:'';
- const bagLinks=(withCraft=true,extra='')=>`<div class="pop-links">${extra}<button data-op="tidy" id="tidy">整理</button>${withCraft?'<button data-act="craft" data-v="">制作台</button>':''}<button data-act="book" data-v="">图鉴</button><button data-act="shop" data-v="">商店</button></div>`;
+ const bagLinks=(withCraft=true,extra='')=>`<div class="pop-links">${extra}<button data-op="tidy" id="tidy">整理</button>${withCraft?'<button data-act="craft" data-v="">制作台</button>':''}</div>`;
  const srcIcon={'基础件':'shield','制作台':'bowl','商店':'store','大鱼掉落':'fish'};
  // 槽位右侧的小样：漂尾配色与长短、钩形大小、缠线厚薄与线色、垫片颜色都按外观参数画，换件一眼看得出。
  function slotSwatch(p){
@@ -153,10 +153,15 @@ function mountStorage(fish){
  function barsHTML(p){
   return `<div class="rigBars">${partBars(p).map(b=>`<span class="rigStat${b.d>0?' up':b.d<0?' down':''}" title="${b.k}"><i>${b.k}</i><b>${[0,1,2,3,4].map(i=>`<s${i<b.n?' class="on"':''}></s>`).join('')}</b></span>`).join('')}</div>`
  }
- // 部件卡：图标＋名称＋来源徽章＋阶数点＋格条；摩擦片额外画一条可用卸力档位条。已装槽位右上角是卸下按钮。
+ // 部件卡：图标＋名称＋来源徽章＋阶数点＋格条；摩擦片的档位条就是卸力调档处（装着时点档位直接切）。
+ // 已装槽位右上角是卸下按钮。
  function partCard(p,from,slot){
   const unload=from==='slot'?`<button class="rigUnload" data-op="unload" data-v="${slot}" aria-label="卸下${p.name}放回背包">${icon('recall')}<span>卸下</span></button>`:'';
-  const range=p.levels?`<div class="rigRange" role="img" aria-label="可用卸力档位：${p.levels.map(i=>dragLevels[i].name).join(' ')}">${dragLevels.map((d,i)=>`<i class="${p.levels.includes(i)?'on':''}${dragIndex()===i?' cur':''}">${d.name}</i>`).join('')}</div>`:'';
+  const live=p.slot==='pad'&&(from==='slot'||from==='base');
+  const range=p.levels?`<div class="rigRange${live?' live':''}" role="${live?'group':'img'}" aria-label="${live?'卸力档位，点选切换':'可用卸力档位'}：${p.levels.map(i=>dragLevels[i].name).join(' ')}">${dragLevels.map((d,i)=>{
+   const ok=p.levels.includes(i),cur=live&&dragIndex()===i,cls=`${ok?'on':''}${cur?' cur':''}`;
+   return live?`<button class="${cls}" data-op="dragset" data-v="${i}" ${ok?'':'disabled'} aria-label="${d.name} ${d.cap}%" aria-pressed="${cur}">${d.name}</button>`:`<i class="${cls}">${d.name}</i>`
+  }).join('')}</div>`:'';
   const note=from==='spare'?`<div class="rigTip">${icon('rod')}<span>点手竿装配</span></div>`:'';
   return `<div class="rigCard${p.tier===0?' base':''}" aria-label="${p.name}：${p.gain}；${p.cost}"><div class="rigCardHead"><span class="rigIco p-${p.slot}">${icon(slotMeta(p.slot).icon)}</span><b>${p.name}</b>${tierPips(p.tier)}<span class="rigSrc" role="img" aria-label="${p.source}" title="${p.source}">${icon(srcIcon[p.source]||'shield')}</span>${unload}</div>${range}${barsHTML(p)}${note}</div>`
  }
@@ -166,19 +171,15 @@ function mountStorage(fish){
   return `<div class="rigTip">${icon('tap')}<span>选配件，再点槽位或拖入</span></div>`
  }
  function rigHTML(a){
-  const L=dragLevelsFor(),curI=dragIndex(),dl=dragLevels[curI];
   const slots=partSlots.map(s=>{
    const p=gearPart(s.key),own=!!State.P.gear[s.key];
    const cls='rigSlot p-'+s.key+(own?'':' base')+(rig.slot===s.key?' on':'')+(rig.part&&parts[rig.part].slot===s.key?' want':'');
    return `<button class="${cls}" data-op="slot" data-v="${s.key}" aria-label="${s.name}：${p.name}${own?'，点按查看或卸下':'，基础件兜底'}" aria-pressed="${rig.slot===s.key}"><span class="rigIco">${icon(slotMeta(s.key).icon)}</span><span class="rigTxt"><small>${s.name}</small><b>${p.name}</b></span>${slotSwatch(p)}</button>`
   }).join('');
-  // 卸力条：五档做成由矮到高的小柱，当前摩擦片覆盖的档位亮着、可按，其余压暗；右侧按钮循环切到下一档。
-  const steps=dragLevels.map((d,i)=>{const ok=L.includes(i),cur=i===curI;return `<button class="rigStep${ok?'':' off'}${cur?' cur':''}" data-op="dragset" data-v="${i}" ${ok?'':'disabled'} title="${d.name} ${d.cap}%" aria-label="${d.name} ${d.cap}%"${cur?' aria-current="true"':''}><i style="height:${6+i*3}px"></i><b>${d.cap}</b></button>`}).join('');
   const hint=rigHint();
   return `<div class="rigTop"><div class="rigRod" aria-hidden="true">${rigArt()}</div><div class="rigSlots">${slots}</div></div>
    ${rigCard()}
    ${hint?`<div class="rigHintInline">${icon('warn')}<span>${hint}</span></div>`:''}
-   <div class="pop-drag rigDrag"><span class="rigDragLabel">卸力</span><div class="rigSteps" role="group" aria-label="卸力档位，当前 ${dl.name} ${dl.cap}%">${steps}</div><button class="popAct rigCycle" data-op="drag" id="dragBtn" aria-label="切换卸力档位，当前${dl.name} ${dl.cap}%">${icon('reel')}</button></div>
    ${bagLinks(true,rotBtn(a))}`
  }
  function popHTML(a){
@@ -193,7 +194,7 @@ function mountStorage(fish){
   if(a.type==='tool')return rigHTML(a);
   if(a.type.startsWith('part')&&parts[a.key]){
    const p=parts[a.key];
-   return `<div class="pop-head"><strong>${p.name}</strong><span class="pop-n">× ${a.n}</span></div>${partCard(p,'spare',p.slot)}<div class="pop-links">${rotBtn(a)}<button data-op="tidy" id="tidy">整理</button><button data-act="craft" data-v="">制作台</button><button data-act="book" data-v="">图鉴</button><button data-act="shop" data-v="">商店</button></div>`
+   return `<div class="pop-head"><strong>${p.name}</strong><span class="pop-n">× ${a.n}</span></div>${partCard(p,'spare',p.slot)}<div class="pop-links">${rotBtn(a)}<button data-op="tidy" id="tidy">整理</button><button data-act="craft" data-v="">制作台</button></div>`
   }
   if(a.type==='lure'){
    const id=+a.key.slice(1),on=State.P.bait===id,name=baitNames[id];
@@ -258,7 +259,6 @@ function mountStorage(fish){
   const op=b.dataset.op;
   if(op==='rotate')rotate();
   else if(op==='tidy')tidy();
-  else if(op==='drag')cycleDrag();
   else if(op==='slot')slotTap(b.dataset.v);
   else if(op==='unload')unload(b.dataset.v);
   else if(op==='dragset')setDrag(+b.dataset.v);
@@ -311,14 +311,10 @@ function mountStorage(fish){
   show(focus?focus.z:old,focus||null);
  }
 // —— 四槽装配：装、卸都先改存档，再验证背包能否装下，最后重建网格 ——
+// 卸力不再单独设按钮：点摩擦片槽位，在部件卡的档位条里直接点 松 / 偏松 / 适中 / 偏紧 / 紧。
 function setDrag(i){
  const L=dragLevelsFor();if(drag||!L.includes(i)||State.P.drag===i)return;
- State.P.drag=i;State.save();audio.init();audio.play('tick',gearSound());dragHUD();renderPop();
-}
-function cycleDrag(){
- if(drag)return;
- State.P.drag=nextDragIndex();
- State.save();audio.init();audio.play('tick',gearSound());dragHUD();renderPop();
+ State.P.drag=i;State.save();audio.init();audio.play('tick',gearSound());sync();renderPop();
 }
  function bagFits(){
   const tmp={},items=storageItems(false,tmp),b=createBoard({cols:BAG_COLS,rows:BAG_ROWS,items,fish:false,pack:true});
@@ -339,7 +335,6 @@ function cycleDrag(){
   pending=null;
   const rod=board.items.find(x=>x.key==='rod')||null;
   show(rod?rod.z:z,rod);
-  dragHUD();
  }
  function install(id){
   const p=parts[id];if(drag||!p||!State.P.parts.includes(id))return;

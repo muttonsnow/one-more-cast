@@ -64,7 +64,7 @@ function pageView(kind,arg,state){
  title='背包';
  html='<div id="trays"></div>';break;
  case 'shop':
- title='商店';back='bag';
+ title='商店';
  for(const i of shopOrder){
   let [name,note,price,kind,key]=shopGoods[i];
   const part=kind==='part'?parts[key]:null,yes=part?ownsPart(key):false;
@@ -79,7 +79,7 @@ function pageView(kind,arg,state){
  });
  html+=`<div class="shade">${icon('warn')} 活饵巡查 · 没收钓具、活饵 ${cash('−55')}</div><div class="columns">`+button('craft',icon('bowl'),'sub','',false,'制饵')+button('shop',icon('store'),'btn','',false,'商店')+'</div>';break;
  case 'book':
- title='图鉴';back='bag';coins=false;
+ title='图鉴';coins=false;
  html=`<div class="menu-line">${icon('book')} ${Object.keys(State.P.records).length}/8　${icon('basket')} ${State.P.total}　${icon('pin')} ${fishPool().length}</div>`;
  species.forEach((f,i)=>{
  html+=`<details class="species-row"><summary>${smallFish(i)}<span>${f.name} ${fishPool().includes(i)?icon('pin'):''}<br>${grade(f.rarity)}</span><small>${State.P.records[i]?icon('trophy')+' '+State.P.records[i].toFixed(2)+' kg':'—'}</small>${icon('down')}</summary>
@@ -106,16 +106,18 @@ function pageView(kind,arg,state){
  case 'settings':
  title='设置';coins=false;
  html=row('显示顶部仪表','遛鱼时在屏幕顶部显示体力、张力和左右控竿轨道；关闭后全部隐藏，改看竿尖金色箭头与鱼的蓄力前摇',`<button class="switch" role="switch" aria-checked="${State.P.showStamina!==false}" aria-label="显示顶部仪表" data-act="stamina"><i></i></button>`)+
- `<div class="menu-line muted">${icon('cog')} 设置会自动保存在本机浏览器</div>`;
+ row('声音','水声、鱼竿与线轮的提示音',`<button class="switch" role="switch" aria-checked="${audio.on}" aria-label="声音" data-act="sound"><i></i></button>`)+
+ row('玩法说明','操作方式与钓具规则',button('help',icon('arrow'),'chev','',false,'查看玩法说明'))+
+ `<div class="menu-line muted">${icon('cog')} 设置会自动保存在本机</div>`;
  break;
  case 'help':
- title='操作';coins=false;
+ title='玩法说明';back='settings';coins=false;
  html='<div class="guide">'+[
  ['tap','点水面抛竿、收竿','空格'],
  ['bobber','浮漂轻顿两次，沉没后点水面提竿','空格'],
  ['hook','提竿后看中央滑块','上滑','滑块经过绿区时按住屏幕向上滑动；滑得越远越快，鱼越容易被刺牢，小鱼滑中一次就刺鱼，大型鱼（≥5 kg）要连续成功两次'],
  ['leftRight','顺竿尖箭头横拖，亮绿即稳','← →','顶部仪表（可在设置里整体隐藏）的体力条代表鱼的体力，耗尽后持续收线'],
- ['reel','顺时针收线，逆时针放线','D / A','右手沿圆盘转动；点背包里的手竿打开四槽装配台，可换配件、调卸力；卸力只切当前摩擦片覆盖的档位'],
+ ['reel','顺时针收线，逆时针放线','D / A','右手沿圆盘转动；点背包里的手竿打开四槽装配台换配件；点摩擦片槽位，在卡片上选 松 / 偏松 / 适中 / 偏紧 / 紧 调卸力'],
  ['warn','摆尾蓄力时先停转','','猛冲时放线并稳住竿尖，回游时换边压竿、收线'],
  ['fish','力竭后持续收线即可上岸','空格','距岸 1.6 米内也可点水面收鱼'],
  ['gear','四件套：漂读口 · 钩刺鱼 · 杯存线 · 片泄力','','点背包里的配件再点槽位（或直接拖进槽位）装上；点已装槽位卸下放回背包。只有线与钩会磨损：断线断钩只损失线和钩，浮漂与摩擦片不会坏'],

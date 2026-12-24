@@ -8,7 +8,8 @@ function toast(text,ms=1850){clearTimeout(toastTimer);$('toast').innerHTML=text;
 function buzz(n){try{if(navigator.vibrate)navigator.vibrate(n)}catch{}}
 function showClimate(){
  let sym=State.E.weather==='晴'?'sun':State.E.weather==='多云'?'cloud':State.E.season==='冬'?'snow':'rain';
- $('climate').innerHTML=icon(sym);$('location').setAttribute('aria-label',State.E.site+' · '+State.E.season+'季 · '+State.E.weather+' · '+State.E.depth+' 米，切换钓场');
+ $('climate').innerHTML=icon(sym)+'<span>'+State.E.weather+' · '+State.E.season+'</span>';
+ $('location').setAttribute('aria-label',State.E.site+' · '+State.E.season+'季 · '+State.E.weather+' · '+State.E.depth+' 米，切换钓场');
 }
 function showCue(key,value,label){
  let el=$('tip');
@@ -26,13 +27,12 @@ function sync(){
  if(!fight)wheel.dataset.heat='';
  spoolHUD();padHUD();
  if(catching){$('toast').hidden=true;$('rigHint').hidden=true;return}
- $('place').innerHTML=icon('pin');showClimate();
+ $('place').textContent=State.E.site;showClimate();
  $('coins').innerHTML=icon('coin')+State.P.coins;
  $('coins').setAttribute('aria-label','渔具店，余额 '+State.P.coins);
- $('sound').innerHTML=icon(audio.on?'sound':'mute');$('sound').setAttribute('aria-pressed',audio.on);$('settings').innerHTML=icon('cog');$('help').innerHTML=icon('help');
+ $('settings').innerHTML=icon('cog');
  $('basketLabel').textContent=State.P.basket.length||'';$('basketLabel').hidden=!State.P.basket.length;
  $('basketBtn').setAttribute('aria-label','鱼篮，'+State.P.basket.length+' 条鱼');
- dragHUD();
  // 抛竿前的一句话提醒：只在搭配有冲突或取舍时贴着湖面上沿显示，均衡搭配不出现。
  const hintEl=$('rigHint');
  if(ready){const h=rigHint();if(hintEl.textContent!==h)hintEl.textContent=h;hintEl.hidden=!h}
@@ -95,15 +95,6 @@ function padHUD(){
  if(padKey===color)return;
  padKey=color;$('padWasher').setAttribute('fill',color);
 }
-// 钓鱼界面常驻的卸力档位按钮：显示当前档位与百分比，点按在摩擦片能覆盖的档位里切到下一档（提竿滑动时禁用）。
-function dragHUD(){
- const i=dragIndex(),dl=dragLevels[i],ni=nextDragIndex(),next=dragLevels[ni];
- const el=$('hudDrag'),key=i+'|'+ni+'|'+(State.P.gear.pad||'');
- if(el.dataset.i===key)return;
- el.dataset.i=key;
- el.innerHTML=icon('reel')+'<span>卸力 <b>'+dl.name+' '+dl.cap+'%</b></span>';
- el.setAttribute('aria-label','卸力 '+dl.name+' '+dl.cap+'%，点按切换到 '+next.name+' '+next.cap+'%');
-}
 // 顶部仪表读数（沿用旧版）：体力条与张力条各 0–100，体力耗尽转 finish，张力过紧/过松转 danger。
 function updateMeter(id,v){
  const el=$(id),p=Math.ceil(clamp(v,0,100));
@@ -135,7 +126,7 @@ function battleHUD(){
  if(S.follow)msg='大鱼追来 · 松手 1 秒换钓';
  else if(S.age<S.noticeUntil&&S.notice)msg=S.notice;
  else if(S.stamina>0&&S.maxDistance-S.distance<3)msg='线快放完了 · 快收线';
- else if(S.stamina>0&&heat>=.62)msg='摩擦片发烫 · 松一档卸力让它降温';
+ else if(S.stamina>0&&heat>=.62)msg='摩擦片发烫 · 再打滑就要过热跑鱼';
  if(advice.textContent!==msg)advice.textContent=msg;
  advice.hidden=!msg
 }

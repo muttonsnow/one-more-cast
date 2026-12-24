@@ -568,73 +568,81 @@ function trend(seed) {
 
 // 钓鱼界面与手竿装配台里的卸力（drag）按钮：基础摩擦片只覆盖 偏松/适中/偏紧 三档并循环；
 // 背包里未选手竿时点部件只会打开部件卡，不出现卸力按钮。
+// 卸力不再有独立按钮：只在装配台点摩擦片槽位，在部件卡的档位条上点选 松/偏松/适中/偏紧/紧。
 function drag(seed) {
   const cur = () => (typeof State !== 'undefined') ? State : { P: P, S: S, E: E };
   enter(0, 4242);
   const audioLog = [];
-  audio.play = function (n, g) { audioLog.push(n + (g ? ':' + (g.click || g.reel) : '')); };
+  audio.play = function (n, g) { audioLog.push(n + ':' + (g ? (g.click || 1) : 1)); };
   cur().P.gear = { float: '', hook: '', spool: '', pad: '' };
-  cur().P.parts = ['hookB']; cur().P.drag = 2;
+  cur().P.parts = ['hookB', 'padA', 'padC']; cur().P.drag = 2;
   State.save(); sync();
-  // 钓鱼界面底部的卸力按钮：待机/等鱼/遛鱼都能切档，且不误触抛竿、收线或中断战斗。
-  const hb = () => document.getElementById('hudDrag');
-  const hread = () => ({
-    text: hb() ? hb().textContent.replace(/\s+/g, ' ').trim() : '',
-    label: hb() ? hb().getAttribute('aria-label') : '',
-    value: cur().P.drag,
-    saved: (() => { try { return JSON.parse(localStorage.getItem('lake-v3')).drag; } catch (e) { return null; } })(),
-    pe: hb() ? getComputedStyle(hb()).pointerEvents : '',
-  });
-  const hudReady0 = hread();                       // 适中 62% (2)
-  hb().click(); const hudReady1 = hread();         // 偏紧 74% (3)
-  const readyPhase = cur().S.phase;
-  cur().S.phase = 'waiting'; cur().S.age = .2; cur().S.limit = 20; cur().S.initial = cur().S.distance = 9; cur().S.target = 0; cur().S.fx = .5; sync();
-  hb().click(); const hudWait = hread();           // 基础片没 紧 档：回到 偏松 52% (1)
-  const waitPhase = cur().S.phase;
-  cur().S.fx = .5; cur().S.initial = 9; cur().S.age = 1;
-  Fight.setFish({ id: 2, kg: 3 }, 20);
-  cur().S.phase = 'fight'; cur().S.distance = 3; sync();
-  hb().click(); const hudFight = hread();          // 适中 62% (2)
-  const fightPhase = cur().S.phase, fightDist = cur().S.distance;
-  cur().P.drag = 2; cur().S.phase = 'ready'; State.save();
-  openPage('bag');
+  const saved = () => { try { return JSON.parse(localStorage.getItem('lake-v3')).drag; } catch (e) { return null; } };
+  const out = {};
+  // 钓鱼界面底部与顶部都不再有卸力按钮
+  out.hud = {
+    pill: !!document.getElementById('hudDrag'),
+    deckAct: !!document.querySelector('#deck [data-act="drag"]'),
+    topActs: [...document.querySelectorAll('#top [data-act]')].map(e => e.dataset.act),
+  };
   const pop = () => document.getElementById('trayPop');
-  const btn = () => document.getElementById('dragBtn');
-  const read = () => ({
-    hidden: pop().hidden,
-    hasBtn: !!btn(),
-    label: btn() ? btn().textContent.replace(/\s+/g, ' ').trim() : '',
-    aria: btn() ? btn().getAttribute('aria-label') || '' : '',
-    value: cur().P.drag,
-    saved: (() => { try { return JSON.parse(localStorage.getItem('lake-v3')).drag; } catch (e) { return null; } })(),
-  });
+  const slot = key => pop().querySelector('.rigSlot[data-v="' + key + '"]');
+  const range = () => {
+    const box = pop().querySelector('.rigRange');
+    return {
+      live: !!(box && box.classList.contains('live')),
+      aria: box ? box.getAttribute('aria-label') : '',
+      items: box ? [...box.querySelectorAll('button, i')].map(el => ({
+        tag: el.tagName.toLowerCase(), name: el.textContent.trim(), on: el.classList.contains('on'), cur: el.classList.contains('cur'),
+        disabled: !!el.disabled, op: el.dataset.op || '',
+      })) : [],
+      value: cur().P.drag, saved: saved(),
+    };
+  };
+  const step = i => {
+    const b = pop().querySelector('.rigRange button[data-v="' + i + '"]');
+    const disabled = b ? b.disabled : null;
+    if (b && !b.disabled) b.click();
+    return disabled;
+  };
+  openPage('bag');
   const pieces = () => [...document.querySelectorAll('#gridTray .piece')];
-  // 背包未选手竿时点备用部件：只弹出图形化的部件卡（格条指标，没有卸力按钮）
-  const partEl = pieces().find(el => el.classList.contains('part'));
-  partEl.click();
-  const partPop = { hidden: pop().hidden, hasBtn: !!btn(), text: pop().textContent.replace(/\s+/g, ' ').trim(), rig: pop().classList.contains('rig'), bars: [...pop().querySelectorAll('.rigStat i')].map(el => el.textContent.trim()), tip: pop().querySelector('.rigTip') ? pop().querySelector('.rigTip').textContent.replace(/\s+/g, ' ').trim() : '' };
-  partEl.click();
-  const rodOpen = (() => { pieces().find(el => el.classList.contains('tool')).click(); return read(); })();
-  const seq = [];
-  for (let i = 0; i < 6; i++) {
-    if (!btn()) break;
-    btn().click();
-    seq.push({ value: cur().P.drag, label: btn() ? btn().textContent.replace(/\s+/g, ' ').trim() : '', saved: (() => { try { return JSON.parse(localStorage.getItem('lake-v3')).drag; } catch (e) { return null; } })() });
-  }
-  const afterCycle = read();
+  const byName = n => pieces().find(el => (el.getAttribute('aria-label') || '').startsWith(n));
+  // 1) 未选手竿时点备用摩擦片：档位条只是静态展示，没有可点的调档按钮
+  pieces().find(el => el.classList.contains('pad')).click();
+  out.spare = { hidden: pop().hidden, rig: pop().classList.contains('rig'), buttons: pop().querySelectorAll('.rigRange [data-op="dragset"]').length, range: range() };
+  pieces().find(el => el.classList.contains('pad')).click();
+  // 2) 点手竿 → 点基础片槽位：档位条变成可点的五档，基础片只亮 偏松/适中/偏紧
+  byName('手竿').click();
+  slot('pad').click();
+  out.base0 = range();
+  out.baseOff = step(0);  // 松 不在基础片覆盖范围：按钮禁用，点了不变
+  out.base0b = range();
+  out.baseTo3 = step(3); out.base3 = range();
+  out.baseTo1 = step(1); out.base1 = range();
+  // 3) 装碳纤硬片：档位条移到 适中/偏紧/紧（松/偏松禁用），点 紧 切到 86%，点 偏松 无效
+  byName('碳纤硬片').click(); slot('pad').click();
+  out.hard0 = range();
+  out.hardOff = step(1); out.hard0b = range();
+  out.hardTo4 = step(4); out.hard4 = range();
+  out.hardTo2 = step(2); out.hard2 = range();
+  // 4) 换装软薄摩擦片：档位条多出 松，点 松 切到 42%
+  byName('软薄摩擦片').click(); slot('pad').click();
+  out.soft0 = range();
+  out.softTo0 = step(0); out.soft = range();
+  out.audio = audioLog.filter(Boolean).join(',');
   cur().P.gear = { float: '', hook: '', spool: '', pad: '' }; cur().P.parts = []; cur().P.drag = 2; cur().S.phase = 'ready'; State.save(); closePage();
-  const hud = { hudReady0, hudReady1, readyPhase, hudWait, waitPhase, hudFight, fightPhase, fightDist };
-  return { hud, rodOpen, seq, afterCycle, partPop, audioLog: audioLog.filter(Boolean).join(',') };
+  return out;
 }
 
 // 手竿四槽装配台（图形化配装界面）：点部件→点槽位安装、点已装槽位卸下、拖进槽位安装、
-// 部件卡用格条/来源徽章/档位条呈现（没有套装预设）、卸力五档小柱随摩擦片收窄，背包满回滚。
+// 部件卡用格条/来源徽章呈现；卸力在摩擦片卡的档位条上直接点选；背包满回滚。
 async function rig(seed) {
   const cur = () => (typeof State !== 'undefined') ? State : { P: P, S: S, E: E };
   const wait = () => new Promise(r => setTimeout(r, 0));
   enter(0, 4242);
   const audioLog = [];
-  audio.play = function (n, g) { audioLog.push(n + (g ? ':' + (g.click || g.reel) : '')); };
+  audio.play = function (n, g) { audioLog.push(n + ':' + (g ? (g.click || g.reel) : 1)); };
   const P = cur().P;
   P.coins = 500; P.gear = { float: '', hook: '', spool: '', pad: '' };
   P.parts = ['floatA', 'hookA', 'spoolA', 'padA', 'floatB', 'hookB', 'spoolB', 'padB', 'floatC', 'hookC', 'spoolC', 'padC'];
@@ -657,31 +665,35 @@ async function rig(seed) {
       text: c.textContent.replace(/\s+/g, ' ').trim(), base: c.classList.contains('base'),
       hasUnload: !!c.querySelector('.rigUnload'), unloadText: c.querySelector('.rigUnload') ? c.querySelector('.rigUnload').textContent.replace(/\s+/g, ' ').trim() : '',
       bars: [...c.querySelectorAll('.rigStat')].map(stat),
-      range: [...c.querySelectorAll('.rigRange i')].map(i => ({ name: i.textContent.trim(), on: i.classList.contains('on'), cur: i.classList.contains('cur') })),
+      rangeLive: !!c.querySelector('.rigRange.live'),
+      range: [...c.querySelectorAll('.rigRange button, .rigRange i')].map(i => ({ tag: i.tagName.toLowerCase(), name: i.textContent.trim(), on: i.classList.contains('on'), cur: i.classList.contains('cur'), disabled: !!i.disabled, op: i.dataset.op || '' })),
       src: c.querySelector('.rigSrc') ? c.querySelector('.rigSrc').getAttribute('aria-label') : '',
       tier: c.querySelectorAll('.rigTier i').length,
       aria: c.getAttribute('aria-label') || '',
     };
   };
-  const stepsRead = () => [...pop().querySelectorAll('.rigStep')].map(b => ({ cap: b.textContent.trim(), on: !b.disabled, cur: b.classList.contains('cur'), h: b.querySelector('i').style.height }));
   const popRead = () => ({
     hidden: pop().hidden, rig: pop().classList.contains('rig'),
     slots: slotRead(), card: cardRead(),
     tip: pop().querySelector('.rigTip') ? pop().querySelector('.rigTip').textContent.replace(/\s+/g, ' ').trim() : '',
-    steps: stepsRead(),
-    dragAria: pop().querySelector('.rigSteps') ? pop().querySelector('.rigSteps').getAttribute('aria-label') : '',
     hint: pop().querySelector('.rigHintInline') ? pop().querySelector('.rigHintInline').textContent.replace(/\s+/g, ' ').trim() : '',
     art: pop().querySelector('.rigArt') ? pop().querySelector('.rigArt').outerHTML : '',
     toast: $('toast').hidden ? '' : $('toast').textContent.trim(),
-    hudDrag: $('hudDrag').textContent.replace(/\s+/g, ' ').trim(),
     rigHint: $('rigHint').hidden ? '' : $('rigHint').textContent.trim(),
+    hasSteps: !!pop().querySelector('.rigStep, .pop-drag, #dragBtn'),
     gear: JSON.stringify(cur().P.gear), parts: cur().P.parts.join(','), drag: cur().P.drag,
     rodArt: byName('手竿') ? byName('手竿').innerHTML : '',
   });
+  const dragBtn = i => {
+    const b = pop().querySelector('.rigRange button[data-v="' + i + '"]');
+    if (!b) return 'missing';
+    if (b.disabled) return 'disabled';
+    b.click(); return 'clicked';
+  };
   openPage('bag');
   byName('手竿').click();
   out.open = popRead();
-  // 1) 点背包部件：卡片换成格条指标 + 来源徽章；对应槽位高亮 want（没有预设按钮）
+  // 1) 点背包部件：卡片换成格条指标 + 来源徽章；对应槽位高亮 want
   byName('细尾灵敏漂').click();
   out.pending = popRead();
   // 2) 点错槽位：提示只能装进漂座，待装状态不变
@@ -706,34 +718,30 @@ async function rig(seed) {
     out.dragState.after = popRead();
   }
   await wait(); // 拖拽结束会置 suppress 防抖，等一帧恢复再继续点按
-  // 6) 点基础片槽位：卡片显示基础摩擦片（档位条点亮 偏松/适中/偏紧），没有卸下按钮
+  // 6) 点基础片槽位：卡片档位条变成可点的五档（偏松/适中/偏紧可用，松/紧禁用），没有卸下按钮
   slot('pad').click();
   out.padBase = popRead();
-  // 7) 装碳纤硬片：档位条移到 适中/偏紧/紧，卸力小柱同步；点小柱直接切档，再按循环按钮绕回
+  out.baseTo3 = dragBtn(3);
+  out.base3 = { drag: cur().P.drag, saved: JSON.parse(localStorage.getItem('lake-v3')).drag, card: cardRead() };
+  // 7) 装碳纤硬片：档位条移到 适中/偏紧/紧；点 紧 切到 86%、点禁用的 松 无效、点 适中 回 62%
   byName('碳纤硬片').click();
   slot('pad').click();
   out.padHard = popRead();
-  pop().querySelector('.rigStep[data-v="4"]').click();
-  out.stepHard4 = { drag: cur().P.drag, text: popRead().hudDrag, steps: popRead().steps, saved: JSON.parse(localStorage.getItem('lake-v3')).drag };
-  pop().querySelector('.rigStep[data-v="0"]').click();
-  out.stepOff = { drag: cur().P.drag, text: popRead().hudDrag };
-  pop().querySelector('#dragBtn').click();
-  out.cycleHard = { drag: cur().P.drag, text: popRead().hudDrag };
-  // 8) 卸下碳纤硬片：回到基础片，档位落回基础片范围；底部卸力按钮继续在 偏松/适中/偏紧 循环
+  out.hardTo4 = dragBtn(4);
+  out.hard4 = { drag: cur().P.drag, saved: JSON.parse(localStorage.getItem('lake-v3')).drag, card: cardRead() };
+  out.hardOff = dragBtn(0);
+  out.hard0 = { drag: cur().P.drag };
+  out.hardTo2 = dragBtn(2);
+  out.hard2 = { drag: cur().P.drag, card: cardRead() };
+  // 8) 卸下碳纤硬片：回到基础片，档位落回基础片范围（卡片仍是可点的档位条）
   slot('pad').click();
   out.unloadPad = popRead();
-  $('hudDrag').click();
-  out.hudBase0 = { drag: cur().P.drag, text: popRead().hudDrag };
-  $('hudDrag').click();
-  out.hudBase1 = { drag: cur().P.drag, text: popRead().hudDrag };
-  // 9) 装软薄摩擦片：小柱多出 松 档，底栏同步
+  // 9) 装软薄摩擦片：档位条多出 松，点 松 切到 42%
   byName('软薄摩擦片').click();
   slot('pad').click();
   out.padSoft = popRead();
-  $('hudDrag').click();
-  out.hudSoft1 = { drag: cur().P.drag, text: popRead().hudDrag };
-  $('hudDrag').click();
-  out.hudSoft = { drag: cur().P.drag, text: popRead().hudDrag };
+  out.softTo0 = dragBtn(0);
+  out.soft0 = { drag: cur().P.drag, saved: JSON.parse(localStorage.getItem('lake-v3')).drag, card: cardRead() };
   // 10) 冲突搭配：换上细线浅杯 + 碳纤硬片 → 台内提醒条与湖面提示都给出同一句
   byName('细线浅杯').click();
   slot('spool').click();
