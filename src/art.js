@@ -273,8 +273,21 @@ function fightingWater(s,x,y,w,t,persp){
  const returning=active&&s.swim==='return',z=(w/396)*persp;
  const size=w*(.19+.10*s.load+.025*s.tier)*persp,heading=s.facing<0?-1:1;
  const u=charge?clamp(s.paceAge/s.runWarning):0;
+ // 蓄力前摇方向：与竿尖趋势预告同一套预判（绿框下一步被带向哪侧）。
+ const trend=charge?Motion.guideTrend(s):null,leak=trend?trend.side:0;
  c.save();c.translate(x,y);
- if(charge)oval(0,0,size*(.95-.5*u),size*(.34-.17*u),null,'rgba(255,225,142,'+(.34+.62*u)+')',(1+u)*z);
+ if(charge)oval(leak*size*.34*u,0,size*(.95-.5*u),size*(.34-.17*u),null,'rgba(255,225,142,'+(.34+.62*u)+')',(1+u)*z);
+ // 蓄力前摇：水纹先向预告侧荡开、水珠先朝同一侧溅起，鱼真正猛冲前就能看出方向。
+ if(charge&&leak){
+  for(let i=0;i<2;i++){
+   const k=clamp(u*1.2-i*.34);
+   if(k>0)oval(leak*size*(.34+.42*k),0,size*(.34+.34*k),size*(.10+.075*k),null,'rgba(236,255,248,'+(.64*k)+')',1.7*z);
+  }
+  for(let i=0;i<5;i++){
+   const k=(s.paceAge*2.1+i/5)%1,px=leak*size*(.28+.98*u*k);
+   oval(px,-size*(.04+.34*u*Math.sin(Math.PI*k)),(1.5+2*k)*z,(2.2+2.4*k)*z,'#eeffff',null,1,-.35*leak*k)
+  }
+ }
  if(s.pulse>0)oval(0,0,w*(.13-.06*s.pulse)*persp,w*(.04-.02*s.pulse)*persp,null,'rgba(171,255,224,'+s.pulse+')',1.8*z);
  if(s.follow){
   const k=clamp(1-s.follow/2.05);
@@ -285,7 +298,9 @@ function fightingWater(s,x,y,w,t,persp){
   for(let side of [-1,1])for(let i=0;i<3;i++){
    const k=(s.paceAge*(run?2.4:charge?2:1.2)+i/3)%1;
    const j=side*size*.9,lead=size*(.34-.55*k);
-   c.globalAlpha=(1-k)*(run?.85:charge?.55:.42);
+   // 蓄力时水花明显偏向预告侧，另一侧只留一点余波。
+   const wgt=charge&&leak?(side===leak?1.15:.38):1;
+   c.globalAlpha=(1-k)*(run?.85:charge?.55:.42)*wgt;
    poly('#eafff5',lead,j*.09,lead-size*(run?.42:.3),j*.28,lead-size*(run?1.05:.62),j*(run?.48:.34),lead-size*.36,j*(run?.22:.24));
   }
   c.globalAlpha=1
@@ -325,7 +340,9 @@ function fightingWater(s,x,y,w,t,persp){
  }
  c.restore()
 }
-// A short pair of chevrons on the tip replaces the need to track the upper gauge.
+// 竿尖两层提示：靠近竿尖的实心金箭头 = 现在该把竿往哪推（进当前绿框）；
+// 外侧的流动虚线空心箭头 = 绿框下一步会被带向哪一侧（蓄力/猛冲/掉头）。
+// 顶部仪表隐藏时提示更醒目（多一格箭头 + 根部脉环），不看顶部也能预判。
 function rodGuide(s,tx,ty,z,t){
  if(!s.stamina||s.follow)return;
  const diff=s.aimCenter-s.aim,steady=Math.abs(diff)<=s.band;
@@ -344,13 +361,41 @@ function rodGuide(s,tx,ty,z,t){
   oval(-1,-1,1.6,1.6,'#f7ffdf')
  }
  if(!steady){
-  c.scale(Math.sign(diff),1);c.lineCap='round';c.lineJoin='round';
+  c.save();c.scale(Math.sign(diff),1);c.lineCap='round';c.lineJoin='round';
   const x=16+3*Math.sin(t*7);
   for(let i=0;i<(Math.abs(diff)>s.band+.24?2:1);i++){
    const a=x+i*10;
    line('#12383bd9',6,a-5,-7,a+2,0,a-5,7);
    line('#ffdb73',3.2,a-5,-7,a+2,0,a-5,7)
   }
+  c.restore()
+ }
+ // 趋势预告：按预判侧别画流动虚线与空心箭头头；蓄力/掉头时根部加呼吸环。
+ const hint=Motion.guideTrend(s),hot=State.P.showStamina===false;
+ if(hint&&hint.kind!=='drift'&&s.stamina>0){
+  const k=hint.kind,side=hint.side||1,charge=k==='charge',run=k==='run',turn=k==='turn';
+  const col=charge?'#ffe2a0':run?'#9deaff':'#e7d5ff';
+  const pulse=.5+.5*Math.sin(t*15);
+  c.save();c.scale(side,1);c.lineCap='round';c.lineJoin='round';
+  const x0=hot?32:33,x1=hot?52:48,flow=(t*(run?34:charge?17:11))%8;
+  c.globalAlpha=charge?.55+.35*pulse:.9;
+  c.setLineDash([4.2,3.2]);c.lineDashOffset=-flow;
+  line('#0d2a31cc',hot?5:4.4,x0,0,x1,0);
+  line(col,hot?2.4:2,x0,0,x1,0);
+  c.setLineDash([]);
+  // 空心箭头头：只有描边没有填充，与内侧实心金箭头区分。
+  const tipX=x1+6.4;
+  c.globalAlpha=charge?.65+.3*pulse:.95;
+  line('#0d2a31cc',hot?5:4.6,tipX-5.6,-5,tipX,0,tipX-5.6,5);
+  line(col,hot?2.5:2.1,tipX-5.6,-5,tipX,0,tipX-5.6,5);
+  if(hot){
+   const r=(charge?6.4+2.6*pulse:4.6+1.2*Math.sin(t*8));
+   oval(x0-4.6,0,r,r,null,col+'ee',1.6);
+  }else if(charge||turn){
+   const r=charge?3.4+2.2*pulse:3.2+1.1*Math.sin(t*8);
+   oval(x0-4,0,r,r,charge?'#ffdf9633':null,col+'dd',1.3);
+  }
+  c.restore();
  }
  c.restore()
 }
@@ -464,6 +509,11 @@ function rod(w,h,s,t){
    const drag=s.heavy*Math.sin(Math.PI*clamp(s.paceAge/s.runLength));
    fy+=Math.sin(t*12)*5;ty+=Math.sin(t*19)*7+h*.046*drag;
    tx=lerp(tx,fx,drag*.25)
+  }
+  // 蓄力前摇：鱼摆尾蓄力时竿尖先向绿框将要滑去的一侧微偏并轻颤，提前半拍给方向。
+  if(s.swim==='warn'&&s.stamina>0){
+   const tr=Motion.guideTrend(s),u=clamp(s.paceAge/Math.max(.12,s.runWarning));
+   if(tr){tx+=tr.side*w*.021*u*u;ty-=h*.007*u+Math.sin(t*23)*1.15*u}
   }
   if(s.counterFlash>0)ty-=h*.051*Math.sin(s.counterFlash*Math.PI)*s.heavy;
   if(s.finished){let lift=clamp(s.finishTime/.66);ty-=h*.15*lift;fx=lerp(fx,w*.45,lift);fy-=h*.10*lift*lift}

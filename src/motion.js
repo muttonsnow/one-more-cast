@@ -18,5 +18,27 @@ const Motion = (() => {
   const span=Math.max(8,(s.maxDistance||20)-1),far=clamp((s.distance-1)/span,0,1);
   return {far,y:h*(.56-.16*far),scale:1-.36*far};
  }
- return { dipBeats, floatDip, fightLayout };
+ // 竿尖趋势预告：预判绿框下一步会往哪一侧移动（+1 右 / -1 左），只读遛鱼状态、不改规则。
+ // kind: 'charge' 鱼蓄力即将猛冲（贴边掉头已计入）、'run' 猛冲中定向拉扯、
+ //       'turn' 掉头/回游换边、'drift' 平时缓慢漂移（不单独提示）。urgency 0–1 表示临近程度。
+ function guideTrend(s){
+  if(!s||!(s.stamina>0)||s.follow||s.finished)return null;
+  if(s.swim==='warn'){
+   // 与 advanceFish 的猛冲起点一致：鱼贴近所在侧边界时会先掉头再冲，方向随之反转。
+   const flip=(s.fx>.72&&s.dir>0)||(s.fx<.28&&s.dir<0);
+   const total=Math.max(.12,s.runWarning||.75),left=Math.max(0,total-(s.paceAge||0));
+   return { kind:'charge', side:(flip?1:-1)*s.dir, urgency:clamp(1-left/total) };
+  }
+  if(s.rushing){
+   const total=Math.max(.12,s.runLength||1),left=Math.max(0,total-(s.paceAge||0));
+   if(left<=.32)return { kind:'turn', side:s.dir, urgency:clamp(1-left/.32) };
+   return { kind:'run', side:-s.dir, urgency:clamp((s.paceAge||0)/total) };
+  }
+  if(s.swim==='return')return { kind:'turn', side:-s.dir, urgency:.75 };
+  const until=s.turnAt===undefined?Infinity:s.turnAt-(s.age||0);
+  const runIn=s.nextRun===undefined?Infinity:s.nextRun-(s.age||0);
+  if(until>0&&until<.45&&runIn>.45)return { kind:'turn', side:s.dir, urgency:clamp(1-until/.45) };
+  return { kind:'drift', side:-s.dir, urgency:0 };
+ }
+ return { dipBeats, floatDip, fightLayout, guideTrend };
 })();

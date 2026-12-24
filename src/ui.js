@@ -85,16 +85,16 @@ function updateMeter(id,v){
 }
 function battleHUD(){
  const S=State.S,tired=S.stamina===0,held=Math.abs(S.aim-S.aimCenter)<=S.band,danger=S.tension>=84||S.tension<=15;
- const box=$('control'),pressure=$('pressure'),advice=$('advice'),showEnergy=State.P.showStamina!==false;
+ const box=$('control'),pressure=$('pressure'),advice=$('advice'),hudOn=State.P.showStamina!==false;
  wheel.hidden=S.finished;
  spoolHUD();
- box.hidden=tired||!!S.follow;
+ // 关闭「显示顶部仪表」时整套顶部仪表（体力、张力、左右轨道）都隐藏，改由竿尖趋势预告导航。
+ pressure.hidden=!hudOn;
+ box.hidden=!hudOn||tired||!!S.follow;
  box.dataset.dir=held?'ok':S.aim>S.aimCenter?'left':'right';
  $('zone').style.left=(S.aimCenter+1-S.band)*50+'%';
  $('zone').style.width=S.band*100+'%';
  $('rodPin').style.left=(S.aim+1)*50+'%';
- $('energyTitle').hidden=$('energy').hidden=!showEnergy;
- pressure.dataset.energy=showEnergy?'on':'off';
  pressure.dataset.mode=tired?'finish':danger?'danger':'';
  updateMeter('energy',S.stamina);
  updateMeter('track',S.tension);

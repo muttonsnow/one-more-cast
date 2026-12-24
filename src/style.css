@@ -144,10 +144,9 @@ h2,h3,p{margin:0}h2{font-family:"Songti SC","STSong","SimSun",serif;letter-spaci
 }
 
 
-/* 顶部仪表（遛鱼时显示）：体力条 + 张力条 + 左右控竿轨道，开关只控制体力条 */
+/* 顶部仪表（遛鱼时显示）：体力条 + 张力条 + 左右控竿轨道；设置开关整组显隐 */
 #fightHUD{--hud-top:max(8.8cqh,calc(var(--safe) + 1.15cqh + clamp(44px,10cqw + 6px,53px)));position:absolute;top:var(--hud-top);width:66%;left:17%;display:flex;flex-direction:column;align-items:center;gap:clamp(10px,4cqh,42px);pointer-events:none}
 #pressure{font-weight:650;font-variant-numeric:tabular-nums;position:static;width:100%;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:14px 14px;border-radius:15px;gap:2px 7px;padding:6px 11px;align-items:center;background:#10383dba;border:1px solid #fff8df60;box-shadow:0 2px 8px #062c3d20;opacity:.82}
-#pressure[data-energy=off]{grid-template-rows:14px}
 #pressure[data-mode=finish],#pressure[data-mode=lift]{border-color:#abfeda}
 #pressure[data-mode=danger]{border-color:#ffab7e}
 #pressure .stat-title{font-size:clamp(12px,3.4cqw,16px);color:#fff6de;line-height:1.1}

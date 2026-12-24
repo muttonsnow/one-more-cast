@@ -466,23 +466,74 @@ function settings(seed) {
  let saved = null; try { saved = JSON.parse(localStorage.getItem('lake-v3')).showStamina; } catch (e) {}
  const afterOff = { checked: sw() && sw().getAttribute('aria-checked'), value: cur().P.showStamina, saved };
  const fake = { phase: 'fight', stamina: 62, aim: 0, aimCenter: 0, band: .1, tension: 35, rushing: false, distance: 5, maxDistance: 9, fish: { id: 0, kg: .5 }, heavy: .2, tier: 0, load: .3, bendSide: 0, surge: 0, home: 0, swim: 'pull', paceAge: 0, runLength: 1, runWarning: 1, follow: 0, finished: false, finishTime: 0, counterFlash: 0, facing: 1, pulse: 0, age: 1, limit: 3, stow: null, target: 0, feedAge: 1, feedForce: 0, initial: 9, tries: 1, q: null };
- // Fake a mid-fight state and check the restored top instrument (energy/tension gauges + steer rail).
+ // Fake a mid-fight state and check the top instrument (energy/tension gauges + steer rail).
  Object.assign(cur().S, fake);
- const pressure = $('pressure'), energy = $('energy'), energyTitle = $('energyTitle'), track = $('track'), ctl = $('control');
+ const pressure = $('pressure'), energy = $('energy'), track = $('track'), ctl = $('control');
  cur().P.showStamina = true; sync(); battleHUD();
- const on = { pressureHidden: pressure.hidden, energyHidden: energy.hidden, titleHidden: energyTitle.hidden,
+ const on = { pressureHidden: pressure.hidden, energyHidden: energy.hidden,
   energyNow: energy.getAttribute('aria-valuenow'), trackNow: track.getAttribute('aria-valuenow'),
   energyT: energy.firstElementChild.style.transform, trackT: track.firstElementChild.style.transform,
-  controlHidden: ctl.hidden, dir: ctl.dataset.dir, mode: pressure.dataset.mode, energyMode: pressure.dataset.energy,
+  controlHidden: ctl.hidden, dir: ctl.dataset.dir, mode: pressure.dataset.mode,
   zoneLeft: $('zone').style.left, zoneWidth: $('zone').style.width, pinLeft: $('rodPin').style.left };
- cur().P.showStamina = false; battleHUD();
- const off = { energyHidden: energy.hidden, titleHidden: energyTitle.hidden, energyMode: pressure.dataset.energy,
-  controlHidden: ctl.hidden, trackNow: track.getAttribute('aria-valuenow') };
+ cur().P.showStamina = false; sync(); battleHUD();
+ // Off hides the whole top instrument: energy, tension and the left/right steer rail.
+ const off = { pressureHidden: pressure.hidden, controlHidden: ctl.hidden, energyHidden: energy.hidden,
+  trackHidden: track.hidden, dataEnergy: pressure.dataset.energy || '' };
  cur().S.phase = 'ready'; // leave fight so the settings page can re-render on the next click
  sw().click();
  const afterOn = { checked: sw() && sw().getAttribute('aria-checked'), value: cur().P.showStamina };
  return { hasBtn, opened, initial, afterOff, afterOn, on, off };
 }
 
-module.exports = { play, menus, miss, sites, boot, gauge, resume, qte, bigfish, settings };
+// New-build trend cues: Motion.guideTrend predictions, charge water pre-swing and rod-tip
+// hollow arrows for left/right warnings, plus the stronger hot style when the top HUD is off.
+function trend(seed) {
+ const cur = () => (typeof State !== 'undefined') ? State : { P: P, S: S, E: E };
+ enter(0, 4242);
+ const mk = (over) => Object.assign({
+  phase: 'fight', stamina: 62, aim: 0, aimCenter: -.49, band: .18, tension: 44, rushing: false,
+  distance: 5, maxDistance: 12, fish: { id: 0, kg: 3 }, heavy: .5, tier: 1, load: .55, bendSide: 1,
+  surge: 0, home: 0, swim: 'pull', paceAge: 0, runLength: 1, runWarning: .8, restTime: 1,
+  follow: 0, finished: false, finishTime: 0, counterFlash: 0, facing: 1, pulse: 0, age: 1, limit: 3,
+  stow: null, target: 0, feedAge: 1, feedForce: 0, initial: 9, tries: 1, q: null, dir: 1, fx: .5,
+  turnAt: 99, nextRun: 99, dashSolved: false, runGap: 2, runFeed: .3, drift: .4, tempo: 1.2,
+  requiredRuns: 1, heldRuns: 0, effort: 1, spark: 0, controlled: 0, noControl: 0, danger: 0,
+  slack: 0, given: 0, braceTime: 0, runForce: 1, command: 0, power: 0, lastPull: 0, rodWork: 0,
+ }, over);
+ const trendOf = (over) => { const t = Motion.guideTrend(mk(over)); return t ? [t.kind, t.side, +t.urgency.toFixed(2)] : null; };
+ const unit = {
+  chargeNormal: trendOf({ swim: 'warn', dir: 1, fx: .5, paceAge: .2 }),
+  chargeFlip: trendOf({ swim: 'warn', dir: 1, fx: .8, paceAge: .2 }),
+  chargeLeftFlip: trendOf({ swim: 'warn', dir: -1, fx: .2, paceAge: .2 }),
+  run: trendOf({ rushing: true, swim: 'pull', dir: 1, paceAge: .5, runLength: 1 }),
+  runEnd: trendOf({ rushing: true, swim: 'pull', dir: 1, paceAge: .9, runLength: 1 }),
+  back: trendOf({ swim: 'return', dir: -1 }),
+  pullTurn: trendOf({ age: 1, turnAt: 1.3, nextRun: 99 }),
+  pullPreempt: trendOf({ age: 1, turnAt: 1.3, nextRun: 1.2 }),
+  drift: trendOf({ dir: 1 }),
+  tired: trendOf({ stamina: 0, swim: 'warn' }),
+ };
+ const canvas = document.createElement('canvas'); canvas.width = 400; canvas.height = 700;
+ const g = canvas.getContext('2d');
+ const draw = (over) => {
+  const st = cur().S; Object.assign(st, mk(over));
+  art.paint(g, 400, 700, 1, st, .5, cur().E);
+  return canvas.toDataURL();
+ };
+ cur().P.showStamina = true;
+ const chargeRight = draw({ swim: 'warn', dir: 1, fx: .5, paceAge: .5, aim: -.1 });
+ const chargeLeft = draw({ swim: 'warn', dir: -1, fx: .5, paceAge: .5, aim: .1 });
+ const rushShot = draw({ rushing: true, swim: 'pull', dir: 1, paceAge: .5, aim: -.1 });
+ const backShot = draw({ swim: 'return', dir: -1, paceAge: .2, aim: .1 });
+ cur().P.showStamina = false;
+ const chargeRightHidden = draw({ swim: 'warn', dir: 1, fx: .5, paceAge: .5, aim: -.1 });
+ cur().P.showStamina = true;
+ // Restore live game to a harmless ready state so the running loop does not draw a fake fight.
+ cur().S.phase = 'ready'; cur().S.age = 0; cur().P.showStamina = true; sync();
+ return { unit, chargeDiffers: chargeRight !== chargeLeft, hiddenDiffers: chargeRight !== chargeRightHidden,
+  rushLen: rushShot.length, backLen: backShot.length, chargeLen: chargeRight.length,
+  hasGuide: typeof Motion.guideTrend === 'function' };
+}
+
+module.exports = { play, menus, miss, sites, boot, gauge, resume, qte, bigfish, settings, trend };
 
