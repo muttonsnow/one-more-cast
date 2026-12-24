@@ -1390,7 +1390,7 @@ window.drawLake.invalidate=function(){cached=null}
   };
   // Local x points inward, y points down. The hand opens toward the
   // viewer, with the thumb at the outside and curled fingers behind the fish.
-  function cradle(ctx,side,x,y,unit,slope,roll){
+  function cradle(ctx,side,x,y,unit,slope,roll,open=0){
     ctx.save();ctx.translate(x,y);ctx.scale(side*unit,unit);
     ctx.transform(1,0,-.23,1,0,0);
     const pg=(...a)=>poly(ctx,...a);
@@ -1405,6 +1405,22 @@ window.drawLake.invalidate=function(){cached=null}
     pg('#2c696c',-36,108,5,127,25,256,-53,192);
     pg('#143745',-27,35,29,29,31,49,-12,68,8,46);
     ctx.restore();
+    // 鱼脱手后露出的四指：握鱼时藏在鱼身后面，open 随鱼跳走渐显，双手呈抓空状。
+    if(open>0){
+      ctx.save();ctx.globalAlpha=max(0,min(1,open));
+      const finger=(bx,hw,len,curl)=>{
+        const x0=bx-hw,x1=bx+hw,ty=-len;
+        pg(rim,x0-2,6,x0-2.5,-len*.46,x0+curl*.4-2,-len*.84,x0+curl-1,ty,x1+curl+1.5,ty+2,x1+curl*.55+2,-len*.56+2,x1+2,0);
+        pg(skin,x0,6,x0-1,-len*.46+2,x0+curl*.4-.5,-len*.82+2,x0+curl+1.5,ty+3.5,x1+curl-1,ty+4.5,x1+curl*.5-.5,-len*.58+3,x1,1);
+        pg(sun,x0+curl*.25+1,-len*.3,x0+curl*.4+1,-len*.68,x0+curl+3,ty+6,x0+curl+7,ty+8,x0+curl*.55+4,-len*.42);
+        pg('#ffc485',x0+curl+4,ty+4.5,x1+curl-2,ty+5,x1+curl-3.5,ty+9.5,x0+curl+5,ty+10);
+      };
+      finger(-27,8,40,13);
+      finger(-9,8.5,47,14);
+      finger(9,8,42,13);
+      finger(26,7,32,10);
+      ctx.restore();
+    }
     // Palm heel, wrist and the pads on either side of the palm.
     pg(rim,-39,21,-31,-5,22,-11,42,-4,39,16,30,35,10,53,3,73,-5,80,-36,68,-41,59);
     pg(warm,-36,23,29,12,20,37,7,54,1,73,-8,77,-35,65,-39,59);
@@ -1418,10 +1434,12 @@ window.drawLake.invalidate=function(){cached=null}
     pg('#b65832',-30,23,-14,24,3,35,-14,27);
     // Shallow creases as the palm cups around the far side.
     ctx.save();ctx.rotate(slope);
-    pg(warm,-38,-13,27,-18,38,-9,37,11,21,20,-19,19,-33,12);
+    // 鱼脱手后指根阴影淡出，掌心上沿改用接近肤色的过渡色，手指与手掌连成一体。
+    pg(open>.5?'#e29057':warm,-38,-13,27,-18,38,-9,37,11,21,20,-19,19,-33,12);
     pg(skin,-31,7,33,5,30,15,17,23,-22,19);
     pg(sun,-21,14,12,11,26,15,15,20,-13,19);
-    pg('#a35232',-41,-13,34,-14,37,1,18,7,-19,9,-37,3);
+    // 鱼握在手里时，掌心上沿的深色阴影压住指根；鱼脱手后阴影淡出，露出完整手指。
+    if(open<1){ctx.save();ctx.globalAlpha*=1-open;pg('#a35232',-41,-13,34,-14,37,1,18,7,-19,9,-37,3);ctx.restore()}
     pg('#bf6942',-21,22,2,22,28,17,9,24);
     ctx.restore();
     ctx.save();ctx.translate(-16,64);ctx.rotate(.36+roll);
@@ -1462,7 +1480,7 @@ window.drawLake.invalidate=function(){cached=null}
       const wrist=angle-leap*.027+thrash*.03;
       cradle(ctx,side,cx+dx*cos(wrist)-dy*sin(wrist),
         cy+lift+dx*sin(wrist)+dy*cos(wrist)-unit*10,unit,
-        side*max(-.42,min(.42,tilt+angle)),side*(.035+.022*sin(t*1.4)));
+        side*max(-.42,min(.42,tilt+angle)),side*(.035+.022*sin(t*1.4)),max(0,min(1,slip*4)));
     }
     // 鱼脱手跳走：先向上蹦起，再沿弧线甩出画面；双手留在原处抓空。
     const hop=sin(PI*clamp(slip));
