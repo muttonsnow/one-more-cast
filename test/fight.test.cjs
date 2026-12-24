@@ -10,7 +10,7 @@ const assert = require('node:assert/strict');
 const src = path.join(__dirname, '..', 'src');
 const sandbox = { console, window: {} };
 vm.createContext(sandbox);
-for (const f of ['utils.js', 'icons.js', 'species.js', 'fight.js']) {
+for (const f of ['utils.js', 'data.js', 'icons.js', 'species.js', 'fight.js']) {
   vm.runInContext(fs.readFileSync(path.join(src, f), 'utf8'), sandbox, { filename: f });
 }
 // species.js attaches to `window`, which is the global object in the browser.
@@ -283,6 +283,57 @@ function startFight(engine, state, fish) {
   assert.equal(a.state.S.maxDistance, b.state.S.maxDistance);
   assert.equal(a.state.S.stamina, b.state.S.stamina);
   assert.ok(b.state.S.rodWork === 0 && a.state.S.rodWork === 0);
+}
+
+// --- 7. drag (卸力): fish runs above the setting slip line out and cap tension ----
+{
+  const run = (drag, { command = 0, power = 0, seconds = 1.4 } = {}) => {
+    const { engine, state, log } = setup();
+    if (drag !== undefined) state.P.drag = drag;
+    startFight(engine, state, { id: 2, kg: 6 });
+    const S = state.S, d0 = S.distance;
+    Object.assign(S, { swim: 'rush', rushing: true, paceAge: 0, runLength: 4, runForce: 1.15, runFeed: .4, aim: 1, aimCenter: -1, command, power });
+    for (let i = 0; i < Math.round(seconds / DT); i++) { S.age += DT; S.paceAge += DT; engine.pullFish(DT); }
+    return { S, log, d0, engine };
+  };
+  // fallbacks: tests without P.drag default to 适中 62; capped values are clamped
+  {
+    const { engine } = setup();
+    assert.equal(engine.dragCap(), 62, 'missing P.drag should fall back to 适中 62');
+  }
+  {
+    const { engine, state } = setup();
+    for (const [v, cap] of [[0, 42], [1, 52], [2, 62], [3, 74], [4, 86], [-3, 42], [99, 86]]) {
+      state.P.drag = v;
+      assert.equal(engine.dragCap(), cap, `drag ${v} should map to ${cap}`);
+    }
+  }
+  // idle angler during a run: tension stops at the drag cap and line pays out; no break
+  {
+    const cap62 = run(undefined);
+    assert.ok(cap62.S.tension <= 62 + 1e-6, 'default drag should cap tension at 62: ' + cap62.S.tension);
+    assert.ok(cap62.S.tension >= 60, 'tension should reach the drag cap during a run: ' + cap62.S.tension);
+    assert.ok(cap62.S.distance > cap62.d0 + .3, 'drag slip should pay out line: ' + (cap62.S.distance - cap62.d0));
+    assert.ok(!cap62.log.includes('release'), 'drag should prevent tension breakage');
+  }
+  // loose drag pays out more line than tight drag; both cap tension at their own setting
+  {
+    const loose = run(0), tight = run(4);
+    assert.ok(loose.S.tension <= 42 + 1e-6 && loose.S.tension >= 40, 'loose drag cap: ' + loose.S.tension);
+    assert.ok(tight.S.tension <= 86 + 1e-6, 'tight drag cap: ' + tight.S.tension);
+    assert.ok(loose.S.distance - loose.d0 > (tight.S.distance - tight.d0) + .35,
+      `loose drag should pay out more than tight: ${loose.S.distance - loose.d0} vs ${tight.S.distance - tight.d0}`);
+  }
+  // winding in while the fish runs bypasses the slip: tension climbs past the drag cap
+  {
+    const wind = run(0, { command: 1, power: 1, seconds: 1.2 });
+    assert.ok(wind.S.tension > 42 + 10, 'winding against a run should push tension past the drag cap: ' + wind.S.tension);
+  }
+  // hard winding against a run can still snap the line
+  {
+    const snap = run(0, { command: 1, power: 1, seconds: 4 });
+    assert.ok(snap.log.some(x => x.includes('断线了')), 'hard winding against a run should still be able to break the line');
+  }
 }
 
 console.log('fight.test.cjs: all assertions passed');

@@ -3,6 +3,7 @@
 // 托盘默认只展示物品；点击物品才在附近弹出小浮窗，集中显示说明与操作按钮。
 // 托盘网格用双倍密度（子格）：视觉格子更小，物品占格与容量按比例保持原样。
 const CELL=2;
+function dragIndex(){return clamp(Math.round(State.P.drag??dragDefault),0,dragLevels.length-1)}
 function storageItems(fish,slots){
  const items=[];
  if(fish)State.P.basket.forEach((f,i)=>{
@@ -104,7 +105,9 @@ function mountStorage(fish){
    const desc=rod?(has?'收线 +13% · 张力 −14%':'基础竿'):(has?'咬钩 +9%':'普通钩');
    const req=has?`${icon('check')}已装配`:`${matIcon(m)} ${matShort(m)} ${State.P.bag[m]}/2`;
    const up=has?`<button class="popAct" disabled>${icon('check')}已装配</button>`:button('upgrade',icon('plus')+'升级','popAct'+(State.P.bag[m]>=2?' hot':''),a.key,State.P.bag[m]<2,'升级'+name);
-   return `<div class="pop-head"><strong>${name}</strong></div><small class="pop-meta">${desc} · ${req}</small><div class="pop-acts">${rotBtn(a)}${up}</div>${bagLinks()}`
+   const dl=dragLevels[dragIndex()];
+   const dragCtl=rod?`<div class="pop-drag"><span>卸力 <b>${dl.name} ${dl.cap}%</b></span><button class="popAct" data-op="drag" id="dragBtn" aria-label="切换卸力档位，当前${dl.name}${dl.cap}%，点按切换下一档">${icon('reel')}切换</button></div><small class="pop-meta">鱼拉过卸力会自动出线；档位越高越少出线、猛冲硬收越易断线</small>`:'';
+   return `<div class="pop-head"><strong>${name}</strong></div><small class="pop-meta">${desc} · ${req}</small><div class="pop-acts">${rotBtn(a)}${up}</div>${dragCtl}${bagLinks()}`
   }
   if(a.type==='lure'){
    const id=+a.key.slice(1),on=State.P.bait===id,name=baitNames[id];
@@ -141,7 +144,8 @@ function mountStorage(fish){
   if(!b||b.disabled)return;
   if(b.dataset.op==='rotate')rotate();
   else if(b.dataset.op==='tidy')tidy();
- };
+  else if(b.dataset.op==='drag')cycleDrag();
+};
  host.onkeydown=e=>{if(e.key==='Escape'&&selected){e.preventDefault();select(null)}};
  host.onpointerdown=e=>{
   if(e.target===tray||e.target===wrap||e.target===empty||e.target.classList.contains('trayCase')||e.target.classList.contains('brass'))select(null);
@@ -188,6 +192,11 @@ function mountStorage(fish){
   bindItems();
   const focus=board.items.find(a=>a.i===index);
   show(focus?focus.z:old,focus||null);
+ }
+ function cycleDrag(){
+  if(drag)return;
+  State.P.drag=(dragIndex()+1)%dragLevels.length;
+  State.save();audio.init();audio.play('tick');renderPop();
  }
  function rotate(){
   const a=selected;

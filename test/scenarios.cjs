@@ -548,5 +548,38 @@ function trend(seed) {
   hasGuide: typeof Motion.guideTrend === 'function' };
 }
 
-module.exports = { play, menus, miss, sites, boot, gauge, resume, qte, bigfish, settings, trend };
+// Backpack rod popup: a drag (卸力) setting button cycles through the gear levels and saves.
+function drag(seed) {
+  const cur = () => (typeof State !== 'undefined') ? State : { P: P, S: S, E: E };
+  enter(0, 4242);
+  const audioLog = [];
+  audio.play = function (n) { audioLog.push(n); };
+  cur().P.drag = 2;
+  openPage('bag');
+  const pop = () => document.getElementById('trayPop');
+  const btn = () => document.getElementById('dragBtn');
+  const read = () => ({
+    hidden: pop().hidden,
+    hasBtn: !!btn(),
+    label: btn() ? btn().textContent.replace(/\s+/g, ' ').trim() : '',
+    value: cur().P.drag,
+    saved: (() => { try { return JSON.parse(localStorage.getItem('lake-v3')).drag; } catch (e) { return null; } })(),
+  });
+  const tools = [...document.querySelectorAll('#gridTray .piece.tool')];
+  const rodOpen = (() => { tools[0].click(); return read(); })();
+  const seq = [];
+  for (let i = 0; i < 6; i++) {
+    if (!btn()) break;
+    btn().click();
+    seq.push({ value: cur().P.drag, label: btn() ? btn().textContent.replace(/\s+/g, ' ').trim() : '', saved: (() => { try { return JSON.parse(localStorage.getItem('lake-v3')).drag; } catch (e) { return null; } })() });
+  }
+  const afterCycle = read();
+  // hook popup must not expose the rod drag control
+  tools[1].click();
+  const hookPop = { hidden: pop().hidden, hasBtn: !!btn(), text: pop().textContent.replace(/\s+/g, ' ').trim() };
+  cur().P.drag = 2; cur().S.phase = 'ready'; State.save(); closePage();
+  return { rodOpen, seq, afterCycle, hookPop, audioLog: audioLog.filter(Boolean).join(',') };
+}
+
+module.exports = { play, menus, miss, sites, boot, gauge, resume, qte, bigfish, settings, trend, drag };
 

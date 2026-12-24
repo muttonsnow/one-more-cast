@@ -289,6 +289,9 @@ h2,h3,p{margin:0}h2{font-family:"Songti SC","STSong","SimSun",serif;letter-spaci
 .popAct.hot{color:#3a2708;background:linear-gradient(#ffe7a8,#f2b458);border-color:#fff2cb;filter:drop-shadow(0 2px 3px #00161cb0)}
 .popAct:disabled{opacity:.5}
 .pop-links{display:flex;align-items:center;gap:2px;margin-top:9px;padding-top:7px;border-top:1px dashed #b8e3da2b}
+.pop-drag{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:9px;padding-top:8px;border-top:1px dashed #b8e3da2b;font-size:12px;color:#a9d6cf}
+.pop-drag b{color:#ffe4a0;font-weight:700}
+.pop-drag .popAct{min-height:30px;padding:0 9px;font-size:12px}
 .pop-links button{min-height:30px;padding:0 8px;border-radius:7px;font-size:12px;font-weight:650;color:#9ed7ce;white-space:nowrap}
 .pop-links button:hover{background:#ffffff0d;color:#dff6ef}
 .pop-links .cash{font-size:12px;color:inherit;gap:3px}
@@ -414,6 +417,16 @@ function cnSeason() { let m = new Date(Date.now() + 8 * 3600000).getUTCMonth() +
 // data.js — 静态玩法数据：稀有度、鱼饵名、钓点与强化词条。只读。
 const rarity = ['常见', '少见', '稀有', '传说'], baitNames = ['麦香饵', '玉米饵', '鲜虾饵', '活饵'];
 const spots = [['松影湾', '听泉渡', '映霞湾', '青石滩', '杉溪口'], ['鹤鸣洲', '鹿隐湖', '月牙汀', '白鹭湾', '雾岚岛'], ['碧波塘', '竹溪苑', '云湖场', '镜水湾', '金泉塘'], ['巨物湾', '试钓台', '大物塘', '深水湾', '长竿坡']];
+// 卸力档位：cap 为鱼把线拉过此张力时线杯开始打滑、自动出线的上限。
+// 越松出线越多但更护线；越紧出线少、张力更高，猛冲时硬收线更容易断线。
+const dragLevels = [
+ { name: '松', cap: 42 },
+ { name: '偏松', cap: 52 },
+ { name: '适中', cap: 62 },
+ { name: '偏紧', cap: 74 },
+ { name: '紧', cap: 86 }
+];
+const dragDefault = 2;
 const traits = [
  ['聚鱼窝', '缩短等鱼时间，偏食鱼更容易咬钩。'],
  ['大鱼追食', '小鱼引来大鱼时，松手 1 秒换钓。'],
@@ -1292,7 +1305,7 @@ return {init,play,update,get on(){return enabled},set(on){enabled=on;if(on)init(
 // 只负责数据的生命周期与持久化；规则在 game.js / fight.js，界面在各 UI 模块。
 // 约定：State.S 对象身份保持不变，resetState 原地清空后重填，供战斗引擎长期引用。
 const State = (() => {
- const blank = () => ({ coins: 100, stock: [0, 4, 2, 1], bait: 0, bag: { '麦粉': 3, '玉米粉': 2, '虾粉': 1, '秘制香料': 0, '韧线纤维': 0, '润滑油': 0 }, rod: 0, hook: 0, basket: [], records: {}, total: 0, muted: false, showStamina: true, gridV: 2 });
+ const blank = () => ({ coins: 100, stock: [0, 4, 2, 1], bait: 0, bag: { '麦粉': 3, '玉米粉': 2, '虾粉': 1, '秘制香料': 0, '韧线纤维': 0, '润滑油': 0 }, rod: 0, hook: 0, drag: 2, basket: [], records: {}, total: 0, muted: false, showStamina: true, gridV: 2 });
  const store = { P: blank(), S: {}, E: null, saveOK: true };
  try {
   const p = JSON.parse(localStorage.getItem('lake-v3'));
@@ -2317,6 +2330,11 @@ function checkLine(dt){
  if(S.distance>=S.maxDistance){loseFish('鱼跑了 · 放线太远');return false}
  return true
 }
+const DRAG_SLIP=.022;
+function dragCap(){
+ const i=clamp(Math.round(State.P.drag??dragDefault),0,dragLevels.length-1);
+ return dragLevels[i].cap
+}
 // 遛鱼节奏：体力消耗 ×.45、回复/反击收益 ×.60（相对原版），小鱼约 17–28 秒、
 // 中型约 26–34 秒、大鱼约 37–50 秒；两档同比例缩放以保留原有的出线与控竿博弈。
 function pullFish(dt){
@@ -2333,7 +2351,14 @@ function pullFish(dt){
  }else slope+=held?-6-3*S.heavy:8*S.heavy;
  // Soften only rising peak loads, leaving ordinary reeling and release unchanged.
  if(slope>0)slope*=1-.30*clamp((S.tension-70)/15);
- S.tension+=dt*slope;
+ const raw=S.tension+dt*slope,cap=dragCap();
+ // 鱼的拉力超过卸力设定时线杯打滑：张力封顶在卸力值，多出的力变成自动出线。
+ // 主动收线（pull）时不打滑——猛冲时硬收线仍会把线绷断。
+ if(raw>cap&&pull<.08){
+  const over=raw-cap;
+  S.tension=cap;
+  S.distance+=Math.min(over,4)*DRAG_SLIP;
+ }else S.tension=raw;
  let gained=pull*(has(4)?1.25:1)*(State.P.rod?1.13:1)*(held?2.15:.62)/Math.pow(size,.8);
  // A controlled burst spends line and fish energy together. On the turn,
  // recover the paid-out line by winding while the fish swims in.
@@ -2438,7 +2463,7 @@ function tickFight(dt){
  }
  waterMotion(dt);fx.battleHUD()
 }
-return {beginBite,moveQTE,beginSwipe,swipeMove,swipeCancel,releaseSwipe,hookDamage,strike,moveRod,pushLine,beginLift,tickFight,fishLoad,setFish,waterRead,advanceFish,pullFish,checkLine,missBite};
+return {beginBite,moveQTE,beginSwipe,swipeMove,swipeCancel,releaseSwipe,hookDamage,strike,moveRod,pushLine,beginLift,tickFight,fishLoad,setFish,waterRead,advanceFish,pullFish,checkLine,missBite,dragCap};
 }
 
 ;
@@ -2719,7 +2744,7 @@ function pageView(kind,arg,state){
  ['bobber','浮漂轻顿两次，沉没后点水面提竿','空格'],
  ['hook','提竿后看中央滑块','点击','滑块进绿区时点击屏幕，共两次'],
  ['leftRight','顺竿尖箭头横拖，亮绿即稳','← →','顶部仪表（可在设置里整体隐藏为只看竿尖预告）的体力条代表鱼的体力，耗尽后持续收线'],
- ['reel','顺时针收线，逆时针放线','D / A','右手沿圆盘转动，转得越快收放越快'],
+ ['reel','顺时针收线，逆时针放线','D / A','右手沿圆盘转动；点背包里的鱼竿可调卸力，鱼拉过卸力会自动出线'],
  ['warn','摆尾蓄力时先停转','','猛冲时放线并稳住竿尖，回游时换边压竿、收线'],
  ['fish','力竭后持续收线即可上岸','空格','距岸 1.6 米内也可点水面收鱼'],
  ['pack','背包换饵 · 每 3 条鱼选一次强化']
@@ -2921,6 +2946,7 @@ function createBoard({cols,rows,items,fish=false,pack=false}){
 // 托盘默认只展示物品；点击物品才在附近弹出小浮窗，集中显示说明与操作按钮。
 // 托盘网格用双倍密度（子格）：视觉格子更小，物品占格与容量按比例保持原样。
 const CELL=2;
+function dragIndex(){return clamp(Math.round(State.P.drag??dragDefault),0,dragLevels.length-1)}
 function storageItems(fish,slots){
  const items=[];
  if(fish)State.P.basket.forEach((f,i)=>{
@@ -3022,7 +3048,9 @@ function mountStorage(fish){
    const desc=rod?(has?'收线 +13% · 张力 −14%':'基础竿'):(has?'咬钩 +9%':'普通钩');
    const req=has?`${icon('check')}已装配`:`${matIcon(m)} ${matShort(m)} ${State.P.bag[m]}/2`;
    const up=has?`<button class="popAct" disabled>${icon('check')}已装配</button>`:button('upgrade',icon('plus')+'升级','popAct'+(State.P.bag[m]>=2?' hot':''),a.key,State.P.bag[m]<2,'升级'+name);
-   return `<div class="pop-head"><strong>${name}</strong></div><small class="pop-meta">${desc} · ${req}</small><div class="pop-acts">${rotBtn(a)}${up}</div>${bagLinks()}`
+   const dl=dragLevels[dragIndex()];
+   const dragCtl=rod?`<div class="pop-drag"><span>卸力 <b>${dl.name} ${dl.cap}%</b></span><button class="popAct" data-op="drag" id="dragBtn" aria-label="切换卸力档位，当前${dl.name}${dl.cap}%，点按切换下一档">${icon('reel')}切换</button></div><small class="pop-meta">鱼拉过卸力会自动出线；档位越高越少出线、猛冲硬收越易断线</small>`:'';
+   return `<div class="pop-head"><strong>${name}</strong></div><small class="pop-meta">${desc} · ${req}</small><div class="pop-acts">${rotBtn(a)}${up}</div>${dragCtl}${bagLinks()}`
   }
   if(a.type==='lure'){
    const id=+a.key.slice(1),on=State.P.bait===id,name=baitNames[id];
@@ -3059,7 +3087,8 @@ function mountStorage(fish){
   if(!b||b.disabled)return;
   if(b.dataset.op==='rotate')rotate();
   else if(b.dataset.op==='tidy')tidy();
- };
+  else if(b.dataset.op==='drag')cycleDrag();
+};
  host.onkeydown=e=>{if(e.key==='Escape'&&selected){e.preventDefault();select(null)}};
  host.onpointerdown=e=>{
   if(e.target===tray||e.target===wrap||e.target===empty||e.target.classList.contains('trayCase')||e.target.classList.contains('brass'))select(null);
@@ -3106,6 +3135,11 @@ function mountStorage(fish){
   bindItems();
   const focus=board.items.find(a=>a.i===index);
   show(focus?focus.z:old,focus||null);
+ }
+ function cycleDrag(){
+  if(drag)return;
+  State.P.drag=(dragIndex()+1)%dragLevels.length;
+  State.save();audio.init();audio.play('tick');renderPop();
  }
  function rotate(){
   const a=selected;

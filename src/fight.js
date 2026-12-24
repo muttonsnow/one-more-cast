@@ -236,6 +236,11 @@ function checkLine(dt){
  if(S.distance>=S.maxDistance){loseFish('鱼跑了 · 放线太远');return false}
  return true
 }
+const DRAG_SLIP=.022;
+function dragCap(){
+ const i=clamp(Math.round(State.P.drag??dragDefault),0,dragLevels.length-1);
+ return dragLevels[i].cap
+}
 // 遛鱼节奏：体力消耗 ×.45、回复/反击收益 ×.60（相对原版），小鱼约 17–28 秒、
 // 中型约 26–34 秒、大鱼约 37–50 秒；两档同比例缩放以保留原有的出线与控竿博弈。
 function pullFish(dt){
@@ -252,7 +257,14 @@ function pullFish(dt){
  }else slope+=held?-6-3*S.heavy:8*S.heavy;
  // Soften only rising peak loads, leaving ordinary reeling and release unchanged.
  if(slope>0)slope*=1-.30*clamp((S.tension-70)/15);
- S.tension+=dt*slope;
+ const raw=S.tension+dt*slope,cap=dragCap();
+ // 鱼的拉力超过卸力设定时线杯打滑：张力封顶在卸力值，多出的力变成自动出线。
+ // 主动收线（pull）时不打滑——猛冲时硬收线仍会把线绷断。
+ if(raw>cap&&pull<.08){
+  const over=raw-cap;
+  S.tension=cap;
+  S.distance+=Math.min(over,4)*DRAG_SLIP;
+ }else S.tension=raw;
  let gained=pull*(has(4)?1.25:1)*(State.P.rod?1.13:1)*(held?2.15:.62)/Math.pow(size,.8);
  // A controlled burst spends line and fish energy together. On the turn,
  // recover the paid-out line by winding while the fish swims in.
@@ -357,5 +369,5 @@ function tickFight(dt){
  }
  waterMotion(dt);fx.battleHUD()
 }
-return {beginBite,moveQTE,beginSwipe,swipeMove,swipeCancel,releaseSwipe,hookDamage,strike,moveRod,pushLine,beginLift,tickFight,fishLoad,setFish,waterRead,advanceFish,pullFish,checkLine,missBite};
+return {beginBite,moveQTE,beginSwipe,swipeMove,swipeCancel,releaseSwipe,hookDamage,strike,moveRod,pushLine,beginLift,tickFight,fishLoad,setFish,waterRead,advanceFish,pullFish,checkLine,missBite,dragCap};
 }
