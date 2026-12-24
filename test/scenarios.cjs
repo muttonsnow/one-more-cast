@@ -341,9 +341,10 @@ function gauge(seed, seconds) {
 }
 
 // New-build only: reproduce mobile Chrome dropping canvas backing stores when the tab is
-// backgrounded. Wipe the cached lake/pier offscreen canvases and #backdrop, confirm the
-// background goes blank, then fire visibilitychange (page visible) and require the rAF
-// loop to rebuild everything — deterministic re-render at the same T/state must match baseline.
+// backgrounded. Wipe the cached lake layers (water sheet + foreground overlay) and pier
+// offscreen canvases, the #backdrop and the main scene canvas, confirm the background goes
+// blank, then fire visibilitychange (page visible) and require the rAF loop to rebuild
+// everything — deterministic re-render at the same T/state must match baseline.
 async function resume(seed) {
   const cur = () => (typeof State !== 'undefined') ? State : { P: P, S: S, E: E };
   function fnv(str) { let h = 0x811c9dc5; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); } return h >>> 0; }
@@ -354,11 +355,11 @@ async function resume(seed) {
   enter(0, seed);
   await sleep(700);
   const phase = cur().S.phase;
-  let lakeCv = null, deckCv = null;
+  const lakeCvs = new Set(); let deckCv = null;
   const proto = CanvasRenderingContext2D.prototype, orig = proto.drawImage;
   proto.drawImage = function (src) {
     if (src instanceof HTMLCanvasElement) {
-      if (src.height > 400) lakeCv = src;
+      if (src.height > 400) lakeCvs.add(src);
       else if (src.height > 100) deckCv = src;
     }
     return orig.apply(this, arguments);
@@ -370,11 +371,13 @@ async function resume(seed) {
   const baseHash = fnv(scene.toDataURL());
   const baseSky = px(6, 6), basePier = px(395, 695);
   // simulate the browser discarding backgrounded canvases' contents
-  for (const cv of [lakeCv, deckCv]) {
+  for (const cv of [...lakeCvs, deckCv]) {
     if (!cv) continue;
     const c2 = cv.getContext('2d');
+    if (!c2) continue;
     c2.save(); c2.setTransform(1, 0, 0, 1, 0, 0); c2.clearRect(0, 0, cv.width, cv.height); c2.restore();
   }
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, scene.width, scene.height); ctx.restore();
   const bg = $('backdrop'), bctx = bg.getContext('2d');
   bctx.clearRect(0, 0, bg.width, bg.height);
   const lostBackdrop = bg.toDataURL().length;
@@ -393,7 +396,7 @@ async function resume(seed) {
   art.paint(ctx, 400, 700, 1, cur().S, 0.5, cur().E);
   const backHash = fnv(scene.toDataURL());
   return {
-    phase, captured: { lake: !!lakeCv, deck: !!deckCv }, baseHash, lostHash, liveHash, backHash,
+    phase, captured: { lake: lakeCvs.size > 0, deck: !!deckCv, layers: lakeCvs.size }, baseHash, lostHash, liveHash, backHash,
     baseSky, basePier, lostSky, lostPier, liveSky, livePier, lostBackdrop, liveBackdrop,
   };
 }

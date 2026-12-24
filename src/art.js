@@ -75,11 +75,25 @@ function ripple(x,y,rx,ry,life,z,angle){
  }
  c.restore()
 }
-function rings(x,y,w,t,strength=1){
+// 湖面透视：y 是接触点的画面高度比例。与水面着色器的涟漪模型一致——
+// 越靠远岸（y 越小）椭圆越扁；大小另由浮漂的纵深缩放 depth 决定（近大远小）。
+function surfaceSquash(y){return .15+.35*clamp((y-.318)/(1-.318),0,1)}
+// 远岸水线（画面高度比例）：中间是 Z，左右两角被岸坡抬高（与 lake.js 的 land 高度一致）。
+function shoreTop(x){
+ const info=drawLake.shore&&drawLake.shore();
+ if(!info)return .318;
+ const lx=x*480;
+ return info.Z/info.H+(lx<info.spanL?.019:lx>480-info.spanR?.044:0);
+}
+function rings(x,y,w,h,t,strength=1,z=w/396){
+ const squash=surfaceSquash(y/h);
+ const max=.135*w*strength,top=y-(shoreTop(x/w)*h+5),bottom=h*.75-y-5;
+ // 不越过湖面：横向留出到左右边缘的余量，纵向不顶到远岸与木台。
+ const fit=clamp(Math.min((x-5)/max,(w-x-5)/max,top/(max*squash),bottom/(max*squash)),0,1);
  for(let i=0;i<3;i++){
   const k=(t*.52+i/3)%1;
-  ripple(x,y,(.017+.118*k)*w*strength,(.004+.025*k)*w*strength,
-   .86*(1-k)*Math.min(1,k*12),w/396,i*2.7+.65*Math.sin(t*1.45+i))
+  const rx=(.017+.118*k)*w*strength*fit,ry=rx*squash;
+  ripple(x,y,rx,ry,.86*(1-k)*Math.min(1,k*12),z,i*2.7+.65*Math.sin(t*1.45+i))
  }
 }
 // 子线从漂脚连到钩眼。外沿压暗，银色内刃在浅色水面上也有轮廓。
@@ -304,40 +318,48 @@ function drawPole(w,h,z,tx,ty,load,side,pose,s,hand){
 }
 // 遛鱼时湖面只画浮漂、水花与波纹，不再常驻整条鱼影。
 // 只有用力拉（鱼猛冲 / 竿线绷紧 / 持续收线）时才偶尔把一小截鱼背拉出水面。
-function fightingWater(s,x,y,w,t,persp){
+function fightingWater(s,x,y,w,h,t,persp){
  const active=s.stamina>0&&!s.follow,run=active&&s.rushing,charge=active&&s.swim==='warn';
  const returning=active&&s.swim==='return',z=(w/396)*persp;
  const size=w*(.19+.10*s.load+.025*s.tier)*persp,heading=s.facing<0?-1:1;
  const u=charge?clamp(s.paceAge/s.runWarning):0;
+ // 画面透视：以 1–11 米近端（y=.56h 时 squash≈.274）为基准 1，越远越扁；
+ // 横向按到湖面左右边缘的余量收拢，水纹、水花与破水鱼背都不会越过湖面。
+ const flat=surfaceSquash(y/h)/.274,room=Math.max(0,Math.min(x-6,w-x-6));
+ const roomL=Math.max(0,x-6),roomR=Math.max(0,w-x-6);
+ const place=(cx,rx)=>{let f=1;if(cx-rx<-roomL)f=Math.min(f,roomL/(rx-cx));if(cx+rx>roomR)f=Math.min(f,roomR/(rx+cx));return Math.max(0,f)};
+ const ell=(cx,cy,rx,ry,col,edge,wd=1,rot=0)=>{const f=place(cx,rx);oval(cx*f,cy*f,rx*f,ry*f*flat,col,edge,wd,rot)};
  // 蓄力前摇方向：与竿尖趋势预告同一套预判（绿框下一步被带向哪侧）。
  const trend=charge?Motion.guideTrend(s):null,leak=trend?trend.side:0;
  c.save();c.translate(x,y);
- if(charge)oval(leak*size*.34*u,0,size*(.95-.5*u),size*(.34-.17*u),null,'rgba(255,225,142,'+(.34+.62*u)+')',(1+u)*z);
+ if(charge)ell(leak*size*.34*u,0,size*(.95-.5*u),size*(.34-.17*u),null,'rgba(255,225,142,'+(.34+.62*u)+')',(1+u)*z);
  // 蓄力前摇：水纹先向预告侧荡开、水珠先朝同一侧溅起，鱼真正猛冲前就能看出方向。
  if(charge&&leak){
   for(let i=0;i<2;i++){
    const k=clamp(u*1.2-i*.34);
-   if(k>0)oval(leak*size*(.34+.42*k),0,size*(.34+.34*k),size*(.10+.075*k),null,'rgba(236,255,248,'+(.64*k)+')',1.7*z);
+   if(k>0)ell(leak*size*(.34+.42*k),0,size*(.34+.34*k),size*(.10+.075*k),null,'rgba(236,255,248,'+(.64*k)+')',1.7*z);
   }
   for(let i=0;i<5;i++){
-   const k=(s.paceAge*2.1+i/5)%1,px=leak*size*(.28+.98*u*k);
-   oval(px,-size*(.04+.34*u*Math.sin(Math.PI*k)),(1.5+2*k)*z,(2.2+2.4*k)*z,'#eeffff',null,1,-.35*leak*k)
+   const k=(s.paceAge*2.1+i/5)%1,px=leak*size*(.28+.98*u*k),rr=(1.5+2*k)*z,fr=place(px,rr);
+   oval(px*fr,-size*(.04+.34*u*Math.sin(Math.PI*k)),rr*fr,(2.2+2.4*k)*z,'#eeffff',null,1,-.35*leak*k)
   }
  }
- if(s.pulse>0)oval(0,0,w*(.13-.06*s.pulse)*persp,w*(.04-.02*s.pulse)*persp,null,'rgba(171,255,224,'+s.pulse+')',1.8*z);
+ if(s.pulse>0)ell(0,0,w*(.13-.06*s.pulse)*persp,w*(.04-.02*s.pulse)*persp,null,'rgba(171,255,224,'+s.pulse+')',1.8*z);
  if(s.follow){
   const k=clamp(1-s.follow/2.05);
-  oval(-heading*size*(.35+.3*k),2*z,size*(.34+.2*k),size*(.12+.05*k),'#0b2b3566',null,1);
-  oval(-heading*size*(.35+.3*k),2*z,size*(.30+.2*k),size*(.09+.045*k),null,'rgba(214,255,243,'+(.25+.35*k)+')',1.6*z);
+  ell(-heading*size*(.35+.3*k),2*z,size*(.34+.2*k),size*(.12+.05*k),'#0b2b3566',null,1);
+  ell(-heading*size*(.35+.3*k),2*z,size*(.30+.2*k),size*(.09+.045*k),null,'rgba(214,255,243,'+(.25+.35*k)+')',1.6*z);
  }
  if(run||returning||charge){
   for(let side of [-1,1])for(let i=0;i<3;i++){
    const k=(s.paceAge*(run?2.4:charge?2:1.2)+i/3)%1;
-   const j=side*size*.9,lead=size*(.34-.55*k);
+   const span=run?1.05:.62,lead=.34-.55*k,lo=lead-span;
+   let f=1;if(lo<0)f=Math.min(f,roomL/(-lo*size));if(lead>0)f=Math.min(f,roomR/(lead*size));
+   const S=size*f,j=side*S*.9,ld=lead*S;
    // 蓄力时水花明显偏向预告侧，另一侧只留一点余波。
    const wgt=charge&&leak?(side===leak?1.15:.38):1;
    c.globalAlpha=(1-k)*(run?.85:charge?.55:.42)*wgt;
-   poly('#eafff5',lead,j*.09,lead-size*(run?.42:.3),j*.28,lead-size*(run?1.05:.62),j*(run?.48:.34),lead-size*.36,j*(run?.22:.24));
+   poly('#eafff5',ld,j*.09,ld-S*(run?.42:.3),j*.28,ld-S*span,j*(run?.48:.34),ld-S*.36,j*(run?.22:.24));
   }
   c.globalAlpha=1
  }
@@ -347,8 +369,9 @@ function fightingWater(s,x,y,w,t,persp){
    const k=(i/n+s.paceAge*(run?2.15:1.55))%1;
    const dx=size*((run?.22:-.24)-k*(run?.82:.18)+Math.cos(i*14.3)*.18);
    const dy=-(run?.46:.2)*size*3.4*k*(1-k)*(.6+.4*Math.sin(i*11));
+   const rr=(1.25+2.3*k)*z,fr=place(dx,rr);
    c.globalAlpha=(1-k*k)*.95;
-   oval(dx,dy,(1.25+2.3*k)*z,(2.6+2*k)*z,'#eeffff',null,1,-.5)
+   oval(dx*fr,dy,rr*fr,(2.6+2*k)*z,'#eeffff',null,1,-.5)
   }
   c.globalAlpha=1
  }
@@ -359,7 +382,7 @@ function fightingWater(s,x,y,w,t,persp){
  const pulse=Math.sin(s.age*3.3+s.drift*2.4)*2.6-1.55;
  const peek=effort>0?clamp(pulse)*(effort*effort*(3-2*effort)):0;
  if(peek>.02){
-  const len=size*(.98+.72*peek);
+  const len=Math.min(size*(.98+.72*peek),room*1.6);
   const cut=len*.015,top=-len*(.12+.05*peek);
   c.save();
   c.beginPath();c.rect(-len*.6,top,len*1.2,cut-top);c.clip();
@@ -367,7 +390,7 @@ function fightingWater(s,x,y,w,t,persp){
   drawFish(c,s.fish.id,-heading*len*.05,len*(.10+.01*peek),len,s.tailTime,heading<0,true);
   c.restore();
   c.save();c.globalAlpha=.85*peek;
-  oval(0,cut,len*.24,len*.052,null,'rgba(232,255,244,.9)',1.5*z);
+  ell(0,cut,len*.24,len*.052,null,'rgba(232,255,244,.9)',1.5*z);
   for(let i=0;i<5;i++){
    const a=(i/5-.5)*2.6,r=len*(.16+.12*peek);
    oval(Math.sin(a)*r,cut-Math.abs(Math.cos(a))*len*.05*peek,1.6*z,2.6*z,'#efffff',null,1,-.4)
@@ -480,12 +503,20 @@ function splashAt(x,y,z,k){
  }
  c.restore()
 }
+// 浮漂的镜头纵深：待机时漂在手上最近（1.14）；抛竿沿弧线从近收到落点大小；等鱼时按距岸
+// 距离（3–19 m，转轮可调）缩放；遛鱼沿用 fightLayout 的透视（0.58–1）。浮漂、涟漪与水花共用。
+function floatDepth(s){
+ const near=1.14,land=1-.22*clamp((s.distance-3)/16,0,1),age=s.age;
+ if(s.phase==='ready')return lerp(land,near,ease(s.stow?clamp(age/.42):1));
+ if(s.phase==='casting')return lerp(near,land,ease(clamp(clamp(age/s.limit)/.92)));
+ return land;
+}
 // One projected point drives the wave normals, float, splashes and fishing line.
 function waterContact(h,s,t){
  const bob=Math.sin(t*2.6)*2/h,age=s.age;
  if(s.phase==='ready'||s.phase==='casting'){
   const power=s.phase==='ready' ? .21 : .21*(1-ease(age/.25));
-  return {x:.46+s.aim*.28,y:.49,power,phase:t*8}
+  return {x:.46+s.aim*.28,y:.49,power,phase:t*8,depth:floatDepth(s)}
  }
  if(s.phase==='fight'){
   const view=Motion.fightLayout(s,h);
@@ -495,23 +526,40 @@ function waterContact(h,s,t){
    x=lerp(x,.445,s.home||0);y=lerp(y,.60,s.home||0)
   }
   if(surge)y+=Math.sin(t*12)*5/h;
+  // 猛冲时浮漂被向上抬，但不能越过对岸水线（左右岸角比中间高），涟漪才不会跑到岸上。
+  const top=shoreTop(x)+.014;
+  if(y<top)y=top;
   if(s.finished){
    const k=clamp(s.finishTime/.66);
    x=lerp(x,.45,k);y-=.10*k*k
   }
   const power=(surge?1.9:s.swim==='warn'?1.15:.55+.004*s.tension)*view.scale;
-  return {x,y,view,power,phase:t*10}
+  return {x,y,view,power,phase:t*10,depth:view.scale}
  }
  const x=.46+s.target*.28,y=.49+bob+clamp((s.initial-s.distance)*.011,-.072,.082);
  const splash=s.phase==='submerged'||(s.phase==='waiting'&&s.landing);
  const dip=Motion.floatDip(s);
  const power=.32+.5*dip+(splash?1.6*clamp(1-age/.53):0);
- return {x,y,power,dip,phase:t*10}
+ return {x,y,power,dip,phase:t*10,depth:floatDepth(s)}
+}
+// 湖面涟漪与水花：在湖面层绘制（前景岸线/水草/木台在它们之上），全部带近大远小的透视。
+function waterFx(w,h,s,t,hit){
+ const fx=w*hit.x,fy=h*hit.y,fight=s.phase==='fight',age=s.age,scale=w/396;
+ if(!(s.phase==='ready'||s.phase==='casting'))
+  rings(fx,fy,w,h,t,fight?(.95+.55*clamp(s.tension/100))*hit.view.scale:1+.55*(hit.dip||0),scale*hit.depth);
+ if(s.phase==='submerged'&&age<.52)splashAt(fx,fy,scale*.63,age/.52);
+ if(s.phase==='approach'&&s.willBite){
+  for(const at of Motion.dipBeats){
+   const k=(age/s.limit-at)/.29;
+   if(k>=0&&k<1)ripple(fx,fy,(9+38*k)*scale,(2+8*k)*scale,1-k,1.25*scale,k*1.5)
+  }
+ }
+ if(fight)fightingWater(s,fx,fy,w,h,t,hit.view.scale);
+ if(s.phase==='waiting'&&s.landing&&age<.43)splashAt(fx,fy,scale,age/.43);
 }
 function rod(w,h,s,t,hit){
  let fight=s.phase==='fight',ready=s.phase==='ready',cast=s.phase==='casting',age=s.age,scale=w/396;
  let tension=s.tension/100,k=cast?clamp(age/s.limit):0;
- const view=hit.view;
  let fx=w*hit.x,fy=h*hit.y;
  let tx=w*(.65+s.aim*.29+.016*Math.sin(t*1.2)),ty=h*.364+Math.sin(t*2)*2;
  const stow=s.stow?clamp(((cast?s.stow.start:0)+age)/.42):1;
@@ -558,11 +606,7 @@ function rod(w,h,s,t,hit){
  }
  const waterline=fy,dip=hit.dip||0;
  const underwater=s.phase==='submerged'||s.phase==='bite';
- // 镜头纵深：待机时漂在手上最近（1.14）；抛竿沿弧线从近收到落点大小；等鱼时按距岸
- // 距离（3–19 m，转轮可调）缩放；遛鱼沿用 fightLayout 的透视（0.58–1）。
- const near=1.14,land=1-.22*clamp((s.distance-3)/16,0,1);
- const depth=fight?view.scale:ready?lerp(land,near,ease(stow)):cast?lerp(near,land,ease(clamp(k/.92))):land;
- const tip=27,z=scale*depth;
+ const depth=hit.depth,tip=27,z=scale*depth;
  // The two dips are fractions of the projected tip, even at maximum line-out.
  fy+=z*(tip+2)*dip;
  if(s.phase==='bite'){
@@ -573,17 +617,7 @@ function rod(w,h,s,t,hit){
   tension=.29*lift+.26*kick;
   pose={bx:w*.5,by:h*(.858-.035*kick),cx:tx*.5+w*.25+w*.08*tension,cy:h*(.60-.09*kick-.07*lift)}
  }
- if(!ready&&!cast)rings(fx,waterline,w,t,fight?(.95+.55*clamp(s.tension/100))*view.scale:1+.55*dip);
- if(s.phase==='submerged'&&age<.52)splashAt(fx,waterline,scale*.63,age/.52);
- if(s.phase==='approach'&&s.willBite){
-  for(const at of Motion.dipBeats){
-   const k=(age/s.limit-at)/.29;
-   if(k>=0&&k<1)ripple(fx,waterline,(9+38*k)*scale,(2+8*k)*scale,1-k,1.25*scale,k*1.5)
-  }
- }
- if(fight)fightingWater(s,fx,fy,w,t,view.scale);
  const afloat=!ready&&!cast;
- if(s.phase==='waiting'&&s.landing&&age<.43)splashAt(fx,waterline,scale,age/.43);
  const slack=fight?clamp((40-s.tension)/26):0;
  const strain=fight?clamp((s.tension-60)/24):0;
  const fly=cast?Math.sin(Math.PI*clamp((k-.42)/.58)):0;
@@ -609,16 +643,17 @@ function rod(w,h,s,t,hit){
 }
 function paint(ctx,w,h,ratio,s,t,env){
  c=ctx;ctx.setTransform(ratio,0,0,ratio,0,0);
- const hit=s.phase==='landed'||s.phase==='escaped'?null:waterContact(h,s,t);
- drawLake(c,w,h,t,env,hit);
- if(s.phase==='landed'||s.phase==='escaped'){
+ const over=s.phase==='landed'||s.phase==='escaped';
+ const hit=over?null:waterContact(h,s,t);
+ drawLake(c,w,h,t,env,hit,over?null:()=>waterFx(w,h,s,t,hit));
+ if(over){
  let g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#082b40ab');g.addColorStop(.5,'#12364432');g.addColorStop(1,'#051f2b99');c.fillStyle=g;c.fillRect(0,0,w,h);
  if(s.phase==='landed'){
   const k=clamp(s.age/.45),slip=s.slip?clamp((s.age-1.05)/.35):0;
   const height=h*(.41+Math.max(0,w/h-.49)*.16+.3*(1-k)**3);
   drawTrophy(c,s.fish.id,w*.5,height,w*bodyLength(s.fish),t,bodyTier(s.fish),w,slip,h)
  }
- else rings(w*.5,h*.51,w,t,2)
+ else rings(w*.5,h*.51,w,h,t,2)
  }else{pier(w,h,ratio);rod(w,h,s,t,hit)}
 }
 // 丢掉缓存的木台画布，下次 pier() 按尺寸重建（切后台回来背景/木台丢失时用）。

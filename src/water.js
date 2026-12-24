@@ -13,7 +13,7 @@ const WaterSurface=(()=>{
  precision highp float;
  varying vec2 uv;
  uniform sampler2D lake,slopes;
- uniform float time,aspect,sun,cloud,wind;
+ uniform float time,aspect,sun,cloud,wind,wakeSize;
  uniform vec4 wake;
  void main(){
    // Intersect the view ray with the lake. A unit of water projects to a
@@ -30,13 +30,17 @@ const WaterSurface=(()=>{
    vec2 slope=(coarse*.51+fine*.49+facet*.36)*vec2(.57,.49)*(1.+.42*wind);
    // Widen a wave towards the camera. Each event starts at the real point
    // of contact, including the mirrored half of the seeded landscapes.
+   // wakeSize is the float's perspective scale: nearer ripples are larger and
+   // farther ones shrink, while the edge fade keeps the wake on the lake.
    vec2 d=vec2(uv.x-wake.x,(v-wake.y)*aspect/(.15+.35*wake.y));
    float radius=length(d);
+   float edge=min(wake.x,1.-wake.x);
+   float reach=min(.29*wakeSize,edge-.012);
    float pulse=0.;
-   if(wake.z>0. && radius<.29){
-     float r=radius/(.95+wake.z*.28);
+   if(wake.z>0. && reach>.025 && radius<reach){
+     float r=radius/(wakeSize*(.95+wake.z*.28));
      float a=(1.-smoothstep(.012,.205,r))*smoothstep(0.,.025,r);
-     pulse=sin(145.*r-wake.w)*wake.z*a;
+     pulse=sin(145.*r-wake.w)*wake.z*a*(1.-smoothstep(reach*.74,reach,radius));
      slope+=d/max(radius,.001)*pulse*.19;
    }
    vec3 N=normalize(vec3(slope.x,1.,slope.y));
@@ -111,7 +115,7 @@ const WaterSurface=(()=>{
   gl.useProgram(program);
   const loc=n=>gl.getUniformLocation(program,n);
   const u={};
-  for(const key of ['time','aspect','sun','wind','cloud','wake'])u[key]=loc(key);
+  for(const key of ['time','aspect','sun','wind','cloud','wake','wakeSize'])u[key]=loc(key);
   gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
   const a=gl.getAttribLocation(program,'pos');
@@ -147,6 +151,7 @@ const WaterSurface=(()=>{
     lastPower=power;
     gl.uniform1f(u.time,frame/30);gl.uniform1f(u.cloud,sky);
     gl.uniform1f(u.wind,rain);
+    gl.uniform1f(u.wakeSize,hit?hit.depth||1:1);
     if(hit)gl.uniform4f(u.wake,map.flip?1-hit.x:hit.x,(hit.y*map.H-map.Z)/pond.height,hit.power,hit.phase);
     else gl.uniform4f(u.wake,-1,0,0,0);
     gl.drawArrays(gl.TRIANGLES,0,3);stamp=frame;
@@ -161,27 +166,32 @@ const WaterSurface=(()=>{
   return !!surface;
  }
  function draw(c,map,t,sky,rain,hit){
-  const {pond,Z,img,H,W}=map;
+  const {pond,base,Z,H,W}=map;
   if(pond){
    let buffer;
    try{if(available())buffer=surface(map,t,sky,rain,hit)}catch(err){console.warn('Water rendering failed',err);surface=null}
    c.clearRect(0,0,pond.width,Z+1);
    c.drawImage(buffer||pond,0,Z,pond.width,pond.height);
-   c.drawImage(img,0,0,pond.width,H);
    return !!buffer;
   }
-  // The 2D path caches the entire painting. Displace just the narrow
+  // The 2D path caches the water sheet alone. Displace just the narrow
   // reflection band between the piers and the first lily pads.
-  c.drawImage(img,0,0,W,H);
-  const end=H*.478,top=Z+H*.045,px=img.width/W;
-  for(let y=top;y<end;){
-   const f=(y-top)/(end-top),h=1.8+f*6;
+  const px=base.width/W,m=c.getTransform();
+  // 水面顶边对齐到设备像素并多盖半像素：主画布不逐帧清屏，顶边若是半透明
+  // 抗锯齿行会把上一帧透出来，远处的涟漪/天空接缝就会闪。
+  const top=(Math.floor(m.d*Z+m.f+1e-6)-m.f)/m.d;
+  c.drawImage(base,0,0,base.width,base.height,0,top,W,H-top);
+  const end=H*.478,band=Z+H*.045;
+  for(let y=band;y<end;){
+   const f=(y-band)/(end-band),h=1.8+f*6;
    const dx=(Math.sin(.56*y+1.65*t)+Math.sin(.21*y-1.18*t))*(1+rain)*(1.6+f);
-   const dy=Math.sin(.8*y+1.9*t)*Math.min(1,(y-top)*.3)*(1+2*f);
-   c.drawImage(img,0,(y+dy)*px,img.width,(h+.5)*px,dx,y,W,h+.5);
+   const dy=Math.sin(.8*y+1.9*t)*Math.min(1,(y-band)*.3)*(1+2*f);
+   c.drawImage(base,0,(y-Z+dy)*px,base.width,(h+.5)*px,dx,y,W,h+.5);
    y+=h;
   }
   return false;
  }
- return {draw,available};
+ // Banks, plants and pads sit in front of the water-surface effects.
+ function overlay(c,map){c.drawImage(map.img,0,0,map.W,map.H)}
+ return {draw,overlay,available};
 })();

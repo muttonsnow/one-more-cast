@@ -12,14 +12,22 @@ function makeScene(H,pixel,env,token){
   const Z=Math.round(H*.318), sy=Z/322
   // One opaque sheet on the software path. On GPU, keep a separate low-res
   // reflection map so the sky, shoreline and plants remain sharp and fixed.
+  // img only carries the foreground overlay (sky, banks, pads, reeds) so water
+  // effects can be painted between the water sheet and the shore.
   const img=sheet(H), pond=WaterSurface.available()?document.createElement('canvas'):null
-  const m=img.getContext('2d',{alpha:!!pond})
-  let water=m
+  const base=pond?null:document.createElement('canvas')
+  const m=img.getContext('2d',{alpha:true})
+  let water
   if(pond){
     pond.width=W;pond.height=Math.ceil(H-Z)
     water=pond.getContext('2d',{alpha:false})
     water.translate(0,-Z)
     pond.addEventListener('contextlost',()=>{if(cached&&cached.pond===pond)cached=null})
+  }else{
+    base.width=Math.ceil(pixel*W);base.height=Math.ceil(pixel*(H-Z))
+    water=base.getContext('2d',{alpha:false})
+    water.scale(pixel,pixel);water.translate(0,-Z)
+    base.addEventListener('contextlost',()=>{if(cached&&cached.base===base)cached=null})
   }
   // 手机浏览器回收后台画布的显存时缓存会变空白：收到 contextlost 就丢掉缓存，下一帧重建。
   img.addEventListener('contextlost',()=>{if(cached&&cached.img===img)cached=null})
@@ -220,8 +228,9 @@ function makeScene(H,pixel,env,token){
     for(let i=0;i<46;i++)rect(pick(['#c5ede948','#e1ffed52','#01383e43']),x+rand()*span,y+rand()**2*25,range(3,24),range(.3,1.4))
     c=a
   }
-  land(true,range(82,221),H*.019,1,false)
-  land(false,range(127,212),H*.044,2,true)
+  const spanL=range(82,221),spanR=range(127,212)
+  land(true,spanL,H*.019,1,false)
+  land(false,spanR,H*.044,2,true)
   c=water
   for(let i=0;i<390;i++){
     let x=range(-40,W),v=rand()**1.7,y=Z+v*(H-Z),w=range(3,22)*(1+v*2),h=range(.28,1.05)+v*.6
@@ -272,9 +281,9 @@ function makeScene(H,pixel,env,token){
   for(let i=0;i<105;i++)rain.push([rand()*W,rand()*H,range(.5,1.6)])
   const tint=m.createLinearGradient(0,0,0,H)
   tint.addColorStop(0,'#4a627dda');tint.addColorStop(.31,'#adc2cf63');tint.addColorStop(.63,'#1933525e')
-  return {img,pond,H,W,tint,spark,waves,flip,Z,sunX,sunY,token,rain,winter}
+  return {img,base,pond,H,W,tint,spark,waves,flip,Z,sunX,sunY,token,rain,winter,spanL,spanR}
 }
-window.drawLake=function(c,w,h,t,e,hit){
+window.drawLake=function(c,w,h,t,e,hit,mid){
   const scale=w/W,H=h/scale,pixel=Math.max(1,Math.min(2.35,(c.canvas.width||w)/W)),token=[w,h,pixel,e.seed,e.season,e.kind].join('/')
   if(!cached||cached.token!==token)cached=makeScene(H,pixel,e,token)
   const {flip,spark,waves,rain,Z,sunX,sunY,winter}=cached
@@ -336,7 +345,18 @@ window.drawLake=function(c,w,h,t,e,hit){
     }
   }
   c.restore()
+  // Water-surface effects (ripples, splashes) are painted in screen space on
+  // top of the water sheet, then the shore overlay covers anything that would
+  // spill onto land, pads or reeds.
+  if(mid){c.save();mid();c.restore()}
+  c.save()
+  c.scale(scale,scale)
+  if(flip){c.translate(W,0);c.scale(-1,1)}
+  WaterSurface.overlay(c,cached)
+  c.restore()
 }
+// 湖面边界（逻辑坐标）：远岸水线 Z 与左右岸占用的横向跨度，供表现层把涟漪限制在湖面内。
+window.drawLake.shore=function(){return cached?{Z:cached.Z,H:cached.H,spanL:cached.spanL,spanR:cached.spanR}:null}
 // 切后台/切窗口回来时由界面层调用：丢掉缓存的湖景插画，下一帧 drawLake 会按 token 重建。
 window.drawLake.invalidate=function(){cached=null}
 })()
