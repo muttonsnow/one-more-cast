@@ -1,4 +1,4 @@
-/* The sky, faceted ranges, shores and mirrored strips share one cached illustration. */
+/* Static banks and reeds frame a separate moving water surface. */
 ;(()=>{
 "use strict"
 const W=480, TAU=Math.PI*2, {cos,sin,abs,pow}=Math;
@@ -10,7 +10,17 @@ function makeScene(H,pixel,env,token){
   const sheet=(height)=>{const im=document.createElement('canvas');im.width=Math.ceil(pixel*W); im.height=Math.ceil(pixel*height);return im}
   const winter=env.season==='冬',fall=env.season==='秋',spring=env.season==='春'
   const Z=Math.round(H*.318), sy=Z/322
-  const img=sheet(H), m=img.getContext('2d',{alpha:false})
+  // One opaque sheet on the software path. On GPU, keep a separate low-res
+  // reflection map so the sky, shoreline and plants remain sharp and fixed.
+  const img=sheet(H), pond=WaterSurface.available()?document.createElement('canvas'):null
+  const m=img.getContext('2d',{alpha:!!pond})
+  let water=m
+  if(pond){
+    pond.width=W;pond.height=Math.ceil(H-Z)
+    water=pond.getContext('2d',{alpha:false})
+    water.translate(0,-Z)
+    pond.addEventListener('contextlost',()=>{if(cached&&cached.pond===pond)cached=null})
+  }
   // 手机浏览器回收后台画布的显存时缓存会变空白：收到 contextlost 就丢掉缓存，下一帧重建。
   img.addEventListener('contextlost',()=>{if(cached&&cached.img===img)cached=null})
   m.scale(pixel,pixel)
@@ -97,26 +107,27 @@ function makeScene(H,pixel,env,token){
     }
   }
   a.restore()
-  // Flatten a partial layer and its rippling reflection onto the lake.
+  // Draw each bank at its own waterline. Bake fine breaks into the reflection
+  // with the original seeded steps so vegetation stays put across versions.
   function merge(y,factor,opaque){
     const bottom=Math.min(section.height,Math.ceil(y*pixel))
     m.drawImage(section,0,0,section.width,bottom,0,0,W,y)
-    m.save()
-    m.translate(0,y);m.scale(1,-1)
+    water.save()
+    water.translate(0,y);water.scale(1,-1)
     for(let d=0;d<factor*y;){
       let v=d/(factor*y),h=range(.6,1.6)+v*range(1.5,4)
-      let dx=(1+v*17)*range(-1,1)
+      let dx=(.5+v*5)*range(-1,1)
       let srch=Math.min(h/factor,y-d/factor)
-      m.globalAlpha=opaque*pow(1-v,1.6)
-      m.drawImage(section,0,Math.max(0,(y-d/factor-srch)*pixel),section.width,srch*pixel,dx-2,-d-h,W+4,h+.45)
+      water.globalAlpha=opaque*pow(1-v,1.24)
+      water.drawImage(section,0,Math.max(0,(y-d/factor-srch)*pixel),section.width,srch*pixel,dx-2,-d-h,W+4,h+.45)
       d+=h
     }
-    m.restore()
+    water.restore()
     a.clearRect(0,0,W,section.height/pixel)
   }
-  c=m
-  rect(jade?grad(Z,Z+H*.6,'#ccead7','#77d3cc','#46b8b1','#269497','#137d77','#165d60','#134860'):grad(Z,Z+H*.6,'#b6e5dc','#6bc4d2','#43acba','#248e9c','#157980','#165b64','#0f4853'),0,0,W,H)
-  merge(Z,.68,.64)
+  c=water
+  rect(jade?grad(Z,Z+H*.6,'#afdccc','#65c8b9','#29a7a0','#168a84','#096767','#124953','#123543'):grad(Z,Z+H*.6,'#b1dbdc','#59b7ca','#299db5','#097896','#095e76','#0c4359','#102e45'),0,0,W,H)
+  merge(Z,.68,.8)
   for(let i=0;i<380;i++){
     let v=rand(),x=range(-130,480),y=Z+v*(H-Z),w=range(22,230),h=range(3,34)*(v+.1)
     shape(pick(['#c4fff00c','#cef9f506','#0067980b','#06366108','#ffffe80b']),x,y,x+w,y+h*.1,x+w*range(.1,1.1),y+h)
@@ -204,17 +215,17 @@ function makeScene(H,pixel,env,token){
       x+=w*.76
     }
     a.restore();merge(y,dep===2?.91:.72,.81)
-    c=m;let x=side?W-span-18:0
+    c=water;let x=side?W-span-18:0
     rect('#d3ffea9a',x,y,span+24,.86)
     for(let i=0;i<46;i++)rect(pick(['#c5ede948','#e1ffed52','#01383e43']),x+rand()*span,y+rand()**2*25,range(3,24),range(.3,1.4))
     c=a
   }
   land(true,range(82,221),H*.019,1,false)
   land(false,range(127,212),H*.044,2,true)
-  c=m
+  c=water
   for(let i=0;i<390;i++){
     let x=range(-40,W),v=rand()**1.7,y=Z+v*(H-Z),w=range(3,22)*(1+v*2),h=range(.28,1.05)+v*.6
-    shape(pick(['#deffff42','#d9fffb55','#abdedd46','#145e7440','#1c6c843b']),x,y,x+w,y+h*.2,x+w*.4,y+h)
+    shape(pick(['#deffff2d','#d9fffb32','#abdedd33','#145e7425','#1c6c8420']),x,y,x+w,y+h*.2,x+w*.4,y+h)
   }
   // Lily pads hug the banks, leaving a clear window for the float.
   function leaf(x,y,s,flower){
@@ -232,10 +243,11 @@ function makeScene(H,pixel,env,token){
     m.restore()
   }
   if(warm){
-    const g=m.createRadialGradient(sunX,Z+60,0,sunX,Z+60,122)
+    const g=water.createRadialGradient(sunX,Z+60,0,sunX,Z+60,122)
     g.addColorStop(0,'#ffe7a877');g.addColorStop(1,'#ffe3ab00')
     rect(g,0,Z,W,H*.3)
   }
+  c=m
   for(let side=0;side<2;side++){
     m.save();if(side){m.translate(W,0);m.scale(-1,1)}
     if(!winter)for(let i=0;i<9;i++){let y=H*(.53+i*.022+side*.037);leaf(range(0,i<3?50:88),y,.38+i*.1,i===4||i===8)}
@@ -258,28 +270,30 @@ function makeScene(H,pixel,env,token){
   }
   for(let i=0;i<87;i++)waves.push([rand()*W,Z+rand()**1.3*(H-Z),range(4,26),rand()*TAU])
   for(let i=0;i<105;i++)rain.push([rand()*W,rand()*H,range(.5,1.6)])
-  return {img,spark,waves,flip,Z,sunX,sunY,token,rain,winter}
+  const tint=m.createLinearGradient(0,0,0,H)
+  tint.addColorStop(0,'#4a627dda');tint.addColorStop(.31,'#adc2cf63');tint.addColorStop(.63,'#1933525e')
+  return {img,pond,H,W,tint,spark,waves,flip,Z,sunX,sunY,token,rain,winter}
 }
-window.drawLake=function(c,w,h,t,e){
+window.drawLake=function(c,w,h,t,e,hit){
   const scale=w/W,H=h/scale,pixel=Math.max(1,Math.min(2.35,(c.canvas.width||w)/W)),token=[w,h,pixel,e.seed,e.season,e.kind].join('/')
   if(!cached||cached.token!==token)cached=makeScene(H,pixel,e,token)
-  let {img,flip,spark,waves,rain,Z,sunX,sunY,winter}=cached
+  const {flip,spark,waves,rain,Z,sunX,sunY,winter}=cached
   const sky=e.cloud||0,r=e.rain||0
   c.save()
   c.scale(scale,scale)
   if(flip){c.translate(W,0);c.scale(-1,1)}
-  c.drawImage(img,0,0,W,H)
+  const gpu=WaterSurface.draw(c,cached,t,sky,r,hit)
   c.fillStyle='#ddffff';c.beginPath()
   for(let [x,y,l,k] of waves){
     x+=sin(k+t*.85)*7;y+=sin(k+t*1.8)*1.5;l*=.64+.35*sin(k+t*1.5)
     c.moveTo(x-l,y);c.lineTo(x+l,y-.4);c.lineTo(x+3,y+.89);c.closePath()
   }
-  c.globalAlpha=.24;c.fill()
+  c.globalAlpha=gpu ? .09:.19;c.fill()
   c.fillStyle='#ffffe8'
   for(let [x,y,l,k] of spark){
     let glow=sin(k+t*2.3)
     if(glow<0)continue
-    c.globalAlpha=glow*(1-sky*.8)
+    c.globalAlpha=glow*(1-sky*.85)*(gpu ? .53:.88)
     x+=sin(t+k)*6;y+=sin(t*2+k)*1.5
     c.fillRect(x-l*2*glow,y,l*4*glow,1.4)
     if(glow>.94&&l>1.7)c.fillRect(x-.8,y-l*1.45,1.6,l*3.2)
@@ -292,9 +306,8 @@ window.drawLake=function(c,w,h,t,e){
   }
   if(sky>.001||r>.001){
     c.globalAlpha=Math.min(1,sky*.84+r*.24)
-    let tint=c.createLinearGradient(0,0,0,H)
-    tint.addColorStop(0,'#4a627dda');tint.addColorStop(.31,'#adc2cf63');tint.addColorStop(.68,'#1933525e')
-    c.fillStyle=tint;c.fillRect(0,0,W,H)
+    c.fillStyle=cached.tint;c.fillRect(0,0,W,H*.63)
+    c.fillStyle='#1933525e';c.fillRect(0,H*.63,W,H*.37)
     c.globalAlpha=sky*.55;c.fillStyle='#b8cbdc';c.beginPath();c.arc(sunX,sunY,18,0,TAU);c.fill()
   }
   if(r>.01){
@@ -307,15 +320,17 @@ window.drawLake=function(c,w,h,t,e){
       }else{
         let p=(y+t*630*u)%H
         let dx=((x+W-p*.21)%W)
-        c.moveTo(dx,p);c.lineTo(dx-3*u,p+14*u)
+        c.moveTo(dx,p);c.lineTo(dx-3*u,p+14*u);c.lineTo(dx+1,p);c.closePath()
       }
     }
-    if(winter)c.fill();else{
-      c.stroke();c.beginPath();c.globalAlpha=r*.48
+    c.fill()
+    if(!winter){
+      c.beginPath();c.globalAlpha=r*.48
       for(let i=0;i<32;i++){
         let [x,y,u]=rain[i],v=(y+t*1.42)%1
         if(v>.72) continue
-        c.moveTo(x+v*16,Z+y*.54);c.ellipse(x,Z+y*.54,v*16,v*3,0,0,TAU)
+        const radius=v*(8+13*y/H),level=Z+H*.047+y*.48
+        c.moveTo(x+radius,level);c.ellipse(x,level,radius,radius*(.12+.13*y/H),0,0,TAU)
       }
       c.stroke()
     }

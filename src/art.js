@@ -63,8 +63,24 @@ function pier(w,h,ratio){
  }
  c.drawImage(deck,0,h-deck.height/ratio,w,deck.height/ratio)
 }
+// A lit rim over a darker trough. Break the rim where it meets a wave.
+function ripple(x,y,rx,ry,life,z,angle){
+ c.save();c.translate(x,y);c.globalAlpha*=life;
+ oval(0,1.25*z,rx,ry,null,'#07405175',2*z);
+ oval(0,0,rx,ry,null,'#b5fff36e',1.15*z);
+ for(let j=0;j<3;j++){
+  const start=angle+j*2.11;
+  c.beginPath();c.ellipse(0,-.48*z,rx,ry,0,start,start+(j===0?1.5:.86));
+  c.strokeStyle=j===2?'#a6e7efaa':'#fffde1eb';c.lineWidth=(j===0?1.55:1.05)*z;c.stroke()
+ }
+ c.restore()
+}
 function rings(x,y,w,t,strength=1){
- for(let i=0;i<3;i++){let k=(t*.62+i/3)%1;oval(x,y,(.018+.102*k)*w*strength,(.004+.022*k)*w*strength,null,'rgba(245,255,235,'+(1-k)*.78+')',1.3)}
+ for(let i=0;i<3;i++){
+  const k=(t*.52+i/3)%1;
+  ripple(x,y,(.017+.118*k)*w*strength,(.004+.025*k)*w*strength,
+   .86*(1-k)*Math.min(1,k*12),w/396,i*2.7+.65*Math.sin(t*1.45+i))
+ }
 }
 // 子线从漂脚连到钩眼。外沿压暗，银色内刃在浅色水面上也有轮廓。
 function leader(){
@@ -118,11 +134,12 @@ function bobber(x,y,surface,z,t,afloat,tilt,tip){
  c.save();c.translate(x,surface);c.scale(z,z);
  const dip=(y-surface)/z;
  if(afloat){
-  c.save();c.globalAlpha=clamp(1-dip/34);
+  c.save();c.globalAlpha=clamp(1-dip/tip);
   oval(0,1,13,2.8,'#103d5169');
-  for(let i=0;i<5;i++){
-   let k=i*3.5;
-   oval(Math.sin(t*3+i)*1.4,4+k,Math.max(1,6-i*1.4),1.1,i<2?'#ff64387a':'#ffdd8c88')
+  for(let i=0;i<7;i++){
+   const x=Math.sin(t*3.1+i*1.76)*(1+i*.36),y=4+i*3.3;
+   const r=i<3?6-i:1.6+Math.sin(t*4+i)*.9;
+   poly(i<2?'#fffae090':i===3?'#573e3260':'#ff632f99',x-r,y,x+r,y-.6,x+r*.45,y+1.25,x-r*.5,y+1.55)
   }
   c.restore();c.beginPath();c.rect(-28,-70,56,72);c.clip()
  }
@@ -130,7 +147,7 @@ function bobber(x,y,surface,z,t,afloat,tilt,tip){
  if(!afloat)leader();
  floatBody(afloat,tip);
  c.restore();
- if(afloat&&dip<32){oval(0,1,10,.95,'#effff0cf');oval(-13,.4,2,.6,'#fffada')}
+ if(afloat&&dip<tip){oval(0,1,10-dip*.25,.95,'#effff0cf');oval(-13,.4,2,.6,'#fffada')}
  c.restore()
 }
 // Hand in the handle's local frame. Draw palm behind the cork, then
@@ -403,7 +420,7 @@ function stillWater(w,h,s,t,alpha){
  c.globalAlpha=.7*alpha;
  for(let i=0;i<2;i++){
   const k=(t*.48+i*.18)%1;
-  if(k<.73)oval(x,y,w*(.009+k*.14),w*(.003+k*.033),null,'rgba(245,255,234,'+(.85-k)+')',1.3)
+  if(k<.73)ripple(x,y,w*(.009+k*.14),w*(.003+k*.033),(.73-k)*1.17,w/396,t*.28+i*2.4)
  }
  c.restore()
 }
@@ -456,17 +473,46 @@ function stowPose(p,w,h,s,t,amount){
 }
 function splashAt(x,y,z,k){
  c.save();c.translate(x,y);c.scale(z,z);c.globalAlpha=1-k;
- oval(0,1,6+56*k,2+12*k,null,'#e4ffef',2.5-k);
+ ripple(0,1,6+56*k,2+12*k,1,1.45,k*1.2);
  for(let j=0;j<12;j++){
   const a=j*2.4,r=5+38*k;
   oval(Math.cos(a)*r,Math.sin(a)*r*.21-(.5+.45*Math.sin(j*4))*110*k*(1-k),1.5,3,'#edffff',null,1,Math.cos(a)*k)
  }
  c.restore()
 }
-function rod(w,h,s,t){
+// One projected point drives the wave normals, float, splashes and fishing line.
+function waterContact(h,s,t){
+ const bob=Math.sin(t*2.6)*2/h,age=s.age;
+ if(s.phase==='ready'||s.phase==='casting'){
+  const power=s.phase==='ready' ? .21 : .21*(1-ease(age/.25));
+  return {x:.46+s.aim*.28,y:.49,power,phase:t*8}
+ }
+ if(s.phase==='fight'){
+  const view=Motion.fightLayout(s,h);
+  const surge=s.rushing&&s.stamina>0;
+  let x=s.fx,y=view.y/h+s.surge+bob;
+  if(s.stamina===0){
+   x=lerp(x,.445,s.home||0);y=lerp(y,.60,s.home||0)
+  }
+  if(surge)y+=Math.sin(t*12)*5/h;
+  if(s.finished){
+   const k=clamp(s.finishTime/.66);
+   x=lerp(x,.45,k);y-=.10*k*k
+  }
+  const power=(surge?1.9:s.swim==='warn'?1.15:.55+.004*s.tension)*view.scale;
+  return {x,y,view,power,phase:t*10}
+ }
+ const x=.46+s.target*.28,y=.49+bob+clamp((s.initial-s.distance)*.011,-.072,.082);
+ const splash=s.phase==='submerged'||(s.phase==='waiting'&&s.landing);
+ const dip=Motion.floatDip(s);
+ const power=.32+.5*dip+(splash?1.6*clamp(1-age/.53):0);
+ return {x,y,power,dip,phase:t*10}
+}
+function rod(w,h,s,t,hit){
  let fight=s.phase==='fight',ready=s.phase==='ready',cast=s.phase==='casting',age=s.age,scale=w/396;
- let tension=s.tension/100,k=cast?clamp(age/s.limit):0,view=null;
- let fx=w*(fight?s.fx:.46+s.target*.28),fy=h*.49+Math.sin(t*2.6)*2;
+ let tension=s.tension/100,k=cast?clamp(age/s.limit):0;
+ const view=hit.view;
+ let fx=w*hit.x,fy=h*hit.y;
  let tx=w*(.65+s.aim*.29+.016*Math.sin(t*1.2)),ty=h*.364+Math.sin(t*2)*2;
  const stow=s.stow?clamp(((cast?s.stow.start:0)+age)/.42):1;
  let pose=null;
@@ -484,20 +530,16 @@ function rod(w,h,s,t){
  if(fight){
   const stress=clamp((s.tension-67)/30);
   const run=s.rushing&&s.stamina>0;
-  view=Motion.fightLayout(s,h);
-  fy=view.y+h*s.surge+Math.sin(t*2.6)*2;
   tx=w*(.5+s.aim*.33)+scale*stress*Math.sin(t*46)*3;
   ty=h*(.301+.148*tension)+Math.sin(t*33)*stress*scale*4;
   if(s.stamina===0){
    const home=s.home||0;
    tx=lerp(tx,w*.645,home);
-   fx=lerp(fx,w*.445,home);
-   fy=lerp(fy,h*.60,home)
   }
   ty+=Math.sin(t*15)*tension*3;tx=lerp(tx,fx,tension*.42);
   if(run){
    const drag=s.heavy*Math.sin(Math.PI*clamp(s.paceAge/s.runLength));
-   fy+=Math.sin(t*12)*5;ty+=Math.sin(t*19)*7+h*.046*drag;
+   ty+=Math.sin(t*19)*7+h*.046*drag;
    tx=lerp(tx,fx,drag*.25)
   }
   // 蓄力前摇：鱼摆尾蓄力时竿尖先向绿框将要滑去的一侧微偏并轻颤，提前半拍给方向。
@@ -506,7 +548,7 @@ function rod(w,h,s,t){
    if(tr){tx+=tr.side*w*.021*u*u;ty-=h*.007*u+Math.sin(t*23)*1.15*u}
   }
   if(s.counterFlash>0)ty-=h*.051*Math.sin(s.counterFlash*Math.PI)*s.heavy;
-  if(s.finished){let lift=clamp(s.finishTime/.66);ty-=h*.15*lift;fx=lerp(fx,w*.45,lift);fy-=h*.10*lift*lift}
+  if(s.finished){let lift=clamp(s.finishTime/.66);ty-=h*.15*lift}
  }
  if(!cast&&!ready&&s.feedAge<.4&&!s.finished){
   const a=s.feedAge/.4,whip=Math.sin(a*Math.PI*2)*(1-a)*s.feedForce;
@@ -514,10 +556,15 @@ function rod(w,h,s,t){
   ty+=whip*h*(fight?.038:.069);
   if(!fight)pose={bx:.50*w,by:h*(.858+.019*whip),cx:w*.5+(tx-.5*w)*.38+w*.085*whip,cy:h*(.60-.026*whip)}
  }
- if(!ready&&!fight&&!cast)fy+=h*clamp((s.initial-s.distance)*.011,-.072,.082);
- const waterline=fy,dip=Motion.floatDip(s);
+ const waterline=fy,dip=hit.dip||0;
  const underwater=s.phase==='submerged'||s.phase==='bite';
- fy+=scale*41.5*dip;
+ // 镜头纵深：待机时漂在手上最近（1.14）；抛竿沿弧线从近收到落点大小；等鱼时按距岸
+ // 距离（3–19 m，转轮可调）缩放；遛鱼沿用 fightLayout 的透视（0.58–1）。
+ const near=1.14,land=1-.22*clamp((s.distance-3)/16,0,1);
+ const depth=fight?view.scale:ready?lerp(land,near,ease(stow)):cast?lerp(near,land,ease(clamp(k/.92))):land;
+ const tip=27,z=scale*depth;
+ // The two dips are fractions of the projected tip, even at maximum line-out.
+ fy+=z*(tip+2)*dip;
  if(s.phase==='bite'){
   // Snap the rod back on the player's strike, then keep a loaded bend.
   const lift=ease(age/.13),kick=lift*(1-ease((age-.13)/.24));
@@ -530,8 +577,8 @@ function rod(w,h,s,t){
  if(s.phase==='submerged'&&age<.52)splashAt(fx,waterline,scale*.63,age/.52);
  if(s.phase==='approach'&&s.willBite){
   for(const at of Motion.dipBeats){
-   const ripple=(age/s.limit-at)/.29;
-   if(ripple>=0&&ripple<1)oval(fx,waterline,(9+38*ripple)*scale,(2+8*ripple)*scale,null,'rgba(240,255,245,'+(.9*(1-ripple))+')',1.7*scale)
+   const k=(age/s.limit-at)/.29;
+   if(k>=0&&k<1)ripple(fx,waterline,(9+38*k)*scale,(2+8*k)*scale,1-k,1.25*scale,k*1.5)
   }
  }
  if(fight)fightingWater(s,fx,fy,w,t,view.scale);
@@ -542,11 +589,6 @@ function rod(w,h,s,t){
  const fly=cast?Math.sin(Math.PI*clamp((k-.42)/.58)):0;
  const rest=(ready||cast)?ease(stow)*(1-ease(k/.16)):0;
  const tilt=(.065-.053*rest)*Math.sin(t*2.8)-fly*1.24+(cast?.65*Math.sin(Math.PI*clamp(k/.42)):0)+(fight?s.surge*1.6:0);
-// 镜头纵深：待机时漂在手上最近（1.14）；抛竿沿弧线从近收到落点大小；等鱼时按距岸
-// 距离（3–19 m，转轮可调）缩放；遛鱼沿用 fightLayout 的透视（0.58–1）。
-const near=1.14,land=1-.22*clamp((s.distance-3)/16,0,1);
-const depth=fight?view.scale:ready?lerp(land,near,ease(stow)):cast?lerp(near,land,ease(clamp(k/.92))):land;
-const tip=27,z=scale*depth;
  const drag=fight&&s.rushing&&s.stamina>0?7*Math.sin(Math.PI*clamp(s.paceAge/s.runLength)):0;
  const floatY=fy+drag*z;
  const endX=fx+tip*z*Math.sin(tilt);
@@ -566,7 +608,9 @@ const tip=27,z=scale*depth;
  if(fight)rodGuide(s,tx,ty,scale,t)
 }
 function paint(ctx,w,h,ratio,s,t,env){
- c=ctx;ctx.setTransform(ratio,0,0,ratio,0,0);c.save();drawLake(c,w,h,t,env);c.restore();
+ c=ctx;ctx.setTransform(ratio,0,0,ratio,0,0);
+ const hit=s.phase==='landed'||s.phase==='escaped'?null:waterContact(h,s,t);
+ drawLake(c,w,h,t,env,hit);
  if(s.phase==='landed'||s.phase==='escaped'){
  let g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#082b40ab');g.addColorStop(.5,'#12364432');g.addColorStop(1,'#051f2b99');c.fillStyle=g;c.fillRect(0,0,w,h);
  if(s.phase==='landed'){
@@ -575,7 +619,7 @@ function paint(ctx,w,h,ratio,s,t,env){
   drawTrophy(c,s.fish.id,w*.5,height,w*bodyLength(s.fish),t,bodyTier(s.fish),w,slip,h)
  }
  else rings(w*.5,h*.51,w,t,2)
- }else{pier(w,h,ratio);rod(w,h,s,t)}
+ }else{pier(w,h,ratio);rod(w,h,s,t,hit)}
 }
 // 丢掉缓存的木台画布，下次 pier() 按尺寸重建（切后台回来背景/木台丢失时用）。
 function reset(){deck=null;deckKey=''}

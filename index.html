@@ -603,8 +603,198 @@ function sizeTiers(id){
 }
 
 ;
+// water
+// water.js — A perspective lake plane shaded from a scrolling slope field.
+// The static reflection and shallow bed are painted by lake.js once per map.
+// On software-only browsers draw the same map in moving bands instead.
+const WaterSurface=(()=>{
+ const vertex=`
+ attribute vec2 pos;
+ varying vec2 uv;
+ void main(){
+   uv=vec2(.5+.5*pos.x,.5-.5*pos.y);
+   gl_Position=vec4(pos,0.,1.);
+ }`;
+ const fragment=`
+ precision highp float;
+ varying vec2 uv;
+ uniform sampler2D lake,slopes;
+ uniform float time,aspect,sun,cloud,wind;
+ uniform vec4 wake;
+ void main(){
+   // Intersect the view ray with the lake. A unit of water projects to a
+   // smaller distance at the far bank, especially along the viewing axis.
+   float v=uv.y;
+   vec2 screen=vec2(uv.x-.5, v*aspect);
+   vec3 ray=vec3(screen.x,-(.17+v*.82),1.25);
+   vec3 V=-normalize(ray);
+   vec2 p=ray.xz/(-ray.y);
+   vec2 flow=vec2(.021,-.029)*time;
+   vec2 coarse=texture2D(slopes,p*vec2(.28,.39)+flow).rg-.5;
+   vec2 fine=texture2D(slopes,p*vec2(.56,.88)-flow.yx+coarse*.018).rg-.5;
+   vec2 facet=texture2D(slopes,p*vec2(.52,.92)+flow+fine*.012).ba-.5;
+   vec2 slope=(coarse*.51+fine*.49+facet*.36)*vec2(.57,.49)*(1.+.42*wind);
+   // Widen a wave towards the camera. Each event starts at the real point
+   // of contact, including the mirrored half of the seeded landscapes.
+   vec2 d=vec2(uv.x-wake.x,(v-wake.y)*aspect/(.15+.35*wake.y));
+   float radius=length(d);
+   float pulse=0.;
+   if(wake.z>0. && radius<.29){
+     float r=radius/(.95+wake.z*.28);
+     float a=(1.-smoothstep(.012,.205,r))*smoothstep(0.,.025,r);
+     pulse=sin(145.*r-wake.w)*wake.z*a;
+     slope+=d/max(radius,.001)*pulse*.19;
+   }
+   vec3 N=normalize(vec3(slope.x,1.,slope.y));
+   float facing=clamp(dot(N,V),0.,1.);
+   float fresnel=pow(1.-facing,3.);
+   float depth=smoothstep(.015,.67,v);
+   // Distort only the cached reflection texture. Shoreline geometry is drawn
+   // on top, so roofs, piers and reeds never stretch with their reflections.
+   vec2 shift=slope*vec2(.115,.113)*smoothstep(0.,.105,v);
+   vec3 base=texture2D(lake,uv+shift).rgb;
+   vec3 sky=vec3(.55,.87,.94);
+   vec3 color=mix(base,sky,fresnel*(.22+.30*depth));
+   float shade=dot(slope,vec2(.28,1.));
+   color+=shade*vec3(.29,.49,.51)*(.67+depth*.53);
+   // Bright broken streaks on the sun path, subdued at the float.
+   vec3 L=normalize(vec3((sun-.5)*.78,.25,1.));
+   float h=clamp(dot(normalize(V+L),N),0.,1.);
+   float gloss=pow(h,210.);
+   float glint=pow(h,2900.);
+   float beam=1.-smoothstep(.012,.18+v*.23,abs(uv.x-sun+.13*slope.x));
+   float light=(1.-cloud*.90)*(1.-smoothstep(.28,.78,v));
+   float calm=mix(.22,1.,smoothstep(.02,.14,radius));
+   color+=vec3(1.,.83,.52)*light*beam*(.045+gloss*.135+glint*.68)*calm;
+   color+=vec3(.65,.95,1.)*(.115*max(0.,pulse)+.18*smoothstep(.105,.21,shade));
+   gl_FragColor=vec4(color,1.);
+ }`;
+
+ // A small seamless height map. Store gradients once, no per-frame readback.
+ function slopeMap(){
+  const n=128,data=new Uint8Array(n*n*4),height=new Float32Array(n*n);
+  const at=(x,y)=>(x&127)+((y&127)<<7);
+  // Integral frequencies wrap at tile edges. Reuse one sine row per wave.
+  const row=new Float32Array(n);
+  for(let j=0;j<16;j++){
+   const a=j*2.4,k=4+j*.85,dx=Math.round(k*Math.cos(a)),dy=Math.round(k*Math.sin(a));
+   for(let i=0;i<n;i++)row[i]=Math.sin(i*TAU/n+j*1.7)/k;
+   for(let y=0;y<n;y++)for(let x=0;x<n;x++)height[y*n+x]+=row[(x*dx+y*dy)&127];
+  }
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+   const i=at(x,y)*4;
+   data[i]=clamp(128+142*(height[at(x+1,y)]-height[at(x-1,y)]),0,255);
+   data[i+1]=clamp(128+142*(height[at(x,y+1)]-height[at(x,y-1)]),0,255);
+   // BA stores a second, faceted surface. Each half-cell has one slope.
+   const x0=x&~3,y0=y&~3,step=(x&3)+(y&3)<4?4:-4;
+   const a=step>0?x0:x0+4,b=step>0?y0:y0+4;
+   const h=height[at(a,b)];
+   data[i+2]=clamp(128+350*(height[at(a+step,b)]-h)/step,0,255);
+   data[i+3]=clamp(128+350*(height[at(a,b+step)]-h)/step,0,255);
+  }
+  return data;
+ }
+
+ let surface;
+ function init(){
+  const canvas=document.createElement('canvas');
+  const gl=canvas.getContext('webgl',{alpha:false,antialias:false,depth:false,stencil:false,
+   preserveDrawingBuffer:true,powerPreference:'low-power',failIfMajorPerformanceCaveat:true});
+  if(!gl)return null;
+  canvas.addEventListener('webglcontextlost',e=>e.preventDefault());
+  canvas.addEventListener('webglcontextrestored',()=>{surface=undefined});
+  const program=gl.createProgram();
+  for(const [type,src] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
+   const sh=gl.createShader(type);
+   gl.shaderSource(sh,src);gl.compileShader(sh);
+   gl.attachShader(program,sh);gl.deleteShader(sh);
+  }
+  gl.linkProgram(program);
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS)){
+   console.warn('Water shader unavailable',gl.getProgramInfoLog(program));
+   gl.deleteProgram(program);return null;
+  }
+  gl.useProgram(program);
+  const loc=n=>gl.getUniformLocation(program,n);
+  const u={};
+  for(const key of ['time','aspect','sun','wind','cloud','wake'])u[key]=loc(key);
+  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+  const a=gl.getAttribLocation(program,'pos');
+  gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
+  function texture(name,unit,wrap){
+   gl.activeTexture(gl.TEXTURE0+unit);
+   gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+   for(const p of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,p,wrap);
+   for(const p of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,p,gl.LINEAR);
+   gl.uniform1i(loc(name),unit);
+  }
+  texture('slopes',1,gl.REPEAT);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,128,128,0,gl.RGBA,gl.UNSIGNED_BYTE,slopeMap());
+  texture('lake',0,gl.CLAMP_TO_EDGE);
+  let previous,stamp=-1,lastPower=-1;
+  return (map,t,sky,rain,hit)=>{
+   if(gl.isContextLost())return null;
+   const {pond,sunX}=map;
+   if(previous!==pond){
+    // Only the lake, at most 290k pixels even on high-DPI phones.
+    const ratio=pond.height/pond.width;
+    canvas.width=Math.min(512,Math.floor(Math.sqrt(290000/ratio)));
+    canvas.height=Math.round(canvas.width*ratio);
+    gl.viewport(0,0,canvas.width,canvas.height);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,pond);
+    gl.uniform1f(u.aspect,ratio);gl.uniform1f(u.sun,sunX/pond.width);
+    if(gl.getError()!==gl.NO_ERROR){surface=null;return null}
+    previous=pond;stamp=-1;
+   }
+   const frame=Math.floor(t*30);
+   const power=hit?.power||0;
+   if(stamp!==frame||Math.abs(power-lastPower)>.1){
+    lastPower=power;
+    gl.uniform1f(u.time,frame/30);gl.uniform1f(u.cloud,sky);
+    gl.uniform1f(u.wind,rain);
+    if(hit)gl.uniform4f(u.wake,map.flip?1-hit.x:hit.x,(hit.y*map.H-map.Z)/pond.height,hit.power,hit.phase);
+    else gl.uniform4f(u.wake,-1,0,0,0);
+    gl.drawArrays(gl.TRIANGLES,0,3);stamp=frame;
+   }
+   return canvas;
+  }
+ }
+ function available(){
+  if(surface===undefined){
+   try{surface=init()}catch(err){console.warn('Water setup failed',err);surface=null}
+  }
+  return !!surface;
+ }
+ function draw(c,map,t,sky,rain,hit){
+  const {pond,Z,img,H,W}=map;
+  if(pond){
+   let buffer;
+   try{if(available())buffer=surface(map,t,sky,rain,hit)}catch(err){console.warn('Water rendering failed',err);surface=null}
+   c.clearRect(0,0,pond.width,Z+1);
+   c.drawImage(buffer||pond,0,Z,pond.width,pond.height);
+   c.drawImage(img,0,0,pond.width,H);
+   return !!buffer;
+  }
+  // The 2D path caches the entire painting. Displace just the narrow
+  // reflection band between the piers and the first lily pads.
+  c.drawImage(img,0,0,W,H);
+  const end=H*.478,top=Z+H*.045,px=img.width/W;
+  for(let y=top;y<end;){
+   const f=(y-top)/(end-top),h=1.8+f*6;
+   const dx=(Math.sin(.56*y+1.65*t)+Math.sin(.21*y-1.18*t))*(1+rain)*(1.6+f);
+   const dy=Math.sin(.8*y+1.9*t)*Math.min(1,(y-top)*.3)*(1+2*f);
+   c.drawImage(img,0,(y+dy)*px,img.width,(h+.5)*px,dx,y,W,h+.5);
+   y+=h;
+  }
+  return false;
+ }
+ return {draw,available};
+})();
+
+;
 // lake
-/* The sky, faceted ranges, shores and mirrored strips share one cached illustration. */
+/* Static banks and reeds frame a separate moving water surface. */
 ;(()=>{
 "use strict"
 const W=480, TAU=Math.PI*2, {cos,sin,abs,pow}=Math;
@@ -616,7 +806,17 @@ function makeScene(H,pixel,env,token){
   const sheet=(height)=>{const im=document.createElement('canvas');im.width=Math.ceil(pixel*W); im.height=Math.ceil(pixel*height);return im}
   const winter=env.season==='冬',fall=env.season==='秋',spring=env.season==='春'
   const Z=Math.round(H*.318), sy=Z/322
-  const img=sheet(H), m=img.getContext('2d',{alpha:false})
+  // One opaque sheet on the software path. On GPU, keep a separate low-res
+  // reflection map so the sky, shoreline and plants remain sharp and fixed.
+  const img=sheet(H), pond=WaterSurface.available()?document.createElement('canvas'):null
+  const m=img.getContext('2d',{alpha:!!pond})
+  let water=m
+  if(pond){
+    pond.width=W;pond.height=Math.ceil(H-Z)
+    water=pond.getContext('2d',{alpha:false})
+    water.translate(0,-Z)
+    pond.addEventListener('contextlost',()=>{if(cached&&cached.pond===pond)cached=null})
+  }
   // 手机浏览器回收后台画布的显存时缓存会变空白：收到 contextlost 就丢掉缓存，下一帧重建。
   img.addEventListener('contextlost',()=>{if(cached&&cached.img===img)cached=null})
   m.scale(pixel,pixel)
@@ -703,26 +903,27 @@ function makeScene(H,pixel,env,token){
     }
   }
   a.restore()
-  // Flatten a partial layer and its rippling reflection onto the lake.
+  // Draw each bank at its own waterline. Bake fine breaks into the reflection
+  // with the original seeded steps so vegetation stays put across versions.
   function merge(y,factor,opaque){
     const bottom=Math.min(section.height,Math.ceil(y*pixel))
     m.drawImage(section,0,0,section.width,bottom,0,0,W,y)
-    m.save()
-    m.translate(0,y);m.scale(1,-1)
+    water.save()
+    water.translate(0,y);water.scale(1,-1)
     for(let d=0;d<factor*y;){
       let v=d/(factor*y),h=range(.6,1.6)+v*range(1.5,4)
-      let dx=(1+v*17)*range(-1,1)
+      let dx=(.5+v*5)*range(-1,1)
       let srch=Math.min(h/factor,y-d/factor)
-      m.globalAlpha=opaque*pow(1-v,1.6)
-      m.drawImage(section,0,Math.max(0,(y-d/factor-srch)*pixel),section.width,srch*pixel,dx-2,-d-h,W+4,h+.45)
+      water.globalAlpha=opaque*pow(1-v,1.24)
+      water.drawImage(section,0,Math.max(0,(y-d/factor-srch)*pixel),section.width,srch*pixel,dx-2,-d-h,W+4,h+.45)
       d+=h
     }
-    m.restore()
+    water.restore()
     a.clearRect(0,0,W,section.height/pixel)
   }
-  c=m
-  rect(jade?grad(Z,Z+H*.6,'#ccead7','#77d3cc','#46b8b1','#269497','#137d77','#165d60','#134860'):grad(Z,Z+H*.6,'#b6e5dc','#6bc4d2','#43acba','#248e9c','#157980','#165b64','#0f4853'),0,0,W,H)
-  merge(Z,.68,.64)
+  c=water
+  rect(jade?grad(Z,Z+H*.6,'#afdccc','#65c8b9','#29a7a0','#168a84','#096767','#124953','#123543'):grad(Z,Z+H*.6,'#b1dbdc','#59b7ca','#299db5','#097896','#095e76','#0c4359','#102e45'),0,0,W,H)
+  merge(Z,.68,.8)
   for(let i=0;i<380;i++){
     let v=rand(),x=range(-130,480),y=Z+v*(H-Z),w=range(22,230),h=range(3,34)*(v+.1)
     shape(pick(['#c4fff00c','#cef9f506','#0067980b','#06366108','#ffffe80b']),x,y,x+w,y+h*.1,x+w*range(.1,1.1),y+h)
@@ -810,17 +1011,17 @@ function makeScene(H,pixel,env,token){
       x+=w*.76
     }
     a.restore();merge(y,dep===2?.91:.72,.81)
-    c=m;let x=side?W-span-18:0
+    c=water;let x=side?W-span-18:0
     rect('#d3ffea9a',x,y,span+24,.86)
     for(let i=0;i<46;i++)rect(pick(['#c5ede948','#e1ffed52','#01383e43']),x+rand()*span,y+rand()**2*25,range(3,24),range(.3,1.4))
     c=a
   }
   land(true,range(82,221),H*.019,1,false)
   land(false,range(127,212),H*.044,2,true)
-  c=m
+  c=water
   for(let i=0;i<390;i++){
     let x=range(-40,W),v=rand()**1.7,y=Z+v*(H-Z),w=range(3,22)*(1+v*2),h=range(.28,1.05)+v*.6
-    shape(pick(['#deffff42','#d9fffb55','#abdedd46','#145e7440','#1c6c843b']),x,y,x+w,y+h*.2,x+w*.4,y+h)
+    shape(pick(['#deffff2d','#d9fffb32','#abdedd33','#145e7425','#1c6c8420']),x,y,x+w,y+h*.2,x+w*.4,y+h)
   }
   // Lily pads hug the banks, leaving a clear window for the float.
   function leaf(x,y,s,flower){
@@ -838,10 +1039,11 @@ function makeScene(H,pixel,env,token){
     m.restore()
   }
   if(warm){
-    const g=m.createRadialGradient(sunX,Z+60,0,sunX,Z+60,122)
+    const g=water.createRadialGradient(sunX,Z+60,0,sunX,Z+60,122)
     g.addColorStop(0,'#ffe7a877');g.addColorStop(1,'#ffe3ab00')
     rect(g,0,Z,W,H*.3)
   }
+  c=m
   for(let side=0;side<2;side++){
     m.save();if(side){m.translate(W,0);m.scale(-1,1)}
     if(!winter)for(let i=0;i<9;i++){let y=H*(.53+i*.022+side*.037);leaf(range(0,i<3?50:88),y,.38+i*.1,i===4||i===8)}
@@ -864,28 +1066,30 @@ function makeScene(H,pixel,env,token){
   }
   for(let i=0;i<87;i++)waves.push([rand()*W,Z+rand()**1.3*(H-Z),range(4,26),rand()*TAU])
   for(let i=0;i<105;i++)rain.push([rand()*W,rand()*H,range(.5,1.6)])
-  return {img,spark,waves,flip,Z,sunX,sunY,token,rain,winter}
+  const tint=m.createLinearGradient(0,0,0,H)
+  tint.addColorStop(0,'#4a627dda');tint.addColorStop(.31,'#adc2cf63');tint.addColorStop(.63,'#1933525e')
+  return {img,pond,H,W,tint,spark,waves,flip,Z,sunX,sunY,token,rain,winter}
 }
-window.drawLake=function(c,w,h,t,e){
+window.drawLake=function(c,w,h,t,e,hit){
   const scale=w/W,H=h/scale,pixel=Math.max(1,Math.min(2.35,(c.canvas.width||w)/W)),token=[w,h,pixel,e.seed,e.season,e.kind].join('/')
   if(!cached||cached.token!==token)cached=makeScene(H,pixel,e,token)
-  let {img,flip,spark,waves,rain,Z,sunX,sunY,winter}=cached
+  const {flip,spark,waves,rain,Z,sunX,sunY,winter}=cached
   const sky=e.cloud||0,r=e.rain||0
   c.save()
   c.scale(scale,scale)
   if(flip){c.translate(W,0);c.scale(-1,1)}
-  c.drawImage(img,0,0,W,H)
+  const gpu=WaterSurface.draw(c,cached,t,sky,r,hit)
   c.fillStyle='#ddffff';c.beginPath()
   for(let [x,y,l,k] of waves){
     x+=sin(k+t*.85)*7;y+=sin(k+t*1.8)*1.5;l*=.64+.35*sin(k+t*1.5)
     c.moveTo(x-l,y);c.lineTo(x+l,y-.4);c.lineTo(x+3,y+.89);c.closePath()
   }
-  c.globalAlpha=.24;c.fill()
+  c.globalAlpha=gpu ? .09:.19;c.fill()
   c.fillStyle='#ffffe8'
   for(let [x,y,l,k] of spark){
     let glow=sin(k+t*2.3)
     if(glow<0)continue
-    c.globalAlpha=glow*(1-sky*.8)
+    c.globalAlpha=glow*(1-sky*.85)*(gpu ? .53:.88)
     x+=sin(t+k)*6;y+=sin(t*2+k)*1.5
     c.fillRect(x-l*2*glow,y,l*4*glow,1.4)
     if(glow>.94&&l>1.7)c.fillRect(x-.8,y-l*1.45,1.6,l*3.2)
@@ -898,9 +1102,8 @@ window.drawLake=function(c,w,h,t,e){
   }
   if(sky>.001||r>.001){
     c.globalAlpha=Math.min(1,sky*.84+r*.24)
-    let tint=c.createLinearGradient(0,0,0,H)
-    tint.addColorStop(0,'#4a627dda');tint.addColorStop(.31,'#adc2cf63');tint.addColorStop(.68,'#1933525e')
-    c.fillStyle=tint;c.fillRect(0,0,W,H)
+    c.fillStyle=cached.tint;c.fillRect(0,0,W,H*.63)
+    c.fillStyle='#1933525e';c.fillRect(0,H*.63,W,H*.37)
     c.globalAlpha=sky*.55;c.fillStyle='#b8cbdc';c.beginPath();c.arc(sunX,sunY,18,0,TAU);c.fill()
   }
   if(r>.01){
@@ -913,15 +1116,17 @@ window.drawLake=function(c,w,h,t,e){
       }else{
         let p=(y+t*630*u)%H
         let dx=((x+W-p*.21)%W)
-        c.moveTo(dx,p);c.lineTo(dx-3*u,p+14*u)
+        c.moveTo(dx,p);c.lineTo(dx-3*u,p+14*u);c.lineTo(dx+1,p);c.closePath()
       }
     }
-    if(winter)c.fill();else{
-      c.stroke();c.beginPath();c.globalAlpha=r*.48
+    c.fill()
+    if(!winter){
+      c.beginPath();c.globalAlpha=r*.48
       for(let i=0;i<32;i++){
         let [x,y,u]=rain[i],v=(y+t*1.42)%1
         if(v>.72) continue
-        c.moveTo(x+v*16,Z+y*.54);c.ellipse(x,Z+y*.54,v*16,v*3,0,0,TAU)
+        const radius=v*(8+13*y/H),level=Z+H*.047+y*.48
+        c.moveTo(x+radius,level);c.ellipse(x,level,radius,radius*(.12+.13*y/H),0,0,TAU)
       }
       c.stroke()
     }
@@ -1396,8 +1601,24 @@ function pier(w,h,ratio){
  }
  c.drawImage(deck,0,h-deck.height/ratio,w,deck.height/ratio)
 }
+// A lit rim over a darker trough. Break the rim where it meets a wave.
+function ripple(x,y,rx,ry,life,z,angle){
+ c.save();c.translate(x,y);c.globalAlpha*=life;
+ oval(0,1.25*z,rx,ry,null,'#07405175',2*z);
+ oval(0,0,rx,ry,null,'#b5fff36e',1.15*z);
+ for(let j=0;j<3;j++){
+  const start=angle+j*2.11;
+  c.beginPath();c.ellipse(0,-.48*z,rx,ry,0,start,start+(j===0?1.5:.86));
+  c.strokeStyle=j===2?'#a6e7efaa':'#fffde1eb';c.lineWidth=(j===0?1.55:1.05)*z;c.stroke()
+ }
+ c.restore()
+}
 function rings(x,y,w,t,strength=1){
- for(let i=0;i<3;i++){let k=(t*.62+i/3)%1;oval(x,y,(.018+.102*k)*w*strength,(.004+.022*k)*w*strength,null,'rgba(245,255,235,'+(1-k)*.78+')',1.3)}
+ for(let i=0;i<3;i++){
+  const k=(t*.52+i/3)%1;
+  ripple(x,y,(.017+.118*k)*w*strength,(.004+.025*k)*w*strength,
+   .86*(1-k)*Math.min(1,k*12),w/396,i*2.7+.65*Math.sin(t*1.45+i))
+ }
 }
 // 子线从漂脚连到钩眼。外沿压暗，银色内刃在浅色水面上也有轮廓。
 function leader(){
@@ -1451,11 +1672,12 @@ function bobber(x,y,surface,z,t,afloat,tilt,tip){
  c.save();c.translate(x,surface);c.scale(z,z);
  const dip=(y-surface)/z;
  if(afloat){
-  c.save();c.globalAlpha=clamp(1-dip/34);
+  c.save();c.globalAlpha=clamp(1-dip/tip);
   oval(0,1,13,2.8,'#103d5169');
-  for(let i=0;i<5;i++){
-   let k=i*3.5;
-   oval(Math.sin(t*3+i)*1.4,4+k,Math.max(1,6-i*1.4),1.1,i<2?'#ff64387a':'#ffdd8c88')
+  for(let i=0;i<7;i++){
+   const x=Math.sin(t*3.1+i*1.76)*(1+i*.36),y=4+i*3.3;
+   const r=i<3?6-i:1.6+Math.sin(t*4+i)*.9;
+   poly(i<2?'#fffae090':i===3?'#573e3260':'#ff632f99',x-r,y,x+r,y-.6,x+r*.45,y+1.25,x-r*.5,y+1.55)
   }
   c.restore();c.beginPath();c.rect(-28,-70,56,72);c.clip()
  }
@@ -1463,7 +1685,7 @@ function bobber(x,y,surface,z,t,afloat,tilt,tip){
  if(!afloat)leader();
  floatBody(afloat,tip);
  c.restore();
- if(afloat&&dip<32){oval(0,1,10,.95,'#effff0cf');oval(-13,.4,2,.6,'#fffada')}
+ if(afloat&&dip<tip){oval(0,1,10-dip*.25,.95,'#effff0cf');oval(-13,.4,2,.6,'#fffada')}
  c.restore()
 }
 // Hand in the handle's local frame. Draw palm behind the cork, then
@@ -1736,7 +1958,7 @@ function stillWater(w,h,s,t,alpha){
  c.globalAlpha=.7*alpha;
  for(let i=0;i<2;i++){
   const k=(t*.48+i*.18)%1;
-  if(k<.73)oval(x,y,w*(.009+k*.14),w*(.003+k*.033),null,'rgba(245,255,234,'+(.85-k)+')',1.3)
+  if(k<.73)ripple(x,y,w*(.009+k*.14),w*(.003+k*.033),(.73-k)*1.17,w/396,t*.28+i*2.4)
  }
  c.restore()
 }
@@ -1789,17 +2011,46 @@ function stowPose(p,w,h,s,t,amount){
 }
 function splashAt(x,y,z,k){
  c.save();c.translate(x,y);c.scale(z,z);c.globalAlpha=1-k;
- oval(0,1,6+56*k,2+12*k,null,'#e4ffef',2.5-k);
+ ripple(0,1,6+56*k,2+12*k,1,1.45,k*1.2);
  for(let j=0;j<12;j++){
   const a=j*2.4,r=5+38*k;
   oval(Math.cos(a)*r,Math.sin(a)*r*.21-(.5+.45*Math.sin(j*4))*110*k*(1-k),1.5,3,'#edffff',null,1,Math.cos(a)*k)
  }
  c.restore()
 }
-function rod(w,h,s,t){
+// One projected point drives the wave normals, float, splashes and fishing line.
+function waterContact(h,s,t){
+ const bob=Math.sin(t*2.6)*2/h,age=s.age;
+ if(s.phase==='ready'||s.phase==='casting'){
+  const power=s.phase==='ready' ? .21 : .21*(1-ease(age/.25));
+  return {x:.46+s.aim*.28,y:.49,power,phase:t*8}
+ }
+ if(s.phase==='fight'){
+  const view=Motion.fightLayout(s,h);
+  const surge=s.rushing&&s.stamina>0;
+  let x=s.fx,y=view.y/h+s.surge+bob;
+  if(s.stamina===0){
+   x=lerp(x,.445,s.home||0);y=lerp(y,.60,s.home||0)
+  }
+  if(surge)y+=Math.sin(t*12)*5/h;
+  if(s.finished){
+   const k=clamp(s.finishTime/.66);
+   x=lerp(x,.45,k);y-=.10*k*k
+  }
+  const power=(surge?1.9:s.swim==='warn'?1.15:.55+.004*s.tension)*view.scale;
+  return {x,y,view,power,phase:t*10}
+ }
+ const x=.46+s.target*.28,y=.49+bob+clamp((s.initial-s.distance)*.011,-.072,.082);
+ const splash=s.phase==='submerged'||(s.phase==='waiting'&&s.landing);
+ const dip=Motion.floatDip(s);
+ const power=.32+.5*dip+(splash?1.6*clamp(1-age/.53):0);
+ return {x,y,power,dip,phase:t*10}
+}
+function rod(w,h,s,t,hit){
  let fight=s.phase==='fight',ready=s.phase==='ready',cast=s.phase==='casting',age=s.age,scale=w/396;
- let tension=s.tension/100,k=cast?clamp(age/s.limit):0,view=null;
- let fx=w*(fight?s.fx:.46+s.target*.28),fy=h*.49+Math.sin(t*2.6)*2;
+ let tension=s.tension/100,k=cast?clamp(age/s.limit):0;
+ const view=hit.view;
+ let fx=w*hit.x,fy=h*hit.y;
  let tx=w*(.65+s.aim*.29+.016*Math.sin(t*1.2)),ty=h*.364+Math.sin(t*2)*2;
  const stow=s.stow?clamp(((cast?s.stow.start:0)+age)/.42):1;
  let pose=null;
@@ -1817,20 +2068,16 @@ function rod(w,h,s,t){
  if(fight){
   const stress=clamp((s.tension-67)/30);
   const run=s.rushing&&s.stamina>0;
-  view=Motion.fightLayout(s,h);
-  fy=view.y+h*s.surge+Math.sin(t*2.6)*2;
   tx=w*(.5+s.aim*.33)+scale*stress*Math.sin(t*46)*3;
   ty=h*(.301+.148*tension)+Math.sin(t*33)*stress*scale*4;
   if(s.stamina===0){
    const home=s.home||0;
    tx=lerp(tx,w*.645,home);
-   fx=lerp(fx,w*.445,home);
-   fy=lerp(fy,h*.60,home)
   }
   ty+=Math.sin(t*15)*tension*3;tx=lerp(tx,fx,tension*.42);
   if(run){
    const drag=s.heavy*Math.sin(Math.PI*clamp(s.paceAge/s.runLength));
-   fy+=Math.sin(t*12)*5;ty+=Math.sin(t*19)*7+h*.046*drag;
+   ty+=Math.sin(t*19)*7+h*.046*drag;
    tx=lerp(tx,fx,drag*.25)
   }
   // 蓄力前摇：鱼摆尾蓄力时竿尖先向绿框将要滑去的一侧微偏并轻颤，提前半拍给方向。
@@ -1839,7 +2086,7 @@ function rod(w,h,s,t){
    if(tr){tx+=tr.side*w*.021*u*u;ty-=h*.007*u+Math.sin(t*23)*1.15*u}
   }
   if(s.counterFlash>0)ty-=h*.051*Math.sin(s.counterFlash*Math.PI)*s.heavy;
-  if(s.finished){let lift=clamp(s.finishTime/.66);ty-=h*.15*lift;fx=lerp(fx,w*.45,lift);fy-=h*.10*lift*lift}
+  if(s.finished){let lift=clamp(s.finishTime/.66);ty-=h*.15*lift}
  }
  if(!cast&&!ready&&s.feedAge<.4&&!s.finished){
   const a=s.feedAge/.4,whip=Math.sin(a*Math.PI*2)*(1-a)*s.feedForce;
@@ -1847,10 +2094,15 @@ function rod(w,h,s,t){
   ty+=whip*h*(fight?.038:.069);
   if(!fight)pose={bx:.50*w,by:h*(.858+.019*whip),cx:w*.5+(tx-.5*w)*.38+w*.085*whip,cy:h*(.60-.026*whip)}
  }
- if(!ready&&!fight&&!cast)fy+=h*clamp((s.initial-s.distance)*.011,-.072,.082);
- const waterline=fy,dip=Motion.floatDip(s);
+ const waterline=fy,dip=hit.dip||0;
  const underwater=s.phase==='submerged'||s.phase==='bite';
- fy+=scale*41.5*dip;
+ // 镜头纵深：待机时漂在手上最近（1.14）；抛竿沿弧线从近收到落点大小；等鱼时按距岸
+ // 距离（3–19 m，转轮可调）缩放；遛鱼沿用 fightLayout 的透视（0.58–1）。
+ const near=1.14,land=1-.22*clamp((s.distance-3)/16,0,1);
+ const depth=fight?view.scale:ready?lerp(land,near,ease(stow)):cast?lerp(near,land,ease(clamp(k/.92))):land;
+ const tip=27,z=scale*depth;
+ // The two dips are fractions of the projected tip, even at maximum line-out.
+ fy+=z*(tip+2)*dip;
  if(s.phase==='bite'){
   // Snap the rod back on the player's strike, then keep a loaded bend.
   const lift=ease(age/.13),kick=lift*(1-ease((age-.13)/.24));
@@ -1863,8 +2115,8 @@ function rod(w,h,s,t){
  if(s.phase==='submerged'&&age<.52)splashAt(fx,waterline,scale*.63,age/.52);
  if(s.phase==='approach'&&s.willBite){
   for(const at of Motion.dipBeats){
-   const ripple=(age/s.limit-at)/.29;
-   if(ripple>=0&&ripple<1)oval(fx,waterline,(9+38*ripple)*scale,(2+8*ripple)*scale,null,'rgba(240,255,245,'+(.9*(1-ripple))+')',1.7*scale)
+   const k=(age/s.limit-at)/.29;
+   if(k>=0&&k<1)ripple(fx,waterline,(9+38*k)*scale,(2+8*k)*scale,1-k,1.25*scale,k*1.5)
   }
  }
  if(fight)fightingWater(s,fx,fy,w,t,view.scale);
@@ -1875,11 +2127,6 @@ function rod(w,h,s,t){
  const fly=cast?Math.sin(Math.PI*clamp((k-.42)/.58)):0;
  const rest=(ready||cast)?ease(stow)*(1-ease(k/.16)):0;
  const tilt=(.065-.053*rest)*Math.sin(t*2.8)-fly*1.24+(cast?.65*Math.sin(Math.PI*clamp(k/.42)):0)+(fight?s.surge*1.6:0);
-// 镜头纵深：待机时漂在手上最近（1.14）；抛竿沿弧线从近收到落点大小；等鱼时按距岸
-// 距离（3–19 m，转轮可调）缩放；遛鱼沿用 fightLayout 的透视（0.58–1）。
-const near=1.14,land=1-.22*clamp((s.distance-3)/16,0,1);
-const depth=fight?view.scale:ready?lerp(land,near,ease(stow)):cast?lerp(near,land,ease(clamp(k/.92))):land;
-const tip=27,z=scale*depth;
  const drag=fight&&s.rushing&&s.stamina>0?7*Math.sin(Math.PI*clamp(s.paceAge/s.runLength)):0;
  const floatY=fy+drag*z;
  const endX=fx+tip*z*Math.sin(tilt);
@@ -1899,7 +2146,9 @@ const tip=27,z=scale*depth;
  if(fight)rodGuide(s,tx,ty,scale,t)
 }
 function paint(ctx,w,h,ratio,s,t,env){
- c=ctx;ctx.setTransform(ratio,0,0,ratio,0,0);c.save();drawLake(c,w,h,t,env);c.restore();
+ c=ctx;ctx.setTransform(ratio,0,0,ratio,0,0);
+ const hit=s.phase==='landed'||s.phase==='escaped'?null:waterContact(h,s,t);
+ drawLake(c,w,h,t,env,hit);
  if(s.phase==='landed'||s.phase==='escaped'){
  let g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#082b40ab');g.addColorStop(.5,'#12364432');g.addColorStop(1,'#051f2b99');c.fillStyle=g;c.fillRect(0,0,w,h);
  if(s.phase==='landed'){
@@ -1908,7 +2157,7 @@ function paint(ctx,w,h,ratio,s,t,env){
   drawTrophy(c,s.fish.id,w*.5,height,w*bodyLength(s.fish),t,bodyTier(s.fish),w,slip,h)
  }
  else rings(w*.5,h*.51,w,t,2)
- }else{pier(w,h,ratio);rod(w,h,s,t)}
+ }else{pier(w,h,ratio);rod(w,h,s,t,hit)}
 }
 // 丢掉缓存的木台画布，下次 pier() 按尺寸重建（切后台回来背景/木台丢失时用）。
 function reset(){deck=null;deckKey=''}

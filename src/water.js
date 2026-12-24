@@ -1,0 +1,187 @@
+// water.js — A perspective lake plane shaded from a scrolling slope field.
+// The static reflection and shallow bed are painted by lake.js once per map.
+// On software-only browsers draw the same map in moving bands instead.
+const WaterSurface=(()=>{
+ const vertex=`
+ attribute vec2 pos;
+ varying vec2 uv;
+ void main(){
+   uv=vec2(.5+.5*pos.x,.5-.5*pos.y);
+   gl_Position=vec4(pos,0.,1.);
+ }`;
+ const fragment=`
+ precision highp float;
+ varying vec2 uv;
+ uniform sampler2D lake,slopes;
+ uniform float time,aspect,sun,cloud,wind;
+ uniform vec4 wake;
+ void main(){
+   // Intersect the view ray with the lake. A unit of water projects to a
+   // smaller distance at the far bank, especially along the viewing axis.
+   float v=uv.y;
+   vec2 screen=vec2(uv.x-.5, v*aspect);
+   vec3 ray=vec3(screen.x,-(.17+v*.82),1.25);
+   vec3 V=-normalize(ray);
+   vec2 p=ray.xz/(-ray.y);
+   vec2 flow=vec2(.021,-.029)*time;
+   vec2 coarse=texture2D(slopes,p*vec2(.28,.39)+flow).rg-.5;
+   vec2 fine=texture2D(slopes,p*vec2(.56,.88)-flow.yx+coarse*.018).rg-.5;
+   vec2 facet=texture2D(slopes,p*vec2(.52,.92)+flow+fine*.012).ba-.5;
+   vec2 slope=(coarse*.51+fine*.49+facet*.36)*vec2(.57,.49)*(1.+.42*wind);
+   // Widen a wave towards the camera. Each event starts at the real point
+   // of contact, including the mirrored half of the seeded landscapes.
+   vec2 d=vec2(uv.x-wake.x,(v-wake.y)*aspect/(.15+.35*wake.y));
+   float radius=length(d);
+   float pulse=0.;
+   if(wake.z>0. && radius<.29){
+     float r=radius/(.95+wake.z*.28);
+     float a=(1.-smoothstep(.012,.205,r))*smoothstep(0.,.025,r);
+     pulse=sin(145.*r-wake.w)*wake.z*a;
+     slope+=d/max(radius,.001)*pulse*.19;
+   }
+   vec3 N=normalize(vec3(slope.x,1.,slope.y));
+   float facing=clamp(dot(N,V),0.,1.);
+   float fresnel=pow(1.-facing,3.);
+   float depth=smoothstep(.015,.67,v);
+   // Distort only the cached reflection texture. Shoreline geometry is drawn
+   // on top, so roofs, piers and reeds never stretch with their reflections.
+   vec2 shift=slope*vec2(.115,.113)*smoothstep(0.,.105,v);
+   vec3 base=texture2D(lake,uv+shift).rgb;
+   vec3 sky=vec3(.55,.87,.94);
+   vec3 color=mix(base,sky,fresnel*(.22+.30*depth));
+   float shade=dot(slope,vec2(.28,1.));
+   color+=shade*vec3(.29,.49,.51)*(.67+depth*.53);
+   // Bright broken streaks on the sun path, subdued at the float.
+   vec3 L=normalize(vec3((sun-.5)*.78,.25,1.));
+   float h=clamp(dot(normalize(V+L),N),0.,1.);
+   float gloss=pow(h,210.);
+   float glint=pow(h,2900.);
+   float beam=1.-smoothstep(.012,.18+v*.23,abs(uv.x-sun+.13*slope.x));
+   float light=(1.-cloud*.90)*(1.-smoothstep(.28,.78,v));
+   float calm=mix(.22,1.,smoothstep(.02,.14,radius));
+   color+=vec3(1.,.83,.52)*light*beam*(.045+gloss*.135+glint*.68)*calm;
+   color+=vec3(.65,.95,1.)*(.115*max(0.,pulse)+.18*smoothstep(.105,.21,shade));
+   gl_FragColor=vec4(color,1.);
+ }`;
+
+ // A small seamless height map. Store gradients once, no per-frame readback.
+ function slopeMap(){
+  const n=128,data=new Uint8Array(n*n*4),height=new Float32Array(n*n);
+  const at=(x,y)=>(x&127)+((y&127)<<7);
+  // Integral frequencies wrap at tile edges. Reuse one sine row per wave.
+  const row=new Float32Array(n);
+  for(let j=0;j<16;j++){
+   const a=j*2.4,k=4+j*.85,dx=Math.round(k*Math.cos(a)),dy=Math.round(k*Math.sin(a));
+   for(let i=0;i<n;i++)row[i]=Math.sin(i*TAU/n+j*1.7)/k;
+   for(let y=0;y<n;y++)for(let x=0;x<n;x++)height[y*n+x]+=row[(x*dx+y*dy)&127];
+  }
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+   const i=at(x,y)*4;
+   data[i]=clamp(128+142*(height[at(x+1,y)]-height[at(x-1,y)]),0,255);
+   data[i+1]=clamp(128+142*(height[at(x,y+1)]-height[at(x,y-1)]),0,255);
+   // BA stores a second, faceted surface. Each half-cell has one slope.
+   const x0=x&~3,y0=y&~3,step=(x&3)+(y&3)<4?4:-4;
+   const a=step>0?x0:x0+4,b=step>0?y0:y0+4;
+   const h=height[at(a,b)];
+   data[i+2]=clamp(128+350*(height[at(a+step,b)]-h)/step,0,255);
+   data[i+3]=clamp(128+350*(height[at(a,b+step)]-h)/step,0,255);
+  }
+  return data;
+ }
+
+ let surface;
+ function init(){
+  const canvas=document.createElement('canvas');
+  const gl=canvas.getContext('webgl',{alpha:false,antialias:false,depth:false,stencil:false,
+   preserveDrawingBuffer:true,powerPreference:'low-power',failIfMajorPerformanceCaveat:true});
+  if(!gl)return null;
+  canvas.addEventListener('webglcontextlost',e=>e.preventDefault());
+  canvas.addEventListener('webglcontextrestored',()=>{surface=undefined});
+  const program=gl.createProgram();
+  for(const [type,src] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
+   const sh=gl.createShader(type);
+   gl.shaderSource(sh,src);gl.compileShader(sh);
+   gl.attachShader(program,sh);gl.deleteShader(sh);
+  }
+  gl.linkProgram(program);
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS)){
+   console.warn('Water shader unavailable',gl.getProgramInfoLog(program));
+   gl.deleteProgram(program);return null;
+  }
+  gl.useProgram(program);
+  const loc=n=>gl.getUniformLocation(program,n);
+  const u={};
+  for(const key of ['time','aspect','sun','wind','cloud','wake'])u[key]=loc(key);
+  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+  const a=gl.getAttribLocation(program,'pos');
+  gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
+  function texture(name,unit,wrap){
+   gl.activeTexture(gl.TEXTURE0+unit);
+   gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+   for(const p of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,p,wrap);
+   for(const p of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,p,gl.LINEAR);
+   gl.uniform1i(loc(name),unit);
+  }
+  texture('slopes',1,gl.REPEAT);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,128,128,0,gl.RGBA,gl.UNSIGNED_BYTE,slopeMap());
+  texture('lake',0,gl.CLAMP_TO_EDGE);
+  let previous,stamp=-1,lastPower=-1;
+  return (map,t,sky,rain,hit)=>{
+   if(gl.isContextLost())return null;
+   const {pond,sunX}=map;
+   if(previous!==pond){
+    // Only the lake, at most 290k pixels even on high-DPI phones.
+    const ratio=pond.height/pond.width;
+    canvas.width=Math.min(512,Math.floor(Math.sqrt(290000/ratio)));
+    canvas.height=Math.round(canvas.width*ratio);
+    gl.viewport(0,0,canvas.width,canvas.height);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,pond);
+    gl.uniform1f(u.aspect,ratio);gl.uniform1f(u.sun,sunX/pond.width);
+    if(gl.getError()!==gl.NO_ERROR){surface=null;return null}
+    previous=pond;stamp=-1;
+   }
+   const frame=Math.floor(t*30);
+   const power=hit?.power||0;
+   if(stamp!==frame||Math.abs(power-lastPower)>.1){
+    lastPower=power;
+    gl.uniform1f(u.time,frame/30);gl.uniform1f(u.cloud,sky);
+    gl.uniform1f(u.wind,rain);
+    if(hit)gl.uniform4f(u.wake,map.flip?1-hit.x:hit.x,(hit.y*map.H-map.Z)/pond.height,hit.power,hit.phase);
+    else gl.uniform4f(u.wake,-1,0,0,0);
+    gl.drawArrays(gl.TRIANGLES,0,3);stamp=frame;
+   }
+   return canvas;
+  }
+ }
+ function available(){
+  if(surface===undefined){
+   try{surface=init()}catch(err){console.warn('Water setup failed',err);surface=null}
+  }
+  return !!surface;
+ }
+ function draw(c,map,t,sky,rain,hit){
+  const {pond,Z,img,H,W}=map;
+  if(pond){
+   let buffer;
+   try{if(available())buffer=surface(map,t,sky,rain,hit)}catch(err){console.warn('Water rendering failed',err);surface=null}
+   c.clearRect(0,0,pond.width,Z+1);
+   c.drawImage(buffer||pond,0,Z,pond.width,pond.height);
+   c.drawImage(img,0,0,pond.width,H);
+   return !!buffer;
+  }
+  // The 2D path caches the entire painting. Displace just the narrow
+  // reflection band between the piers and the first lily pads.
+  c.drawImage(img,0,0,W,H);
+  const end=H*.478,top=Z+H*.045,px=img.width/W;
+  for(let y=top;y<end;){
+   const f=(y-top)/(end-top),h=1.8+f*6;
+   const dx=(Math.sin(.56*y+1.65*t)+Math.sin(.21*y-1.18*t))*(1+rain)*(1.6+f);
+   const dy=Math.sin(.8*y+1.9*t)*Math.min(1,(y-top)*.3)*(1+2*f);
+   c.drawImage(img,0,(y+dy)*px,img.width,(h+.5)*px,dx,y,W,h+.5);
+   y+=h;
+  }
+  return false;
+ }
+ return {draw,available};
+})();
