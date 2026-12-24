@@ -171,7 +171,7 @@ game.addEventListener('click',e=>{
  if(e.target===$('overlay')||e.target===$('study'))return closePage();
  let btn=e.target.closest('[data-act]');if(!btn||btn.disabled)return;
  let a=btn.dataset.act;
- if(!page&&['fight','bite','approach','submerged'].includes(current()))return;
+ if(!page&&['fight','bite','approach','submerged'].includes(current())&&a!=='drag')return;
  clearControls();audio.init();audio.play('tap');act(a,btn.dataset.v)
 });
 const keyset=['Space','Enter','ArrowLeft','ArrowRight','ArrowDown','ArrowUp','KeyA','KeyD'];

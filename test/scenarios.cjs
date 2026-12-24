@@ -579,12 +579,44 @@ function drag(seed) {
   State.save(); sync();
   const saved = () => { try { return JSON.parse(localStorage.getItem('lake-v3')).drag; } catch (e) { return null; } };
   const out = {};
-  // 钓鱼界面底部与顶部都不再有卸力按钮
+  // 钓鱼界面底部正中常驻的是「摩擦片图标」按钮（不是文字胶囊）；顶部仍只有金币/地图名/设置
+  const dragBtn = document.getElementById('hudDrag');
   out.hud = {
-    pill: !!document.getElementById('hudDrag'),
-    deckAct: !!document.querySelector('#deck [data-act="drag"]'),
+    pill: !!dragBtn,
+    inDeck: !!(dragBtn && dragBtn.closest('#deck')),
+    deckAct: !!(dragBtn && dragBtn.dataset.act === 'drag'),
+    text: dragBtn ? dragBtn.textContent.trim() : '',
     topActs: [...document.querySelectorAll('#top [data-act]')].map(e => e.dataset.act),
   };
+  const hudEl = document.getElementById('hud');
+  const readHud = () => ({
+    label: dragBtn.getAttribute('aria-label'),
+    pips: [...dragBtn.querySelectorAll('.padPips i')].map(i => i.classList.contains('on') ? 1 : 0).join(''),
+    fill: (dragBtn.querySelector('svg circle:nth-of-type(2)') || { getAttribute: () => '' }).getAttribute('fill'),
+    svg: !!dragBtn.querySelector('svg'),
+    drag: cur().P.drag,
+    saved: saved(),
+    heat: dragBtn.dataset.heat || '',
+  });
+  // 基础摩擦片覆盖 偏松/适中/偏紧：默认适中 → 点一下偏紧 → 再点回偏松 → 再点回适中
+  out.padHud0 = readHud();
+  dragBtn.click(); out.padHud1 = readHud();
+  dragBtn.click(); out.padHud2 = readHud();
+  dragBtn.click(); out.padHud3 = readHud();
+  // 发烫时图标边框跟着变黄/变红（和摇轮旁垫片同步）
+  try {
+    cur().S.padHeat = .5; battleHUD(); out.heatWarm = readHud().heat;
+    cur().S.padHeat = .8; battleHUD(); out.heatHot = readHud().heat;
+    cur().S.padHeat = 0; battleHUD(); out.heatCool = readHud().heat;
+  } catch (e) { out.heatWarm = out.heatHot = out.heatCool = 'ERR:' + e.message; cur().S.padHeat = 0; }
+  // 阶段表现：等鱼/遛鱼仍可点，提竿 QTE 时暂时变灰不可点
+  const styleAt = ph => {
+    const prev = hudEl.dataset.phase; hudEl.dataset.phase = ph;
+    const cs = getComputedStyle(dragBtn);
+    const r = cs.pointerEvents + '|' + cs.opacity + '|' + cs.borderRadius;
+    hudEl.dataset.phase = prev; return r;
+  };
+  out.hudStyle = { ready: styleAt('ready'), waiting: styleAt('waiting'), fight: styleAt('fight'), bite: styleAt('bite'), submerged: styleAt('submerged') };
   const pop = () => document.getElementById('trayPop');
   const slot = key => pop().querySelector('.rigSlot[data-v="' + key + '"]');
   const range = () => {

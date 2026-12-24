@@ -15,10 +15,38 @@ const names = x => x.items.map(i => i.name);
 const on = x => x.items.filter(i => i.on).map(i => i.name);
 const cur = x => x.items.filter(i => i.cur).map(i => i.name);
 
-// 1) No drag pill on the lake HUD / deck: top bar only keeps shop, map and settings (sound & help live in settings).
-assert.equal(r.hud.pill, false, 'bottom drag pill is gone');
-assert.equal(r.hud.deckAct, false, 'deck has no drag action');
+// 1) The HUD drag control is back as a friction-pad icon button (no text pill) in the deck; top bar keeps shop, map, settings.
+assert.equal(r.hud.pill, true, 'friction-pad button sits on the lake HUD');
+assert.equal(r.hud.inDeck, true, 'button lives in the bottom deck');
+assert.equal(r.hud.deckAct, true, 'button triggers the drag action');
+assert.equal(r.hud.text, '', 'button is an icon only, no text pill');
 assert.deepEqual(r.hud.topActs, ['shop', 'map', 'settings'], 'top bar: coins, centred map name, settings only');
+
+// 1b) Tapping the pad icon cycles through the levels the installed pad covers and saves at once.
+assert.equal(r.padHud0.svg, true, 'button draws the pad as an icon');
+assert.equal(r.padHud0.fill, '#b98a4e', 'icon tinted with the base pad colour: ' + r.padHud0.fill);
+assert.equal(r.padHud0.pips, '110', '3 pips, 适中 is the 2nd level of the base pad');
+assert.ok(r.padHud0.label.includes('适中 62%') && r.padHud0.label.includes('偏紧 74%'), 'aria-label names current and next level: ' + r.padHud0.label);
+assert.equal(r.padHud1.drag, 3, 'tap switches 适中 → 偏紧');
+assert.equal(r.padHud1.saved, 3, 'tap saves 偏紧 at once');
+assert.equal(r.padHud1.pips, '111', 'pips move to the last level');
+assert.ok(r.padHud1.label.includes('偏紧 74%') && r.padHud1.label.includes('偏松 52%'), 'next wraps inside the pad range: ' + r.padHud1.label);
+assert.equal(r.padHud2.drag, 1, 'tap wraps to 偏松');
+assert.equal(r.padHud2.saved, 1, 'wrap saves 偏松 at once');
+assert.equal(r.padHud2.pips, '100', 'pips move to the first level');
+assert.equal(r.padHud3.drag, 2, 'tap wraps back to 适中');
+assert.equal(r.padHud3.pips, '110', 'pips back on 适中');
+assert.ok(r.audio.includes('tick:1'), 'pad tap uses the pad ratchet pitch: ' + r.audio);
+
+// 1c) Heat shows on the pad icon; phases keep it tappable while waiting/fighting, dimmed during the strike QTE.
+assert.equal(r.heatWarm, 'warm', 'warming pad turns the icon border warm: ' + r.heatWarm);
+assert.equal(r.heatHot, 'hot', 'overheating pad turns the icon border hot: ' + r.heatHot);
+assert.equal(r.heatCool, '', 'cool pad clears the heat mark: ' + r.heatCool);
+assert.ok(r.hudStyle.ready.startsWith('auto|1|50%'), 'ready: tappable round icon: ' + r.hudStyle.ready);
+assert.ok(r.hudStyle.waiting.startsWith('auto|1|50%'), 'waiting: tappable: ' + r.hudStyle.waiting);
+assert.ok(r.hudStyle.fight.startsWith('auto|1|50%'), 'fight: tappable while playing a fish: ' + r.hudStyle.fight);
+assert.ok(r.hudStyle.submerged.startsWith('auto|1|50%'), 'submerged: tappable while waiting for the hook: ' + r.hudStyle.submerged);
+assert.ok(r.hudStyle.bite.startsWith('none|0.45'), 'bite QTE: dimmed and not tappable: ' + r.hudStyle.bite);
 
 // 2) Spare pad in the bag (no rod selected): the level strip is static info, not a control.
 assert.equal(r.spare.hidden, false, 'spare pad shows its card');

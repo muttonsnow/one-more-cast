@@ -49,6 +49,16 @@ button:active{transform:scale(.965);filter:brightness(.91)}button:disabled{opaci
 #packBtn,#basketBtn{position:absolute;bottom:0;width:28%;height:100%}
 #packBtn{left:2%}#basketBtn{right:2%}
 #packBtn:active,#basketBtn:active{background:radial-gradient(#fff9bb52,transparent 70%)}
+/* 底部正中常驻的摩擦片图标：圆形深底＋当前摩擦片，下面的小圆点是它在自己档位里的位置。 */
+#deck #hudDrag{position:absolute;left:5%;bottom:calc(100% - 12px);width:clamp(40px,11.2cqw,48px);height:clamp(40px,11.2cqw,48px);border-radius:50%;justify-content:center;background:radial-gradient(circle at 50% 36%,#0e2c36,#04161ee0 78%);border:1px solid rgba(216,184,120,.42);box-shadow:0 2px 8px #021921b3;color:#d8b878;z-index:2}
+#deck #hudDrag svg{width:60%;height:60%;display:block;transform:translateY(-9%);transition:transform .18s}
+#deck #hudDrag .padPips{position:absolute;left:50%;bottom:14%;transform:translateX(-50%);display:flex;gap:3px;pointer-events:none}
+#deck #hudDrag .padPips i{width:3px;height:3px;border-radius:50%;background:rgba(233,222,196,.22)}
+#deck #hudDrag .padPips i.on{background:#e6c88e;box-shadow:0 0 4px #e6c88e99}
+#deck #hudDrag:active{transform:scale(.92)}
+#deck #hudDrag:active svg{transform:translateY(-9%) rotate(38deg)}
+#deck #hudDrag[data-heat=warm]{border-color:#e0b25e;box-shadow:0 0 10px #e0b25e66}
+#deck #hudDrag[data-heat=hot]{border-color:#e2704a;box-shadow:0 0 12px #e2704a99}
 #basketLabel{position:absolute;left:50%;top:0;transform:translate(-50%,-44%);display:grid;place-items:center;min-width:25px;height:25px;color:#fff1b8;font-weight:850;text-shadow:0 2px 3px #261a0a,0 0 7px #301607;font-size:17px}
 .primary{color:#ffda88;filter:drop-shadow(0 2px 4px #112925)}
 #landed .primary{width:clamp(55px,min(18.8cqw,10.6cqh),84px);aspect-ratio:1;position:relative}
@@ -131,7 +141,8 @@ p{line-height:1.65;color:#a9c0b8;font-size:14px;margin:6px 0 12px}
 
 
 /* Shared visual language for striking and playing a fish */
-#hud:is([data-phase=bite],[data-phase=fight],[data-phase=approach],[data-phase=submerged]) :is(#deck button,#coins,#location,#settings){pointer-events:none}
+#hud:is([data-phase=bite],[data-phase=fight],[data-phase=approach],[data-phase=submerged]) :is(#deck button:not(#hudDrag),#coins,#location,#settings){pointer-events:none}
+#hud[data-phase=bite] #deck #hudDrag{opacity:.45;pointer-events:none}
 #hud:is([data-phase=bite],[data-phase=fight],[data-phase=approach],[data-phase=submerged]) #top{display:none}
 #qte,#advice{position:absolute;left:50%;font-weight:700;transform:translateX(-50%);white-space:nowrap}
 #qte{top:40%;height:25%;width:clamp(23px,6.4cqw,29px)}
@@ -494,7 +505,7 @@ p{line-height:1.65;color:#a9c0b8;font-size:14px;margin:6px 0 12px}
 <div id="rigHint" role="status" hidden></div>
 <div id="deck">
 <button data-act="bag" id="packBtn" aria-label="背包"></button>
-
+<button data-act="drag" id="hudDrag" aria-label="摩擦片卸力，点按切换"></button>
 <button data-act="basket" id="basketBtn" aria-label="鱼篮"><span id="basketLabel"></span></button>
 </div>
 </div>
@@ -1784,7 +1795,7 @@ function tone(a,b,d,v=.08,delay=0,wave='sine'){
 function play(id,g){
  if(!ac||!enabled)return;
  if(id==='tick'){if(ac.currentTime-last<.024)return;last=ac.currentTime;const k=g?.click||1;stream(2800*k,1,'highpass',.11,.032);tone(1010*k,500*k,.038,.075,0,'triangle')}
- else if(id==='reel'){if(ac.currentTime-lastReel<.07)return;lastReel=ac.currentTime;const k=g?.reel||1;stream(460*k,.72,'lowpass',.062,.075);tone(205*k,122*k,.085,.052,0,'triangle');stream(2300*k,1,'highpass',.038,.02)}
+ else if(id==='reel'){if(ac.currentTime-lastReel<.032)return;lastReel=ac.currentTime;const k=g?.reel||1;stream(460*k,.72,'lowpass',.13,.085);tone(215*k,128*k,.09,.095,0,'triangle');tone(560*k,360*k,.045,.07,0,'triangle');stream(2300*k,1,'highpass',.085,.028)}
  else if(id==='splash'||id==='strike'){stream(1150,.7,'bandpass',.34,.5);stream(3700,.75,'bandpass',.14,.65,.07);for(let j=0;j<6;j++)tone(270+Math.random()*530,1280,.1,.075,j*.052);if(id==='strike')tone(450,1450,.29,.15)}
  else if(id==='strain'){tone(260,415,.35,.085,0,'triangle');tone(405,570,.23,.055,.12,'triangle');stream(2350,.65,'bandpass',.06,.32)}
  else if(id==='eddy'){stream(650,.58,'bandpass',.23,.46);tone(395,168,.25,.065)}
@@ -3199,8 +3210,8 @@ function sync(){
  $('hud').hidden=catching;$('landed').hidden=!catching;$('hud').dataset.phase=p;
  if(!catching)$('landed').removeAttribute('data-struggle');
  wheel.hidden=!(fight||p==='waiting'||p==='approach'||p==='submerged');
- if(!fight)wheel.dataset.heat='';
- spoolHUD();padHUD();
+ if(!fight){wheel.dataset.heat='';$('hudDrag').dataset.heat=''}
+ spoolHUD();padHUD();dragHUD();
  if(catching){$('toast').hidden=true;$('rigHint').hidden=true;return}
  $('place').textContent=State.E.site;showClimate();
  $('coins').innerHTML=icon('coin')+State.P.coins;
@@ -3270,6 +3281,19 @@ function padHUD(){
  if(padKey===color)return;
  padKey=color;$('padWasher').setAttribute('fill',color);
 }
+// 钓鱼界面底部正中的摩擦片图标：画的就是当前装的这片（颜色随装配变），下方圆点表示它在自己档位里的第几档；
+// 点一下换到这片能覆盖的下一档。打滑发烫时边框转黄再转红，和摇轮旁的垫片同步。
+function padDisc(color){
+ return '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.6" fill="none" stroke="currentColor" stroke-width="1" opacity=".5"/><circle cx="12" cy="12" r="7.9" fill="'+color+'" stroke="#1d140c" stroke-width="1.5"/><circle cx="12" cy="12" r="5.1" fill="none" stroke="#ffffff2e" stroke-width="1.1"/><circle cx="12" cy="12" r="2.7" fill="#081f29" stroke="#ffffff40" stroke-width=".8"/></svg>';
+}
+function dragHUD(){
+ const i=dragIndex(),dl=dragLevels[i],L=dragLevelsFor(),ni=nextDragIndex(),next=dragLevels[ni],color=gearNow().pad.look.color||'#b98a4e',pos=L.indexOf(i);
+ const el=$('hudDrag'),key=i+'|'+ni+'|'+color;
+ if(el.dataset.i===key)return;
+ el.dataset.i=key;
+ el.innerHTML=padDisc(color)+'<span class="padPips" aria-hidden="true">'+L.map((k,j)=>'<i class="'+(j<=pos?'on':'')+'"></i>').join('')+'</span>';
+ el.setAttribute('aria-label','摩擦片卸力 '+dl.name+' '+dl.cap+'%，点按切到 '+next.name+' '+next.cap+'%');
+}
 // 顶部仪表读数（沿用旧版）：体力条与张力条各 0–100，体力耗尽转 finish，张力过紧/过松转 danger。
 function updateMeter(id,v){
  const el=$(id),p=Math.ceil(clamp(v,0,100));
@@ -3296,6 +3320,7 @@ function battleHUD(){
  // 摩擦片打滑积热：垫片发烫时摇轮旁垫片转红，贴近过热时给出提醒。
  const heat=clamp(S.padHeat||0,0,1),heatState=heat>=.72?'hot':heat>=.4?'warm':'';
  if(wheel.dataset.heat!==heatState)wheel.dataset.heat=heatState;
+ const dragBtn=$('hudDrag');if(dragBtn.dataset.heat!==heatState)dragBtn.dataset.heat=heatState;
  // Only exceptional events interrupt the water view. Normal cues live on the rod.
  let msg='';
  if(S.follow)msg='大鱼追来 · 松手 1 秒换钓';
@@ -3615,6 +3640,11 @@ function act(a,v){
  case 'close':return closePage();
  case 'sound':audio.init();audio.set(!audio.on);State.P.muted=!audio.on;State.save();sync();if(page==='settings')openPage('settings');return;
  case 'stamina':State.P.showStamina=State.P.showStamina===false;State.save();openPage('settings');sync();return;
+ case 'drag':{
+ // 钓鱼界面底部正中的摩擦片图标：只在当前摩擦片能覆盖的档位里换下一档，立即存档并刷新图标。
+ const i=nextDragIndex();
+ State.P.drag=i;State.save();audio.play('tick',gearSound());dragHUD();sync();
+ const dl=dragLevels[i];toast(padDisc(gearNow().pad.look.color||'#b98a4e')+' 卸力 '+dl.name+' '+dl.cap+'%');return}
 
  case 'keep':return keep();
  case 'travel':
@@ -4372,7 +4402,7 @@ game.addEventListener('click',e=>{
  if(e.target===$('overlay')||e.target===$('study'))return closePage();
  let btn=e.target.closest('[data-act]');if(!btn||btn.disabled)return;
  let a=btn.dataset.act;
- if(!page&&['fight','bite','approach','submerged'].includes(current()))return;
+ if(!page&&['fight','bite','approach','submerged'].includes(current())&&a!=='drag')return;
  clearControls();audio.init();audio.play('tap');act(a,btn.dataset.v)
 });
 const keyset=['Space','Enter','ArrowLeft','ArrowRight','ArrowDown','ArrowUp','KeyA','KeyD'];

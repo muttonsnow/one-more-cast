@@ -24,8 +24,8 @@ function sync(){
  $('hud').hidden=catching;$('landed').hidden=!catching;$('hud').dataset.phase=p;
  if(!catching)$('landed').removeAttribute('data-struggle');
  wheel.hidden=!(fight||p==='waiting'||p==='approach'||p==='submerged');
- if(!fight)wheel.dataset.heat='';
- spoolHUD();padHUD();
+ if(!fight){wheel.dataset.heat='';$('hudDrag').dataset.heat=''}
+ spoolHUD();padHUD();dragHUD();
  if(catching){$('toast').hidden=true;$('rigHint').hidden=true;return}
  $('place').textContent=State.E.site;showClimate();
  $('coins').innerHTML=icon('coin')+State.P.coins;
@@ -95,6 +95,19 @@ function padHUD(){
  if(padKey===color)return;
  padKey=color;$('padWasher').setAttribute('fill',color);
 }
+// 钓鱼界面底部正中的摩擦片图标：画的就是当前装的这片（颜色随装配变），下方圆点表示它在自己档位里的第几档；
+// 点一下换到这片能覆盖的下一档。打滑发烫时边框转黄再转红，和摇轮旁的垫片同步。
+function padDisc(color){
+ return '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.6" fill="none" stroke="currentColor" stroke-width="1" opacity=".5"/><circle cx="12" cy="12" r="7.9" fill="'+color+'" stroke="#1d140c" stroke-width="1.5"/><circle cx="12" cy="12" r="5.1" fill="none" stroke="#ffffff2e" stroke-width="1.1"/><circle cx="12" cy="12" r="2.7" fill="#081f29" stroke="#ffffff40" stroke-width=".8"/></svg>';
+}
+function dragHUD(){
+ const i=dragIndex(),dl=dragLevels[i],L=dragLevelsFor(),ni=nextDragIndex(),next=dragLevels[ni],color=gearNow().pad.look.color||'#b98a4e',pos=L.indexOf(i);
+ const el=$('hudDrag'),key=i+'|'+ni+'|'+color;
+ if(el.dataset.i===key)return;
+ el.dataset.i=key;
+ el.innerHTML=padDisc(color)+'<span class="padPips" aria-hidden="true">'+L.map((k,j)=>'<i class="'+(j<=pos?'on':'')+'"></i>').join('')+'</span>';
+ el.setAttribute('aria-label','摩擦片卸力 '+dl.name+' '+dl.cap+'%，点按切到 '+next.name+' '+next.cap+'%');
+}
 // 顶部仪表读数（沿用旧版）：体力条与张力条各 0–100，体力耗尽转 finish，张力过紧/过松转 danger。
 function updateMeter(id,v){
  const el=$(id),p=Math.ceil(clamp(v,0,100));
@@ -121,6 +134,7 @@ function battleHUD(){
  // 摩擦片打滑积热：垫片发烫时摇轮旁垫片转红，贴近过热时给出提醒。
  const heat=clamp(S.padHeat||0,0,1),heatState=heat>=.72?'hot':heat>=.4?'warm':'';
  if(wheel.dataset.heat!==heatState)wheel.dataset.heat=heatState;
+ const dragBtn=$('hudDrag');if(dragBtn.dataset.heat!==heatState)dragBtn.dataset.heat=heatState;
  // Only exceptional events interrupt the water view. Normal cues live on the rod.
  let msg='';
  if(S.follow)msg='大鱼追来 · 松手 1 秒换钓';
