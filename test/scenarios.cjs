@@ -466,13 +466,18 @@ function settings(seed) {
  let saved = null; try { saved = JSON.parse(localStorage.getItem('lake-v3')).showStamina; } catch (e) {}
  const afterOff = { checked: sw() && sw().getAttribute('aria-checked'), value: cur().P.showStamina, saved };
  const fake = { phase: 'fight', stamina: 62, aim: 0, aimCenter: 0, band: .1, tension: 35, rushing: false, distance: 5, maxDistance: 9, fish: { id: 0, kg: .5 }, heavy: .2, tier: 0, load: .3, bendSide: 0, surge: 0, home: 0, swim: 'pull', paceAge: 0, runLength: 1, runWarning: 1, follow: 0, finished: false, finishTime: 0, counterFlash: 0, facing: 1, pulse: 0, age: 1, limit: 3, stow: null, target: 0, feedAge: 1, feedForce: 0, initial: 9, tries: 1, q: null };
- // Fake a mid-fight state and check the top stamina bar DOM (shown on, hidden off).
+ // Fake a mid-fight state and check the restored top instrument (energy/tension gauges + steer rail).
  Object.assign(cur().S, fake);
- const bar = $('stamina'), fill = $('staminaFill');
- cur().P.showStamina = true; battleHUD();
- const on = { hidden: bar.hidden, value: bar.getAttribute('aria-valuenow'), state: bar.dataset.state, transform: fill.style.transform };
+ const pressure = $('pressure'), energy = $('energy'), energyTitle = $('energyTitle'), track = $('track'), ctl = $('control');
+ cur().P.showStamina = true; sync(); battleHUD();
+ const on = { pressureHidden: pressure.hidden, energyHidden: energy.hidden, titleHidden: energyTitle.hidden,
+  energyNow: energy.getAttribute('aria-valuenow'), trackNow: track.getAttribute('aria-valuenow'),
+  energyT: energy.firstElementChild.style.transform, trackT: track.firstElementChild.style.transform,
+  controlHidden: ctl.hidden, dir: ctl.dataset.dir, mode: pressure.dataset.mode, energyMode: pressure.dataset.energy,
+  zoneLeft: $('zone').style.left, zoneWidth: $('zone').style.width, pinLeft: $('rodPin').style.left };
  cur().P.showStamina = false; battleHUD();
- const off = { hidden: bar.hidden };
+ const off = { energyHidden: energy.hidden, titleHidden: energyTitle.hidden, energyMode: pressure.dataset.energy,
+  controlHidden: ctl.hidden, trackNow: track.getAttribute('aria-valuenow') };
  cur().S.phase = 'ready'; // leave fight so the settings page can re-render on the next click
  sw().click();
  const afterOn = { checked: sw() && sw().getAttribute('aria-checked'), value: cur().P.showStamina };

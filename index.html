@@ -150,14 +150,32 @@ h2,h3,p{margin:0}h2{font-family:"Songti SC","STSong","SimSun",serif;letter-spaci
  #qCaption{top:calc(100% + 29px)}
 }
 
-/* 顶部横向体力条：遛鱼时显示鱼剩余体力，替代原先竿身上的五道金纹 */
-#stamina{position:absolute;top:calc(var(--safe) + 14px);left:50%;width:clamp(168px,54cqw,248px);height:14px;transform:translateX(-50%);border-radius:99px;background:#062632e0;border:1.5px solid #a7d3c6;box-shadow:0 2px 8px #02192399,inset 0 1px 2px #00000066;overflow:hidden;pointer-events:none;transition:box-shadow .12s,border-color .12s}
-#staminaFill{position:absolute;inset:0;border-radius:inherit;background:linear-gradient(90deg,#ffb043,#ffe391 70%,#fff3c4);transform-origin:left center;transition:transform .12s linear,background .2s}
-#staminaFill:after{content:"";position:absolute;left:0;right:0;top:1px;height:38%;border-radius:99px;background:#ffffff4d}
-#stamina[data-state=low] #staminaFill{background:linear-gradient(90deg,#ff5f37,#ffb24d)}
-#stamina[data-state=empty] #staminaFill{background:linear-gradient(90deg,#3fd9bb,#a8ffe4)}
-#stamina[data-flash=on]{border-color:#eafff4;box-shadow:0 0 12px #b7ffea,inset 0 0 6px #ffffff80}
-#stamina[data-flash=on] #staminaFill{filter:brightness(1.32)}
+
+/* 顶部仪表（遛鱼时显示）：体力条 + 张力条 + 左右控竿轨道，开关只控制体力条 */
+#fightHUD{--hud-top:max(8.8cqh,calc(var(--safe) + 1.15cqh + clamp(44px,10cqw + 6px,53px)));position:absolute;top:var(--hud-top);width:66%;left:17%;display:flex;flex-direction:column;align-items:center;gap:clamp(10px,4cqh,42px);pointer-events:none}
+#pressure{font-weight:650;font-variant-numeric:tabular-nums;position:static;width:100%;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:14px 14px;border-radius:15px;gap:2px 7px;padding:6px 11px;align-items:center;background:#10383dba;border:1px solid #fff8df60;box-shadow:0 2px 8px #062c3d20;opacity:.82}
+#pressure[data-energy=off]{grid-template-rows:14px}
+#pressure[data-mode=finish],#pressure[data-mode=lift]{border-color:#abfeda}
+#pressure[data-mode=danger]{border-color:#ffab7e}
+#pressure .stat-title{font-size:clamp(12px,3.4cqw,16px);color:#fff6de;line-height:1.1}
+#track,#energy{position:relative;height:5px;border-radius:8px;overflow:hidden}
+#energy{background:#cfb78955}
+#energy i{display:block;width:100%;height:100%;transform-origin:left;background:#ffce66;border-radius:8px}
+#track{background:linear-gradient(to right,#f8775b88 0 10%,#e2b47466 10% 23%,#8aefc942 23% 74%,#e2b47466 74% 90%,#f8775b88 90%)}
+#track:after{content:"";position:absolute;inset:0 26% 0 23%;border-inline:1px solid #fffbcdce}
+#track i{display:block;width:100%;height:100%;transform-origin:left;border-radius:10px;background:#7fe1b4}
+#control{grid-column:1/-1;margin-top:1px}
+#steer{display:flex;align-items:center;width:100%;gap:4.6%;height:22px}
+#aimTrack{flex:1;height:7px;position:relative;border-radius:24px;background:#0b363eec;box-shadow:0 0 0 1px #fff8da6b}
+#aimTrack:before{content:"";position:absolute;inset:24% 5%;background:repeating-linear-gradient(90deg,#fff6 0 2px,transparent 2px 10px)}
+#zone{position:absolute;top:0;bottom:0;border-radius:7px;background:#34cc91}
+#rodPin{position:absolute;transform:translate(-50%,-50%);width:8px;height:15px;top:50%;border:1px solid #fffde6;border-radius:7px;background:linear-gradient(#ffec91,#ffae35)}
+#control[data-dir=ok] #zone{background:#5befac}
+#steer svg{fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.toward{width:8%;height:auto;color:#ffffffaf;filter:drop-shadow(0 1px 2px #002324)}
+#goRight{transform:rotate(180deg)}
+#control[data-dir=left] #goLeft,#control[data-dir=right] #goRight{color:#ffd571;stroke-width:4}
+@media(max-height:660px){#pressure{padding-block:5px}}
 
 #panel .tiles{grid-template-columns:repeat(4,minmax(0,1fr));margin:0 0 1.8cqh}
 .supply-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:13px 0}
@@ -293,13 +311,25 @@ h2,h3,p{margin:0}h2{font-family:"Songti SC","STSong","SimSun",serif;letter-spaci
 </div>
 <div id="conditions"></div>
 <div id="fishing">
-<div id="stamina" role="meter" aria-label="鱼剩余体力" aria-valuemin="0" aria-valuemax="100" hidden><div id="staminaFill"></div></div>
 <div id="tip" role="status" hidden></div>
 <div id="qte" hidden aria-label="提竿时机：滑块进绿区时点击屏幕，共两次">
  <div id="qClock" aria-hidden="true"></div>
  <div class="q-lane"><div id="catchZone"></div><div id="cursor"></div></div>
  <div id="qCaption" role="status"></div>
  <div id="qSteps"><i></i><i></i></div>
+</div>
+<div id="fightHUD">
+<div id="pressure" hidden>
+ <span class="stat-title" id="energyTitle">体力</span><div id="energy" class="gauge" role="meter" aria-label="鱼的体力" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+ <span class="stat-title">张力</span><div id="track" class="gauge" role="meter" aria-label="鱼线张力" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+ <div id="control" aria-label="左右拖动控竿" hidden>
+  <div id="steer">
+   <svg class="toward" id="goLeft" viewBox="0 0 28 28"><path d="M15 5l-9 9 9 9M24 5l-9 9 9 9"/></svg>
+   <div id="aimTrack"><div id="zone"></div><div id="rodPin"></div></div>
+   <svg class="toward" id="goRight" viewBox="0 0 28 28"><path d="M15 5l-9 9 9 9M24 5l-9 9 9 9"/></svg>
+  </div>
+ </div>
+</div>
 </div>
 <div id="advice" role="status" hidden></div>
 <div id="wheel" role="group" aria-label="线轮，顺时针收线，逆时针放线" hidden>
@@ -2295,7 +2325,6 @@ function sync(){
  $('hud').hidden=catching;$('landed').hidden=!catching;$('hud').dataset.phase=p;
  wheel.hidden=!(fight||p==='waiting'||p==='approach'||p==='submerged');
  spoolHUD();
- staminaHUD();
  if(catching){$('toast').hidden=true;return}
  $('place').innerHTML=icon('pin');showClimate();
  $('coins').innerHTML=icon('coin')+State.P.coins;
@@ -2305,6 +2334,7 @@ function sync(){
  $('basketBtn').setAttribute('aria-label','鱼篮，'+State.P.basket.length+' 条鱼');
  let b=ready?State.P.bait:State.S.castingBait;
  $('qte').hidden=p!=='bite';
+ $('pressure').hidden=!fight;
  $('advice').hidden=!fight;
  $('conditions').hidden=!ready;
  if(p==='bite')qteHUD();
@@ -2348,27 +2378,34 @@ function spoolHUD(){
  wheel.toggleAttribute('data-low',low);
  wheel.setAttribute('aria-label',label);
 }
-// 顶部横向体力条：0–100 表示鱼的剩余体力，<30 转红，耗尽转青白（可收线），完美反击时闪光。
-let staminaKey='';
-function staminaHUD(){
- const s=State.S,show=s.phase==='fight'&&!s.finished&&State.P.showStamina!==false,el=$('stamina');
- el.hidden=!show;if(!show){staminaKey='';return}
- const v=clamp(s.stamina,0,100),flash=s.counterFlash>0?1:0,key=v.toFixed(1)+'|'+flash;
- if(key===staminaKey)return;staminaKey=key;
- $('staminaFill').style.transform='scaleX('+(v/100).toFixed(3)+')';
- el.dataset.state=v<=0?'empty':v<30?'low':'ok';el.dataset.flash=flash?'on':'off';
- el.setAttribute('aria-valuenow',Math.round(v));
+// 顶部仪表读数（沿用旧版）：体力条与张力条各 0–100，体力耗尽转 finish，张力过紧/过松转 danger。
+function updateMeter(id,v){
+ const el=$(id),p=Math.ceil(clamp(v,0,100));
+ if(el.getAttribute('aria-valuenow')!==String(p)){
+  el.firstElementChild.style.transform='scaleX('+p*.01+')';el.setAttribute('aria-valuenow',p)
+ }
 }
 function battleHUD(){
- wheel.hidden=State.S.finished;
+ const S=State.S,tired=S.stamina===0,held=Math.abs(S.aim-S.aimCenter)<=S.band,danger=S.tension>=84||S.tension<=15;
+ const box=$('control'),pressure=$('pressure'),advice=$('advice'),showEnergy=State.P.showStamina!==false;
+ wheel.hidden=S.finished;
  spoolHUD();
- staminaHUD();
- const advice=$('advice');
+ box.hidden=tired||!!S.follow;
+ box.dataset.dir=held?'ok':S.aim>S.aimCenter?'left':'right';
+ $('zone').style.left=(S.aimCenter+1-S.band)*50+'%';
+ $('zone').style.width=S.band*100+'%';
+ $('rodPin').style.left=(S.aim+1)*50+'%';
+ $('energyTitle').hidden=$('energy').hidden=!showEnergy;
+ pressure.dataset.energy=showEnergy?'on':'off';
+ pressure.dataset.mode=tired?'finish':danger?'danger':'';
+ updateMeter('energy',S.stamina);
+ updateMeter('track',S.tension);
+ $('track').firstElementChild.style.background=danger?'#ff815f':S.tension>70||S.tension<23?'#ffe08d':'#80edbf';
  // Only exceptional events interrupt the water view. Normal cues live on the rod.
  let msg='';
- if(State.S.follow)msg='大鱼追来 · 松手 1 秒换钓';
- else if(State.S.age<State.S.noticeUntil&&State.S.notice&&State.S.notice!=='完美提竿！')msg=State.S.notice;
- else if(State.S.stamina>0&&State.S.maxDistance-State.S.distance<3)msg='余线不足 3 米';
+ if(S.follow)msg='大鱼追来 · 松手 1 秒换钓';
+ else if(S.age<S.noticeUntil&&S.notice&&S.notice!=='完美提竿！')msg=S.notice;
+ else if(S.stamina>0&&S.maxDistance-S.distance<3)msg='余线不足 3 米';
  if(advice.textContent!==msg)advice.textContent=msg;
  advice.hidden=!msg
 }
@@ -2530,7 +2567,7 @@ function pageView(kind,arg,state){
  case 'notice':title='钓场';coins=false;html='<p>'+arg+'</p>'+button('close',icon('check'),'wide','',false,'确认');break;
  case 'settings':
  title='设置';coins=false;
- html=row('显示体力条','遛鱼时在屏幕顶部显示横向体力条，代表鱼的剩余体力；关闭后只能从鱼的动作判断',`<button class="switch" role="switch" aria-checked="${State.P.showStamina!==false}" aria-label="显示体力条" data-act="stamina"><i></i></button>`)+
+ html=row('显示体力条','遛鱼时在屏幕顶部的仪表里显示体力条，代表鱼的剩余体力；关闭后只能从鱼的动作判断',`<button class="switch" role="switch" aria-checked="${State.P.showStamina!==false}" aria-label="显示体力条" data-act="stamina"><i></i></button>`)+
  `<div class="menu-line muted">${icon('cog')} 设置会自动保存在本机浏览器</div>`;
  break;
  case 'help':
@@ -2539,7 +2576,7 @@ function pageView(kind,arg,state){
  ['tap','点水面抛竿、收竿','空格'],
  ['bobber','浮漂轻顿两次，沉没后点水面提竿','空格'],
  ['hook','提竿后看中央滑块','点击','滑块进绿区时点击屏幕，共两次'],
- ['leftRight','顺竿尖箭头横拖，亮绿即稳','← →','顶部横向体力条代表鱼的体力，耗尽后持续收线'],
+ ['leftRight','顺竿尖箭头横拖，亮绿即稳','← →','顶部仪表的体力条代表鱼的体力，耗尽后持续收线'],
  ['reel','顺时针收线，逆时针放线','D / A','右手沿圆盘转动，转得越快收放越快'],
  ['warn','摆尾蓄力时先停转','','猛冲时放线并稳住竿尖，回游时换边压竿、收线'],
  ['fish','力竭后持续收线即可上岸','空格','距岸 1.6 米内也可点水面收鱼'],

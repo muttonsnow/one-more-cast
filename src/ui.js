@@ -23,7 +23,6 @@ function sync(){
  $('hud').hidden=catching;$('landed').hidden=!catching;$('hud').dataset.phase=p;
  wheel.hidden=!(fight||p==='waiting'||p==='approach'||p==='submerged');
  spoolHUD();
- staminaHUD();
  if(catching){$('toast').hidden=true;return}
  $('place').innerHTML=icon('pin');showClimate();
  $('coins').innerHTML=icon('coin')+State.P.coins;
@@ -33,6 +32,7 @@ function sync(){
  $('basketBtn').setAttribute('aria-label','鱼篮，'+State.P.basket.length+' 条鱼');
  let b=ready?State.P.bait:State.S.castingBait;
  $('qte').hidden=p!=='bite';
+ $('pressure').hidden=!fight;
  $('advice').hidden=!fight;
  $('conditions').hidden=!ready;
  if(p==='bite')qteHUD();
@@ -76,27 +76,34 @@ function spoolHUD(){
  wheel.toggleAttribute('data-low',low);
  wheel.setAttribute('aria-label',label);
 }
-// 顶部横向体力条：0–100 表示鱼的剩余体力，<30 转红，耗尽转青白（可收线），完美反击时闪光。
-let staminaKey='';
-function staminaHUD(){
- const s=State.S,show=s.phase==='fight'&&!s.finished&&State.P.showStamina!==false,el=$('stamina');
- el.hidden=!show;if(!show){staminaKey='';return}
- const v=clamp(s.stamina,0,100),flash=s.counterFlash>0?1:0,key=v.toFixed(1)+'|'+flash;
- if(key===staminaKey)return;staminaKey=key;
- $('staminaFill').style.transform='scaleX('+(v/100).toFixed(3)+')';
- el.dataset.state=v<=0?'empty':v<30?'low':'ok';el.dataset.flash=flash?'on':'off';
- el.setAttribute('aria-valuenow',Math.round(v));
+// 顶部仪表读数（沿用旧版）：体力条与张力条各 0–100，体力耗尽转 finish，张力过紧/过松转 danger。
+function updateMeter(id,v){
+ const el=$(id),p=Math.ceil(clamp(v,0,100));
+ if(el.getAttribute('aria-valuenow')!==String(p)){
+  el.firstElementChild.style.transform='scaleX('+p*.01+')';el.setAttribute('aria-valuenow',p)
+ }
 }
 function battleHUD(){
- wheel.hidden=State.S.finished;
+ const S=State.S,tired=S.stamina===0,held=Math.abs(S.aim-S.aimCenter)<=S.band,danger=S.tension>=84||S.tension<=15;
+ const box=$('control'),pressure=$('pressure'),advice=$('advice'),showEnergy=State.P.showStamina!==false;
+ wheel.hidden=S.finished;
  spoolHUD();
- staminaHUD();
- const advice=$('advice');
+ box.hidden=tired||!!S.follow;
+ box.dataset.dir=held?'ok':S.aim>S.aimCenter?'left':'right';
+ $('zone').style.left=(S.aimCenter+1-S.band)*50+'%';
+ $('zone').style.width=S.band*100+'%';
+ $('rodPin').style.left=(S.aim+1)*50+'%';
+ $('energyTitle').hidden=$('energy').hidden=!showEnergy;
+ pressure.dataset.energy=showEnergy?'on':'off';
+ pressure.dataset.mode=tired?'finish':danger?'danger':'';
+ updateMeter('energy',S.stamina);
+ updateMeter('track',S.tension);
+ $('track').firstElementChild.style.background=danger?'#ff815f':S.tension>70||S.tension<23?'#ffe08d':'#80edbf';
  // Only exceptional events interrupt the water view. Normal cues live on the rod.
  let msg='';
- if(State.S.follow)msg='大鱼追来 · 松手 1 秒换钓';
- else if(State.S.age<State.S.noticeUntil&&State.S.notice&&State.S.notice!=='完美提竿！')msg=State.S.notice;
- else if(State.S.stamina>0&&State.S.maxDistance-State.S.distance<3)msg='余线不足 3 米';
+ if(S.follow)msg='大鱼追来 · 松手 1 秒换钓';
+ else if(S.age<S.noticeUntil&&S.notice&&S.notice!=='完美提竿！')msg=S.notice;
+ else if(S.stamina>0&&S.maxDistance-S.distance<3)msg='余线不足 3 米';
  if(advice.textContent!==msg)advice.textContent=msg;
  advice.hidden=!msg
 }
