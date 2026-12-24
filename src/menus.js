@@ -4,17 +4,17 @@ let page='',pageArg,mix,offers=[],bookPreview=null;
 // Use the same renderer as a landed fish, with no catch, price, or save operation.
 function previewBody(value){
  if(page!=='book')return;
- const id=Math.floor(value/3),tier=value%3,sp=species[id],limits=sizeLimits[id];
- if(!sp||!bodyLabels[tier])return;
- const low=[sp.min,...limits],high=[limits[0]-.01,limits[1]-.01,sp.max];
- bookPreview={phase:'landed',age:1,fish:{id,kg:low[tier]}};
+ const id=Math.floor(value/3),tier=value%3,sp=species[id],range=sizeTierRange(id,tier);
+ if(!sp||!bodyLabels[tier]||!range)return;
+ bookPreview={phase:'landed',age:1,fish:{id,kg:range[0]}};
  $('overlay').style.visibility='hidden';$('hud').hidden=true;
  const shown=$('study');shown.hidden=false;
  if(shown.dataset.id!==String(id)){
   shown.dataset.id=id;
-  shown.innerHTML=`<div class="study-top"><div>${icon('book')} ${sp.name}</div>${button('unstudy',icon('x'),'round','',false,'返回图鉴')}</div><div class="study-bottom">${bodyLabels.map((label,k)=>button('study',`<strong>${label}</strong><small>${low[k].toFixed(2)}–${high[k].toFixed(2)} kg</small>`,'study-size',id*3+k)).join('')}</div>`
+  const tiers=sizeTiers(id);
+  shown.innerHTML=`<div class="study-top"><div>${icon('book')} ${sp.name}</div>${button('unstudy',icon('x'),'round','',false,'返回图鉴')}</div><div class="study-bottom" style="--sizes:${tiers.length}">${tiers.map(({tier:k,low,high})=>button('study',`<strong>${bodyLabels[k]}</strong><small>${low.toFixed(2)}–${high.toFixed(2)} kg</small>`,'study-size',id*3+k)).join('')}</div>`
  }
- shown.querySelectorAll('.study-size').forEach((el,i)=>el.setAttribute('aria-pressed',String(i===tier)));
+ shown.querySelectorAll('.study-size').forEach(el=>el.setAttribute('aria-pressed',String(Number(el.dataset.v)%3===tier)));
  art.paint(ctx,W,H,R,bookPreview,T,State.E)
 }
 function endPreview(){

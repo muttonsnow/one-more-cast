@@ -17,7 +17,7 @@ for (const f of ['utils.js', 'data.js', 'icons.js', 'motion.js', 'species.js', '
 sandbox.species = sandbox.window.species;
 sandbox.bodyTier = sandbox.window.bodyTier;
 const { createRules, species } = sandbox;
-const { spots, traits, sizeLimits } = vm.runInContext('({ spots, traits, sizeLimits })', sandbox);
+const { spots, traits, SIZE_CUTS } = vm.runInContext('({ spots, traits, SIZE_CUTS })', sandbox);
 const vmMath = vm.runInContext('Math', sandbox);
 const realRandom = vmMath.random;
 let queue = [];
@@ -515,20 +515,22 @@ function startGame(opts) {
 
 // --- 12. big-fish test scene (kind 3): only large fish, free, no patrol --------------
 {
-  const all = Array.from({ length: species.length }, (_, i) => i);
+  // 大型只按绝对重量（≥5 kg）判定：最大体重不足 5 kg 的鲫鱼不会出现在大鱼试钓场。
+  const all = Array.from({ length: species.length }, (_, i) => i).filter(i => species[i].max >= SIZE_CUTS[1]);
+  assert.equal(all.includes(0), false, 'crucian cannot reach the 5 kg large tier');
   for (let seed = 1; seed <= 5; seed++) {
     const g = startGame({ kind: 3, seed });
     assert.equal(g.state.E.kind, 3);
     assert.equal(g.state.E.site, spots[3][seed % 5]);
     assert.equal(g.state.E.poor, false);
-    assert.deepEqual(Array.from(g.rules.fishPool()), all, 'test scene ignores season and offers every species');
+    assert.deepEqual(Array.from(g.rules.fishPool()), all, 'test scene offers every species that can reach 5 kg');
   }
   const g = startGame({ kind: 3, seed: 77, P: Object.assign(blankP(), { coins: 50, stock: [0, 4, 2, 3], bait: 3, basket: [{ id: 1, kg: 4, price: 10 }] }) });
   setRandom(0.5); useQueue();
-  for (let id = 0; id < species.length; id++) {
+  for (const id of all) {
     for (let k = 0; k < 40; k++) {
       const f = g.rules.makeFish(id);
-      assert.ok(f.kg >= sizeLimits[id][1] && f.kg <= species[id].max, `id ${id} kg ${f.kg}`);
+      assert.ok(f.kg >= Math.max(species[id].min, SIZE_CUTS[1]) && f.kg <= species[id].max, `id ${id} kg ${f.kg}`);
       assert.equal(sandbox.bodyTier(f), 2, `id ${id} must be large`);
       assert.ok(f.price >= 1);
     }
@@ -536,6 +538,7 @@ function startGame(opts) {
   for (let k = 0; k < 100; k++) {
     const id = g.rules.chooseFish(3);
     assert.ok(id >= 0 && id < species.length);
+    assert.equal(sandbox.bodyTier({ id, kg: Math.max(species[id].min, SIZE_CUTS[1]) }), 2);
   }
   // explicit min (follow-fish prize) is respected and clamped to the species max
   const prize = g.rules.makeFish(0, 1.3);

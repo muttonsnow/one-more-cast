@@ -24,7 +24,7 @@
 .bait-fans{gap:3px}
 #panel .menu-pic canvas[data-fish]{width:100%}
 .species-row .size-heading{margin:3px 0 7px;color:var(--muted)}
-.size-guide{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.size-guide{display:grid;grid-template-columns:repeat(var(--sizes,3),minmax(0,1fr));gap:5px}
 .size-guide>button{position:relative;display:grid;justify-items:center;gap:2px;padding:3px 0 8px;font-size:13px}
 #panel .size-guide canvas[data-fish]{width:96%;max-width:130px}
 #panel .size-guide.unseen canvas{filter:brightness(0) drop-shadow(0 0 6px #abf8eb80);opacity:.68}
@@ -58,7 +58,7 @@
 .study-top div{gap:.55em}
 .study-top div svg{color:#ffdb8c}
 .study-top button{width:44px}
-.study-bottom{position:absolute;bottom:calc(var(--foot) + 5cqh);left:4%;width:92%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;padding:5px}
+.study-bottom{position:absolute;bottom:calc(var(--foot) + 5cqh);left:4%;width:92%;display:grid;grid-template-columns:repeat(var(--sizes,3),minmax(0,1fr));gap:3px;padding:5px}
 .study-size{flex-direction:column;gap:4px;padding:10px 0;font-size:clamp(14px,4cqw,19px)}
 .study-size[aria-pressed=true]{color:#ffda80;filter:drop-shadow(0 0 8px #ffca6e77)}
 .study-size small{font-size:clamp(11px,3.15cqw,15px);font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}

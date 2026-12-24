@@ -35,7 +35,8 @@ function weather(dt){
  let v=State.E.rain>.23?(State.E.season==='冬'?'小雪':'小雨'):State.E.cloud>.25?'多云':'晴';if(v!==State.E.weather){State.E.weather=v;fx.showClimate()}
 }
 function fishPool(){
- if(State.E.kind===3)return species.map((sp,id)=>id);
+ // 大鱼试钓场只出能得到大型体态（≥ 5 kg）的鱼种，最大体重不足 5 kg 的鲫鱼不会出现。
+ if(State.E.kind===3)return species.map((sp,id)=>id).filter(i=>species[i].max>=SIZE_CUTS[1]);
  return species.map((sp,id)=>id).filter(i=>species[i].seasons.includes(State.E.season)&&species[i].sites.includes(State.E.kind))
 }
 function chooseFish(b){
@@ -48,8 +49,8 @@ function chooseFish(b){
 function makeFish(id,min=0){
  let f=species[id],lo=Math.max(min,f.min),v;
  if(State.E.kind===3){
-  // 大鱼试钓场：每条鱼都从该鱼种的大型下限抽起，体重在大型区间内均匀分布。
-  lo=Math.min(f.max,Math.max(lo,sizeLimits[id][1]));
+  // 大鱼试钓场：只从大型重量下限（5 kg）起抽，体重在 [max(最小抽取重量, 5 kg), 鱼种上限] 内均匀分布。
+  lo=Math.min(f.max,Math.max(lo,SIZE_CUTS[1]));
   v=lo+(f.max-lo)*Math.random()
  }else v=f.min+(f.max-f.min)*Math.random()**(has(7)?1.5:State.E.kind===2?2.25:3);
  v=+Math.min(f.max,Math.max(min,v)).toFixed(2);

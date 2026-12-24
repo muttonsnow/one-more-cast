@@ -61,13 +61,10 @@ const behavior=[
  [3.3,.86,1.10,.08],[3.75,1.07,.89,.19],[3.95,1.16,.87,.12],[3.1,1.04,1.24,.42],
  [3.15,1.12,1.13,.39],[2.9,1.02,1.28,.33],[3.5,1.18,1.04,.33],[3.2,1.19,1.17,.38]
 ];
-// Absolute mass dominates. The within-species curve passes continuously
-// through the two journal cutoffs, so one gram never resets the struggle.
+// 鱼体负荷只由绝对体重决定，不分鱼种：同样重量的鱼基础力量相同（鱼种性情仍由 S.effort 的品种系数体现）。
+// 18 kg 封顶为 1；重量连续变化，不再在换档处出现台阶。
 function fishLoad(f){
- const [mid,big]=sizeLimits[f.id],sp=species[f.id];
- const bounds=[sp.min,mid,big,sp.max],tier=bodyTier(f);
- const growth=(tier+clamp((f.kg-bounds[tier])/(bounds[tier+1]-bounds[tier])))/3;
- return .76*Math.log1p(f.kg)/Math.log(19)+.24*growth
+ return clamp(Math.log1p(f.kg)/Math.log(19),0,1)
 }
 function setFish(f,bonus=0){
  S.fish=f;

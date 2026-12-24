@@ -18,7 +18,7 @@ sandbox.species = sandbox.window.species;
 sandbox.bodyTier = sandbox.window.bodyTier;
 const { createFight, species } = sandbox;
 // top-level `const` in a vm script lives in the context's lexical scope, not on the sandbox object
-const sizeLimits = vm.runInContext('sizeLimits', sandbox);
+const SIZE_CUTS = vm.runInContext('SIZE_CUTS', sandbox);
 assert.equal(typeof createFight, 'function');
 assert.equal(typeof sandbox.document, 'undefined');
 assert.equal(typeof sandbox.localStorage, 'undefined');
@@ -67,14 +67,24 @@ function startFight(engine, state, fish) {
   engine.setFish(fish);
 }
 
-// --- 1. fishLoad: monotonic in weight, continuous across body tiers -------------
+// --- 1. fishLoad & bodyTier: purely absolute weight, monotonic, continuous ---------
 {
   const { engine, state } = setup();
   assert.equal(state.S.phase, undefined);
+  const tierAt = kg => sandbox.bodyTier({ id: 0, kg });
+  assert.deepEqual(Array.from(SIZE_CUTS), [1, 5]);
+  assert.equal(tierAt(0.99), 0);
+  assert.equal(tierAt(1), 1);
+  assert.equal(tierAt(4.99), 1);
+  assert.equal(tierAt(5), 2);
+  // Same weight gets the same tier regardless of species id; small species never reach large.
+  for (const id of [0, 1, 2, 7]) for (const kg of [0.5, 1.2, 5]) assert.equal(sandbox.bodyTier({ id, kg }), tierAt(kg));
+  assert.equal(sandbox.bodyTier({ id: 0, kg: species[0].max }), 1, 'crucian max 1.5 kg has no large tier');
+  assert.equal(sandbox.bodyTier({ id: 7, kg: species[7].min }), 1, 'golden koi min 1.2 kg has no small tier');
   for (let id = 0; id < species.length; id++) {
     const sp = species[id];
-    const limits = sizeLimits[id];
-    const weights = [sp.min, limits[0] - .001, limits[0], limits[1] - .001, limits[1], sp.max];
+    const cuts = SIZE_CUTS.filter(c => c > sp.min && c < sp.max);
+    const weights = [sp.min, ...cuts.flatMap(c => [c - 1e-6, c]), sp.max].sort((a, b) => a - b);
     let prev = -1;
     for (const kg of weights) {
       const load = engine.fishLoad({ id, kg });
@@ -82,8 +92,13 @@ function startFight(engine, state, fish) {
       assert.ok(load >= prev - 1e-12, `load not monotonic for species ${id} @ ${kg}`);
       prev = load;
     }
-    const jump = Math.abs(engine.fishLoad({ id, kg: limits[0] }) - engine.fishLoad({ id, kg: limits[0] - 1e-6 }));
-    assert.ok(jump < 1e-4, `load jumps at tier cutoff for species ${id}: ${jump}`);
+    for (const c of cuts) {
+      const jump = Math.abs(engine.fishLoad({ id, kg: c }) - engine.fishLoad({ id, kg: c - 1e-6 }));
+      assert.ok(jump < 1e-4, `load jumps at weight cutoff for species ${id}: ${jump}`);
+    }
+  }
+  for (const kg of [0.08, 0.99, 1, 4.99, 5, 18]) {
+    assert.equal(engine.fishLoad({ id: 0, kg }), engine.fishLoad({ id: 2, kg }), 'fishLoad depends only on weight');
   }
 }
 

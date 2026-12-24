@@ -27,9 +27,9 @@ function smallFish(id,tier){
  return `<canvas width="180" height="110" data-fish="${id}" ${tier==null?'':'data-tier="'+tier+'"'} role="img" aria-label="${label}"></canvas>`
 }
 function sizeGuide(id){
- const f=species[id],[medium,large]=sizeLimits[id],lo=[f.min,medium,large],hi=[medium-.01,large-.01,f.max];
- return `<div class="size-guide${State.P.records[id]?'':' unseen'}">${bodyLabels.map((name,tier)=>
- `<button data-act="study" data-v="${id*3+tier}" aria-label="全屏预览${name}${f.name}">${smallFish(id,tier)}<b>${name}</b><small>${lo[tier].toFixed(2)}–${hi[tier].toFixed(2)}</small><svg class="inspect" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="8" cy="8" r="5.5"/><path d="M12 12l5 5M8 6v4m-2-2h4"/></svg></button>`).join('')}</div>`
+ const f=species[id],tiers=sizeTiers(id);
+ return `<div class="size-guide${State.P.records[id]?'':' unseen'}" style="--sizes:${tiers.length}">${tiers.map(({tier,low,high})=>
+ `<button data-act="study" data-v="${id*3+tier}" aria-label="全屏预览${bodyLabels[tier]}${f.name}">${smallFish(id,tier)}<b>${bodyLabels[tier]}</b><small>${low.toFixed(2)}–${high.toFixed(2)}</small><svg class="inspect" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="8" cy="8" r="5.5"/><path d="M12 12l5 5M8 6v4m-2-2h4"/></svg></button>`).join('')}</div>`
 }
 function paintPreview(cv){
  const tier=Number(cv.dataset.tier??1),length=cv.width*(cv.dataset.tier==null ? .91 : [.52,.73,.94][tier]);

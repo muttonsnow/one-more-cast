@@ -13,17 +13,26 @@
   ];
 })();
 
-// Medium and large cutoffs in kg, specific to each species. A rounded weight
-// always gets the same body in the journal, the catch animation and the basket.
-const sizeLimits=[
- [.30,.85],[1.5,6],[2.5,8],[1,3.2],[1.2,3.4],[1.5,4.5],[1.6,4],[2.5,7.5]
-];
+// 小/中/大型只按绝对重量划分，与鱼种无关：不足 1 kg 为小型，1–5 kg 为中型，5 kg 及以上为大型。
+// 因此最大体重不足 5 kg 的鱼种（如鲫鱼）不会出现大型个体，最小体重超过 1 kg 的金色鲤鱼没有小型个体。
+// 临界值计入较大的一档；按结算时保留到克的重量判定，同一重量在任何鱼种、图鉴、上岸与鱼篮中体态一致。
+const SIZE_CUTS=[1,5];
 const bodyLabels=['小型','中型','大型'];
 window.bodyTier=function bodyTier(fish){
- const [med,big]=sizeLimits[fish.id];
  const grams=Math.round(fish.kg*1000);
- return grams>=Math.round(big*1000)?2:grams>=Math.round(med*1000)?1:0
+ return grams>=Math.round(SIZE_CUTS[1]*1000)?2:grams>=Math.round(SIZE_CUTS[0]*1000)?1:0
 };
 function bodyLabel(f){return bodyLabels[bodyTier(f)]}
 function bodyLength(f){return [.66,.90,1.20][bodyTier(f)]}
-
+// 某鱼种在某一档实际能抽到的重量区间（kg）；达不到该档时返回 null。
+function sizeTierRange(id,tier){
+ const sp=species[id];
+ const low=Math.max(sp.min,[sp.min,SIZE_CUTS[0],SIZE_CUTS[1]][tier]);
+ const high=Math.min(sp.max,tier<2?[SIZE_CUTS[0],SIZE_CUTS[1],sp.max][tier]-.01:sp.max);
+ return high>=low?[+low.toFixed(2),+high.toFixed(2)]:null
+}
+function sizeTiers(id){
+ const out=[];
+ for(let tier=0;tier<3;tier++){const r=sizeTierRange(id,tier);if(r)out.push({tier,low:r[0],high:r[1]})}
+ return out
+}
