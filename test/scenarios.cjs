@@ -565,6 +565,27 @@ function drag(seed) {
   const audioLog = [];
   audio.play = function (n) { audioLog.push(n); };
   cur().P.drag = 2;
+  // 钓鱼界面底部的卸力按钮：待机/等鱼/遛鱼都能切档，且不误触抛竿、收线或中断战斗。
+  const hb = () => document.getElementById('hudDrag');
+  const hread = () => ({
+    text: hb() ? hb().textContent.replace(/\s+/g, ' ').trim() : '',
+    label: hb() ? hb().getAttribute('aria-label') : '',
+    value: cur().P.drag,
+    saved: (() => { try { return JSON.parse(localStorage.getItem('lake-v3')).drag; } catch (e) { return null; } })(),
+    pe: hb() ? getComputedStyle(hb()).pointerEvents : '',
+  });
+  const hudReady0 = hread();
+  hb().click(); const hudReady1 = hread();
+  const readyPhase = cur().S.phase;
+  cur().S.phase = 'waiting'; cur().S.age = .2; cur().S.limit = 20; cur().S.initial = cur().S.distance = 9; cur().S.target = 0; cur().S.fx = .5; sync();
+  hb().click(); const hudWait = hread();
+  const waitPhase = cur().S.phase;
+  cur().S.fx = .5; cur().S.initial = 9; cur().S.age = 1;
+  Fight.setFish({ id: 2, kg: 3 }, 20);
+  cur().S.phase = 'fight'; cur().S.distance = 3; sync();
+  hb().click(); const hudFight = hread();
+  const fightPhase = cur().S.phase, fightDist = cur().S.distance;
+  cur().P.drag = 2; cur().S.phase = 'ready'; State.save();
   openPage('bag');
   const pop = () => document.getElementById('trayPop');
   const btn = () => document.getElementById('dragBtn');
@@ -588,7 +609,8 @@ function drag(seed) {
   tools[1].click();
   const hookPop = { hidden: pop().hidden, hasBtn: !!btn(), text: pop().textContent.replace(/\s+/g, ' ').trim() };
   cur().P.drag = 2; cur().S.phase = 'ready'; State.save(); closePage();
-  return { rodOpen, seq, afterCycle, hookPop, audioLog: audioLog.filter(Boolean).join(',') };
+  const hud = { hudReady0, hudReady1, readyPhase, hudWait, waitPhase, hudFight, fightPhase, fightDist };
+  return { hud, rodOpen, seq, afterCycle, hookPop, audioLog: audioLog.filter(Boolean).join(',') };
 }
 
 module.exports = { play, menus, miss, sites, boot, gauge, resume, qte, bigfish, settings, trend, drag };

@@ -196,7 +196,7 @@ function mountStorage(fish){
  function cycleDrag(){
   if(drag)return;
   State.P.drag=(dragIndex()+1)%dragLevels.length;
-  State.save();audio.init();audio.play('tick');renderPop();
+  State.save();audio.init();audio.play('tick');dragHUD();renderPop();
  }
  function rotate(){
   const a=selected;

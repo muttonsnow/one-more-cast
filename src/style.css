@@ -38,6 +38,9 @@ button:active{transform:scale(.965);filter:brightness(.91)}button:disabled{opaci
 #packBtn,#basketBtn{position:absolute;bottom:0;width:28%;height:100%}
 #packBtn{left:2%}#basketBtn{right:2%}
 #packBtn:active,#basketBtn:active{background:radial-gradient(#fff9bb52,transparent 70%)}
+#deck #hudDrag{position:absolute;left:50%;bottom:10%;transform:translateX(-50%);display:inline-flex;align-items:center;gap:4px;padding:6px 10px;border-radius:999px;background:#082731d9;border:1px solid #ffd98059;box-shadow:0 2px 5px #021921b3;color:#ffe8b6;font-size:12px;font-weight:750;line-height:1;white-space:nowrap}
+#deck #hudDrag b{color:#ffd56a;font-weight:800}
+#deck #hudDrag svg{width:14px;height:14px;color:#ffd56a}
 #basketLabel{position:absolute;left:50%;top:0;transform:translate(-50%,-44%);display:grid;place-items:center;min-width:25px;height:25px;color:#fff1b8;font-weight:850;text-shadow:0 2px 3px #261a0a,0 0 7px #301607;font-size:17px}
 .primary{color:#ffda88;filter:drop-shadow(0 2px 4px #112925)}
 #landed .primary{width:clamp(55px,min(18.8cqw,10.6cqh),84px);aspect-ratio:1;position:relative}
@@ -98,7 +101,8 @@ h2,h3,p{margin:0}h2{font-family:"Songti SC","STSong","SimSun",serif;letter-spaci
 
 
 /* Shared visual language for striking and playing a fish */
-#hud:is([data-phase=bite],[data-phase=fight],[data-phase=approach],[data-phase=submerged]) :is(#deck button,#coins,#location){pointer-events:none}
+#hud:is([data-phase=bite],[data-phase=fight],[data-phase=approach],[data-phase=submerged]) :is(#deck button:not(#hudDrag),#coins,#location){pointer-events:none}
+#hud[data-phase=bite] #deck #hudDrag{opacity:.5;pointer-events:none}
 #hud:is([data-phase=bite],[data-phase=fight]) :is(#coins,#location){visibility:hidden}
 #qte,#advice{position:absolute;left:50%;font-weight:700;transform:translateX(-50%);white-space:nowrap}
 #qte{top:40%;height:25%;width:clamp(23px,6.4cqw,29px)}

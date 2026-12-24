@@ -30,6 +30,7 @@ function sync(){
  $('sound').innerHTML=icon(audio.on?'sound':'mute');$('sound').setAttribute('aria-pressed',audio.on);$('settings').innerHTML=icon('cog');$('help').innerHTML=icon('help');
  $('basketLabel').textContent=State.P.basket.length||'';$('basketLabel').hidden=!State.P.basket.length;
  $('basketBtn').setAttribute('aria-label','鱼篮，'+State.P.basket.length+' 条鱼');
+ dragHUD();
  let b=ready?State.P.bait:State.S.castingBait;
  $('qte').hidden=p!=='bite';
  $('pressure').hidden=!fight;
@@ -75,6 +76,15 @@ function spoolHUD(){
  SPOOL_COILS.forEach((c,i)=>c.setAttribute('r',(SPOOL_INNER+thick*(i+1)/(SPOOL_COILS.length+1)).toFixed(2)));
  wheel.toggleAttribute('data-low',low);
  wheel.setAttribute('aria-label',label);
+}
+// 钓鱼界面常驻的卸力档位按钮：显示当前档位与百分比，点按循环切到下一档（提竿滑动时禁用）。
+function dragHUD(){
+ const i=clamp(Math.round(State.P.drag??dragDefault),0,dragLevels.length-1),dl=dragLevels[i],next=dragLevels[(i+1)%dragLevels.length];
+ const el=$('hudDrag');
+ if(el.dataset.i===String(i))return;
+ el.dataset.i=String(i);
+ el.innerHTML=icon('reel')+'<span>卸力 <b>'+dl.name+' '+dl.cap+'%</b></span>';
+ el.setAttribute('aria-label','卸力 '+dl.name+' '+dl.cap+'%，点按切换到 '+next.name+' '+next.cap+'%');
 }
 // 顶部仪表读数（沿用旧版）：体力条与张力条各 0–100，体力耗尽转 finish，张力过紧/过松转 danger。
 function updateMeter(id,v){

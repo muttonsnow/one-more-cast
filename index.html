@@ -45,6 +45,9 @@ button:active{transform:scale(.965);filter:brightness(.91)}button:disabled{opaci
 #packBtn,#basketBtn{position:absolute;bottom:0;width:28%;height:100%}
 #packBtn{left:2%}#basketBtn{right:2%}
 #packBtn:active,#basketBtn:active{background:radial-gradient(#fff9bb52,transparent 70%)}
+#deck #hudDrag{position:absolute;left:50%;bottom:10%;transform:translateX(-50%);display:inline-flex;align-items:center;gap:4px;padding:6px 10px;border-radius:999px;background:#082731d9;border:1px solid #ffd98059;box-shadow:0 2px 5px #021921b3;color:#ffe8b6;font-size:12px;font-weight:750;line-height:1;white-space:nowrap}
+#deck #hudDrag b{color:#ffd56a;font-weight:800}
+#deck #hudDrag svg{width:14px;height:14px;color:#ffd56a}
 #basketLabel{position:absolute;left:50%;top:0;transform:translate(-50%,-44%);display:grid;place-items:center;min-width:25px;height:25px;color:#fff1b8;font-weight:850;text-shadow:0 2px 3px #261a0a,0 0 7px #301607;font-size:17px}
 .primary{color:#ffda88;filter:drop-shadow(0 2px 4px #112925)}
 #landed .primary{width:clamp(55px,min(18.8cqw,10.6cqh),84px);aspect-ratio:1;position:relative}
@@ -105,7 +108,8 @@ h2,h3,p{margin:0}h2{font-family:"Songti SC","STSong","SimSun",serif;letter-spaci
 
 
 /* Shared visual language for striking and playing a fish */
-#hud:is([data-phase=bite],[data-phase=fight],[data-phase=approach],[data-phase=submerged]) :is(#deck button,#coins,#location){pointer-events:none}
+#hud:is([data-phase=bite],[data-phase=fight],[data-phase=approach],[data-phase=submerged]) :is(#deck button:not(#hudDrag),#coins,#location){pointer-events:none}
+#hud[data-phase=bite] #deck #hudDrag{opacity:.5;pointer-events:none}
 #hud:is([data-phase=bite],[data-phase=fight]) :is(#coins,#location){visibility:hidden}
 #qte,#advice{position:absolute;left:50%;font-weight:700;transform:translateX(-50%);white-space:nowrap}
 #qte{top:40%;height:25%;width:clamp(23px,6.4cqw,29px)}
@@ -392,6 +396,7 @@ h2,h3,p{margin:0}h2{font-family:"Songti SC","STSong","SimSun",serif;letter-spaci
 <button data-act="bag" id="packBtn" aria-label="背包"></button>
 
 <button data-act="basket" id="basketBtn" aria-label="鱼篮"><span id="basketLabel"></span></button>
+<button data-act="drag" id="hudDrag" aria-label="卸力档位，点按切换"></button>
 </div>
 </div>
 </div>
@@ -2513,6 +2518,7 @@ function sync(){
  $('sound').innerHTML=icon(audio.on?'sound':'mute');$('sound').setAttribute('aria-pressed',audio.on);$('settings').innerHTML=icon('cog');$('help').innerHTML=icon('help');
  $('basketLabel').textContent=State.P.basket.length||'';$('basketLabel').hidden=!State.P.basket.length;
  $('basketBtn').setAttribute('aria-label','鱼篮，'+State.P.basket.length+' 条鱼');
+ dragHUD();
  let b=ready?State.P.bait:State.S.castingBait;
  $('qte').hidden=p!=='bite';
  $('pressure').hidden=!fight;
@@ -2558,6 +2564,15 @@ function spoolHUD(){
  SPOOL_COILS.forEach((c,i)=>c.setAttribute('r',(SPOOL_INNER+thick*(i+1)/(SPOOL_COILS.length+1)).toFixed(2)));
  wheel.toggleAttribute('data-low',low);
  wheel.setAttribute('aria-label',label);
+}
+// 钓鱼界面常驻的卸力档位按钮：显示当前档位与百分比，点按循环切到下一档（提竿滑动时禁用）。
+function dragHUD(){
+ const i=clamp(Math.round(State.P.drag??dragDefault),0,dragLevels.length-1),dl=dragLevels[i],next=dragLevels[(i+1)%dragLevels.length];
+ const el=$('hudDrag');
+ if(el.dataset.i===String(i))return;
+ el.dataset.i=String(i);
+ el.innerHTML=icon('reel')+'<span>卸力 <b>'+dl.name+' '+dl.cap+'%</b></span>';
+ el.setAttribute('aria-label','卸力 '+dl.name+' '+dl.cap+'%，点按切换到 '+next.name+' '+next.cap+'%');
 }
 // 顶部仪表读数（沿用旧版）：体力条与张力条各 0–100，体力耗尽转 finish，张力过紧/过松转 danger。
 function updateMeter(id,v){
@@ -2878,6 +2893,11 @@ function act(a,v){
  case 'close':return closePage();
  case 'sound':audio.set(!audio.on);State.P.muted=!audio.on;State.save();sync();return;
  case 'stamina':State.P.showStamina=State.P.showStamina===false;State.save();openPage('settings');sync();return;
+ case 'drag':{
+ // 钓鱼界面底部的卸力按钮：循环切档、立即存档并刷新读数，不打断当前等鱼/遛鱼。
+ const n=dragLevels.length,i=clamp(Math.round(State.P.drag??dragDefault),0,n-1);
+ State.P.drag=(i+1)%n;State.save();audio.play('tick');dragHUD();sync();
+ const dl=dragLevels[State.P.drag];toast(icon('reel')+' 卸力 '+dl.name+' '+dl.cap+'%');return}
 
  case 'keep':return keep();
  case 'travel':
@@ -3161,7 +3181,7 @@ function mountStorage(fish){
  function cycleDrag(){
   if(drag)return;
   State.P.drag=(dragIndex()+1)%dragLevels.length;
-  State.save();audio.init();audio.play('tick');renderPop();
+  State.save();audio.init();audio.play('tick');dragHUD();renderPop();
  }
  function rotate(){
   const a=selected;
@@ -3435,7 +3455,7 @@ game.addEventListener('click',e=>{
  if(e.target===$('overlay')||e.target===$('study'))return closePage();
  let btn=e.target.closest('[data-act]');if(!btn||btn.disabled)return;
  let a=btn.dataset.act;
- if(!page&&['fight','bite','approach','submerged'].includes(current())&&!['sound','help'].includes(a))return;
+ if(!page&&['fight','bite','approach','submerged'].includes(current())&&!['sound','help','drag'].includes(a))return;
  clearControls();audio.init();audio.play('tap');act(a,btn.dataset.v)
 });
 const keyset=['Space','Enter','ArrowLeft','ArrowRight','ArrowDown','ArrowUp','KeyA','KeyD'];

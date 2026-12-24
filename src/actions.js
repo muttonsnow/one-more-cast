@@ -8,6 +8,11 @@ function act(a,v){
  case 'close':return closePage();
  case 'sound':audio.set(!audio.on);State.P.muted=!audio.on;State.save();sync();return;
  case 'stamina':State.P.showStamina=State.P.showStamina===false;State.save();openPage('settings');sync();return;
+ case 'drag':{
+ // 钓鱼界面底部的卸力按钮：循环切档、立即存档并刷新读数，不打断当前等鱼/遛鱼。
+ const n=dragLevels.length,i=clamp(Math.round(State.P.drag??dragDefault),0,n-1);
+ State.P.drag=(i+1)%n;State.save();audio.play('tick');dragHUD();sync();
+ const dl=dragLevels[State.P.drag];toast(icon('reel')+' 卸力 '+dl.name+' '+dl.cap+'%');return}
 
  case 'keep':return keep();
  case 'travel':
