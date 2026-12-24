@@ -145,7 +145,7 @@ function drawFrame(now){
  if(gap<(bookPreview?31:page?48:fast?14:31))return;
  let dt=lastFrame<0?0:Math.min(.12,gap*.001);lastFrame=now;T+=dt;
  if(!page)advanceKeys(dt);
- tick(dt);audio.update(T,State.E.rain);
+ tick(dt);idleReel(dt);audio.update(T,State.E.rain);
  if(!page||bookPreview||refreshBack||now-mainTimer>=160){
   art.paint(ctx,W,H,R,bookPreview||State.S,T,State.E);mainTimer=now;
   if(refreshBack){let bg=$('backdrop');bg.hidden=window.innerWidth<=W+1;if(!bg.hidden){bg.width=160;bg.height=200;bg.getContext('2d').drawImage(scene,0,0,160,200)}refreshBack=false}

@@ -1,17 +1,22 @@
 const game=$('game'),wheel=$('wheel'),rotor=$('rotor'),heldKeys=new Set();
 // Fingers own their controls until release, even when their paths cross.
 let finger=null,reelFinger=null,rotorAngle=0,clickTravel=0;
+let reelDriving=false,idleDist=null,lastReelPhase='',biteSpinAge=1;
+const IDLE_TURN_PER_M=TAU/1.8,IDLE_MAX_SPIN=3.2,BITE_SPIN_TIME=.85,BITE_SPIN_TURNS=.55;
 const fullSpeed=TAU*.85;
 function clearControls(){
  finger=reelFinger=null;heldKeys.clear();
  if(State.S){State.S.command=0;State.S.power=0}
+ reelDriving=false;idleDist=null;
  wheel.dataset.input=''
 }
-function rotateReel(delta){
+function rotateReel(delta,click=true){
  rotorAngle=(rotorAngle+delta)%TAU;
  rotor.style.transform='rotate('+rotorAngle+'rad)';
- clickTravel+=Math.abs(delta);
- if(clickTravel>=TAU/14){clickTravel%=TAU/14;audio.play('tick')}
+ if(click){
+  clickTravel+=Math.abs(delta);
+  if(clickTravel>=TAU/14){clickTravel%=TAU/14;audio.play('tick')}
+ }
  if(current()==='waiting'||current()==='approach'){
   const gain=delta>0&&has(4)?1.25:1;
   State.S.distance=clamp(State.S.distance-1.8*delta/TAU*gain,3,19);
@@ -130,6 +135,7 @@ window.addEventListener('keydown',e=>{
  heldKeys.add(e.code)
 });
 function advanceKeys(dt){
+ reelDriving=false;
  const keys=heldKeys,dx=+keys.has('ArrowRight')- +keys.has('ArrowLeft');
  if(!finger&&dx&&['fight','ready','waiting'].includes(current()))moveRod(State.S.aim+dx*dt*2.85);
  if(wheel.hidden||current()==='submerged')return;
@@ -142,6 +148,7 @@ function advanceKeys(dt){
   drive=.92*(+(keys.has('ArrowDown')||keys.has('KeyD'))- +(keys.has('ArrowUp')||keys.has('KeyA')));
   if(drive)rotateReel(drive*fullSpeed*dt)
  }
+ reelDriving=Math.abs(drive)>.04;
  if(drive<-.1&&State.S.feedAge>=.4&&wheel.dataset.input!=='feed'&&(!State.S.finished)){
   State.S.feedAge=0;State.S.feedForce=.55-.45*drive
  }
@@ -149,6 +156,28 @@ function advanceKeys(dt){
  if(reelFinger||drive)swingCrank();
  const mode=drive<-.04?'feed':drive>.04?'haul':'';
  if(wheel.dataset.input!==mode)wheel.dataset.input=mode
+}
+// 玩家不转线轮时：鱼咬钩（上钩瞬间）线轮自动向左（逆时针，放线）空转半圈多；
+// 遛鱼时鱼把线往外拉多少米，线轮就按同样比例向左转多少，放线不再毫无动静。
+// 自动空转不触发棘轮声，避免和玩家亲手收放的咔哒声混在一起。
+function idleReel(dt){
+ const phase=current(),s=State.S;
+ if(phase!==lastReelPhase){
+  lastReelPhase=phase;biteSpinAge=phase==='submerged'?0:1;idleDist=null
+ }
+ if(page||wheel.hidden){idleDist=null;return}
+ if(!dt)return;
+ if(phase==='submerged'&&biteSpinAge<BITE_SPIN_TIME){
+  biteSpinAge=Math.min(BITE_SPIN_TIME,biteSpinAge+dt);
+  const k=biteSpinAge/BITE_SPIN_TIME;
+  const rate=TAU*BITE_SPIN_TURNS*(Math.PI/2)*Math.sin(Math.PI*k)/BITE_SPIN_TIME;
+  if(rate>0)rotateReel(-rate*dt,false)
+ }
+ if(phase!=='fight'||s.finished||!s.stamina||s.follow){idleDist=null;return}
+ if(reelDriving){idleDist=s.distance;return}
+ if(idleDist===null){idleDist=s.distance;return}
+ const out=s.distance-idleDist;idleDist=s.distance;
+ if(out>0)rotateReel(-Math.min(out*IDLE_TURN_PER_M,IDLE_MAX_SPIN*dt),false)
 }
 function swingCrank(){
  State.S.crankUntil=T+.16;
