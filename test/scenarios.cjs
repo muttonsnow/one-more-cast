@@ -32,7 +32,7 @@ function play(seed, seconds, sampleEvery, dumpFrom, dumpTo) {
       if (s.age < s.limit && !s.q) { beginBite(); counts.bites++; }
     } else if (ph === 'bite') {
       const q = s.q;
-      if (q && s.age >= q.armed && s.age >= q.blocked && Math.abs(q.point - q.center) <= q.half * 0.55) tapQTE();
+      if (q && s.age >= q.armed && s.age >= q.blocked && Math.abs(q.point - q.center) <= q.half * 0.55) { beginSwipe(); releaseSwipe(0.75); }
     } else if (ph === 'fight') {
       if (s.stamina === 0) {
         if (!s.finished) { if (s.distance > 0.6) pushLine(1); else beginLift(); }
@@ -287,7 +287,7 @@ function gauge(seed, seconds) {
       if (s.age < s.limit && !s.q) beginBite();
     } else if (s.phase === 'bite') {
       const q = s.q;
-      if (q && s.age >= q.armed && s.age >= q.blocked && Math.abs(q.point - q.center) <= q.half * 0.55) tapQTE();
+      if (q && s.age >= q.armed && s.age >= q.blocked && Math.abs(q.point - q.center) <= q.half * 0.55) { beginSwipe(); releaseSwipe(0.75); }
     } else if (s.phase === 'fight') {
       if (s.stamina === 0) {
         if (!s.finished) { if (s.distance > 0.6) pushLine(1); else beginLift(); }
@@ -398,34 +398,45 @@ async function resume(seed) {
   };
 }
 
-// New-build only: bite QTE is tap-based. Pointerdown anywhere on the play field counts,
-// the old up/down arrow is gone, captions describe tapping, a tap outside the green zone
-// gives miss feedback, and two in-zone taps strike.
+// New-build only: bite QTE is an upward swipe. Swiping up while the marker crosses the
+// green zone sets the hook; a longer, faster swipe raises the opening stamina damage.
 function qte(seed) {
   const cur = () => (typeof State !== 'undefined') ? State : { P: P, S: S, E: E };
   const dt = 1 / 60;
   try { Object.defineProperty(Document.prototype, 'hidden', { get() { return true; }, configurable: true }); } catch (e) {}
   T = 0; enter(0, seed); T = 0;
-  const S = cur().S;
-  Object.assign(S, { phase: 'submerged', age: .1, limit: 1, fish: { id: 1, kg: 3 }, distance: 10, initial: 10, fx: .5, target: .2, tries: 1 });
-  beginBite();
-  const game = $('game'), qteEl = $('qte'), cap = $('qCaption');
-  const info = { hasArrow: !!$('qArrow'), qteHidden: qteEl.hidden, caption: cap.textContent, aria: qteEl.getAttribute('aria-label') };
-  const tap = (x, y) => game.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, button: 0, pointerId: 1, clientX: x, clientY: y }));
+  const S = cur().S, game = $('game'), qteEl = $('qte'), cap = $('qCaption'), powerBar = document.querySelector('#qPower i');
   const step = (n = 1) => { for (let i = 0; i < n; i++) { S.age += dt; moveQTE(dt); } };
-  step(30);
-  let guard = 0;
-  while (Math.abs(S.q.point - S.q.center) <= S.q.half + .015 && guard++ < 240) step();
-  const beforeMiss = { out: Math.abs(S.q.point - S.q.center) > S.q.half + .015 };
-  tap(40, 120);
-  const afterMiss = { hits: S.q.hits, miss: S.q.miss, phase: S.phase, state: qteEl.dataset.state, caption: cap.textContent };
-  step(20);
-  let taps = 0;
-  for (let i = 0; i < 600 && S.phase === 'bite'; i++) {
-    if (S.age >= S.q.armed && S.age >= S.q.blocked && Math.abs(S.q.point - S.q.center) <= S.q.half * .55) { tap(200, 300); taps++; }
-    step();
-  }
-  return { info, beforeMiss, afterMiss, taps, phase: S.phase, qteHidden: qteEl.hidden };
+  const inZone = () => Math.abs(S.q.point - S.q.center) <= S.q.half * .55;
+  const readyZone = () => { for (let i = 0; i < 600; i++) { if (S.age >= S.q.armed && S.age >= S.q.blocked && inZone()) return true; step(); } return false; };
+  const begin = () => {
+    Object.assign(S, { phase: 'submerged', age: .1, limit: 1, fish: { id: 1, kg: 3 }, distance: 10, initial: 10, fx: .5, target: .2, tries: 1 });
+    beginBite();
+  };
+  const ev = (type, x, y) => game.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, button: 0, pointerId: 1, clientX: x, clientY: y }));
+  begin();
+  const info = { hasArrow: !!$('qArrow'), qteHidden: qteEl.hidden, caption: cap.textContent, aria: qteEl.getAttribute('aria-label') };
+  // A plain tap or tiny nudge must not set the hook.
+  ev('pointerdown', 180, 420); ev('pointerup', 180, 420);
+  const tap = { hits: S.q.hits, miss: S.q.miss, phase: S.phase, caption: cap.textContent };
+  // A long upward swipe that misses the green zone is rejected with feedback.
+  step(8);
+  for (let i = 0; i < 240 && Math.abs(S.q.point - S.q.center) <= S.q.half + .08; i++) step();
+  ev('pointerdown', 180, 520); ev('pointermove', 180, 420); ev('pointermove', 180, 280); ev('pointerup', 180, 280);
+  const off = { hits: S.q.hits, miss: S.q.miss, phase: S.phase, caption: cap.textContent, state: qteEl.dataset.state };
+  // Weak in-zone swipe.
+  step(6); const okWeak = readyZone();
+  ev('pointerdown', 180, 470); ev('pointermove', 180, 425);
+  const live = { caption: cap.textContent, power: powerBar.style.transform, state: qteEl.dataset.state };
+  ev('pointerup', 180, 425);
+  const weak = { ok: okWeak, phase: S.phase, stamina: S.stamina, notice: S.notice, live };
+  // Long, fast in-zone swipe.
+  begin(); const okStrong = readyZone();
+  ev('pointerdown', 180, 640); ev('pointermove', 180, 430); ev('pointermove', 180, 220);
+  const liveStrong = { caption: cap.textContent, power: powerBar.style.transform };
+  ev('pointerup', 180, 220);
+  const strong = { ok: okStrong, phase: S.phase, stamina: S.stamina, notice: S.notice, live: liveStrong };
+  return { info, tap, off, weak, strong, phase: S.phase, qteHidden: qteEl.hidden };
 }
 
 // New-build only: the map menu exposes the big-fish test scene (kind 3), travelling

@@ -1,7 +1,8 @@
 'use strict';
-// Headless check for the tap-based bite QTE (new build only): no up/down arrow,
-// tapping the play field outside the green zone gives miss feedback, two taps
-// inside the green zone strike the fish and hide the QTE.
+// Headless check for the swipe-based bite QTE (new build only): no up/down arrow,
+// tapping or a tiny nudge does not hook the fish, a swipe that misses the green
+// zone gives feedback, and a longer/faster in-zone upward swipe sets the hook with
+// more opening stamina damage than a weak swipe.
 const { execFileSync } = require('node:child_process');
 const path = require('node:path');
 const assert = require('node:assert/strict');
@@ -16,18 +17,30 @@ const r = res.result;
 
 assert.equal(r.info.hasArrow, false, '#qArrow should be removed from the QTE UI');
 assert.equal(r.info.qteHidden, false, 'QTE should be visible during bite');
-assert.equal(r.info.caption, '滑块进绿区时点击屏幕');
-assert.ok(r.info.aria.includes('点击屏幕'), 'QTE aria-label should describe tapping: ' + r.info.aria);
+assert.equal(r.info.caption, '滑块经过绿区时向上滑动提竿');
+assert.ok(r.info.aria.includes('向上滑动'), 'QTE aria-label should describe swiping up: ' + r.info.aria);
 
-assert.equal(r.beforeMiss.out, true, 'test tap should land outside the green zone');
-assert.equal(r.afterMiss.hits, 0);
-assert.equal(r.afterMiss.miss, 1);
-assert.equal(r.afterMiss.phase, 'bite');
-assert.equal(r.afterMiss.state, 'miss');
-assert.equal(r.afterMiss.caption, '没进绿区，再点一次');
+assert.equal(r.tap.hits, 0);
+assert.equal(r.tap.miss, 0, 'a plain tap should not count as a swipe attempt');
+assert.equal(r.tap.phase, 'bite');
+assert.equal(r.tap.caption, '向上滑得更远更快些');
 
-assert.equal(r.taps, 2, 'two in-zone taps should strike');
-assert.equal(r.phase, 'fight');
+assert.equal(r.off.hits, 0);
+assert.equal(r.off.miss, 1);
+assert.equal(r.off.phase, 'bite');
+assert.equal(r.off.caption, '滑块没经过绿区，再滑一次');
+assert.equal(r.off.state, 'miss');
+
+assert.equal(r.weak.ok, true);
+assert.equal(r.weak.phase, 'fight', 'weak in-zone swipe should still hook the fish');
+assert.ok(r.weak.live.caption.startsWith('继续上滑'), 'live caption during swipe: ' + r.weak.live.caption);
+assert.ok(r.weak.live.power.includes('scaleX('), 'power bar should update during swipe: ' + r.weak.live.power);
+assert.ok(r.weak.notice.includes('鱼体力 -'), 'strike notice should show stamina damage: ' + r.weak.notice);
+
+assert.equal(r.strong.ok, true);
+assert.equal(r.strong.phase, 'fight');
+assert.ok(r.strong.stamina < r.weak.stamina, 'longer/faster swipe should deal more opening damage');
+assert.ok(r.strong.notice.includes('鱼体力 -'), r.strong.notice);
 assert.equal(r.qteHidden, true);
 
-console.log('qte.test.cjs: tap anywhere counts, out-of-zone tap gives miss feedback, 2 in-zone taps strike');
+console.log('qte.test.cjs: swipe up sets the hook, taps are ignored, off-zone gives feedback, strong swipe deals ' + (100 - r.strong.stamina) + ' vs weak ' + (100 - r.weak.stamina) + ' opening damage');

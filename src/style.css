@@ -110,9 +110,11 @@ h2,h3,p{margin:0}h2{font-family:"Songti SC","STSong","SimSun",serif;letter-spaci
 #qCaption,#advice{font-size:clamp(14px,3.95cqw,18px);line-height:1.4;letter-spacing:.035em;padding:.48em .7em}
 #qCaption,#qSteps{position:absolute;left:50%;transform:translateX(-50%)}
 #qCaption{top:calc(100% + 4.5cqh)}
-#qSteps{display:flex;gap:6px;top:calc(100% + 1.8cqh)}
-#qSteps i{width:22px;height:5px;background:#10333bba}
-#qSteps .hit{background:#ffcd63;box-shadow:0 0 6px #ffc568af}
+#qSteps{display:flex;align-items:center;gap:6px;top:calc(100% + 1.8cqh)}
+#qSteps i{display:block;width:22px;height:5px;background:#10333bba}
+#qSteps>i.hit{background:#ffcd63;box-shadow:0 0 6px #ffc568af}
+#qPower{display:block;width:46px;height:5px;background:#10333bba;overflow:hidden}
+#qPower i{width:100%;background:linear-gradient(90deg,#66eebb,#ffd467 60%,#ff8d4a);transform-origin:left;transform:scaleX(0)}
 #qte[data-state=miss] #qCaption,#advice[data-tone=red]{color:#ffb097;text-shadow:0 1px 5px #521800}
 #advice{top:24%;padding:.3em .8em;font-size:clamp(12px,3.5cqw,16px)}
 #hud:not([data-phase=ready]) #top{inset:auto auto 18% 4%;opacity:.72}

@@ -102,7 +102,7 @@ function battleHUD(){
  // Only exceptional events interrupt the water view. Normal cues live on the rod.
  let msg='';
  if(S.follow)msg='大鱼追来 · 松手 1 秒换钓';
- else if(S.age<S.noticeUntil&&S.notice&&S.notice!=='完美提竿！')msg=S.notice;
+ else if(S.age<S.noticeUntil&&S.notice)msg=S.notice;
  else if(S.stamina>0&&S.maxDistance-S.distance<3)msg='余线不足 3 米';
  if(advice.textContent!==msg)advice.textContent=msg;
  advice.hidden=!msg
@@ -119,14 +119,17 @@ function showEscape(){
  $('landed').innerHTML=`<div class="title" aria-label="鱼挣脱了"><div class="stars">${icon("broken")}</div><h1>鱼挣脱了</h1></div><div id="tipFree">${icon("tap")}</div>`
 }
 function qteHUD(){
- const q=State.S.q,win=Math.abs(q.point-q.center)<=q.half,miss=State.S.age<q.until;
+ const q=State.S.q,win=Math.abs(q.point-q.center)<=q.half,sw=!!(q.swipe&&current()==='bite');
+ const miss=State.S.age<q.until&&!sw,caught=sw?q.swipe.wasInZone:q.hits>0,power=clamp(q.power||0,0,1);
  $('qClock').style.setProperty('--left',clamp(1-State.S.age/State.S.limit));
- $('qte').dataset.state=miss?'miss':win?'in':'seek';
+ $('qte').dataset.state=miss?'miss':(win||caught)?'in':'seek';
+ $('qte').toggleAttribute('data-swipe',sw);
  $('cursor').style.top=(100*q.point)+'%';
  $('catchZone').style.height=(200*q.half)+'%';$('catchZone').style.top=(100*q.center)+'%';
- const txt=miss?q.feedback:'滑块进绿区时点击屏幕';
+ const txt=miss?q.feedback:sw?(caught?(power>=.8?'完美发力！松手起竿':'继续上滑，越快越远伤害越高'):'向上滑，让滑块经过绿区'):'滑块经过绿区时向上滑动提竿';
  if($('qCaption').textContent!==txt)$('qCaption').textContent=txt;
- $('qSteps').firstElementChild.classList.toggle('hit',q.hits>0);
+ $('qSteps').firstElementChild.classList.toggle('hit',caught||win);
+ $('qPower').firstElementChild.style.transform='scaleX('+power.toFixed(2)+')';
 }
 function sizeScene(){
  let box=$('game').getBoundingClientRect();W=box.width;H=box.height;R=Math.min(2,window.devicePixelRatio||1,Math.sqrt(1650000/(W*H)));

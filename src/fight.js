@@ -3,17 +3,16 @@
 // 所有表现与跨模块动作（清理输入、音效、震动、HUD、阶段切换、上岸）都经由 fx 回调。
 function createFight(fx){
 const S=State.S;
-// Two timed taps on the screen. Tap when the marker is inside the green zone;
-// a new pass is armed only after leaving the previous one. Taps are judged
-// against the last displayed marker position.
+// 上钩提竿 QTE：按住并向上滑动。滑动过程中滑块经过绿区即算抓准时机，
+// 滑得越远、越快，起手对鱼体力的初次伤害越高（一次有效的向上滑动即可刺鱼）。
 function beginBite(){
  if(fx.inPage()||current()!=='submerged'||S.age>=S.limit)return;
  fx.clearControls();
  const starter=!State.P.total,load=fishLoad(S.fish);
  const q=S.q={
   hits:0,miss:0,dir:Math.random()<.5?-1:1,timer:0,center:.5,
-  half:(starter?.175:.145)-.023*load,pass:(starter?.57:.49)-.048*load,point:.5,until:0,feedback:'',
-  perfect:0,armed:0,blocked:0
+  half:(starter?.175:.145)-.021*load,pass:(starter?.63:.55)-.046*load,point:.5,until:0,feedback:'',
+  power:0,swipe:null,armed:0,blocked:0
  };
  fx.hideToast();
  newPass(q);
@@ -32,27 +31,56 @@ function moveQTE(dt){
  // Reflect at both ends instead of slowing down near either edge.
  let offset=(q.start+q.dir*q.timer/q.pass+40)%2;
  q.point=1-Math.abs(1-offset);
+ if(q.swipe&&inZone())q.swipe.wasInZone=true;
  fx.qteHUD()
 }
 function missBite(reason){
+ if(S.q)S.q.swipe=null;
  fx.clearControls();fx.audio(current()==='bite'?'snap':'eddy');fx.buzz(36);fx.waitFish();
  fx.toast(icon('hook')+reason+'，等下一口',1600)
 }
-function tapQTE(){
- if(fx.inPage()||current()!=='bite')return;
- let q=S.q;
- if(S.age<q.armed||S.age<q.blocked)return;
- const error=Math.abs(q.point-q.center);
- if(error>q.half+.015){
-  q.miss++;q.blocked=S.age+.23;
+function inZone(){
+ const q=S.q;
+ return !!q&&Math.abs(q.point-q.center)<=q.half+.015
+}
+// 起手伤害只由滑动力度（距离+速度）决定：最轻 4，拉满 20。
+function hookDamage(power){
+ return Math.round(4+16*clamp(power,0,1))
+}
+function beginSwipe(){
+ if(current()!=='bite'||!S.q)return;
+ S.q.swipe={wasInZone:inZone()};
+ S.q.power=0;S.q.until=0;S.q.feedback='';
+ fx.qteHUD()
+}
+function swipeMove(power){
+ const q=S.q;
+ if(!q||!q.swipe||current()!=='bite')return;
+ q.power=clamp(power,0,1);
+ fx.qteHUD()
+}
+function swipeCancel(hint){
+ const q=S.q;
+ if(!q||!q.swipe)return;
+ q.swipe=null;q.power=0;
+ if(hint&&current()==='bite'){q.feedback='向上滑得更远更快些';q.until=S.age+.62}
+ fx.qteHUD()
+}
+function releaseSwipe(power){
+ const q=S.q;
+ if(!q||!q.swipe)return;
+ if(current()!=='bite'){q.swipe=null;return}
+ const caught=q.swipe.wasInZone;
+ q.swipe=null;
+ if(S.age<q.armed||S.age<q.blocked){q.power=0;fx.qteHUD();return}
+ if(!caught){
+  q.miss++;q.blocked=S.age+.23;q.power=0;
   if(q.miss>=3){missBite('提竿没抓准');return}
-  q.feedback='没进绿区，再点一次';
-  q.until=S.age+.53;fx.audio('tap');fx.buzz(22);fx.qteHUD();return
+  q.feedback='滑块没经过绿区，再滑一次';
+  q.until=S.age+.55;fx.audio('tap');fx.buzz(22);fx.qteHUD();return
  }
- q.hits++;if(error<.069)q.perfect++;
- if(q.hits===2){strike();return}
- fx.audio('tick');fx.buzz(20);q.dir*=-1;q.pass*=.91;
- newPass(q);fx.qteHUD()
+ q.hits=1;q.power=clamp(power,0,1);
+ strike(q.power)
 }
 
 // Quick fish change direction frequently. Heavy fish pull for longer.
@@ -87,15 +115,18 @@ function setFish(f,bonus=0){
  S.band=.94*(.416-.20*load-.028*tier)-.012*S.heavy;
  S.dashSolved=false;S.heldRuns=0;S.given=0;S.rodWork=0;
  S.braceTime=0;S.turnWork=0;S.countered=false;S.counterFlash=0;
- S.notice=bonus>=8?'完美提竿！':'';
+ S.notice='';
  S.noticeUntil=S.age+.65;
  S.maxDistance=Math.max(18,S.initial+10)+tier*1.25
 }
-function strike(){
- if(fx.inPage()||current()!=='bite'||S.q.hits<2)return;
+function strike(power=0){
+ if(fx.inPage()||current()!=='bite'||!S.q||S.q.hits<1)return;
+ const p=clamp(power,0,1),bonus=hookDamage(p);
  fx.audio('strike');fx.buzz(38);
  S.initial=S.distance=clamp(S.distance,5.5,15);
- S.fx=clamp(.5+S.target*.27,.24,.76);S.age=0;setFish(S.fish,4*S.q.perfect);
+ S.fx=clamp(.5+S.target*.27,.24,.76);S.age=0;setFish(S.fish,bonus);
+ S.notice=(p>=.8?'暴击提竿！':p>=.5?'有力提竿！':'提竿成功')+' 鱼体力 -'+bonus;
+ S.noticeUntil=S.age+1.35;
  fx.phase('fight')
 }
 function braced(){return Math.abs(S.aim-S.aimCenter)<=S.band}
@@ -326,5 +357,5 @@ function tickFight(dt){
  }
  waterMotion(dt);fx.battleHUD()
 }
-return {beginBite,moveQTE,tapQTE,strike,moveRod,pushLine,beginLift,tickFight,fishLoad,setFish,waterRead,advanceFish,pullFish,checkLine,missBite};
+return {beginBite,moveQTE,beginSwipe,swipeMove,swipeCancel,releaseSwipe,hookDamage,strike,moveRod,pushLine,beginLift,tickFight,fishLoad,setFish,waterRead,advanceFish,pullFish,checkLine,missBite};
 }

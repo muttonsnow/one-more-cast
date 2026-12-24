@@ -1,13 +1,13 @@
 const game=$('game'),wheel=$('wheel'),rotor=$('rotor'),heldKeys=new Set();
 // Fingers own their controls until release, even when their paths cross.
-let finger=null,reelFinger=null,rotorAngle=0,clickTravel=0,reelTravel=0;
+let finger=null,reelFinger=null,rotorAngle=0,clickTravel=0,reelTravel=0,swipe=null;
 let reelDriving=false,idleDist=null,lastReelPhase='',biteSpinAge=1;
 const IDLE_TURN_PER_M=TAU*1.75,IDLE_MAX_SPIN=TAU*3.5,RUSH_SPIN_BOOST=1.55,BITE_SPIN_TIME=.72,BITE_SPIN_TURNS=.78;
 const fullSpeed=TAU*.85;
 function clearControls(){
  finger=reelFinger=null;heldKeys.clear();
  if(State.S){State.S.command=0;State.S.power=0}
- reelDriving=false;idleDist=null;
+ reelDriving=false;idleDist=null;swipe=null;
  wheel.dataset.input=''
 }
 // 逆时针放线（手动或鱼拉线）带棘轮咔哒声，转得越快越密；顺时针收线有清晰的摇轮与棘爪声。
@@ -67,6 +67,44 @@ function lakeTap(){
  case 'escaped':releaseLine();break;
  }
 }
+// 提竿 QTE：按住后向上滑动。滑得越远、越快，力度越大，起手对鱼体力的初次伤害越高。
+// 有效上滑距离按竖向位移计算，横向偏得越多折减越多；速度只算真正移动之后的时间。
+function swipeSample(e,now,sw){
+ const up=sw.y0-e.clientY,side=Math.abs(e.clientX-sw.x0);
+ if(up<=0)return {eff:0,dur:.2};
+ if(up>=3&&!sw.t1)sw.t1=now;
+ const eff=up*clamp(1-side/(up*2.2+60),.3,1);
+ const dur=sw.t1?Math.max(.04,(now-sw.t1)/1000+.04):.14;
+ return {eff,dur};
+}
+function swipePower(eff,dur){
+ const dist=clamp(eff/Math.max(90,H*.24),0,1);
+ const speed=clamp((eff/dur)/Math.max(900,H*3.2),0,1);
+ return clamp(.55*dist+.45*speed,0,1);
+}
+function trackSwipe(e){
+ if(!swipe||e.pointerId!==swipe.id||current()!=='bite')return;
+ const now=performance.now(),m=swipeSample(e,now,swipe);
+ if(m.eff>swipe.bestEff){swipe.bestEff=m.eff;swipe.bestAt=now}
+ const p=swipePower(m.eff,m.dur);
+ if(Math.abs(p-swipe.power)>.008){swipe.power=p;swipeMove(p)}
+}
+function finishSwipe(e){
+ if(!swipe||e.pointerId!==swipe.id)return;
+ const sw=swipe;swipe=null;
+ if(e.type!=='pointerup'||current()!=='bite'){swipeCancel(false);return}
+ const now=performance.now(),m=swipeSample(e,now,sw);
+ if(m.eff>sw.bestEff){sw.bestEff=m.eff;sw.bestAt=now}
+ // 太短的一下（点按或轻蹭）不算提竿，只提示要滑得更远更快。
+ if(sw.bestEff<Math.max(16,H*.045)){swipeCancel(true);return}
+ const dur=Math.max(.04,(sw.bestAt-(sw.t1||sw.bestAt))/1000+.04);
+ releaseSwipe(swipePower(sw.bestEff,dur))
+}
+function keySwipe(){
+ const q=State.S.q;
+ if(current()!=='bite'||!q||swipe||State.S.age<q.blocked)return;
+ beginSwipe();releaseSwipe(.72)
+}
 game.addEventListener('pointerdown',e=>{
  if(e.button!==0)return;
  audio.init();
@@ -78,14 +116,23 @@ game.addEventListener('pointerdown',e=>{
   reelFinger={id:e.pointerId,cx:box.left+box.width/2,cy:box.top+box.height/2,radius:box.width/2,angle:null,travel:0};
   game.setPointerCapture(e.pointerId);e.preventDefault();trackReel(e);return
  }
- // 提竿 QTE：滑块进绿区时点屏幕任意位置即可，按下立即判定。
- if(current()==='bite'){e.preventDefault();tapQTE();return}
+ // 提竿 QTE：按住后向上滑动，松手结算时机与力度。
+ if(current()==='bite'){
+  e.preventDefault();
+  if(swipe)return;
+  const q=State.S.q;
+  if(!q||State.S.age<q.blocked)return;
+  swipe={id:e.pointerId,x0:x,y0:y,t1:0,bestEff:0,bestAt:0,power:0};
+  try{game.setPointerCapture(e.pointerId)}catch{}
+  beginSwipe();return
+ }
  if(finger)return;
  finger={id:e.pointerId,x,startX:x,startY:y,phase:current(),start:performance.now(),drag:false,aim:State.S.aim,last:0,pointY:y};
  if(current()==='fight')finger.range=W*.225;
  game.setPointerCapture(e.pointerId);e.preventDefault()
 });
 function drag(e){
+ if(swipe?.id===e.pointerId){trackSwipe(e);return}
  if(reelFinger?.id===e.pointerId){trackReel(e);return}
  let p=finger;
  if(!p||e.pointerId!==p.id||page||current()!==p.phase)return;
@@ -105,6 +152,7 @@ function drag(e){
 }
 game.addEventListener('pointermove',drag);
 function endPointer(e){
+ if(swipe?.id===e.pointerId){finishSwipe(e);return}
  if(reelFinger?.id===e.pointerId){
   if(e.type==='pointerup')trackReel(e);
   reelFinger=null;wheel.dataset.input='';
@@ -131,9 +179,9 @@ window.addEventListener('keydown',e=>{
  if(e.key==='Escape'){clearControls();if(page)closePage();else if(!['landed','escaped'].includes(current()))openPage('help');return}
  if(page||e.ctrlKey||e.metaKey||e.altKey||!keyset.includes(e.code))return;
  audio.init();e.preventDefault();if(e.repeat)return;
- if(e.code==='Space'){if(current()==='landed')keep();else if(current()==='bite')tapQTE();else lakeTap();return}
+ if(e.code==='Space'){if(current()==='landed')keep();else if(current()==='bite')keySwipe();else lakeTap();return}
  if(current()==='bite'){
-   if(e.code==='ArrowUp'||e.code==='ArrowDown'||e.code==='Enter')tapQTE();
+   if(e.code==='ArrowUp'||e.code==='Enter')keySwipe();
    return
  }
  heldKeys.add(e.code)

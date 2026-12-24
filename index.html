@@ -117,9 +117,11 @@ h2,h3,p{margin:0}h2{font-family:"Songti SC","STSong","SimSun",serif;letter-spaci
 #qCaption,#advice{font-size:clamp(14px,3.95cqw,18px);line-height:1.4;letter-spacing:.035em;padding:.48em .7em}
 #qCaption,#qSteps{position:absolute;left:50%;transform:translateX(-50%)}
 #qCaption{top:calc(100% + 4.5cqh)}
-#qSteps{display:flex;gap:6px;top:calc(100% + 1.8cqh)}
-#qSteps i{width:22px;height:5px;background:#10333bba}
-#qSteps .hit{background:#ffcd63;box-shadow:0 0 6px #ffc568af}
+#qSteps{display:flex;align-items:center;gap:6px;top:calc(100% + 1.8cqh)}
+#qSteps i{display:block;width:22px;height:5px;background:#10333bba}
+#qSteps>i.hit{background:#ffcd63;box-shadow:0 0 6px #ffc568af}
+#qPower{display:block;width:46px;height:5px;background:#10333bba;overflow:hidden}
+#qPower i{width:100%;background:linear-gradient(90deg,#66eebb,#ffd467 60%,#ff8d4a);transform-origin:left;transform:scaleX(0)}
 #qte[data-state=miss] #qCaption,#advice[data-tone=red]{color:#ffb097;text-shadow:0 1px 5px #521800}
 #advice{top:24%;padding:.3em .8em;font-size:clamp(12px,3.5cqw,16px)}
 #hud:not([data-phase=ready]) #top{inset:auto auto 18% 4%;opacity:.72}
@@ -320,11 +322,11 @@ h2,h3,p{margin:0}h2{font-family:"Songti SC","STSong","SimSun",serif;letter-spaci
 <div id="conditions"></div>
 <div id="fishing">
 <div id="tip" role="status" hidden></div>
-<div id="qte" hidden aria-label="提竿时机：滑块进绿区时点击屏幕，共两次">
+<div id="qte" hidden aria-label="提竿：滑块经过绿区时向上滑动，滑得越远越快提竿越有力">
  <div id="qClock" aria-hidden="true"></div>
  <div class="q-lane"><div id="catchZone"></div><div id="cursor"></div></div>
  <div id="qCaption" role="status"></div>
- <div id="qSteps"><i></i><i></i></div>
+ <div id="qSteps"><i></i><b id="qPower" aria-hidden="true"><i></i></b></div>
 </div>
 <div id="fightHUD">
 <div id="pressure" hidden>
@@ -2082,17 +2084,16 @@ return {resetState,enter,phase,weather,fishPool,chooseFish,makeFish,cast,waitFis
 // 所有表现与跨模块动作（清理输入、音效、震动、HUD、阶段切换、上岸）都经由 fx 回调。
 function createFight(fx){
 const S=State.S;
-// Two timed taps on the screen. Tap when the marker is inside the green zone;
-// a new pass is armed only after leaving the previous one. Taps are judged
-// against the last displayed marker position.
+// 上钩提竿 QTE：按住并向上滑动。滑动过程中滑块经过绿区即算抓准时机，
+// 滑得越远、越快，起手对鱼体力的初次伤害越高（一次有效的向上滑动即可刺鱼）。
 function beginBite(){
  if(fx.inPage()||current()!=='submerged'||S.age>=S.limit)return;
  fx.clearControls();
  const starter=!State.P.total,load=fishLoad(S.fish);
  const q=S.q={
   hits:0,miss:0,dir:Math.random()<.5?-1:1,timer:0,center:.5,
-  half:(starter?.175:.145)-.023*load,pass:(starter?.57:.49)-.048*load,point:.5,until:0,feedback:'',
-  perfect:0,armed:0,blocked:0
+  half:(starter?.175:.145)-.021*load,pass:(starter?.63:.55)-.046*load,point:.5,until:0,feedback:'',
+  power:0,swipe:null,armed:0,blocked:0
  };
  fx.hideToast();
  newPass(q);
@@ -2111,27 +2112,56 @@ function moveQTE(dt){
  // Reflect at both ends instead of slowing down near either edge.
  let offset=(q.start+q.dir*q.timer/q.pass+40)%2;
  q.point=1-Math.abs(1-offset);
+ if(q.swipe&&inZone())q.swipe.wasInZone=true;
  fx.qteHUD()
 }
 function missBite(reason){
+ if(S.q)S.q.swipe=null;
  fx.clearControls();fx.audio(current()==='bite'?'snap':'eddy');fx.buzz(36);fx.waitFish();
  fx.toast(icon('hook')+reason+'，等下一口',1600)
 }
-function tapQTE(){
- if(fx.inPage()||current()!=='bite')return;
- let q=S.q;
- if(S.age<q.armed||S.age<q.blocked)return;
- const error=Math.abs(q.point-q.center);
- if(error>q.half+.015){
-  q.miss++;q.blocked=S.age+.23;
+function inZone(){
+ const q=S.q;
+ return !!q&&Math.abs(q.point-q.center)<=q.half+.015
+}
+// 起手伤害只由滑动力度（距离+速度）决定：最轻 4，拉满 20。
+function hookDamage(power){
+ return Math.round(4+16*clamp(power,0,1))
+}
+function beginSwipe(){
+ if(current()!=='bite'||!S.q)return;
+ S.q.swipe={wasInZone:inZone()};
+ S.q.power=0;S.q.until=0;S.q.feedback='';
+ fx.qteHUD()
+}
+function swipeMove(power){
+ const q=S.q;
+ if(!q||!q.swipe||current()!=='bite')return;
+ q.power=clamp(power,0,1);
+ fx.qteHUD()
+}
+function swipeCancel(hint){
+ const q=S.q;
+ if(!q||!q.swipe)return;
+ q.swipe=null;q.power=0;
+ if(hint&&current()==='bite'){q.feedback='向上滑得更远更快些';q.until=S.age+.62}
+ fx.qteHUD()
+}
+function releaseSwipe(power){
+ const q=S.q;
+ if(!q||!q.swipe)return;
+ if(current()!=='bite'){q.swipe=null;return}
+ const caught=q.swipe.wasInZone;
+ q.swipe=null;
+ if(S.age<q.armed||S.age<q.blocked){q.power=0;fx.qteHUD();return}
+ if(!caught){
+  q.miss++;q.blocked=S.age+.23;q.power=0;
   if(q.miss>=3){missBite('提竿没抓准');return}
-  q.feedback='没进绿区，再点一次';
-  q.until=S.age+.53;fx.audio('tap');fx.buzz(22);fx.qteHUD();return
+  q.feedback='滑块没经过绿区，再滑一次';
+  q.until=S.age+.55;fx.audio('tap');fx.buzz(22);fx.qteHUD();return
  }
- q.hits++;if(error<.069)q.perfect++;
- if(q.hits===2){strike();return}
- fx.audio('tick');fx.buzz(20);q.dir*=-1;q.pass*=.91;
- newPass(q);fx.qteHUD()
+ q.hits=1;q.power=clamp(power,0,1);
+ strike(q.power)
 }
 
 // Quick fish change direction frequently. Heavy fish pull for longer.
@@ -2166,15 +2196,18 @@ function setFish(f,bonus=0){
  S.band=.94*(.416-.20*load-.028*tier)-.012*S.heavy;
  S.dashSolved=false;S.heldRuns=0;S.given=0;S.rodWork=0;
  S.braceTime=0;S.turnWork=0;S.countered=false;S.counterFlash=0;
- S.notice=bonus>=8?'完美提竿！':'';
+ S.notice='';
  S.noticeUntil=S.age+.65;
  S.maxDistance=Math.max(18,S.initial+10)+tier*1.25
 }
-function strike(){
- if(fx.inPage()||current()!=='bite'||S.q.hits<2)return;
+function strike(power=0){
+ if(fx.inPage()||current()!=='bite'||!S.q||S.q.hits<1)return;
+ const p=clamp(power,0,1),bonus=hookDamage(p);
  fx.audio('strike');fx.buzz(38);
  S.initial=S.distance=clamp(S.distance,5.5,15);
- S.fx=clamp(.5+S.target*.27,.24,.76);S.age=0;setFish(S.fish,4*S.q.perfect);
+ S.fx=clamp(.5+S.target*.27,.24,.76);S.age=0;setFish(S.fish,bonus);
+ S.notice=(p>=.8?'暴击提竿！':p>=.5?'有力提竿！':'提竿成功')+' 鱼体力 -'+bonus;
+ S.noticeUntil=S.age+1.35;
  fx.phase('fight')
 }
 function braced(){return Math.abs(S.aim-S.aimCenter)<=S.band}
@@ -2405,7 +2438,7 @@ function tickFight(dt){
  }
  waterMotion(dt);fx.battleHUD()
 }
-return {beginBite,moveQTE,tapQTE,strike,moveRod,pushLine,beginLift,tickFight,fishLoad,setFish,waterRead,advanceFish,pullFish,checkLine,missBite};
+return {beginBite,moveQTE,beginSwipe,swipeMove,swipeCancel,releaseSwipe,hookDamage,strike,moveRod,pushLine,beginLift,tickFight,fishLoad,setFish,waterRead,advanceFish,pullFish,checkLine,missBite};
 }
 
 ;
@@ -2514,7 +2547,7 @@ function battleHUD(){
  // Only exceptional events interrupt the water view. Normal cues live on the rod.
  let msg='';
  if(S.follow)msg='大鱼追来 · 松手 1 秒换钓';
- else if(S.age<S.noticeUntil&&S.notice&&S.notice!=='完美提竿！')msg=S.notice;
+ else if(S.age<S.noticeUntil&&S.notice)msg=S.notice;
  else if(S.stamina>0&&S.maxDistance-S.distance<3)msg='余线不足 3 米';
  if(advice.textContent!==msg)advice.textContent=msg;
  advice.hidden=!msg
@@ -2531,14 +2564,17 @@ function showEscape(){
  $('landed').innerHTML=`<div class="title" aria-label="鱼挣脱了"><div class="stars">${icon("broken")}</div><h1>鱼挣脱了</h1></div><div id="tipFree">${icon("tap")}</div>`
 }
 function qteHUD(){
- const q=State.S.q,win=Math.abs(q.point-q.center)<=q.half,miss=State.S.age<q.until;
+ const q=State.S.q,win=Math.abs(q.point-q.center)<=q.half,sw=!!(q.swipe&&current()==='bite');
+ const miss=State.S.age<q.until&&!sw,caught=sw?q.swipe.wasInZone:q.hits>0,power=clamp(q.power||0,0,1);
  $('qClock').style.setProperty('--left',clamp(1-State.S.age/State.S.limit));
- $('qte').dataset.state=miss?'miss':win?'in':'seek';
+ $('qte').dataset.state=miss?'miss':(win||caught)?'in':'seek';
+ $('qte').toggleAttribute('data-swipe',sw);
  $('cursor').style.top=(100*q.point)+'%';
  $('catchZone').style.height=(200*q.half)+'%';$('catchZone').style.top=(100*q.center)+'%';
- const txt=miss?q.feedback:'滑块进绿区时点击屏幕';
+ const txt=miss?q.feedback:sw?(caught?(power>=.8?'完美发力！松手起竿':'继续上滑，越快越远伤害越高'):'向上滑，让滑块经过绿区'):'滑块经过绿区时向上滑动提竿';
  if($('qCaption').textContent!==txt)$('qCaption').textContent=txt;
- $('qSteps').firstElementChild.classList.toggle('hit',q.hits>0);
+ $('qSteps').firstElementChild.classList.toggle('hit',caught||win);
+ $('qPower').firstElementChild.style.transform='scaleX('+power.toFixed(2)+')';
 }
 function sizeScene(){
  let box=$('game').getBoundingClientRect();W=box.width;H=box.height;R=Math.min(2,window.devicePixelRatio||1,Math.sqrt(1650000/(W*H)));
@@ -3172,14 +3208,14 @@ function mountStorage(fish){
 // input
 const game=$('game'),wheel=$('wheel'),rotor=$('rotor'),heldKeys=new Set();
 // Fingers own their controls until release, even when their paths cross.
-let finger=null,reelFinger=null,rotorAngle=0,clickTravel=0,reelTravel=0;
+let finger=null,reelFinger=null,rotorAngle=0,clickTravel=0,reelTravel=0,swipe=null;
 let reelDriving=false,idleDist=null,lastReelPhase='',biteSpinAge=1;
 const IDLE_TURN_PER_M=TAU*1.75,IDLE_MAX_SPIN=TAU*3.5,RUSH_SPIN_BOOST=1.55,BITE_SPIN_TIME=.72,BITE_SPIN_TURNS=.78;
 const fullSpeed=TAU*.85;
 function clearControls(){
  finger=reelFinger=null;heldKeys.clear();
  if(State.S){State.S.command=0;State.S.power=0}
- reelDriving=false;idleDist=null;
+ reelDriving=false;idleDist=null;swipe=null;
  wheel.dataset.input=''
 }
 // 逆时针放线（手动或鱼拉线）带棘轮咔哒声，转得越快越密；顺时针收线有清晰的摇轮与棘爪声。
@@ -3239,6 +3275,44 @@ function lakeTap(){
  case 'escaped':releaseLine();break;
  }
 }
+// 提竿 QTE：按住后向上滑动。滑得越远、越快，力度越大，起手对鱼体力的初次伤害越高。
+// 有效上滑距离按竖向位移计算，横向偏得越多折减越多；速度只算真正移动之后的时间。
+function swipeSample(e,now,sw){
+ const up=sw.y0-e.clientY,side=Math.abs(e.clientX-sw.x0);
+ if(up<=0)return {eff:0,dur:.2};
+ if(up>=3&&!sw.t1)sw.t1=now;
+ const eff=up*clamp(1-side/(up*2.2+60),.3,1);
+ const dur=sw.t1?Math.max(.04,(now-sw.t1)/1000+.04):.14;
+ return {eff,dur};
+}
+function swipePower(eff,dur){
+ const dist=clamp(eff/Math.max(90,H*.24),0,1);
+ const speed=clamp((eff/dur)/Math.max(900,H*3.2),0,1);
+ return clamp(.55*dist+.45*speed,0,1);
+}
+function trackSwipe(e){
+ if(!swipe||e.pointerId!==swipe.id||current()!=='bite')return;
+ const now=performance.now(),m=swipeSample(e,now,swipe);
+ if(m.eff>swipe.bestEff){swipe.bestEff=m.eff;swipe.bestAt=now}
+ const p=swipePower(m.eff,m.dur);
+ if(Math.abs(p-swipe.power)>.008){swipe.power=p;swipeMove(p)}
+}
+function finishSwipe(e){
+ if(!swipe||e.pointerId!==swipe.id)return;
+ const sw=swipe;swipe=null;
+ if(e.type!=='pointerup'||current()!=='bite'){swipeCancel(false);return}
+ const now=performance.now(),m=swipeSample(e,now,sw);
+ if(m.eff>sw.bestEff){sw.bestEff=m.eff;sw.bestAt=now}
+ // 太短的一下（点按或轻蹭）不算提竿，只提示要滑得更远更快。
+ if(sw.bestEff<Math.max(16,H*.045)){swipeCancel(true);return}
+ const dur=Math.max(.04,(sw.bestAt-(sw.t1||sw.bestAt))/1000+.04);
+ releaseSwipe(swipePower(sw.bestEff,dur))
+}
+function keySwipe(){
+ const q=State.S.q;
+ if(current()!=='bite'||!q||swipe||State.S.age<q.blocked)return;
+ beginSwipe();releaseSwipe(.72)
+}
 game.addEventListener('pointerdown',e=>{
  if(e.button!==0)return;
  audio.init();
@@ -3250,14 +3324,23 @@ game.addEventListener('pointerdown',e=>{
   reelFinger={id:e.pointerId,cx:box.left+box.width/2,cy:box.top+box.height/2,radius:box.width/2,angle:null,travel:0};
   game.setPointerCapture(e.pointerId);e.preventDefault();trackReel(e);return
  }
- // 提竿 QTE：滑块进绿区时点屏幕任意位置即可，按下立即判定。
- if(current()==='bite'){e.preventDefault();tapQTE();return}
+ // 提竿 QTE：按住后向上滑动，松手结算时机与力度。
+ if(current()==='bite'){
+  e.preventDefault();
+  if(swipe)return;
+  const q=State.S.q;
+  if(!q||State.S.age<q.blocked)return;
+  swipe={id:e.pointerId,x0:x,y0:y,t1:0,bestEff:0,bestAt:0,power:0};
+  try{game.setPointerCapture(e.pointerId)}catch{}
+  beginSwipe();return
+ }
  if(finger)return;
  finger={id:e.pointerId,x,startX:x,startY:y,phase:current(),start:performance.now(),drag:false,aim:State.S.aim,last:0,pointY:y};
  if(current()==='fight')finger.range=W*.225;
  game.setPointerCapture(e.pointerId);e.preventDefault()
 });
 function drag(e){
+ if(swipe?.id===e.pointerId){trackSwipe(e);return}
  if(reelFinger?.id===e.pointerId){trackReel(e);return}
  let p=finger;
  if(!p||e.pointerId!==p.id||page||current()!==p.phase)return;
@@ -3277,6 +3360,7 @@ function drag(e){
 }
 game.addEventListener('pointermove',drag);
 function endPointer(e){
+ if(swipe?.id===e.pointerId){finishSwipe(e);return}
  if(reelFinger?.id===e.pointerId){
   if(e.type==='pointerup')trackReel(e);
   reelFinger=null;wheel.dataset.input='';
@@ -3303,9 +3387,9 @@ window.addEventListener('keydown',e=>{
  if(e.key==='Escape'){clearControls();if(page)closePage();else if(!['landed','escaped'].includes(current()))openPage('help');return}
  if(page||e.ctrlKey||e.metaKey||e.altKey||!keyset.includes(e.code))return;
  audio.init();e.preventDefault();if(e.repeat)return;
- if(e.code==='Space'){if(current()==='landed')keep();else if(current()==='bite')tapQTE();else lakeTap();return}
+ if(e.code==='Space'){if(current()==='landed')keep();else if(current()==='bite')keySwipe();else lakeTap();return}
  if(current()==='bite'){
-   if(e.code==='ArrowUp'||e.code==='ArrowDown'||e.code==='Enter')tapQTE();
+   if(e.code==='ArrowUp'||e.code==='Enter')keySwipe();
    return
  }
  heldKeys.add(e.code)
@@ -3407,7 +3491,11 @@ function keep(){return Rules.keep()}
 function tick(dt){return Rules.tick(dt)}
 function beginBite(){return Fight.beginBite()}
 function moveQTE(dt){return Fight.moveQTE(dt)}
-function tapQTE(){return Fight.tapQTE()}
+function beginSwipe(){return Fight.beginSwipe()}
+function swipeMove(power){return Fight.swipeMove(power)}
+function swipeCancel(hint){return Fight.swipeCancel(hint)}
+function releaseSwipe(power){return Fight.releaseSwipe(power)}
+function hookDamage(power){return Fight.hookDamage(power)}
 function strike(){return Fight.strike()}
 function moveRod(x){return Fight.moveRod(x)}
 function pushLine(power){return Fight.pushLine(power)}

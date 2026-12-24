@@ -41,7 +41,11 @@ function keep(){return Rules.keep()}
 function tick(dt){return Rules.tick(dt)}
 function beginBite(){return Fight.beginBite()}
 function moveQTE(dt){return Fight.moveQTE(dt)}
-function tapQTE(){return Fight.tapQTE()}
+function beginSwipe(){return Fight.beginSwipe()}
+function swipeMove(power){return Fight.swipeMove(power)}
+function swipeCancel(hint){return Fight.swipeCancel(hint)}
+function releaseSwipe(power){return Fight.releaseSwipe(power)}
+function hookDamage(power){return Fight.hookDamage(power)}
 function strike(){return Fight.strike()}
 function moveRod(x){return Fight.moveRod(x)}
 function pushLine(power){return Fight.pushLine(power)}
