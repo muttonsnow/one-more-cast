@@ -1,5 +1,6 @@
 // storage.js — 背包与鱼篮的界面层：把 State.P 组装成网格物品，渲染、选中、拖拽、旋转与翻页。
 // 纯摆放算法在 grid.js（createBoard）；这里只负责物品外观、DOM 与交互，坐标变化后调用 State.save()。
+// 托盘默认只展示物品；点击物品才在附近弹出小浮窗，集中显示说明与操作按钮。
 function storageItems(fish,slots){
  const items=[];
  if(fish)State.P.basket.forEach((f,i)=>{
@@ -61,43 +62,82 @@ function storedRod(vertical){
 }
 
 function mountStorage(fish){
- let board=storageGrid(fish),z=board.items[0]?.z||0,selected=null,drag=null;
+ let board=storageGrid(fish),z=board.items[0]?.z||0,selected=null,drag=null,suppress=false;
  const host=$('trays');
- function detail(a){
-  if(!a)return '<div class="empty-slot">'+icon('fish')+' 暂无鱼获</div>';
-  const {key,i,name}=a;
-  if(fish){
-   const f=State.P.basket[i];
-   return row(species[f.id].name+' '+grade(species[f.id].rarity),bodyLabel(f)+' · '+f.kg.toFixed(2)+' kg',button('split',icon('split'),'sub',i,false,'拆解'+name)+button('sell',cash(f.price),'btn',i,false,'出售'+name))
-  }
-  if(a.type==='tool'){
-   let m=key==='rod'?'韧线纤维':'润滑油';
-   return row(name,State.P[key]?'已装配':matIcon(m)+' '+m+' ×2',button('upgrade',icon(State.P[key]?'check':'plus'),'sub',key,State.P[key]||State.P.bag[m]<2,'升级'+name),a.art)
-  }
-  if(a.type==='lure'){
-   let id=+key.slice(1),on=State.P.bait===id;
-   return row(name+' × '+a.n,id===3?'活饵有巡查风险':species.filter(s=>s.bait===id).map(s=>s.name).join(' · '),button('equip',icon(on?'check':'hook')+(on?'已挂':'挂钩'),'btn',id,on),a.art)
-  }
-  let gear=['韧线纤维','润滑油'].indexOf(key);
-  return row(name+' × '+a.n,gear<0?'制饵材料':['升级钓竿','升级鱼钩'][gear],gear<0?button('craft',icon('bowl'),'sub','',false,'制饵'):'',a.art)
- }
  function area(x,y,w,h){return (y+1)+'/'+(x+1)+'/span '+h+'/span '+w}
  const {cols,rows}=board;
  const nav=(id,label,aria)=>'<button id="'+id+'" aria-label="'+aria+'">'+label+'</button>';
- const pager='<div id="slotPages">'+nav('prevSlot',icon('back'),'上一页')+'<b id="slotPage"></b>'+nav('nextSlot',icon('arrow'),'下一页')+'</div>';
- host.innerHTML='<div class="traybar">'+(fish?icon('fish')+'<b>'+State.P.basket.length+'/32</b>':icon('tap')+' 拖放')+
-  '<span class="space"></span>'+pager+nav('turnSlot',icon('turn')+'旋转','旋转选中的物品')+nav('tidy','整理','自动整理')+'</div>'+
+ host.innerHTML='<div id="trayWrap" class="trayWrap"><div class="trayCase">'+
+  '<i class="brass tl"></i><i class="brass tr"></i><i class="brass bl"></i><i class="brass br"></i>'+
   '<div id="gridTray" class="'+(fish?'aquatic':'')+'" style="--cols:'+cols+';--rows:'+rows+'">'+
   Array.from({length:rows*cols},(_,k)=>'<i style="grid-area:'+area(k%cols,Math.floor(k/cols),1,1)+'"></i>').join('')+
-  '<div id="dropSlot" hidden></div></div><div id="slotInfo"></div>';
- const tray=$('gridTray'),preview=$('dropSlot'),turn=$('turnSlot'),prev=$('prevSlot'),next=$('nextSlot');
- function select(a){
-  selected?.el.setAttribute('aria-pressed','false');
-  selected=a;
-  a?.el.setAttribute('aria-pressed','true');
-  turn.disabled=!a||a.w===a.h;
-  $('slotInfo').innerHTML=detail(a)
+  '<div id="dropSlot" hidden></div></div></div>'+
+  '<div id="trayEmpty" role="status"'+(board.items.length?' hidden':'')+'>'+(fish?'鱼篮里还没有鱼':'暂无物品')+'</div>'+
+  '<div id="trayPop" role="dialog" hidden></div></div>'+
+  '<div id="slotPages"'+(board.count<2?' hidden':'')+'>'+nav('prevSlot',icon('back'),'上一页')+'<b id="slotPage"></b>'+nav('nextSlot',icon('arrow'),'下一页')+'</div>';
+ const tray=$('gridTray'),preview=$('dropSlot'),wrap=$('trayWrap'),pop=$('trayPop'),empty=$('trayEmpty'),prev=$('prevSlot'),next=$('nextSlot');
+
+ // —— 小浮窗内容：只展示被点击物品的说明与相关按钮 ——
+ const rotBtn=a=>a.w!==a.h?`<button class="popAct" data-op="rotate" id="turnSlot" aria-label="旋转${a.name}">${icon('turn')}旋转</button>`:'';
+ const bagLinks=(withCraft=true)=>`<div class="pop-links"><button data-op="tidy" id="tidy">整理</button>${withCraft?'<button data-act="craft" data-v="">制饵</button>':''}<button data-act="book" data-v="">图鉴</button><button data-act="shop" data-v="">商店</button></div>`;
+ function popHTML(a){
+  if(fish){
+   const f=State.P.basket[a.i],sp=species[f.id];
+   const total=State.P.basket.reduce((s,v)=>s+v.price,0);
+   return `<div class="pop-head"><strong>${sp.name}</strong>${grade(sp.rarity)}</div>
+    <small class="pop-meta">${bodyLabel(f)} · ${f.kg.toFixed(2)} kg</small>
+    <div class="pop-acts">${rotBtn(a)}<button class="popAct" data-act="split" data-v="${a.i}" aria-label="拆解${a.name}">${icon('split')}拆解</button><button class="popAct hot" data-act="sell" data-v="${a.i}" aria-label="出售${a.name}，${f.price} 币">出售 ${cash(f.price)}</button></div>
+    <div class="pop-links"><button data-op="tidy" id="tidy">整理</button>${State.P.basket.length>1?`<button data-act="sellAll" aria-label="全部出售，共 ${total} 币">全卖 ${cash(total)}</button>`:''}</div>`
+  }
+  if(a.type==='tool'){
+   const rod=a.key==='rod',has=State.P[a.key],m=rod?'韧线纤维':'润滑油';
+   const name=rod?(has?'竹节竿':'基础竿'):(has?'细刃钩':'普通钩');
+   const desc=rod?(has?'收线 +13% · 张力 −14%':'基础竿'):(has?'咬钩 +9%':'普通钩');
+   const req=has?`${icon('check')}已装配`:`${matIcon(m)} ${matShort(m)} ${State.P.bag[m]}/2`;
+   const up=has?`<button class="popAct" disabled>${icon('check')}已装配</button>`:button('upgrade',icon('plus')+'升级','popAct'+(State.P.bag[m]>=2?' hot':''),a.key,State.P.bag[m]<2,'升级'+name);
+   return `<div class="pop-head"><strong>${name}</strong></div><small class="pop-meta">${desc} · ${req}</small><div class="pop-acts">${rotBtn(a)}${up}</div>${bagLinks()}`
+  }
+  if(a.type==='lure'){
+   const id=+a.key.slice(1),on=State.P.bait===id,name=baitNames[id];
+   const fans=species.filter(s=>s.bait===id).map(s=>s.name).join(' · ');
+   const equip=on?`<button class="popAct" disabled>${icon('check')}已挂</button>`:button('equip',icon('hook')+'挂钩','popAct hot',id,id&&!State.P.stock[id],'挂'+name);
+   return `<div class="pop-head"><strong>${name}</strong><span class="pop-n">× ${a.n}</span></div><small class="pop-meta">${id===3?'活饵 · 巡查风险 · ':''}${fans}</small><div class="pop-acts">${rotBtn(a)}${equip}<button class="popAct" data-act="bait" data-v="">${icon('bait')}换饵</button></div>${bagLinks()}`
+  }
+  const gear=['韧线纤维','润滑油'].indexOf(a.key);
+  const desc=gear<0?'制饵材料':gear===0?'升级钓竿材料 ×2':'升级鱼钩材料 ×2';
+  const craft=gear<0?button('craft',icon('bowl')+'制饵','popAct hot','',false,'制饵'):'';
+  return `<div class="pop-head"><strong>${a.name}</strong><span class="pop-n">× ${a.n}</span></div><small class="pop-meta">${desc}</small>${craft||rotBtn(a)?`<div class="pop-acts">${rotBtn(a)}${craft}</div>`:''}${bagLinks(!craft)}`
  }
+ function renderPop(){
+  if(!pop)return;
+  if(!selected||selected.el.hidden){pop.hidden=true;pop.innerHTML='';return}
+  pop.innerHTML=popHTML(selected);pop.hidden=false;
+  const w=wrap.getBoundingClientRect(),r=selected.el.getBoundingClientRect();
+  const pw=pop.offsetWidth,ph=pop.offsetHeight;
+  const left=Math.max(4,Math.min(Math.round(r.left-w.left+r.width/2-pw/2),w.width-pw-4));
+  let top=Math.round(r.top-w.top-ph-8);
+  if(top<4)top=Math.round(r.bottom-w.top+8);
+  pop.style.left=left+'px';pop.style.top=top+'px';
+ }
+ function markSelected(a){
+  selected?.el.setAttribute('aria-pressed','false');
+  selected=a||null;
+  selected?.el.setAttribute('aria-pressed','true');
+ }
+ function select(a){markSelected(a);renderPop()}
+ function pick(a){if(drag)return;select(selected===a?null:a)}
+
+ pop.onclick=e=>{
+  const b=e.target.closest('button[data-op]');
+  if(!b||b.disabled)return;
+  if(b.dataset.op==='rotate')rotate();
+  else if(b.dataset.op==='tidy')tidy();
+ };
+ host.onkeydown=e=>{if(e.key==='Escape'&&selected){e.preventDefault();select(null)}};
+ host.onpointerdown=e=>{
+  if(e.target===tray||e.target===wrap||e.target===empty||e.target.classList.contains('trayCase')||e.target.classList.contains('brass'))select(null);
+ };
+
  function position(a){
   const el=a.el;
   el.style.gridArea=area(a.x,a.y,a.w,a.h);
@@ -127,18 +167,19 @@ function mountStorage(fish){
    if(!a.el.hidden)position(a)
   }
   markCells();
-  if(!drag)select(focus||board.items.find(a=>a.key==='b'+State.P.bait)||board.items.find(a=>a.z===z))
+  select(focus&&focus.z===z&&board.items.includes(focus)?focus:null);
  }
  prev.onclick=()=>{if(!drag)show(z-1)};
  next.onclick=()=>{if(!drag)show(z+1)};
- $('tidy').onclick=()=>{
+ function tidy(){
   if(drag)return;
-  const index=selected?.i;
+  const index=selected?.i,old=z;
+  selected=null;
   board=storageGrid(fish,true);
   bindItems();
   const focus=board.items.find(a=>a.i===index);
-  show(focus?.z||0,focus)
- };
+  show(focus?focus.z:old,focus||null);
+ }
  function rotate(){
   const a=selected;
   if(!a||a.w===a.h||drag)return;
@@ -149,9 +190,8 @@ function mountStorage(fish){
    if(d<distance&&board.fits(a,x,y,z,a.h,a.w)){distance=d;best={x,y}}
   }
   if(!best)return toast('没有足够的空间',1100);
-  board.place(a,best.x,best.y,z,true);position(a);markCells();State.save()
+  board.place(a,best.x,best.y,z,true);position(a);markCells();State.save();renderPop();
  }
- turn.onclick=rotate;
  // A full page can still be rearranged by exchanging two equal footprints.
  function target(a,x,y){
   if(board.fits(a,x,y,z))return {x,y};
@@ -167,9 +207,9 @@ function mountStorage(fish){
  }
  function begin(e,a){
   if(drag||e.button!==0)return;
-  select(a);
   const el=a.el;
   el.setPointerCapture(e.pointerId);
+  pop.hidden=true;
   const cell=tray.children[0].getBoundingClientRect();
   drag={id:e.pointerId,a,startX:e.clientX,startY:e.clientY,
    stepX:tray.children[1].getBoundingClientRect().left-cell.left,
@@ -179,7 +219,7 @@ function mountStorage(fish){
   if(e.pointerId!==drag?.id)return;
   const d=drag,a=d.a,dx=e.clientX-d.startX,dy=e.clientY-d.startY;
   if(!d.moved&&Math.hypot(dx,dy)<5)return;
-  if(!d.moved){d.moved=true;markCells()}
+  if(!d.moved){d.moved=true;markSelected(a);markCells()}
   a.el.classList.add('dragging');
   a.el.style.transform='translate('+dx+'px,'+dy+'px)';
   // Hover a page arrow to carry the same item between trays.
@@ -207,6 +247,7 @@ function mountStorage(fish){
   clearTimeout(timer);drag=null;preview.hidden=true;
   a.el.style.transform='';a.el.classList.remove('dragging','invalid');
   if(!moved)return;
+  suppress=true;setTimeout(()=>{suppress=false},0);
   if(e.type==='pointerup'&&dest)commit(a,dest);
   else show(a.z,a)
  }
@@ -215,9 +256,9 @@ function mountStorage(fish){
   for(const a of board.items){
    const el=a.el=document.createElement('button');
    el.className='piece '+a.type;
-   el.innerHTML=a.art+(a.n?'<b>'+a.n+'</b>':'')+(a.key==='b'+State.P.bait?'<em>'+icon('check')+'</em>':'');
+   el.innerHTML=a.art;
    tray.append(el);
-   el.onclick=()=>{if(!drag)select(a)};
+   el.onclick=()=>{if(drag||suppress)return;pick(a)};
    el.onkeydown=e=>{
     if(drag||e.altKey||e.metaKey||e.ctrlKey)return;
     const step={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];

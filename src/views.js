@@ -60,8 +60,7 @@ function pageView(kind,arg,state){
  `<div class="menu-line muted">${icon('spark')} 换点重置强化</div>`;break;
  case 'bag':
  title='背包';
- html=`<div class="tiles">${button('bait',baitIcon(State.P.bait)+'<b>换饵</b>','tile','',false,'换饵，当前'+baitNames[State.P.bait])}${tile('craft','bowl','制饵')}${tile('shop','store','商店')}${tile('book','book','图鉴')}</div>
- <div id="trays"></div>`;break;
+ html='<div id="trays"></div>';break;
  case 'shop':
  title='商店';back='bag';
  for(let i of [7,8,0,1,2,3,4,5,6]){
@@ -95,10 +94,7 @@ function pageView(kind,arg,state){
  title='选一项强化';coins=false;html=state.offers.map(i=>button('pick',perkBody(i)+icon('plus'),'choice perk',i,false,traits[i].join('，'))).join('');break;
  case 'basket':
  title='鱼篮';
- let sum=State.P.basket.reduce((a,b)=>a+b.price,0),kg=State.P.basket.reduce((a,b)=>a+b.kg,0);
- html='<div id="trays"></div>';
- if(State.P.basket.length>1)html+=button('sellAll',icon('sell')+'全卖 · '+kg.toFixed(2)+' kg '+cash(sum),'wide','',false,'全部出售，获得 '+sum+' 币');
- break;
+ html='<div id="trays"></div>';break;
  case 'split':{
  let f=State.P.basket[arg],sp=species[f.id];title=bodyLabel(f)+sp.name;back='basket';html=`<div class="menu-line">${smallFish(f.id,bodyTier(f))}${icon('arrow')} ${material(sp.mat,2)} ${material(sp.gear,1)}</div><div class="menu-line">${icon('spice')} 香料 20%</div>`+button('salvage',icon('split')+'确认拆解','wide',arg);break}
  case 'craft':

@@ -242,52 +242,61 @@ h2,h3,p{margin:0}h2{font-family:"Songti SC","STSong","SimSun",serif;letter-spaci
 .study-size small{font-size:clamp(11px,3.15cqw,15px);font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
 @media(pointer:coarse){.guide kbd{display:none}}
 
-/* One shared seam per slot edge. Multi-cell items cover the interior seams. */
-.traybar,.traybar button,#slotPages,.empty-slot{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--muted)}
-.traybar{margin:0 0 1.6cqh;min-height:40px;white-space:nowrap}
-.traybar button{padding:0 10px;height:42px;color:var(--action)}
-.traybar>svg{width:20px;height:20px}
-.traybar #tidy{padding-right:2px}
-#slotPages{gap:1px;margin-right:4px}
-#slotPages b{font-size:13px;min-width:28px;text-align:center}
-#slotPages button{width:36px;padding:0}
-#slotPages button:disabled{opacity:.33}
-.empty-slot{justify-content:center;height:65px}
-#gridTray{position:relative;display:grid;grid-template:repeat(var(--rows),minmax(0,1fr))/repeat(var(--cols),minmax(0,1fr));aspect-ratio:var(--cols)/var(--rows);--seam:#b5e6da47;background:#06293655;box-shadow:inset 1px 1px var(--seam)}
+/* 托盘：参考鱼篮的深色网格板 + 木框铜角。默认只展示物品，点击后才在小浮窗里显示说明与按钮。 */
+#overlay:has(#trays){align-items:center}
+.trayWrap{position:relative;margin:0 -4%}
+.trayCase{position:relative;padding:clamp(10px,3cqw,14px);border-radius:12px;
+ background:linear-gradient(138deg,#4d3825 0,#2b1d13 28%,#1a120c 54%,#34231a 78%,#130d09 100%);
+ box-shadow:0 14px 26px #00151bd9,0 3px 6px #000000a6,inset 0 1px 0 #c39a6266,inset 0 -2px 0 #000000b3,inset 2px 0 0 #00000066,inset -2px 0 0 #00000066,0 0 0 1px #0a0705}
+.trayCase:before{content:"";position:absolute;inset:0;border-radius:12px;pointer-events:none;opacity:.8;
+ background:repeating-linear-gradient(91deg,#ffffff0b 0 1px,transparent 1px 9px),repeating-linear-gradient(89deg,#00000033 0 1px,transparent 1px 14px)}
+.brass{position:absolute;width:clamp(20px,5.8cqw,25px);height:clamp(20px,5.8cqw,25px);z-index:3;pointer-events:none;
+ background:radial-gradient(circle at 34% 34%,#fff7d2 0 1.7px,#8b5e25 2.3px 3.3px,transparent 4px),linear-gradient(135deg,#ffecb0 0,#d9a958 36%,#9a6b2e 68%,#5d3d19 100%);
+ box-shadow:inset 0 0 0 1px #3a2712,inset 0 1px 0 #fff4c9a6,0 2px 3px #000000b3}
+.brass.tl{left:-4px;top:-4px;border-radius:7px 2px 7px 2px}
+.brass.tr{right:-4px;top:-4px;border-radius:2px 7px 2px 7px}
+.brass.bl{left:-4px;bottom:-4px;border-radius:7px 2px 7px 2px}
+.brass.br{right:-4px;bottom:-4px;border-radius:2px 7px 2px 7px}
+#gridTray{position:relative;display:grid;grid-template:repeat(var(--rows),minmax(0,1fr))/repeat(var(--cols),minmax(0,1fr));aspect-ratio:var(--cols)/var(--rows);--seam:#c8ede332;background:radial-gradient(125% 95% at 50% 0,#1b4750 0,#133942 48%,#0e2c35 100%);box-shadow:inset 0 0 0 1px #86c4ba3d,inset 0 2px 7px #00000099,inset 0 0 38px #00141aa6;border-radius:3px}
 #gridTray i,#gridTray .piece{box-shadow:inset -1px -1px var(--seam)}
-#gridTray i{pointer-events:none;--seam:#b5e6da36}
-#gridTray i.occupied{visibility:hidden}
-#gridTray .piece{position:relative;min-width:0;min-height:0;touch-action:none;cursor:grab;color:#ffdf99;transition:none;transform:none;--seam:#c4eee35c;--wash:#ebc57b1c;background:linear-gradient(155deg,var(--wash),#041d2b20)}
-#gridTray .tool,#gridTray .supply,#gridTray .catch{--wash:#82e2c328}
-#gridTray .tool{color:#f1e7b6}
-#gridTray .supply{color:#abe4da}
-#gridTray .r1{--wash:#68bdff47}
-#gridTray .r2{--wash:#c9a1ff49}
-#gridTray .r3{--wash:#ffb03652}
-#gridTray .piece[aria-pressed=true]{z-index:1;background:linear-gradient(145deg,#ffdc7944,#e99a201c);box-shadow:inset 0 0 0 1.5px #ffda7f}
-#gridTray .piece[aria-pressed=true]:after{content:"";position:absolute;inset:0;--gold:linear-gradient(#fff1ae,#ffcd59);background:var(--gold) left top,var(--gold) left bottom,var(--gold) right top,var(--gold) right bottom;background-size:5px 5px;background-repeat:no-repeat}
-#gridTray .piece>svg{width:71%;height:66%}
+#gridTray i{pointer-events:none}
+#gridTray .piece{position:relative;min-width:0;min-height:0;touch-action:none;cursor:pointer;color:#ffdf99;transition:none;transform:none;background:transparent}
+#gridTray .piece:hover{background:#ffffff0a}
+#gridTray .piece[aria-pressed=true]{z-index:1;background:linear-gradient(160deg,#ffecad1c,#ffd47a09);box-shadow:inset 0 0 0 1.6px #ffe2a1,inset 0 0 13px #ffd4783b,0 0 9px #ffd4785c}
+#gridTray .piece>svg{width:70%;height:64%}
 #gridTray .piece>.stored-rod{width:100%;height:100%}
 #gridTray .supply>svg{margin:0 10% 10% 0;height:59%}
-#gridTray b,#gridTray em{position:absolute;bottom:3%;right:8%;color:#fff7df;font:750 14px/1 system-ui;text-shadow:0 1px 3px #031e28,0 0 5px #031e28}
-#gridTray em{top:7%;left:7%;right:auto;bottom:auto;color:#82ffd6}
-#gridTray .lure[data-vertical=false] b{left:calc(50% + 3.6cqw);right:auto;bottom:8%}
-#gridTray .lure[data-vertical=false] em{left:auto;right:calc(50% + 3.5cqw)}
-#gridTray .lure[data-vertical=true] b{bottom:21%}
-#gridTray .lure[data-vertical=true] em{top:21%}
 #gridTray canvas{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 3px 2px #02161edd)}
-#gridTray .piece[aria-pressed=true]>:is(canvas,svg){filter:drop-shadow(0 2px 2px #091e29) drop-shadow(0 0 5px #ffdb7dad)}
+#gridTray .piece[aria-pressed=true]>:is(canvas,svg){filter:drop-shadow(0 2px 2px #091e29) drop-shadow(0 0 5px #ffdb7d8f)}
 #gridTray .piece>*{pointer-events:none}
 #gridTray .piece.dragging{cursor:grabbing;pointer-events:none;filter:none;background:none;box-shadow:none;z-index:4}
-#gridTray .dragging:after{display:none}
 #gridTray .piece.invalid{opacity:.64}
 #dropSlot{z-index:3;pointer-events:none;background:#58efad78}
 #dropSlot.blocked{background:#ff5d4e91}
 #dropSlot.exchange{background:#ffca4f8a}
-#slotInfo{min-height:70px;margin-top:1.6cqh}
-#trays+.wide{margin-top:2px;font-size:15px}
-@media(max-width:360px){.traybar{gap:4px}.traybar button{padding:0 8px}#slotPages button{width:30px}#slotPages{margin:0}}
-@media(max-height:680px){#panel #trays .row{padding:6px 0}#panel .tiles .tile{min-height:58px;padding:4px}#slotInfo{min-height:58px;margin:4px 0}.traybar{margin-bottom:6px}}
+#trayEmpty{position:absolute;inset:12px;display:grid;place-items:center;pointer-events:none;color:#8fbdb7;font-size:14px;font-weight:600;letter-spacing:.08em}
+#trayPop{position:absolute;z-index:8;width:max-content;max-width:min(278px,calc(100vw - 26px));padding:10px 11px 8px;border-radius:12px;background:linear-gradient(158deg,#15454ef7,#0a2a34fa);border:1px solid #ffe0a0b8;box-shadow:0 10px 22px #00121ae6,0 0 0 1px #00161c,inset 0 1px 0 #fff4d229;color:#fff6df;text-align:left;font-size:13px;line-height:1.45;animation:popIn .12s ease-out}
+@keyframes popIn{from{opacity:0;transform:translateY(4px) scale(.97)}}
+.pop-head{display:flex;align-items:center;gap:6px;font-size:15px;font-weight:750;color:#fff5d6;white-space:nowrap}
+.pop-head strong{font-weight:750}
+.pop-n{margin-left:auto;color:#ffe09a;font-variant-numeric:tabular-nums;font-size:13px;font-weight:700}
+.pop-meta{display:block;margin-top:2px;color:#a9d6cf;font-size:12px;font-weight:500;line-height:1.45}
+.pop-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.popAct{min-height:36px;padding:0 11px;border-radius:9px;gap:4px;font-size:13px;font-weight:700;color:#ffe4a0;background:#ffffff12;border:1px solid #ffe2a330;white-space:nowrap}
+.popAct svg{width:15px;height:15px}
+.popAct.hot{color:#3a2708;background:linear-gradient(#ffe7a8,#f2b458);border-color:#fff2cb;filter:drop-shadow(0 2px 3px #00161cb0)}
+.popAct:disabled{opacity:.5}
+.pop-links{display:flex;align-items:center;gap:2px;margin-top:9px;padding-top:7px;border-top:1px dashed #b8e3da2b}
+.pop-links button{min-height:30px;padding:0 8px;border-radius:7px;font-size:12px;font-weight:650;color:#9ed7ce;white-space:nowrap}
+.pop-links button:hover{background:#ffffff0d;color:#dff6ef}
+.pop-links .cash{font-size:12px;color:inherit;gap:3px}
+.pop-links .cash svg{width:13px;height:13px}
+#slotPages{display:flex;align-items:center;justify-content:center;gap:2px;margin:8px 0 0;min-height:34px;font-size:12px;color:#a9d4cd}
+#slotPages b{font-size:12px;min-width:36px;text-align:center;font-weight:650;letter-spacing:.06em;color:#c3e5df}
+#slotPages button{width:38px;height:34px;padding:0;color:#d6efe9;opacity:.78;border-radius:99px}
+#slotPages button:disabled{opacity:.2}
+@media(max-width:360px){.trayWrap{margin:0 -5%}.popAct{padding:0 9px;font-size:12px}#slotPages button{width:34px}}
+@media(max-height:680px){#slotPages{margin-top:2px;min-height:30px}.trayCase{padding:9px}}
 
 .switch{position:relative;flex-shrink:0;width:52px;height:29px;padding:0;border-radius:99px;background:#0b2c34;border:1.5px solid #6a9d97;transition:background .16s,border-color .16s}
 .switch i{position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#d9c9a0;box-shadow:0 1px 3px #031a20;transition:transform .16s,background .16s}
@@ -2614,8 +2623,7 @@ function pageView(kind,arg,state){
  `<div class="menu-line muted">${icon('spark')} 换点重置强化</div>`;break;
  case 'bag':
  title='背包';
- html=`<div class="tiles">${button('bait',baitIcon(State.P.bait)+'<b>换饵</b>','tile','',false,'换饵，当前'+baitNames[State.P.bait])}${tile('craft','bowl','制饵')}${tile('shop','store','商店')}${tile('book','book','图鉴')}</div>
- <div id="trays"></div>`;break;
+ html='<div id="trays"></div>';break;
  case 'shop':
  title='商店';back='bag';
  for(let i of [7,8,0,1,2,3,4,5,6]){
@@ -2649,10 +2657,7 @@ function pageView(kind,arg,state){
  title='选一项强化';coins=false;html=state.offers.map(i=>button('pick',perkBody(i)+icon('plus'),'choice perk',i,false,traits[i].join('，'))).join('');break;
  case 'basket':
  title='鱼篮';
- let sum=State.P.basket.reduce((a,b)=>a+b.price,0),kg=State.P.basket.reduce((a,b)=>a+b.kg,0);
- html='<div id="trays"></div>';
- if(State.P.basket.length>1)html+=button('sellAll',icon('sell')+'全卖 · '+kg.toFixed(2)+' kg '+cash(sum),'wide','',false,'全部出售，获得 '+sum+' 币');
- break;
+ html='<div id="trays"></div>';break;
  case 'split':{
  let f=State.P.basket[arg],sp=species[f.id];title=bodyLabel(f)+sp.name;back='basket';html=`<div class="menu-line">${smallFish(f.id,bodyTier(f))}${icon('arrow')} ${material(sp.mat,2)} ${material(sp.gear,1)}</div><div class="menu-line">${icon('spice')} 香料 20%</div>`+button('salvage',icon('split')+'确认拆解','wide',arg);break}
  case 'craft':
@@ -2869,6 +2874,7 @@ function createBoard({cols,rows,items,fish=false,pack=false}){
 // storage
 // storage.js — 背包与鱼篮的界面层：把 State.P 组装成网格物品，渲染、选中、拖拽、旋转与翻页。
 // 纯摆放算法在 grid.js（createBoard）；这里只负责物品外观、DOM 与交互，坐标变化后调用 State.save()。
+// 托盘默认只展示物品；点击物品才在附近弹出小浮窗，集中显示说明与操作按钮。
 function storageItems(fish,slots){
  const items=[];
  if(fish)State.P.basket.forEach((f,i)=>{
@@ -2930,43 +2936,82 @@ function storedRod(vertical){
 }
 
 function mountStorage(fish){
- let board=storageGrid(fish),z=board.items[0]?.z||0,selected=null,drag=null;
+ let board=storageGrid(fish),z=board.items[0]?.z||0,selected=null,drag=null,suppress=false;
  const host=$('trays');
- function detail(a){
-  if(!a)return '<div class="empty-slot">'+icon('fish')+' 暂无鱼获</div>';
-  const {key,i,name}=a;
-  if(fish){
-   const f=State.P.basket[i];
-   return row(species[f.id].name+' '+grade(species[f.id].rarity),bodyLabel(f)+' · '+f.kg.toFixed(2)+' kg',button('split',icon('split'),'sub',i,false,'拆解'+name)+button('sell',cash(f.price),'btn',i,false,'出售'+name))
-  }
-  if(a.type==='tool'){
-   let m=key==='rod'?'韧线纤维':'润滑油';
-   return row(name,State.P[key]?'已装配':matIcon(m)+' '+m+' ×2',button('upgrade',icon(State.P[key]?'check':'plus'),'sub',key,State.P[key]||State.P.bag[m]<2,'升级'+name),a.art)
-  }
-  if(a.type==='lure'){
-   let id=+key.slice(1),on=State.P.bait===id;
-   return row(name+' × '+a.n,id===3?'活饵有巡查风险':species.filter(s=>s.bait===id).map(s=>s.name).join(' · '),button('equip',icon(on?'check':'hook')+(on?'已挂':'挂钩'),'btn',id,on),a.art)
-  }
-  let gear=['韧线纤维','润滑油'].indexOf(key);
-  return row(name+' × '+a.n,gear<0?'制饵材料':['升级钓竿','升级鱼钩'][gear],gear<0?button('craft',icon('bowl'),'sub','',false,'制饵'):'',a.art)
- }
  function area(x,y,w,h){return (y+1)+'/'+(x+1)+'/span '+h+'/span '+w}
  const {cols,rows}=board;
  const nav=(id,label,aria)=>'<button id="'+id+'" aria-label="'+aria+'">'+label+'</button>';
- const pager='<div id="slotPages">'+nav('prevSlot',icon('back'),'上一页')+'<b id="slotPage"></b>'+nav('nextSlot',icon('arrow'),'下一页')+'</div>';
- host.innerHTML='<div class="traybar">'+(fish?icon('fish')+'<b>'+State.P.basket.length+'/32</b>':icon('tap')+' 拖放')+
-  '<span class="space"></span>'+pager+nav('turnSlot',icon('turn')+'旋转','旋转选中的物品')+nav('tidy','整理','自动整理')+'</div>'+
+ host.innerHTML='<div id="trayWrap" class="trayWrap"><div class="trayCase">'+
+  '<i class="brass tl"></i><i class="brass tr"></i><i class="brass bl"></i><i class="brass br"></i>'+
   '<div id="gridTray" class="'+(fish?'aquatic':'')+'" style="--cols:'+cols+';--rows:'+rows+'">'+
   Array.from({length:rows*cols},(_,k)=>'<i style="grid-area:'+area(k%cols,Math.floor(k/cols),1,1)+'"></i>').join('')+
-  '<div id="dropSlot" hidden></div></div><div id="slotInfo"></div>';
- const tray=$('gridTray'),preview=$('dropSlot'),turn=$('turnSlot'),prev=$('prevSlot'),next=$('nextSlot');
- function select(a){
-  selected?.el.setAttribute('aria-pressed','false');
-  selected=a;
-  a?.el.setAttribute('aria-pressed','true');
-  turn.disabled=!a||a.w===a.h;
-  $('slotInfo').innerHTML=detail(a)
+  '<div id="dropSlot" hidden></div></div></div>'+
+  '<div id="trayEmpty" role="status"'+(board.items.length?' hidden':'')+'>'+(fish?'鱼篮里还没有鱼':'暂无物品')+'</div>'+
+  '<div id="trayPop" role="dialog" hidden></div></div>'+
+  '<div id="slotPages"'+(board.count<2?' hidden':'')+'>'+nav('prevSlot',icon('back'),'上一页')+'<b id="slotPage"></b>'+nav('nextSlot',icon('arrow'),'下一页')+'</div>';
+ const tray=$('gridTray'),preview=$('dropSlot'),wrap=$('trayWrap'),pop=$('trayPop'),empty=$('trayEmpty'),prev=$('prevSlot'),next=$('nextSlot');
+
+ // —— 小浮窗内容：只展示被点击物品的说明与相关按钮 ——
+ const rotBtn=a=>a.w!==a.h?`<button class="popAct" data-op="rotate" id="turnSlot" aria-label="旋转${a.name}">${icon('turn')}旋转</button>`:'';
+ const bagLinks=(withCraft=true)=>`<div class="pop-links"><button data-op="tidy" id="tidy">整理</button>${withCraft?'<button data-act="craft" data-v="">制饵</button>':''}<button data-act="book" data-v="">图鉴</button><button data-act="shop" data-v="">商店</button></div>`;
+ function popHTML(a){
+  if(fish){
+   const f=State.P.basket[a.i],sp=species[f.id];
+   const total=State.P.basket.reduce((s,v)=>s+v.price,0);
+   return `<div class="pop-head"><strong>${sp.name}</strong>${grade(sp.rarity)}</div>
+    <small class="pop-meta">${bodyLabel(f)} · ${f.kg.toFixed(2)} kg</small>
+    <div class="pop-acts">${rotBtn(a)}<button class="popAct" data-act="split" data-v="${a.i}" aria-label="拆解${a.name}">${icon('split')}拆解</button><button class="popAct hot" data-act="sell" data-v="${a.i}" aria-label="出售${a.name}，${f.price} 币">出售 ${cash(f.price)}</button></div>
+    <div class="pop-links"><button data-op="tidy" id="tidy">整理</button>${State.P.basket.length>1?`<button data-act="sellAll" aria-label="全部出售，共 ${total} 币">全卖 ${cash(total)}</button>`:''}</div>`
+  }
+  if(a.type==='tool'){
+   const rod=a.key==='rod',has=State.P[a.key],m=rod?'韧线纤维':'润滑油';
+   const name=rod?(has?'竹节竿':'基础竿'):(has?'细刃钩':'普通钩');
+   const desc=rod?(has?'收线 +13% · 张力 −14%':'基础竿'):(has?'咬钩 +9%':'普通钩');
+   const req=has?`${icon('check')}已装配`:`${matIcon(m)} ${matShort(m)} ${State.P.bag[m]}/2`;
+   const up=has?`<button class="popAct" disabled>${icon('check')}已装配</button>`:button('upgrade',icon('plus')+'升级','popAct'+(State.P.bag[m]>=2?' hot':''),a.key,State.P.bag[m]<2,'升级'+name);
+   return `<div class="pop-head"><strong>${name}</strong></div><small class="pop-meta">${desc} · ${req}</small><div class="pop-acts">${rotBtn(a)}${up}</div>${bagLinks()}`
+  }
+  if(a.type==='lure'){
+   const id=+a.key.slice(1),on=State.P.bait===id,name=baitNames[id];
+   const fans=species.filter(s=>s.bait===id).map(s=>s.name).join(' · ');
+   const equip=on?`<button class="popAct" disabled>${icon('check')}已挂</button>`:button('equip',icon('hook')+'挂钩','popAct hot',id,id&&!State.P.stock[id],'挂'+name);
+   return `<div class="pop-head"><strong>${name}</strong><span class="pop-n">× ${a.n}</span></div><small class="pop-meta">${id===3?'活饵 · 巡查风险 · ':''}${fans}</small><div class="pop-acts">${rotBtn(a)}${equip}<button class="popAct" data-act="bait" data-v="">${icon('bait')}换饵</button></div>${bagLinks()}`
+  }
+  const gear=['韧线纤维','润滑油'].indexOf(a.key);
+  const desc=gear<0?'制饵材料':gear===0?'升级钓竿材料 ×2':'升级鱼钩材料 ×2';
+  const craft=gear<0?button('craft',icon('bowl')+'制饵','popAct hot','',false,'制饵'):'';
+  return `<div class="pop-head"><strong>${a.name}</strong><span class="pop-n">× ${a.n}</span></div><small class="pop-meta">${desc}</small>${craft||rotBtn(a)?`<div class="pop-acts">${rotBtn(a)}${craft}</div>`:''}${bagLinks(!craft)}`
  }
+ function renderPop(){
+  if(!pop)return;
+  if(!selected||selected.el.hidden){pop.hidden=true;pop.innerHTML='';return}
+  pop.innerHTML=popHTML(selected);pop.hidden=false;
+  const w=wrap.getBoundingClientRect(),r=selected.el.getBoundingClientRect();
+  const pw=pop.offsetWidth,ph=pop.offsetHeight;
+  const left=Math.max(4,Math.min(Math.round(r.left-w.left+r.width/2-pw/2),w.width-pw-4));
+  let top=Math.round(r.top-w.top-ph-8);
+  if(top<4)top=Math.round(r.bottom-w.top+8);
+  pop.style.left=left+'px';pop.style.top=top+'px';
+ }
+ function markSelected(a){
+  selected?.el.setAttribute('aria-pressed','false');
+  selected=a||null;
+  selected?.el.setAttribute('aria-pressed','true');
+ }
+ function select(a){markSelected(a);renderPop()}
+ function pick(a){if(drag)return;select(selected===a?null:a)}
+
+ pop.onclick=e=>{
+  const b=e.target.closest('button[data-op]');
+  if(!b||b.disabled)return;
+  if(b.dataset.op==='rotate')rotate();
+  else if(b.dataset.op==='tidy')tidy();
+ };
+ host.onkeydown=e=>{if(e.key==='Escape'&&selected){e.preventDefault();select(null)}};
+ host.onpointerdown=e=>{
+  if(e.target===tray||e.target===wrap||e.target===empty||e.target.classList.contains('trayCase')||e.target.classList.contains('brass'))select(null);
+ };
+
  function position(a){
   const el=a.el;
   el.style.gridArea=area(a.x,a.y,a.w,a.h);
@@ -2996,18 +3041,19 @@ function mountStorage(fish){
    if(!a.el.hidden)position(a)
   }
   markCells();
-  if(!drag)select(focus||board.items.find(a=>a.key==='b'+State.P.bait)||board.items.find(a=>a.z===z))
+  select(focus&&focus.z===z&&board.items.includes(focus)?focus:null);
  }
  prev.onclick=()=>{if(!drag)show(z-1)};
  next.onclick=()=>{if(!drag)show(z+1)};
- $('tidy').onclick=()=>{
+ function tidy(){
   if(drag)return;
-  const index=selected?.i;
+  const index=selected?.i,old=z;
+  selected=null;
   board=storageGrid(fish,true);
   bindItems();
   const focus=board.items.find(a=>a.i===index);
-  show(focus?.z||0,focus)
- };
+  show(focus?focus.z:old,focus||null);
+ }
  function rotate(){
   const a=selected;
   if(!a||a.w===a.h||drag)return;
@@ -3018,9 +3064,8 @@ function mountStorage(fish){
    if(d<distance&&board.fits(a,x,y,z,a.h,a.w)){distance=d;best={x,y}}
   }
   if(!best)return toast('没有足够的空间',1100);
-  board.place(a,best.x,best.y,z,true);position(a);markCells();State.save()
+  board.place(a,best.x,best.y,z,true);position(a);markCells();State.save();renderPop();
  }
- turn.onclick=rotate;
  // A full page can still be rearranged by exchanging two equal footprints.
  function target(a,x,y){
   if(board.fits(a,x,y,z))return {x,y};
@@ -3036,9 +3081,9 @@ function mountStorage(fish){
  }
  function begin(e,a){
   if(drag||e.button!==0)return;
-  select(a);
   const el=a.el;
   el.setPointerCapture(e.pointerId);
+  pop.hidden=true;
   const cell=tray.children[0].getBoundingClientRect();
   drag={id:e.pointerId,a,startX:e.clientX,startY:e.clientY,
    stepX:tray.children[1].getBoundingClientRect().left-cell.left,
@@ -3048,7 +3093,7 @@ function mountStorage(fish){
   if(e.pointerId!==drag?.id)return;
   const d=drag,a=d.a,dx=e.clientX-d.startX,dy=e.clientY-d.startY;
   if(!d.moved&&Math.hypot(dx,dy)<5)return;
-  if(!d.moved){d.moved=true;markCells()}
+  if(!d.moved){d.moved=true;markSelected(a);markCells()}
   a.el.classList.add('dragging');
   a.el.style.transform='translate('+dx+'px,'+dy+'px)';
   // Hover a page arrow to carry the same item between trays.
@@ -3076,6 +3121,7 @@ function mountStorage(fish){
   clearTimeout(timer);drag=null;preview.hidden=true;
   a.el.style.transform='';a.el.classList.remove('dragging','invalid');
   if(!moved)return;
+  suppress=true;setTimeout(()=>{suppress=false},0);
   if(e.type==='pointerup'&&dest)commit(a,dest);
   else show(a.z,a)
  }
@@ -3084,9 +3130,9 @@ function mountStorage(fish){
   for(const a of board.items){
    const el=a.el=document.createElement('button');
    el.className='piece '+a.type;
-   el.innerHTML=a.art+(a.n?'<b>'+a.n+'</b>':'')+(a.key==='b'+State.P.bait?'<em>'+icon('check')+'</em>':'');
+   el.innerHTML=a.art;
    tray.append(el);
-   el.onclick=()=>{if(!drag)select(a)};
+   el.onclick=()=>{if(drag||suppress)return;pick(a)};
    el.onkeydown=e=>{
     if(drag||e.altKey||e.metaKey||e.ctrlKey)return;
     const step={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];
