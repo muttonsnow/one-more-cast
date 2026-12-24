@@ -97,20 +97,23 @@ function rings(x,y,w,h,t,strength=1,z=w/396){
  }
 }
 // 子线从漂脚连到钩眼。外沿压暗，银色内刃在浅色水面上也有轮廓。
+// 钩位配件改变钩门大小（scale）与钩条/线径（wire）。
 function leader(){
+ const lk=gearNow().hook.look,hs=lk.scale||1,hw=(lk.wire||1.5)/1.5;
  c.save();
- line('#d5eee6de',1,0,11,0,61);
- line('#163843',2.5,0,57,0,61);
- line('#eab66b',2.6,0,58,0,59);
+ line('#d5eee6de',1+(hw-1)*.6,0,11,0,61);
+ line('#163843',2.5+(hw-1)*.8,0,57,0,61);
+ line('#eab66b',2.6+(hw-1)*.8,0,58,0,59);
  c.translate(0,62);
+ c.scale(hs,hs);
  c.lineJoin=c.lineCap='round';
  c.beginPath();c.moveTo(0,1.5);c.lineTo(0,11);
  c.bezierCurveTo(0,18.6,-10.2,18.6,-10.2,11.4);
  c.lineTo(-9.8,8.4);
- c.strokeStyle='#0b2935';c.lineWidth=2.7;c.stroke();
- c.strokeStyle='#a0bec2';c.lineWidth=1.38;c.stroke();
- line('#f7fbe7',.8,-.36,2.2,-.36,11.3,-.95,13.3);
- line('#fff7cc',.85,-8.5,14.8,-6.8,15.8,-4.8,16.1);
+ c.strokeStyle='#0b2935';c.lineWidth=2.7*hw;c.stroke();
+ c.strokeStyle='#a0bec2';c.lineWidth=1.38*hw;c.stroke();
+ line('#f7fbe7',.8*hw,-.36,2.2,-.36,11.3,-.95,13.3);
+ line('#fff7cc',.85*hw,-8.5,14.8,-6.8,15.8,-4.8,16.1);
  poly('#0c2933',-11.7,11,-9.8,5.4,-6.7,11.3,-9.5,10);
  poly('#ffeabc',-10.6,9.6,-9.7,6.7,-8,10,-9.6,8.9);
  oval(0,0,1.6,1.8,'#143943','#0c2731',1.7);
@@ -118,12 +121,13 @@ function leader(){
  c.restore()
 }
 // 漂身和竿身共用墨绿、黄铜和象牙白。入水前后保持同样大小。
+// 漂座配件决定漂尾长度 tip 与颈环配色/粗细（c1/c2/tailW）。
 function floatBody(afloat,tip){
- const cap=9.6;
+ const F=gearNow().float.look,cap=9.6,tw=F.tailW||2.3;
  const neck=cap-tip;
  line('#102d37',3.1,0,neck-1,0,-9);
- line('#ffb347',2.3,0,neck,0,neck+3);
- line('#fff8d7',2.3,0,neck+3,0,neck+5.6);
+ line(F.c1,tw,0,neck,0,neck+3);
+ line(F.c2,tw,0,neck+3,0,neck+5.6);
  c.save();c.translate(0,-tip);c.scale(1,cap/10);
  poly('#502721',0,0,1.7,1.6,2.25,4.8,1.8,8.1,.9,10,-.9,10,-1.8,8.1,-2.25,4.8,-1.7,1.6);
  poly('#ff4421',0,.6,1.3,2.1,1.6,5.7,.6,9.4,-1,8,-1.65,4,-1.2,2);
@@ -145,6 +149,7 @@ function floatBody(afloat,tip){
  c.restore()
 }
 function bobber(x,y,surface,z,t,afloat,tilt,tip){
+ const F=gearNow().float.look;
  c.save();c.translate(x,surface);c.scale(z,z);
  const dip=(y-surface)/z;
  if(afloat){
@@ -159,6 +164,8 @@ function bobber(x,y,surface,z,t,afloat,tilt,tip){
  }
  c.save();c.translate(0,dip);c.rotate(tilt);
  if(!afloat)leader();
+ // 粗尾夜光漂：漂身周围一圈随水波轻轻呼吸的荧光晕。
+ if(afloat&&F.glow){c.save();c.globalAlpha=.5+.22*Math.sin(t*3.4);oval(0,-tip*.62,11.5,12.5,'#b7f56a38');oval(0,-tip*.62,5.5,6.5,'#e2ffa84d');c.restore()}
  floatBody(afloat,tip);
  c.restore();
  if(afloat&&dip<tip){oval(0,1,10-dip*.25,.95,'#effff0cf');oval(-13,.4,2,.6,'#fffada')}
@@ -620,7 +627,7 @@ function rod(w,h,s,t,hit){
  }
  const waterline=fy,dip=hit.dip||0;
  const underwater=s.phase==='submerged'||s.phase==='bite';
- const depth=hit.depth,tip=27,z=scale*depth;
+ const depth=hit.depth,tip=gearNow().float.look.tip||27,z=scale*depth;
  // The two dips are fractions of the projected tip, even at maximum line-out.
  fy+=z*(tip+2)*dip;
  if(s.phase==='bite'){

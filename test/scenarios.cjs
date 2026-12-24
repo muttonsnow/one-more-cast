@@ -97,8 +97,8 @@ function menus(seed) {
   }
   let P0 = cur().P, E0 = cur().E;
   P0.coins = 500; P0.stock = [5, 4, 2, 1];
-  P0.bag = { '麦粉': 5, '玉米粉': 3, '虾粉': 2, '秘制香料': 1, '韧线纤维': 2, '润滑油': 2 };
-  P0.bait = 1; P0.rod = 0; P0.hook = 0;
+  P0.bag = { '麦粉': 5, '玉米粉': 3, '虾粉': 2, '秘制香料': 1, '韧线纤维': 2, '润滑油': 2, '鱼骨': 1, '羽毛': 1, '软木': 1 };
+  P0.bait = 1; P0.gear = { float: '', hook: '', spool: '', pad: '' }; P0.parts = ['hookA', 'padA']; P0.drag = 2;
   P0.basket = [{ id: 1, kg: 3.21, price: 26 }, { id: 0, kg: 0.42, price: 5 }, { id: 6, kg: 4.8, price: 120 }, { id: 7, kg: 9.3, price: 595 }];
   P0.records = { 1: 3.21, 0: 0.42, 6: 4.8 }; P0.total = 4; E0.caught = 2; E0.perks = [0, 3];
   snap('start');
@@ -120,17 +120,19 @@ function menus(seed) {
   if ($('turnSlot') && !$('turnSlot').disabled) $('turnSlot').click(); snap('rotRod');
   if ($('tidy')) $('tidy').click(); snap('tidyBag');
   closePage();
-  openPage('shop'); act('buy', 0); snap('buy0'); act('buy', 0); snap('buy0b'); act('buy', 7); snap('buyRod');
-  act('buy', 8); snap('buyHook'); act('buy', 7); snap('buyRodAgain'); act('buy', 2); snap('buyLive'); act('buy', 8); snap('buyHookAgain');
+  openPage('shop'); act('buy', 0); snap('buy0'); act('buy', 0); snap('buy0b'); act('buy', 7); snap('buyFloat');
+  act('buy', 8); snap('buyHookB'); act('buy', 7); snap('buyFloatAgain'); act('buy', 2); snap('buyLive'); act('buy', 8); snap('buyHookBAgain');
   act('equip', 2); snap('equip2'); act('equip', 0); snap('equip0'); act('equip', 3); snap('equip3');
   let P1 = cur().P;
-  P1.rod = 0; P1.hook = 0;
-  openPage('bag'); act('upgrade', 'rod'); snap('upgradeRod'); act('upgrade', 'hook'); snap('upgradeHook');
   openPage('craft'); snap('craft0');
+  act('build', 'hookA'); snap('buildOwned'); act('build', 'floatA'); snap('buildFloat'); act('build', 'floatA'); snap('buildFloatAgain');
   act('recipe', 2); snap('recipe2'); act('add'); snap('add1'); act('add'); snap('add2'); act('add'); snap('add3');
   act('spice'); snap('spice');
   act('stir'); snap('stir1'); act('stir'); snap('stir2'); act('stir'); snap('stir3'); act('stir'); snap('stir4');
   act('finish'); snap('finish');
+  openPage('bag'); const rigPieces = [...document.querySelectorAll('#gridTray .piece')];
+  const rodPiece = rigPieces.find(el => el.classList.contains('tool'));
+  if (rodPiece) { rodPiece.click(); snap('rigOpen'); const fl = document.querySelector('#trayPop .rigSlot[data-v="float"]'); if (fl) { fl.click(); snap('rigFloatSlot'); } }
   openPage('basket'); act('sell', 0); snap('sell0'); act('salvage', 0); snap('salvage0'); act('sellAll'); snap('sellAll');
   act('travel', 1); snap('travel1'); act('travel', 2); snap('travel2'); act('travel', 0); snap('travel0');
   let E1 = cur().E, S1 = cur().S;
@@ -564,13 +566,16 @@ function trend(seed) {
   hasGuide: typeof Motion.guideTrend === 'function' };
 }
 
-// Backpack rod popup: a drag (卸力) setting button cycles through the gear levels and saves.
+// 钓鱼界面与手竿装配台里的卸力（drag）按钮：基础摩擦片只覆盖 偏松/适中/偏紧 三档并循环；
+// 背包里未选手竿时点部件只会打开部件卡，不出现卸力按钮。
 function drag(seed) {
   const cur = () => (typeof State !== 'undefined') ? State : { P: P, S: S, E: E };
   enter(0, 4242);
   const audioLog = [];
-  audio.play = function (n) { audioLog.push(n); };
-  cur().P.drag = 2;
+  audio.play = function (n, g) { audioLog.push(n + (g ? ':' + (g.click || g.reel) : '')); };
+  cur().P.gear = { float: '', hook: '', spool: '', pad: '' };
+  cur().P.parts = ['hookB']; cur().P.drag = 2;
+  State.save(); sync();
   // 钓鱼界面底部的卸力按钮：待机/等鱼/遛鱼都能切档，且不误触抛竿、收线或中断战斗。
   const hb = () => document.getElementById('hudDrag');
   const hread = () => ({
@@ -580,16 +585,16 @@ function drag(seed) {
     saved: (() => { try { return JSON.parse(localStorage.getItem('lake-v3')).drag; } catch (e) { return null; } })(),
     pe: hb() ? getComputedStyle(hb()).pointerEvents : '',
   });
-  const hudReady0 = hread();
-  hb().click(); const hudReady1 = hread();
+  const hudReady0 = hread();                       // 适中 62% (2)
+  hb().click(); const hudReady1 = hread();         // 偏紧 74% (3)
   const readyPhase = cur().S.phase;
   cur().S.phase = 'waiting'; cur().S.age = .2; cur().S.limit = 20; cur().S.initial = cur().S.distance = 9; cur().S.target = 0; cur().S.fx = .5; sync();
-  hb().click(); const hudWait = hread();
+  hb().click(); const hudWait = hread();           // 基础片没 紧 档：回到 偏松 52% (1)
   const waitPhase = cur().S.phase;
   cur().S.fx = .5; cur().S.initial = 9; cur().S.age = 1;
   Fight.setFish({ id: 2, kg: 3 }, 20);
   cur().S.phase = 'fight'; cur().S.distance = 3; sync();
-  hb().click(); const hudFight = hread();
+  hb().click(); const hudFight = hread();          // 适中 62% (2)
   const fightPhase = cur().S.phase, fightDist = cur().S.distance;
   cur().P.drag = 2; cur().S.phase = 'ready'; State.save();
   openPage('bag');
@@ -602,8 +607,13 @@ function drag(seed) {
     value: cur().P.drag,
     saved: (() => { try { return JSON.parse(localStorage.getItem('lake-v3')).drag; } catch (e) { return null; } })(),
   });
-  const tools = [...document.querySelectorAll('#gridTray .piece.tool')];
-  const rodOpen = (() => { tools[0].click(); return read(); })();
+  const pieces = () => [...document.querySelectorAll('#gridTray .piece')];
+  // 背包未选手竿时点备用部件：只弹出部件卡（主收益/代价），没有卸力按钮
+  const partEl = pieces().find(el => el.classList.contains('part'));
+  partEl.click();
+  const partPop = { hidden: pop().hidden, hasBtn: !!btn(), text: pop().textContent.replace(/\s+/g, ' ').trim(), rig: pop().classList.contains('rig') };
+  partEl.click();
+  const rodOpen = (() => { pieces().find(el => el.classList.contains('tool')).click(); return read(); })();
   const seq = [];
   for (let i = 0; i < 6; i++) {
     if (!btn()) break;
@@ -611,13 +621,135 @@ function drag(seed) {
     seq.push({ value: cur().P.drag, label: btn() ? btn().textContent.replace(/\s+/g, ' ').trim() : '', saved: (() => { try { return JSON.parse(localStorage.getItem('lake-v3')).drag; } catch (e) { return null; } })() });
   }
   const afterCycle = read();
-  // hook popup must not expose the rod drag control
-  tools[1].click();
-  const hookPop = { hidden: pop().hidden, hasBtn: !!btn(), text: pop().textContent.replace(/\s+/g, ' ').trim() };
-  cur().P.drag = 2; cur().S.phase = 'ready'; State.save(); closePage();
+  cur().P.gear = { float: '', hook: '', spool: '', pad: '' }; cur().P.parts = []; cur().P.drag = 2; cur().S.phase = 'ready'; State.save(); closePage();
   const hud = { hudReady0, hudReady1, readyPhase, hudWait, waitPhase, hudFight, fightPhase, fightDist };
-  return { hud, rodOpen, seq, afterCycle, hookPop, audioLog: audioLog.filter(Boolean).join(',') };
+  return { hud, rodOpen, seq, afterCycle, partPop, audioLog: audioLog.filter(Boolean).join(',') };
 }
 
-module.exports = { play, menus, miss, sites, boot, gauge, resume, qte, bigfish, settings, trend, drag };
+// 手竿四槽装配台：点部件→点槽位安装、点已装槽位卸下、拖进槽位安装、三套预设、背包满回滚、
+// 外观（漂尾/线色/垫片色/钩）随装配立刻变化、抛竿前提示与底部卸力档位随摩擦片收窄。
+function rig(seed) {
+  const cur = () => (typeof State !== 'undefined') ? State : { P: P, S: S, E: E };
+  enter(0, 4242);
+  const audioLog = [];
+  audio.play = function (n, g) { audioLog.push(n + (g ? ':' + (g.click || g.reel) : '')); };
+  const P = cur().P;
+  P.coins = 500; P.gear = { float: '', hook: '', spool: '', pad: '' };
+  P.parts = ['floatA', 'hookA', 'spoolA', 'padA', 'floatB', 'hookB', 'spoolB', 'padB', 'floatC', 'hookC', 'spoolC', 'padC'];
+  P.drag = 2; State.save(); sync();
+  const out = {};
+  const pop = () => document.getElementById('trayPop');
+  const pieces = () => [...document.querySelectorAll('#gridTray .piece')];
+  const byName = name => pieces().find(el => (el.getAttribute('aria-label') || '').startsWith(name));
+  const slot = key => pop().querySelector('.rigSlot[data-v="' + key + '"]');
+  const slotRead = () => Object.fromEntries(['float', 'hook', 'spool', 'pad'].map(k => {
+    const el = slot(k);
+    return [k, { text: el ? el.textContent.replace(/\s+/g, ' ').trim() : '', base: el ? el.classList.contains('base') : null, on: el ? el.classList.contains('on') : null, want: el ? el.classList.contains('want') : null }];
+  }));
+  const cardRead = () => {
+    const c = pop().querySelector('.rigCard');
+    return c ? { text: c.textContent.replace(/\s+/g, ' ').trim(), base: c.classList.contains('base'), hasUnload: !!c.querySelector('.rigUnload'), gain: c.querySelector('.rigGain') ? c.querySelector('.rigGain').textContent.trim() : '', cost: c.querySelector('.rigCost') ? c.querySelector('.rigCost').textContent.trim() : '' } : null;
+  };
+  const popRead = () => ({
+    hidden: pop().hidden, rig: pop().classList.contains('rig'),
+    slots: slotRead(), card: cardRead(),
+    presets: [...pop().querySelectorAll('.rigPreset')].map(b => b.textContent.replace(/\s+/g, ' ').trim() + (b.classList.contains('cur') ? '*' : '')),
+    hint: pop().querySelector('.rigHintInline') ? pop().querySelector('.rigHintInline').textContent.trim() : '',
+    dragText: pop().querySelector('.pop-drag') ? pop().querySelector('.pop-drag').textContent.replace(/\s+/g, ' ').trim() : '',
+    art: pop().querySelector('.rigArt') ? pop().querySelector('.rigArt').outerHTML : '',
+    toast: $('toast').hidden ? '' : $('toast').textContent.trim(),
+    hudDrag: $('hudDrag').textContent.replace(/\s+/g, ' ').trim(),
+    rigHint: $('rigHint').hidden ? '' : $('rigHint').textContent.trim(),
+    gear: JSON.stringify(cur().P.gear), parts: cur().P.parts.join(','), drag: cur().P.drag,
+    rodArt: byName('手竿') ? byName('手竿').innerHTML : '',
+  });
+  openPage('bag');
+  byName('手竿').click();
+  out.open = popRead();
+  // 1) 点背包部件：卡片切成该部件（一条主收益 + 一条代价），对应槽位高亮 want
+  byName('细尾灵敏漂').click();
+  out.pending = popRead();
+  // 2) 点错槽位：提示只能装进漂座，待装状态不变
+  slot('hook').click();
+  out.wrongSlot = popRead();
+  // 3) 点对应槽位：装上；漂座从基础件变成细尾灵敏漂，浮漂尾巴配色/长度立刻变了
+  slot('float').click();
+  out.installed = popRead();
+  // 4) 点已装槽位（当前正选中它）：卸下放回背包，槽位回到基础件
+  slot('float').click();
+  out.unloaded = popRead();
+  // 5) 拖拽安装：从背包把中号韧钩拖到钩位
+  out.dragState = {};
+  {
+    const el = byName('中号韧钩'), t = slot('hook').getBoundingClientRect(), r = el.getBoundingClientRect();
+    const fire = (type, x, y) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, button: 0, pointerId: 7, clientX: x, clientY: y }));
+    fire('pointerdown', r.left + 6, r.top + 6);
+    fire('pointermove', r.left + 40, r.top + 40);
+    fire('pointermove', t.left + t.width / 2, t.top + t.height / 2);
+    out.dragState.dropHl = slot('hook').classList.contains('drop');
+    fire('pointerup', t.left + t.width / 2, t.top + t.height / 2);
+    out.dragState.after = popRead();
+  }
+  // 6) 预设：一键换整套。缺件时用基础件兜底并提示缺几件
+  pop().querySelector('.rigPreset[data-v="small"]').click();
+  out.presetSmall = popRead();
+  pop().querySelector('.rigPreset[data-v="big"]').click();
+  out.presetBig = popRead();
+  // 卸下 pad 后再切 big：若手上没有硬片（从备件里拿掉）→ 缺 1 件，pad 槽用基础片兜底，档位落回基础片范围
+  slot('pad').click();           // 选中 pad 槽
+  pop().querySelector('.rigUnload').click();
+  out.unloadPad = popRead();
+  cur().P.parts = cur().P.parts.filter(id => id !== 'padC');
+  pop().querySelector('.rigPreset[data-v="big"]').click();
+  out.presetBigLack = popRead();
+  // 7) 底部卸力按钮只在当前摩擦片覆盖的档位里切换（基础片：偏松/适中/偏紧；软薄片：松/偏松/适中）
+  $('hudDrag').click();
+  out.hudBase0 = { drag: cur().P.drag, text: popRead().hudDrag };
+  $('hudDrag').click();
+  out.hudBase1 = { drag: cur().P.drag, text: popRead().hudDrag };
+  pop().querySelector('.rigPreset[data-v="small"]').click();
+  out.presetSmall2 = popRead();
+  $('hudDrag').click();
+  out.hudSoft1 = { drag: cur().P.drag, text: popRead().hudDrag };
+  $('hudDrag').click();
+  out.hudSoft = { drag: cur().P.drag, text: popRead().hudDrag };
+  // 8) 抛竿前一句话提示：关掉背包后 ready 阶段出现在湖面上沿
+  closePage();
+  out.hintSmall = { hidden: $('rigHint').hidden, text: $('rigHint').textContent.trim() };
+  const G = JSON.parse(JSON.stringify(cur().P.gear));
+  cur().P.gear = { float: '', hook: '', spool: '', pad: '' }; sync();
+  out.hintBlank = { hidden: $('rigHint').hidden, text: $('rigHint').textContent.trim() };
+  cur().P.gear = G; sync();
+  // 9) 换线杯：线轮缠线厚度/线色立刻变（重置满轮后读取 SVG 属性）
+  cur().P.gear.spool = 'spoolC'; cur().S.phase = 'ready'; sync();
+  out.spoolC = { line: $('woundLine').getAttribute('stroke'), coil: $('woundCoils').getAttribute('stroke'), width: $('woundLine').getAttribute('stroke-width'), padFill: $('padWasher').getAttribute('fill') };
+  cur().P.gear.spool = 'spoolA'; sync();
+  out.spoolA = { line: $('woundLine').getAttribute('stroke'), width: $('woundLine').getAttribute('stroke-width') };
+  // 10) 背包满：卸下时背包放不下 → 回滚存档并提示先腾格子（临时让打包检查溢出）
+  {
+    cur().P.gear = { float: 'floatC', hook: '', spool: '', pad: '' };
+    cur().P.parts = ['floatB']; cur().P.drag = 3; State.save();
+    openPage('bag');
+    byName('手竿').click();
+    slot('float').click();
+    const before = JSON.stringify(cur().P.gear) + ' | ' + cur().P.parts.join(',');
+    const realBoard = createBoard;
+    createBoard = o => o.pack ? { overflow: true } : realBoard(o);
+    pop().querySelector('.rigUnload').click();
+    createBoard = realBoard;
+    out.fullRollback = {
+      before, gear: JSON.stringify(cur().P.gear), parts: cur().P.parts.join(','),
+      toast: $('toast').hidden ? '' : $('toast').textContent.trim(),
+      savedGear: JSON.parse(localStorage.getItem('lake-v3')).gear.float,
+    };
+    // 恢复后重新卸下成功
+    pop().querySelector('.rigUnload').click();
+    out.rollbackRecovered = { gear: JSON.stringify(cur().P.gear), parts: cur().P.parts.join(','), toast: $('toast').hidden ? '' : $('toast').textContent.trim() };
+    closePage();
+  }
+  out.audio = audioLog.filter(Boolean).join(',');
+  return out;
+}
+
+module.exports = { play, menus, miss, sites, boot, gauge, resume, qte, bigfish, settings, trend, drag, rig };
 

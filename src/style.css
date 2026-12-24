@@ -177,3 +177,10 @@ h2,h3,p{margin:0}h2{font-family:"Songti SC","STSong","SimSun",serif;letter-spaci
 #goRight{transform:rotate(180deg)}
 #control[data-dir=left] #goLeft,#control[data-dir=right] #goRight{color:#ffd571;stroke-width:4}
 @media(max-height:660px){#pressure{padding-block:5px}}
+
+/* 抛竿前的一句话搭配提示（ready 阶段）：贴在湖面上沿，点出当前四件套最该留意的一对。 */
+#rigHint{position:absolute;z-index:3;top:calc(var(--safe) + 1.15% + clamp(46px,12cqw,55px) + 33px);left:4%;max-width:92%;display:flex;align-items:center;gap:6px;padding:5px 11px 5px 9px;border-radius:999px;background:#072631c7;border:1px solid #ffe0a03d;box-shadow:0 2px 7px #0219218c,inset 0 1px 0 #ffffff0f;color:#d9f4e9;font-size:clamp(11px,3.05cqw,13px);font-weight:650;line-height:1.35;pointer-events:none}
+#rigHint:before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:#8ef0c4;box-shadow:0 0 6px #8ef0c4}
+/* 摩擦片打滑积热：摇轮旁的垫片环先泛暖黄再转红。 */
+#wheel[data-heat=warm] #padWasher{stroke:#ffbe63;filter:drop-shadow(0 0 2px #ffb055aa)}
+#wheel[data-heat=hot] #padWasher{stroke:#ff5a38;filter:drop-shadow(0 0 4px #ff5a38cc)}

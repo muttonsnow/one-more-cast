@@ -16,10 +16,10 @@ function rotateReel(delta){
  rotor.style.transform='rotate('+rotorAngle+'rad)';
  if(delta<0){
   clickTravel-=delta;
-  if(clickTravel>=TAU/14){clickTravel%=TAU/14;audio.play('tick')}
+  if(clickTravel>=TAU/14){clickTravel%=TAU/14;audio.play('tick',gearSound())}
  }else{
   reelTravel+=delta;
-  if(reelTravel>=TAU/14){reelTravel%=TAU/14;audio.play('reel')}
+  if(reelTravel>=TAU/14){reelTravel%=TAU/14;audio.play('reel',gearSound())}
  }
  if(current()==='waiting'||current()==='approach'){
   const gain=delta>0&&has(4)?1.25:1;

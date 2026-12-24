@@ -185,6 +185,13 @@ h2,h3,p{margin:0}h2{font-family:"Songti SC","STSong","SimSun",serif;letter-spaci
 #control[data-dir=left] #goLeft,#control[data-dir=right] #goRight{color:#ffd571;stroke-width:4}
 @media(max-height:660px){#pressure{padding-block:5px}}
 
+/* 抛竿前的一句话搭配提示（ready 阶段）：贴在湖面上沿，点出当前四件套最该留意的一对。 */
+#rigHint{position:absolute;z-index:3;top:calc(var(--safe) + 1.15% + clamp(46px,12cqw,55px) + 33px);left:4%;max-width:92%;display:flex;align-items:center;gap:6px;padding:5px 11px 5px 9px;border-radius:999px;background:#072631c7;border:1px solid #ffe0a03d;box-shadow:0 2px 7px #0219218c,inset 0 1px 0 #ffffff0f;color:#d9f4e9;font-size:clamp(11px,3.05cqw,13px);font-weight:650;line-height:1.35;pointer-events:none}
+#rigHint:before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:#8ef0c4;box-shadow:0 0 6px #8ef0c4}
+/* 摩擦片打滑积热：摇轮旁的垫片环先泛暖黄再转红。 */
+#wheel[data-heat=warm] #padWasher{stroke:#ffbe63;filter:drop-shadow(0 0 2px #ffb055aa)}
+#wheel[data-heat=hot] #padWasher{stroke:#ff5a38;filter:drop-shadow(0 0 4px #ff5a38cc)}
+
 #panel .tiles{grid-template-columns:repeat(4,minmax(0,1fr));margin:0 0 1.8cqh}
 .supply-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:13px 0}
 #panel .tile{align-items:center;justify-content:center;padding:9px 3px;gap:7px;min-height:76px}
@@ -314,6 +321,60 @@ h2,h3,p{margin:0}h2{font-family:"Songti SC","STSong","SimSun",serif;letter-spaci
 .switch i{position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#d9c9a0;box-shadow:0 1px 3px #031a20;transition:transform .16s,background .16s}
 .switch[aria-checked="true"]{background:#1d7c6d;border-color:#8fe0c4}
 .switch[aria-checked="true"] i{transform:translateX(23px);background:#fff6d6}
+
+/* 手竿四槽装配台：挂在托盘下方的小浮窗。左侧立竿小图，右侧漂座/钩位/线杯/摩擦片四槽；
+   下面三套预设、所选部件卡（一条主收益一条代价）、卸力切换、抛竿前提醒与背包链接。 */
+#trayPop.rig{width:min(344px,100%);max-width:min(344px,calc(100vw - 26px));padding:9px 10px 7px}
+.p-float{--pc:#ffb347}.p-hook{--pc:#bfe9e4}.p-spool{--pc:#ffe9ae}.p-pad{--pc:#e6a578}
+.rigTop{display:flex;align-items:stretch;gap:8px}
+.rigRod{flex:none;width:56px;display:flex;align-items:center;justify-content:center;padding:2px 0;border-radius:10px;background:radial-gradient(circle at 50% 36%,#1e5860,#0b2d38 74%);border:1px solid #ffe2a12e;box-shadow:inset 0 1px 0 #ffffff14}
+.rigArt{display:block;width:50px;height:86px}
+.rigSlots{flex:1;min-width:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.rigSlot{position:relative;display:flex;align-items:center;gap:5px;min-width:0;padding:5px 13px 5px 5px;border-radius:9px;text-align:left;line-height:1.2;color:#eaf7f0;background:#ffffff0d;border:1px solid #ffffff1c}
+.rigSlot .rigTxt{min-width:0;flex:1;display:block}
+.rigSlot small{display:block;font-size:9.5px;font-weight:650;color:#93c6c0;letter-spacing:.04em}
+.rigSlot b{display:block;font-size:11.5px;font-weight:750;color:#fff3d0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rigSlot.base{border-style:dashed;background:#ffffff07}
+.rigSlot.base b{color:#bcd9d2;font-weight:600}
+.rigSlot.on{border-color:#ffe2a1;background:linear-gradient(160deg,#ffecad1f,#ffd47a0a);box-shadow:inset 0 0 0 1px #ffe2a16b,0 0 9px #ffd4783d}
+.rigSlot.want{border-color:#8ef0c4;border-style:solid;box-shadow:0 0 0 1px #8ef0c46b,0 0 10px #58efad55}
+.rigSlot.drop{border-color:#8ef0c4;border-style:solid;background:#58efad30;box-shadow:0 0 12px #58efad99}
+.rigSlot:disabled{opacity:.52}
+.rigIco{display:grid;place-items:center;flex:none;width:23px;height:23px;border-radius:7px;background:#082630;color:var(--pc,#ffdf99);font-size:14px;box-shadow:inset 0 0 0 1px #ffffff14}
+.rigIco svg{width:14px;height:14px}
+.rigDot{position:absolute;right:5px;top:5px;width:6px;height:6px;border-radius:50%;box-shadow:0 0 0 1px #00171e99}
+.rigCard .rigIco{width:22px;height:22px;font-size:13px}
+.rigCard .rigIco svg{width:14px;height:14px}
+.menu-pic.p-float,.menu-pic.p-hook,.menu-pic.p-spool,.menu-pic.p-pad{color:var(--pc)}
+.rigPresets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:7px}
+.rigPreset{min-height:30px;padding:0 4px;border-radius:9px;gap:4px;font-size:12.5px;font-weight:700;color:#ffe4a0;background:#ffffff10;border:1px solid #ffe2a12e;white-space:nowrap}
+.rigPreset.cur{color:#3a2708;background:linear-gradient(#ffe7a8,#f2b458);border-color:#fff2cb;box-shadow:0 0 8px #ffd4784d}
+.rigPreset i{font-style:normal;font-size:10px;font-weight:650;padding:1px 4px;border-radius:6px;color:#ffbf94;background:#3a1c0e99}
+.rigPreset.cur i{color:#5a2c08;background:#ffdca0aa}
+.rigCard{margin-top:7px;padding:6px 8px 7px;border-radius:10px;background:#08273180;border:1px solid #ffe2a12b}
+.rigCard.base{background:#0827314d}
+.rigCardHead{display:flex;align-items:center;gap:6px;min-width:0;white-space:nowrap}
+.rigCardHead b{font-size:13.5px;font-weight:750;color:#fff3d0}
+.rigCardHead small{margin-left:auto;font-size:10px;font-weight:600;color:#93c6c0;overflow:hidden;text-overflow:ellipsis}
+.rigGain,.rigCost{display:inline-flex;align-items:baseline;gap:3px;margin-top:4px;font-size:12px;line-height:1.45;font-weight:600;font-style:normal;color:#c9f7dd}
+.rigCost{color:#ffcab0}
+.rigGain i,.rigCost i{font-style:normal;font-weight:800}
+.rigGain i{color:#8ef0c4}.rigCost i{color:#ff9a7e}
+.rigCard .rigGain,.rigCard .rigCost{display:flex}
+.rigNote{margin:5px 0 0;font-size:11px;line-height:1.45;font-weight:500;color:#a9d6cf}
+.rigUnload{width:100%;min-height:30px;margin-top:5px;border-radius:8px;font-size:12px;font-weight:700;color:#ffe4a0;background:#ffffff12;border:1px solid #ffe2a338}
+.rigHintInline{margin-top:7px;padding:5px 8px;border-radius:9px;background:#113b444d;border:1px dashed #8ef0c44d;font-size:11.5px;line-height:1.45;font-weight:650;color:#cdf5e6}
+.rigHintInline:before{content:"抛竿前";margin-right:5px;font-size:10px;font-weight:650;letter-spacing:.06em;color:#8cc7bd}
+#trayPop.rig .pop-drag{margin-top:7px;padding-top:6px}
+#trayPop.rig .pop-drag>span{display:flex;flex-direction:column;gap:1px;min-width:0}
+#trayPop.rig .pop-drag small{font-size:10px;line-height:1.35;font-weight:600;color:#8fc2bb}
+#trayPop.rig .pop-links{margin-top:6px;padding-top:5px}
+#panel .row small .rigGain,#panel .row small .rigCost{font-size:13px;margin-top:2px}
+.rigRow .btn{max-width:132px;padding:8px 9px;gap:2px 5px;flex-wrap:wrap}
+.rigRow .btn .item-pill{padding:2px 4px;font-size:11.5px;gap:2px}
+/* 装配台打开时背包面板向上展开：托盘与四槽装配台同屏，面板高度随浮窗内容过渡 */
+#trays{transition:padding-bottom .16s ease-out}
+#overlay.bench #panel{max-height:calc(100% - var(--safe))}
 </style>
 </head>
 <body>
@@ -384,6 +445,7 @@ h2,h3,p{margin:0}h2{font-family:"Songti SC","STSong","SimSun",serif;letter-spaci
    <circle cx="80" cy="80" r="43.5" stroke="#abd7c1" stroke-width="2.3" stroke-dasharray="1.5 4.194" fill="none"/>
    <circle cx="80" cy="80" r="19" fill="#0d363a" stroke="#b9ddbd" stroke-width="1.4"/>
    <path d="M80 82L110 106" stroke="#0a2a34b0" stroke-width="18" stroke-linecap="round"/>
+   <circle id="padWasher" cx="110" cy="104" r="16" fill="#b98a4e" stroke="#261a0d" stroke-width="1.7"/>
    <path d="M80 80L110 103" stroke="url(#brass)" stroke-width="13" stroke-linecap="round"/>
    <circle cx="80" cy="80" r="13" fill="url(#brass)" stroke="#76401d" stroke-width="1.5"/>
    <path d="m72 80 4-7h8l4 7-4 7h-8Z" fill="#17474c" stroke="#ffeeb6" stroke-width="1.3"/>
@@ -395,6 +457,7 @@ h2,h3,p{margin:0}h2{font-family:"Songti SC","STSong","SimSun",serif;letter-spaci
   <g class="wheel-cue haul"><path d="M89 15A66 66 0 0 1 145 91m9-10-9 11-8-13"/><text x="121" y="136">收</text></g>
  </svg>
 </div>
+<div id="rigHint" role="status" hidden></div>
 <div id="deck">
 <button data-act="bag" id="packBtn" aria-label="背包"></button>
 
@@ -422,7 +485,7 @@ function cnSeason() { let m = new Date(Date.now() + 8 * 3600000).getUTCMonth() +
 
 ;
 // data
-// data.js — 静态玩法数据：稀有度、鱼饵名、钓点与强化词条。只读。
+// data.js — 静态玩法数据：稀有度、鱼饵名、钓点、强化词条、卸力档位与钓竿四部件。只读。
 const rarity = ['常见', '少见', '稀有', '传说'], baitNames = ['麦香饵', '玉米饵', '鲜虾饵', '活饵'];
 const spots = [['松影湾', '听泉渡', '映霞湾', '青石滩', '杉溪口'], ['鹤鸣洲', '鹿隐湖', '月牙汀', '白鹭湾', '雾岚岛'], ['碧波塘', '竹溪苑', '云湖场', '镜水湾', '金泉塘'], ['巨物湾', '试钓台', '大物塘', '深水湾', '长竿坡']];
 // 卸力档位：cap 为鱼把线拉过此张力时线杯开始打滑、自动出线的上限。
@@ -435,6 +498,46 @@ const dragLevels = [
  { name: '紧', cap: 86 }
 ];
 const dragDefault = 2;
+// 钓竿四部件：漂座（浮漂·读口）、钩位（钓钩·刺鱼持鱼）、线杯（线圈·线强余量）、轮盖里的摩擦片（泄力手感）。
+// 槽位空着时用 0 号基础件兜底；每件只在卡上写一句主收益 gain 与一句代价 cost，数值都从参数读。
+// look 是外观参数：漂尾长度/粗细/配色、钩门大小/线径、线杯满线厚/线色、垫片颜色、收放线音高。
+const partSlots = [
+ { key: 'float', name: '漂座', icon: 'bobber' },
+ { key: 'hook', name: '钩位', icon: 'hook' },
+ { key: 'spool', name: '线杯', icon: 'reel' },
+ { key: 'pad', name: '摩擦片', icon: 'gear' }
+];
+const parts = {
+ float0: { slot: 'float', name: '基础漂', tier: 0, source: '基础件', gain: '兜底不占背包，随时能钓', cost: '普通漂尾，读口与窗口都没加成', window: 0, chance: 0, look: { tip: 27, tailW: 2.3, c1: '#ffb347', c2: '#fff8d7' } },
+ floatA: { slot: 'float', name: '细尾灵敏漂', tier: 1, source: '制作台', gain: '漂尾细长，提竿窗口 +0.35 秒', cost: '浪里漂相乱，咬钩率 −4%', window: .35, chance: -4, look: { tip: 31, tailW: 1.6, c1: '#ffd24d', c2: '#5a2a1a' } },
+ floatB: { slot: 'float', name: '巴尔杉中尾漂', tier: 1, source: '商店', gain: '提竿窗口 +0.18 秒', cost: '漂尾中粗，轻口时咬钩率 −1%', window: .18, chance: -1, look: { tip: 27, tailW: 2.5, c1: '#ffb347', c2: '#fff8d7' } },
+ floatC: { slot: 'float', name: '粗尾夜光漂', tier: 2, source: '大鱼掉落', gain: '漂尾粗壮夜光，咬钩率 +6%', cost: '漂身重钝，提竿窗口 −0.18 秒', window: -.18, chance: 6, look: { tip: 22, tailW: 3.6, c1: '#b7f56a', c2: '#254a20', glow: true } },
+ hook0: { slot: 'hook', name: '普通钩', tier: 0, source: '基础件', gain: '兜底不占背包，入口轻', cost: '钩条一般，4 kg 以上大鱼易拉直', chance: 0, qte: 0, dmg: 0, rating: 4, slack: 0, look: { scale: 1, wire: 1.5 } },
+ hookA: { slot: 'hook', name: '细刃小钩', tier: 1, source: '制作台', gain: '入口轻，咬钩率 +9%', cost: '钩条细，超过 3 kg 的鱼容易拉直', chance: 9, qte: .006, dmg: 0, rating: 3, slack: .08, look: { scale: .82, wire: 1.15 } },
+ hookB: { slot: 'hook', name: '中号韧钩', tier: 1, source: '商店', gain: '提竿绿区宽 12%，补竿更从容', cost: '钩门中规中矩，咬钩率 −2%', chance: -2, qte: .018, dmg: 1, rating: 7, slack: 0, look: { scale: 1, wire: 1.55 } },
+ hookC: { slot: 'hook', name: '粗条大钩', tier: 2, source: '大鱼掉落', gain: '钩条粗壮，12 kg 内拉不直', cost: '钩重入口差，咬钩率 −6%', chance: -6, qte: -.006, dmg: 2, rating: 12, slack: -.04, look: { scale: 1.22, wire: 2 } },
+ spool0: { slot: 'spool', name: '基础线杯', tier: 0, source: '基础件', gain: '兜底不占背包，容量标准', cost: '细线普通，断线阈值不加成', line: 1, cap: 0, speed: 1, look: { full: 24.5, thin: 2.5, line: '#ffe9ae', coil: '#8a6a34', snd: 1 } },
+ spoolA: { slot: 'spool', name: '细线浅杯', tier: 1, source: '制作台', gain: '出线轻快，收线速度 +12%', cost: '细线浅杯：余线 −3 米，断线阈值 −15%', line: .85, cap: -3, speed: 1.12, look: { full: 21.5, thin: 2, line: '#f6f9df', coil: '#98a077', snd: 1.12 } },
+ spoolB: { slot: 'spool', name: '韧线中杯', tier: 1, source: '商店', gain: '余线 +2 米，断线阈值 +10%', cost: '线身偏重，收线速度 −4%', line: 1.1, cap: 2, speed: .96, look: { full: 24.5, thin: 2.6, line: '#ffe9ae', coil: '#8a6a34', snd: .95 } },
+ spoolC: { slot: 'spool', name: '粗线深杯', tier: 2, source: '大鱼掉落', gain: '余线 +5 米，断线阈值 +25%', cost: '粗线水阻大，收线速度 −10%', line: 1.25, cap: 5, speed: .9, look: { full: 26, thin: 2.8, line: '#dbe8b3', coil: '#6f6a3d', snd: .84 } },
+ pad0: { slot: 'pad', name: '基础摩擦片', tier: 0, source: '基础件', gain: '兜底不占背包，偏松到偏紧三档通用', cost: '松不到头也紧不到头，用不了 松/紧 档', levels: [1, 2, 3], slip: 1, heat: 1, fade: .06, look: { color: '#b98a4e', snd: 1 } },
+ padA: { slot: 'pad', name: '软薄摩擦片', tier: 1, source: '制作台', gain: '出线顺滑，猛冲不顿（打滑出线 +15%）', cost: '片薄易热，久顶易过热（热衰减 −8%）', levels: [0, 1, 2], slip: 1.15, heat: 1.45, fade: .08, look: { color: '#d0855e', snd: .86 } },
+ padB: { slot: 'pad', name: '石墨中片', tier: 1, source: '商店', gain: '耐热好，热衰减 −30%', cost: '出线略涩（打滑出线 −8%），只到 偏紧', levels: [1, 2, 3], slip: .92, heat: .7, fade: .045, look: { color: '#7d8c95', snd: 1.05 } },
+ padC: { slot: 'pad', name: '碳纤硬片', tier: 2, source: '大鱼掉落', gain: '能锁到 紧 86%，耐热（热衰减 −45%）', cost: '片硬不顺（打滑出线 −20%），最低只到 适中', levels: [2, 3, 4], slip: .8, heat: .55, fade: .03, look: { color: '#3d5566', snd: 1.18 } }
+};
+// 制作台配方：小物灵敏套的四件用鱼获拆出的材料做（韧线纤维做线杯、润滑油做摩擦片、鱼骨/羽毛/软木做钩和漂）。
+const partRecipes = {
+ floatA: { mats: [['软木', 2], ['羽毛', 1]] },
+ hookA: { mats: [['鱼骨', 2], ['羽毛', 1]] },
+ spoolA: { mats: [['韧线纤维', 2]] },
+ padA: { mats: [['润滑油', 2]] }
+};
+// 三个预设位：一键换整套；还没集齐的部件用基础件兜底。
+const rigPresets = {
+ small: { name: '小物', set: { float: 'floatA', hook: 'hookA', spool: 'spoolA', pad: 'padA' } },
+ all: { name: '综合', set: { float: 'floatB', hook: 'hookB', spool: 'spoolB', pad: 'padB' } },
+ big: { name: '大物', set: { float: 'floatC', hook: 'hookC', spool: 'spoolC', pad: 'padC' } }
+};
 const traits = [
  ['聚鱼窝', '缩短等鱼时间，偏食鱼更容易咬钩。'],
  ['大鱼追食', '小鱼引来大鱼时，松手 1 秒换钓。'],
@@ -445,6 +548,50 @@ const traits = [
  ['丰收', '本钓点新钓到的鱼估价提高 30%。'],
  ['深水钓法', '更容易遇到体型大的鱼。']
 ];
+// —— 部件查询：全部在调用时读 State.P，空槽或无效存档一律回退到对应基础件 ——
+const slotMeta = key => partSlots.find(s => s.key === key);
+function basePart(slot) { return parts[slot + '0'] }
+function gearPart(slot) {
+ const id = ((State.P.gear || {})[slot]), p = parts[id];
+ return p && p.slot === slot ? p : basePart(slot)
+}
+function gearNow() { return { float: gearPart('float'), hook: gearPart('hook'), spool: gearPart('spool'), pad: gearPart('pad') } }
+function ownsPart(id) {
+ const p = parts[id]; if (!p) return false;
+ return (State.P.parts || []).includes(id) || partSlots.some(s => (State.P.gear || {})[s.key] === id)
+}
+// 当前摩擦片能覆盖的卸力档位；不在覆盖范围里的存档档位就近落到允许档。
+function dragLevelsFor() { return gearNow().pad.levels }
+function dragIndex() {
+ const L = dragLevelsFor(), i = Math.round(State.P.drag ?? dragDefault);
+ return L.includes(i) ? i : L.reduce((a, b) => Math.abs(b - i) < Math.abs(a - i) ? b : a, L[0])
+}
+function nextDragIndex() { const L = dragLevelsFor(), i = dragIndex(); return L[(L.indexOf(i) + 1) % L.length] }
+// 收放线音高：线杯越深线越粗音越低，摩擦片越硬棘轮声越脆。
+function gearSound() { const G = gearNow(); return { reel: G.spool.look.snd || 1, click: G.pad.look.snd || 1 } }
+// 抛竿前的一句话搭配提示：先指出最可能出问题的一对，其次认出三套预设，最后才是一般提醒。
+function rigHint() {
+ const G = gearNow(), g = State.P.gear || {}, line = G.spool.line, cap = G.spool.cap;
+ const hard = G.pad.levels.includes(4), loose = G.pad.levels.includes(0);
+ const lightLine = line < .95, heavyLine = line > 1.15, lightHook = G.hook.rating <= 3, heavyHook = G.hook.rating >= 12;
+ const dull = G.float.window < 0, sharp = G.float.window >= .3, shy = G.float.chance < 0;
+ const is = name => partSlots.every(s => (g[s.key] || '') === rigPresets[name].set[s.key]);
+ if (lightLine && hard) return '细线配硬片，大鱼猛冲易断线';
+ if (heavyLine && lightHook) return '粗线配小钩，线还结实钩先被拉直';
+ if (is('small')) return '小物灵敏套：轻口也清晰，碰到大鱼别恋战';
+ if (is('all')) return '综合套：不偏科，大小鱼都能周旋';
+ if (is('big')) return '大物硬扛套：拉不直也难断线，收线会慢些';
+ if (lightHook && dull) return '漂钝钩小，轻口鱼容易错过一口';
+ if (heavyHook && dull) return '大钩配钝漂，入口慢还容易错过一口';
+ if (lightLine && cap < 0) return '浅杯细线，大鱼一冲线杯先见底';
+ if (lightLine && lightHook) return '小物灵敏套：轻口也清晰，碰到大鱼别恋战';
+ if (heavyLine && heavyHook && !loose) return '大物硬扛套：拉不直也难断线，收线会慢些';
+ if (heavyLine && heavyHook) return '深杯大钩很稳，最低卸力仍偏松，小鱼也能出线';
+ if (dull) return '粗尾漂醒目但偏钝，提竿要更快';
+ if (shy && G.hook.chance < 0) return '钩重漂乱，咬钩偏慢，耐心等一口';
+ if (!sharp && shy) return '中尾漂偏钝，浪大时读口会差一点';
+ return '综合套：不偏科，大小鱼都能周旋';
+}
 
 ;
 // icons
@@ -511,7 +658,10 @@ Object.assign(icons,{
  wheat:'<g stroke="#8b5927" stroke-width=".7" fill="#ffcc56"><path d="M13 19Q5 20 3 13q7-1 10 6Zm.5-5Q6 13 6 7q6 0 7.5 7Zm1-5C12 4 16 2 19 1q1 5-4.5 8Z" fill="#ffdd7b"/><path d="M13 19q1-7 9-6-1 7-9 6Zm1-5q1-7 8-7 0 6-8 7Z"/></g><path d="m12 18-3 4" stroke="#ebac41"/>',
  corn:'<g transform="rotate(30 12 12)"><rect x="6.5" y="1.5" width="11" height="18" rx="5.5" fill="#ffcf4a" stroke="#b1711c" stroke-width="1"/><path d="M7 6h10M7 10h10M7 14h10M10 3v15m4-15v15" stroke="#db8b19" stroke-width="1"/><path d="M12 22Q2 19 3 10q8 2 9 10 2-7 9-10 0 9-9 12Z" stroke="#397851" fill="#94c867" stroke-width="1"/></g>',
  shrimp:'<path d="M21 7Q16 1 9 3C-1 6 1 18 12 19L18 22l-1-4 3-3-6 1C7 17 8 11 11 10q6 2 10-3Z" fill="#ff9979" stroke="#ad4637" stroke-width="1.25"/><path d="m10 4 1 6m-5-4 3 5m-6 0 5 2m-3 3 4-1" stroke="#ffe1b4" stroke-width="1.2"/><circle cx="16" cy="6.5" r="1.3" fill="#3d3021" stroke="none"/>',
- worm:'<path d="M3 19C10 24 14 12 8 11S5 19 12 16 14 3 20 5" stroke="#943d30" stroke-width="5"/><path d="M3 18C10 23 14 11 8 10S5 18 12 15 14 2 20 4" stroke="#ff946b" stroke-width="3"/><path d="m15 8 3 1M6 12l3 1" stroke-width="1" stroke="#af543a"/>'
+   worm:'<path d="M3 19C10 24 14 12 8 11S5 19 12 16 14 3 20 5" stroke="#943d30" stroke-width="5"/><path d="M3 18C10 23 14 11 8 10S5 18 12 15 14 2 20 4" stroke="#ff946b" stroke-width="3"/><path d="m15 8 3 1M6 12l3 1" stroke-width="1" stroke="#af543a"/>',
+   bone:'<path d="M3 12h11M14 12l6-4v8l-6-4M6 12l2-3m-2 3 2 3m3-3 2-3m-2 3 2 3"/>',
+   feather:'<path d="M20 4C11 4 5 10 4 19l5-2C18 16 20 11 20 4ZM4 19 14 9M9 15l1 3m3-6 3 1"/>',
+   cork:'<rect x="4" y="7" width="16" height="10" rx="3"/><path d="M4 12h16M8 7v10m8-10v10M7 4q2-2 5 0t5 0"/>'
 });
 function baitIcon(i){return icon(['wheat','corn','shrimp','worm'][i])}
 function badge(symbol,label){return `<span role="img" aria-label="${label}">${icon(symbol)}</span>`}
@@ -568,16 +718,17 @@ function fightLayout(s,h){
 // species
 // 数组下标对应绘图鱼种 ID。重量单位 kg，基础咬钩率单位 %，单价为每千克游戏币。
 // 饵料 0 麦香、1 玉米、2 鲜虾、3 活饵。场地 0 野钓、1 保护区、2 收费钓场。
+// tool 是拆解时额外得到的配件材料：软木削浮漂，鱼骨与羽毛做钩和漂。
 (() => {
   window.species = [
-    {name:'鲫鱼',     min:0.08, max:1.50,  bait:0, chance:93, price:11, seasons:'春夏秋冬', sites:[0,1,2], rarity:0, mat:'麦粉',   gear:'韧线纤维'},
-    {name:'鲤鱼',     min:0.35, max:12.00, bait:1, chance:84, price:8,  seasons:'春夏秋冬', sites:[0,1,2], rarity:0, mat:'玉米粉', gear:'润滑油'},
-    {name:'草鱼',     min:0.65, max:18.00, bait:1, chance:78, price:9,  seasons:'春夏秋',   sites:[0,1,2], rarity:1, mat:'玉米粉', gear:'韧线纤维'},
-    {name:'大口黑鲈', min:0.25, max:5.50,  bait:2, chance:75, price:21, seasons:'春夏秋冬', sites:[0,1,2], rarity:1, mat:'虾粉',   gear:'润滑油'},
-    {name:'鳜鱼',     min:0.40, max:6.00,  bait:3, chance:56, price:37, seasons:'夏秋',     sites:[1,2],   rarity:2, mat:'虾粉',   gear:'韧线纤维'},
-    {name:'翘嘴鲌',   min:0.45, max:9.00,  bait:2, chance:62, price:24, seasons:'春夏秋冬', sites:[0,1,2], rarity:2, mat:'虾粉',   gear:'润滑油'},
-    {name:'黑鱼',     min:0.50, max:7.50,  bait:3, chance:61, price:25, seasons:'春夏秋',   sites:[0,1],   rarity:2, mat:'虾粉',   gear:'韧线纤维'},
-    {name:'金色鲤鱼', min:1.20, max:15.00, bait:0, chance:35, price:64, seasons:'春夏秋冬', sites:[0,1,2], rarity:3, mat:'玉米粉', gear:'润滑油'}
+    {name:'鲫鱼',     min:0.08, max:1.50,  bait:0, chance:93, price:11, seasons:'春夏秋冬', sites:[0,1,2], rarity:0, mat:'麦粉',   gear:'韧线纤维', tool:'软木'},
+    {name:'鲤鱼',     min:0.35, max:12.00, bait:1, chance:84, price:8,  seasons:'春夏秋冬', sites:[0,1,2], rarity:0, mat:'玉米粉', gear:'润滑油',   tool:'鱼骨'},
+    {name:'草鱼',     min:0.65, max:18.00, bait:1, chance:78, price:9,  seasons:'春夏秋',   sites:[0,1,2], rarity:1, mat:'玉米粉', gear:'韧线纤维', tool:'软木'},
+    {name:'大口黑鲈', min:0.25, max:5.50,  bait:2, chance:75, price:21, seasons:'春夏秋冬', sites:[0,1,2], rarity:1, mat:'虾粉',   gear:'润滑油',   tool:'羽毛'},
+    {name:'鳜鱼',     min:0.40, max:6.00,  bait:3, chance:56, price:37, seasons:'夏秋',     sites:[1,2],   rarity:2, mat:'虾粉',   gear:'韧线纤维', tool:'鱼骨'},
+    {name:'翘嘴鲌',   min:0.45, max:9.00,  bait:2, chance:62, price:24, seasons:'春夏秋冬', sites:[0,1,2], rarity:2, mat:'虾粉',   gear:'润滑油',   tool:'羽毛'},
+    {name:'黑鱼',     min:0.50, max:7.50,  bait:3, chance:61, price:25, seasons:'春夏秋',   sites:[0,1],   rarity:2, mat:'虾粉',   gear:'韧线纤维', tool:'鱼骨'},
+    {name:'金色鲤鱼', min:1.20, max:15.00, bait:0, chance:35, price:64, seasons:'春夏秋冬', sites:[0,1,2], rarity:3, mat:'玉米粉', gear:'润滑油',   tool:'羽毛'}
   ];
 })();
 
@@ -1592,10 +1743,11 @@ function tone(a,b,d,v=.08,delay=0,wave='sine'){
  gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(v,now+Math.min(.02,d*.24));gain.gain.exponentialRampToValueAtTime(.0001,now+d);
  osc.connect(gain).connect(master);osc.start(now);osc.stop(now+d+.02)
 }
-function play(id){
+// g 是当前装配的收放线音色（gearSound）：线杯越深线越粗 reel 越低，摩擦片越硬 click 越脆。
+function play(id,g){
  if(!ac||!enabled)return;
- if(id==='tick'){if(ac.currentTime-last<.024)return;last=ac.currentTime;stream(2800,1,'highpass',.11,.032);tone(1010,500,.038,.075,0,'triangle')}
- else if(id==='reel'){if(ac.currentTime-lastReel<.07)return;lastReel=ac.currentTime;stream(460,.72,'lowpass',.062,.075);tone(205,122,.085,.052,0,'triangle');stream(2300,1,'highpass',.038,.02)}
+ if(id==='tick'){if(ac.currentTime-last<.024)return;last=ac.currentTime;const k=g?.click||1;stream(2800*k,1,'highpass',.11,.032);tone(1010*k,500*k,.038,.075,0,'triangle')}
+ else if(id==='reel'){if(ac.currentTime-lastReel<.07)return;lastReel=ac.currentTime;const k=g?.reel||1;stream(460*k,.72,'lowpass',.062,.075);tone(205*k,122*k,.085,.052,0,'triangle');stream(2300*k,1,'highpass',.038,.02)}
  else if(id==='splash'||id==='strike'){stream(1150,.7,'bandpass',.34,.5);stream(3700,.75,'bandpass',.14,.65,.07);for(let j=0;j<6;j++)tone(270+Math.random()*530,1280,.1,.075,j*.052);if(id==='strike')tone(450,1450,.29,.15)}
  else if(id==='strain'){tone(260,415,.35,.085,0,'triangle');tone(405,570,.23,.055,.12,'triangle');stream(2350,.65,'bandpass',.06,.32)}
  else if(id==='eddy'){stream(650,.58,'bandpass',.23,.46);tone(395,168,.25,.065)}
@@ -1631,11 +1783,26 @@ return {init,play,update,get on(){return enabled},set(on){enabled=on;if(on)init(
 // 只负责数据的生命周期与持久化；规则在 game.js / fight.js，界面在各 UI 模块。
 // 约定：State.S 对象身份保持不变，resetState 原地清空后重填，供战斗引擎长期引用。
 const State = (() => {
- const blank = () => ({ coins: 100, stock: [0, 4, 2, 1], bait: 0, bag: { '麦粉': 3, '玉米粉': 2, '虾粉': 1, '秘制香料': 0, '韧线纤维': 0, '润滑油': 0 }, rod: 0, hook: 0, drag: 2, basket: [], records: {}, total: 0, muted: false, showStamina: true, gridV: 2 });
+ // gear 存四个槽位装着的部件 id（空串=基础件兜底）；parts 是背包里备用的部件 id 列表。
+ const blank = () => ({
+  coins: 100, stock: [0, 4, 2, 1], bait: 0,
+  bag: { '麦粉': 3, '玉米粉': 2, '虾粉': 1, '秘制香料': 0, '韧线纤维': 0, '润滑油': 0, '鱼骨': 0, '羽毛': 0, '软木': 0 },
+  drag: 2, gear: { float: '', hook: '', spool: '', pad: '' }, parts: [],
+  basket: [], records: {}, total: 0, muted: false, showStamina: true, gridV: 2
+ });
  const store = { P: blank(), S: {}, E: null, saveOK: true };
  try {
   const p = JSON.parse(localStorage.getItem('lake-v3'));
-  if (p && Array.isArray(p.basket) && p.bag && p.stock) store.P = { ...store.P, ...p };
+  if (p && Array.isArray(p.basket) && p.bag && p.stock) {
+   const merged = { ...store.P, ...p, bag: { ...store.P.bag, ...p.bag }, gear: { ...store.P.gear, ...(p.gear || {}) }, parts: Array.isArray(p.parts) ? p.parts.filter(id => parts[id] && parts[id].tier > 0) : [] };
+   // 旧存档迁移：竹节竿→韧线中杯、细刃钩→细刃小钩（只搬一次，之后不再保留旧字段）。
+   if (!p.gear) {
+    if (p.rod && !merged.gear.spool) merged.gear.spool = 'spoolB';
+    if (p.hook && !merged.gear.hook) merged.gear.hook = 'hookA';
+   }
+   delete merged.rod; delete merged.hook;
+   store.P = merged;
+  }
  } catch { store.saveOK = false }
  return {
   get P() { return store.P }, set P(v) { store.P = v },
@@ -1750,20 +1917,23 @@ function rings(x,y,w,h,t,strength=1,z=w/396){
  }
 }
 // 子线从漂脚连到钩眼。外沿压暗，银色内刃在浅色水面上也有轮廓。
+// 钩位配件改变钩门大小（scale）与钩条/线径（wire）。
 function leader(){
+ const lk=gearNow().hook.look,hs=lk.scale||1,hw=(lk.wire||1.5)/1.5;
  c.save();
- line('#d5eee6de',1,0,11,0,61);
- line('#163843',2.5,0,57,0,61);
- line('#eab66b',2.6,0,58,0,59);
+ line('#d5eee6de',1+(hw-1)*.6,0,11,0,61);
+ line('#163843',2.5+(hw-1)*.8,0,57,0,61);
+ line('#eab66b',2.6+(hw-1)*.8,0,58,0,59);
  c.translate(0,62);
+ c.scale(hs,hs);
  c.lineJoin=c.lineCap='round';
  c.beginPath();c.moveTo(0,1.5);c.lineTo(0,11);
  c.bezierCurveTo(0,18.6,-10.2,18.6,-10.2,11.4);
  c.lineTo(-9.8,8.4);
- c.strokeStyle='#0b2935';c.lineWidth=2.7;c.stroke();
- c.strokeStyle='#a0bec2';c.lineWidth=1.38;c.stroke();
- line('#f7fbe7',.8,-.36,2.2,-.36,11.3,-.95,13.3);
- line('#fff7cc',.85,-8.5,14.8,-6.8,15.8,-4.8,16.1);
+ c.strokeStyle='#0b2935';c.lineWidth=2.7*hw;c.stroke();
+ c.strokeStyle='#a0bec2';c.lineWidth=1.38*hw;c.stroke();
+ line('#f7fbe7',.8*hw,-.36,2.2,-.36,11.3,-.95,13.3);
+ line('#fff7cc',.85*hw,-8.5,14.8,-6.8,15.8,-4.8,16.1);
  poly('#0c2933',-11.7,11,-9.8,5.4,-6.7,11.3,-9.5,10);
  poly('#ffeabc',-10.6,9.6,-9.7,6.7,-8,10,-9.6,8.9);
  oval(0,0,1.6,1.8,'#143943','#0c2731',1.7);
@@ -1771,12 +1941,13 @@ function leader(){
  c.restore()
 }
 // 漂身和竿身共用墨绿、黄铜和象牙白。入水前后保持同样大小。
+// 漂座配件决定漂尾长度 tip 与颈环配色/粗细（c1/c2/tailW）。
 function floatBody(afloat,tip){
- const cap=9.6;
+ const F=gearNow().float.look,cap=9.6,tw=F.tailW||2.3;
  const neck=cap-tip;
  line('#102d37',3.1,0,neck-1,0,-9);
- line('#ffb347',2.3,0,neck,0,neck+3);
- line('#fff8d7',2.3,0,neck+3,0,neck+5.6);
+ line(F.c1,tw,0,neck,0,neck+3);
+ line(F.c2,tw,0,neck+3,0,neck+5.6);
  c.save();c.translate(0,-tip);c.scale(1,cap/10);
  poly('#502721',0,0,1.7,1.6,2.25,4.8,1.8,8.1,.9,10,-.9,10,-1.8,8.1,-2.25,4.8,-1.7,1.6);
  poly('#ff4421',0,.6,1.3,2.1,1.6,5.7,.6,9.4,-1,8,-1.65,4,-1.2,2);
@@ -1798,6 +1969,7 @@ function floatBody(afloat,tip){
  c.restore()
 }
 function bobber(x,y,surface,z,t,afloat,tilt,tip){
+ const F=gearNow().float.look;
  c.save();c.translate(x,surface);c.scale(z,z);
  const dip=(y-surface)/z;
  if(afloat){
@@ -1812,6 +1984,8 @@ function bobber(x,y,surface,z,t,afloat,tilt,tip){
  }
  c.save();c.translate(0,dip);c.rotate(tilt);
  if(!afloat)leader();
+ // 粗尾夜光漂：漂身周围一圈随水波轻轻呼吸的荧光晕。
+ if(afloat&&F.glow){c.save();c.globalAlpha=.5+.22*Math.sin(t*3.4);oval(0,-tip*.62,11.5,12.5,'#b7f56a38');oval(0,-tip*.62,5.5,6.5,'#e2ffa84d');c.restore()}
  floatBody(afloat,tip);
  c.restore();
  if(afloat&&dip<tip){oval(0,1,10-dip*.25,.95,'#effff0cf');oval(-13,.4,2,.6,'#fffada')}
@@ -2273,7 +2447,7 @@ function rod(w,h,s,t,hit){
  }
  const waterline=fy,dip=hit.dip||0;
  const underwater=s.phase==='submerged'||s.phase==='bite';
- const depth=hit.depth,tip=27,z=scale*depth;
+ const depth=hit.depth,tip=gearNow().float.look.tip||27,z=scale*depth;
  // The two dips are fractions of the projected tip, even at maximum line-out.
  fy+=z*(tip+2)*dip;
  if(s.phase==='bite'){
@@ -2422,13 +2596,15 @@ function waitFish(){
 }
 function approach(){
  let id=chooseFish(State.S.castingBait),f=species[id],b=State.S.castingBait;
- let chance=(f.chance+(b===f.bait?13:0)+(b===3?20:0)+(State.P.hook?9:0)+(has(0)?9:0))/100;
+ // 钩位配件决定入口：细刃小钩 +9%，粗条大钩 −6%。
+ let chance=(f.chance+(b===f.bait?13:0)+(b===3?20:0)+(has(0)?9:0)+gearNow().hook.chance)/100;
  State.S.tries++;State.S.willBite=(!State.P.total&&State.S.tries===1)||State.S.tries>=3||Math.random()<chance;
  State.S.fish=makeFish(id);
  phase('approach',State.S.willBite?1.87+Math.random()*.34-.35*fishLoad(State.S.fish):.73)
 }
 function takeFloat(){
- const windowTime=State.P.total?1.07-.36*fishLoad(State.S.fish):1.4;
+ // 漂座配件决定读口窗口：细尾漂 +0.35 秒，粗尾夜光漂 −0.18 秒（保底 0.4 秒）。
+ const windowTime=Math.max(.4,(State.P.total?1.07-.36*fishLoad(State.S.fish):1.4)+gearNow().float.window);
  phase('submerged',windowTime+(has(5)?1.2:0));
  fx.audio('plop');fx.buzz(24)
 }
@@ -2454,10 +2630,26 @@ function land(){
  let record=!State.P.records[f.id]||State.P.records[f.id]<f.kg;
  fx.showLanded(f,record,flee);
 }
+// 大鱼试钓场或稀有/传说鱼入篮时，按顺序送一件大物专用件（浮漂→钩→线杯→摩擦片）；集齐后不再掉。
+function rareDrop(f){
+ if(bodyTier(f)!==2||!(State.E.kind===3||species[f.id].rarity>=2))return null;
+ State.P.parts=State.P.parts||[];
+ State.P.gear=State.P.gear||{};
+ for(const s of partSlots){
+  const id=s.key+'C';
+  if(ownsPart(id))continue;
+  State.P.parts.push(id);return parts[id]
+ }
+ return null
+}
 function keep(){
  if(current()!=='landed'||State.S.slip)return;
  let f=State.S.fish;State.P.records[f.id]=Math.max(State.P.records[f.id]||0,f.kg);State.P.basket.unshift(f);State.P.total++;State.E.caught++;
- releaseLine();if(State.E.caught%3===0&&State.E.perks.length<traits.length)fx.offerTraits();
+ const got=rareDrop(f);
+ releaseLine();
+ const offer=State.E.caught%3===0&&State.E.perks.length<traits.length;
+ if(offer)fx.offerTraits();
+ if(got)fx.toast(icon('gear')+' 新配件 '+got.name,1900);
 }
 function encounter(){
  if(State.E.kind===3)return;
@@ -2466,11 +2658,13 @@ function encounter(){
  let risk=(State.E.kind===1?clamp(.012+State.E.played*.00043,0,.135):0)+(live?.105:0);
  if(Math.random()>=risk)return;
  let count=State.P.basket.length,cost=Math.min(State.P.coins,live?55:35);
- State.P.coins-=cost;State.P.rod=0;State.P.hook=0;State.P.bag['润滑油']=0;State.P.bag['韧线纤维']=0;
+ // 巡查没收装在竿上的线组（线杯与钩）和制线材料；浮漂与摩擦片留在竿上。
+ State.P.coins-=cost;State.P.gear=State.P.gear||{};State.P.gear.hook='';State.P.gear.spool='';State.P.bag['润滑油']=0;State.P.bag['韧线纤维']=0;
+ State.P.drag=dragIndex();
  if(State.E.kind===1)State.P.basket=[];
  if(live)State.P.stock[3]=0;
  State.P.bait=0;State.save();enter(0);fx.audio('snap');
- fx.openPage('notice',icon('shield')+' 巡查　'+cash('−'+cost)+'<br>'+icon('rod')+icon('hook')+(live?icon('worm'):'')+(count&&!State.P.basket.length?icon('basket')+' × '+count:'')+' 已没收')
+ fx.openPage('notice',icon('shield')+' 巡查　'+cash('−'+cost)+'<br>'+icon('reel')+icon('hook')+(live?icon('worm'):'')+(count&&!State.P.basket.length?icon('basket')+' × '+count:'')+' 已没收')
 }
 function tick(dt){
  if(fx.inPage())return;
@@ -2506,8 +2700,10 @@ function tick(dt){
  case 'approach':
   if(!State.S.willBite){waitFish();break}
   takeFloat();break;
- case 'submerged':fx.fight().missBite('提竿晚了');break;
- case 'bite':fx.fight().missBite('没钩稳');break;
+ case 'submerged':
+  // 漂太钝时窗口短，超时直接点明是漂的问题；基础/中尾漂仍是普通的提竿晚了。
+  fx.fight().missBite(gearNow().float.window<0?'漂太钝，错过一口 · 换灵敏漂':'提竿晚了，等下一口');break;
+ case 'bite':fx.fight().missBite('没钩稳，等下一口');break;
  }
 }
 return {resetState,enter,phase,weather,fishPool,chooseFish,makeFish,cast,waitFish,approach,takeFloat,releaseLine,land,keep,encounter,tick,biteDelay,
@@ -2531,7 +2727,8 @@ function beginBite(){
  const starter=!State.P.total,load=fishLoad(S.fish),need=bodyTier(S.fish)===2?2:1;
  const q=S.q={
   hits:0,need,damage:0,miss:0,dir:Math.random()<.5?-1:1,timer:0,center:.5,
-  half:(starter?.175:.145)-.021*load,pass:(starter?.63:.55)-.046*load,point:.5,until:0,feedback:'',
+  // 钩位配件加宽绿区（中号韧钩 +12%）；滑块速度与路程仍按鱼重。
+  half:clamp((starter?.175:.145)-.021*load+gearNow().hook.qte,.07,.28),pass:(starter?.63:.55)-.046*load,point:.5,until:0,feedback:'',
   power:0,swipe:null,armed:0,blocked:0
  };
  fx.hideToast();
@@ -2557,15 +2754,16 @@ function moveQTE(dt){
 function missBite(reason){
  if(S.q)S.q.swipe=null;
  fx.clearControls();fx.audio(current()==='bite'?'snap':'eddy');fx.buzz(36);fx.waitFish();
- fx.toast(icon('hook')+reason+'，等下一口',1600)
+ fx.toast(icon('hook')+reason,1600)
 }
 function inZone(){
  const q=S.q;
  return !!q&&Math.abs(q.point-q.center)<=q.half+.015
 }
 // 起手优势只由滑动力度（距离+速度）决定：最轻 4，拉满 20（内部数值，界面只给定性反馈）。
+// 钩位配件的 dmg 直接加在每次刺鱼的起手优势上（中号韧钩 +1，粗条大钩 +2）。
 function hookDamage(power){
- return Math.round(4+16*clamp(power,0,1))
+ return Math.round(4+16*clamp(power,0,1)+(gearNow().hook.dmg||0))
 }
 function beginSwipe(){
  if(current()!=='bite'||!S.q)return;
@@ -2643,7 +2841,9 @@ function setFish(f,bonus=0){
  S.braceTime=0;S.turnWork=0;S.countered=false;S.counterFlash=0;
  S.notice='';
  S.noticeUntil=S.age+.65;
- S.maxDistance=Math.max(18,S.initial+10)+tier*1.25
+ S.padHeat=0;S.bend=0;
+ // 线杯配件决定余线：细线浅杯 −3 米，韧线中杯 +2 米，粗线深杯 +5 米。
+ S.maxDistance=Math.max(18,S.initial+10)+tier*1.25+gearNow().spool.cap
 }
 function strike(power=0){
  if(fx.inPage()||current()!=='bite'||!S.q||S.q.hits<S.q.need)return;
@@ -2757,26 +2957,35 @@ function checkLine(dt){
  S.tension=clamp(S.tension,0,100);
  const high=S.tension>=97,low=S.tension<9;
  // The rod flexes at peak load. Actively paying out line relieves it immediately.
- const tolerance=State.P.rod?1.50:1.20;
+ // 线杯配件决定断线阈值（基础 1.20 × 线强：细线 0.85 倍、韧线 1.10 倍、粗线 1.25 倍）。
+ const G=gearNow(),tolerance=1.20*G.spool.line,hook=G.hook;
  const relieving=S.command<-.25&&S.power<-.10;
  S.danger=Math.max(0,S.danger+dt*(relieving?-3:high?1:-2.4));
  S.slack=clamp(S.slack+dt*(low?1:-1.4),0,1.5);
- if(S.danger>=tolerance){loseFish('断线了 · 张力过高');return false}
- if(S.slack>1.06){loseFish('脱钩了 · 鱼线太松');return false}
- if(S.distance>=S.maxDistance){loseFish('鱼跑了 · 放线太远');return false}
+ if(S.danger>=tolerance){loseFish('断线了 · 张力过高，换粗线或松卸力');return false}
+ // 钩条承受极限：鱼比钩的标称重量大、张力又长期顶在 88 以上，钩会被慢慢拉直。
+ if(S.fish&&S.fish.kg>hook.rating&&S.tension>=88){
+  S.bend=(S.bend||0)+dt*(S.fish.kg/hook.rating-1)*(S.rushing?1.6:1);
+  if(S.bend>1.1){loseFish('钩被拉直了 · 换粗条大钩');return false}
+ }else S.bend=Math.max(0,(S.bend||0)-dt*.8);
+ // 小钩容错更高（脱钩阈值略放宽），粗条大钩略收窄。
+ if(S.slack>1.06+(hook.slack||0)){loseFish('脱钩了 · 鱼线太松');return false}
+ if(S.distance>=S.maxDistance){loseFish('线杯见底 · 换深杯或松卸力');return false}
  return true
 }
 const DRAG_SLIP=.022;
+// 实际卸力上限：当前档位 × 摩擦片热衰减（发烫时按 fade 比例线性下降）。
 function dragCap(){
- const i=clamp(Math.round(State.P.drag??dragDefault),0,dragLevels.length-1);
- return dragLevels[i].cap
+ const pd=gearNow().pad,i=dragIndex(),cap=dragLevels[i].cap,heat=clamp(S.padHeat||0,0,1);
+ return cap*(1-pd.fade*heat)
 }
 // 遛鱼节奏：体力消耗 ×.45、回复/反击收益 ×.60（相对原版），小鱼约 17–28 秒、
 // 中型约 26–34 秒、大鱼约 37–50 秒；两档同比例缩放以保留原有的出线与控竿博弈。
 function pullFish(dt){
  const held=braced(),rush=S.rushing,relief=S.swim==='return';
  const pull=Math.max(0,S.power),feed=Math.max(0,-S.power);
- const size=S.effort,gear=(has(2)?.75:1)*(State.P.rod?.86:1);
+ const G=gearNow(),pd=G.pad,sp=G.spool;
+ const size=S.effort,gear=(has(2)?.75:1);
  // 回游的松弛力平滑过渡：猛冲刚结束的一瞬间不会从满拉力直接跳到负值，
  // 避免不控线时张力断崖式下跌。
  S.relief=lerp(S.relief||0,relief?1:0,1-Math.exp(-5*dt));
@@ -2801,9 +3010,16 @@ function pullFish(dt){
   const capped=S.tension<=cap+1e-6;
   const over=capped?raw-cap:Math.max(0,Math.min(raw-cap,dt*Math.max(0,slope)));
   S.tension=capped?cap:Math.max(cap,S.tension+Math.min(0,slope*dt)-dt*30);
-  S.distance+=Math.min(over,4)*DRAG_SLIP;
- }else S.tension=raw;
- let gained=pull*(has(4)?1.25:1)*(State.P.rod?1.13:1)*(held?2.15:.62)/Math.pow(size,.8);
+  // 摩擦片打滑：软片出线更顺（slip 1.15），硬片出线更涩（0.8）；滑得越猛、片越薄越容易发烫。
+  // 发热还随档位上限放大（绷得越紧摩擦越热），所以过热时「松一档」或换耐热硬片都管用。
+  S.distance+=Math.min(over,4)*DRAG_SLIP*pd.slip;
+  S.padHeat=clamp((S.padHeat||0)+Math.max(0,over)/240*pd.heat*(dragLevels[dragIndex()].cap/62),0,1);
+  if(S.padHeat>=1){loseFish('摩擦片过热 · 换耐热硬片或松一档');return}
+ }else{
+  S.padHeat=Math.max(0,(S.padHeat||0)-dt*.2);
+  S.tension=raw;
+ }
+ let gained=pull*(has(4)?1.25:1)*sp.speed*(held?2.15:.62)/Math.pow(size,.8);
  // A controlled burst spends line and fish energy together. On the turn,
  // recover the paid-out line by winding while the fish swims in.
  const returnSpeed=.78+(S.dashSolved?1.25*S.load*(1-S.heavy*.6):0);
@@ -2944,8 +3160,9 @@ function sync(){
  $('hud').hidden=catching;$('landed').hidden=!catching;$('hud').dataset.phase=p;
  if(!catching)$('landed').removeAttribute('data-struggle');
  wheel.hidden=!(fight||p==='waiting'||p==='approach'||p==='submerged');
- spoolHUD();
- if(catching){$('toast').hidden=true;return}
+ if(!fight)wheel.dataset.heat='';
+ spoolHUD();padHUD();
+ if(catching){$('toast').hidden=true;$('rigHint').hidden=true;return}
  $('place').innerHTML=icon('pin');showClimate();
  $('coins').innerHTML=icon('coin')+State.P.coins;
  $('coins').setAttribute('aria-label','渔具店，余额 '+State.P.coins);
@@ -2953,6 +3170,10 @@ function sync(){
  $('basketLabel').textContent=State.P.basket.length||'';$('basketLabel').hidden=!State.P.basket.length;
  $('basketBtn').setAttribute('aria-label','鱼篮，'+State.P.basket.length+' 条鱼');
  dragHUD();
+ // 抛竿前的一句话搭配提示：只在 ready 阶段贴着湖面上沿显示。
+ const hintEl=$('rigHint');
+ if(ready){const h=rigHint();if(hintEl.textContent!==h)hintEl.textContent=h;hintEl.hidden=false}
+ else hintEl.hidden=true;
  let b=ready?State.P.bait:State.S.castingBait;
  $('qte').hidden=p!=='bite';
  $('pressure').hidden=!fight;
@@ -2973,38 +3194,50 @@ function sync(){
 }
 // 线轮缠线厚度直接表示余线：内径 20，满线厚 24.5，线越放越薄，余量 <3 米时转红。
 // 缠线画在压线盘孔位之上、中心轴与摇把之下，外加描边与 5 道绕线纹，保证一眼能看出线量。
+// 线杯配件改变满线厚度（look.full/thin）与线色（look.line/coil）：深杯更厚、细线浅杯更薄更白。
 // 不再在左侧显示米数，遛鱼时随 distance 每帧收放；非遛鱼阶段恢复满轮。
 const SPOOL_INNER=20,SPOOL_MAX=24.5,SPOOL_MIN=2.5;
 const SPOOL_COILS=[...document.querySelectorAll('#woundCoils circle')];
 let spoolKey='';
 function spoolHUD(){
  const s=State.S,fight=s.phase==='fight'&&s.maxDistance>0;
+ const look=gearNow().spool.look,maxT=look.full||SPOOL_MAX,minT=look.thin||SPOOL_MIN;
  const left=fight?Math.max(0,s.maxDistance-s.distance):0;
  const frac=fight?clamp(left/s.maxDistance,0,1):1;
  const low=fight&&left<3;
- const thick=SPOOL_MIN+(SPOOL_MAX-SPOOL_MIN)*frac;
+ const thick=minT+(maxT-minT)*frac;
  const width=thick.toFixed(2),r=(SPOOL_INNER+thick/2).toFixed(2),edge=(SPOOL_INNER+thick-.7).toFixed(2);
  const back=(thick+1.8).toFixed(2);
+ const line=look.line||'#ffe9ae',coil=look.coil||'#8a6a34';
  const label=fight?'线轮，余线约 '+left.toFixed(1)+' 米，顺时针收线，逆时针放线':'线轮，顺时针收线，逆时针放线';
- const key=[width,r,edge,back,low?1:0,label].join('|');
+ const key=[width,r,edge,back,low?1:0,line,coil,label].join('|');
  if(key===spoolKey)return;
  spoolKey=key;
  $('woundBack').setAttribute('stroke-width',back);
  $('woundBack').setAttribute('r',r);
  $('woundLine').setAttribute('stroke-width',width);
  $('woundLine').setAttribute('r',r);
+ $('woundLine').setAttribute('stroke',line);
  $('woundEdge').setAttribute('r',edge);
  $('woundCoils').setAttribute('stroke-width',clamp(thick/22,.4,.95).toFixed(2));
+ $('woundCoils').setAttribute('stroke',coil);
  SPOOL_COILS.forEach((c,i)=>c.setAttribute('r',(SPOOL_INNER+thick*(i+1)/(SPOOL_COILS.length+1)).toFixed(2)));
  wheel.toggleAttribute('data-low',low);
  wheel.setAttribute('aria-label',label);
 }
-// 钓鱼界面常驻的卸力档位按钮：显示当前档位与百分比，点按循环切到下一档（提竿滑动时禁用）。
+// 摇轮旁露出的摩擦片垫片：颜色随装配的摩擦片变化；遛鱼打滑发烫时由 battleHUD 给 #wheel 标 data-heat。
+let padKey='';
+function padHUD(){
+ const color=gearNow().pad.look.color||'#b98a4e';
+ if(padKey===color)return;
+ padKey=color;$('padWasher').setAttribute('fill',color);
+}
+// 钓鱼界面常驻的卸力档位按钮：显示当前档位与百分比，点按在摩擦片能覆盖的档位里切到下一档（提竿滑动时禁用）。
 function dragHUD(){
- const i=clamp(Math.round(State.P.drag??dragDefault),0,dragLevels.length-1),dl=dragLevels[i],next=dragLevels[(i+1)%dragLevels.length];
- const el=$('hudDrag');
- if(el.dataset.i===String(i))return;
- el.dataset.i=String(i);
+ const i=dragIndex(),dl=dragLevels[i],ni=nextDragIndex(),next=dragLevels[ni];
+ const el=$('hudDrag'),key=i+'|'+ni+'|'+(State.P.gear.pad||'');
+ if(el.dataset.i===key)return;
+ el.dataset.i=key;
  el.innerHTML=icon('reel')+'<span>卸力 <b>'+dl.name+' '+dl.cap+'%</b></span>';
  el.setAttribute('aria-label','卸力 '+dl.name+' '+dl.cap+'%，点按切换到 '+next.name+' '+next.cap+'%');
 }
@@ -3031,11 +3264,15 @@ function battleHUD(){
  updateMeter('energy',S.stamina);
  updateMeter('track',S.tension);
  $('track').firstElementChild.style.background=danger?'#ff815f':S.tension>70||S.tension<23?'#ffe08d':'#80edbf';
+ // 摩擦片打滑积热：垫片发烫时摇轮旁垫片转红，贴近过热时给出提醒。
+ const heat=clamp(S.padHeat||0,0,1),heatState=heat>=.72?'hot':heat>=.4?'warm':'';
+ if(wheel.dataset.heat!==heatState)wheel.dataset.heat=heatState;
  // Only exceptional events interrupt the water view. Normal cues live on the rod.
  let msg='';
  if(S.follow)msg='大鱼追来 · 松手 1 秒换钓';
  else if(S.age<S.noticeUntil&&S.notice)msg=S.notice;
  else if(S.stamina>0&&S.maxDistance-S.distance<3)msg='线快放完了 · 快收线';
+ else if(S.stamina>0&&heat>=.62)msg='摩擦片发烫 · 松一档卸力让它降温';
  if(advice.textContent!==msg)advice.textContent=msg;
  advice.hidden=!msg
 }
@@ -3110,26 +3347,28 @@ function drawFrame(now){
 // views
 // views.js — 菜单与页面的纯视图模板：读取 State 与入参，输出标题与 HTML 字符串，不修改任何数据。
 // 页面路由在 menus.js，按钮动作在 actions.js。
+// 商店货物：[名称, 说明, 价格, 类别, 键, 数量]。类别 bait→stock[key]；mat→bag[key]；part→parts[key]（通用款综合套）。
 const shopGoods=[
- ['玉米饵 × 6','鲤鱼、草鱼偏爱，直接挂钩。',8,1],
- ['鲜虾饵 × 5','适合鲈鱼、翘嘴鲌。',13,2],
- ['活饵 × 3','鱼更快咬钩。所有钓场均有巡查风险。',16,3],
- ['麦粉 × 5','和饵的基础原料。',3,'麦粉'],
- ['玉米粉 × 4','制作玉米饵。',4,'玉米粉'],
- ['虾粉 × 4','制作鲜虾饵。',8,'虾粉'],
- ['秘制香料 × 2','一碗可多做 4 份饵。',10,'秘制香料'],
- ['竹节竿','收线效率提高 13%，收线时张力增幅降低 14%。',65,'rod'],
- ['细刃钩','基础咬钩率增加 9 个百分点。',35,'hook']
+ ['玉米饵 × 6','鲤鱼、草鱼偏爱，直接挂钩。',8,'bait',1,6],
+ ['鲜虾饵 × 5','适合鲈鱼、翘嘴鲌。',13,'bait',2,5],
+ ['活饵 × 3','鱼更快咬钩。所有钓场均有巡查风险。',16,'bait',3,3],
+ ['麦粉 × 5','和饵的基础原料。',3,'mat','麦粉',5],
+ ['玉米粉 × 4','制作玉米饵。',4,'mat','玉米粉',4],
+ ['虾粉 × 4','制作鲜虾饵。',8,'mat','虾粉',4],
+ ['秘制香料 × 2','一碗可多做 4 份饵。',10,'mat','秘制香料',2],
+ ['巴尔杉中尾漂','通用款配件：提竿窗口 +0.18 秒，轻口时咬钩率 −1%。',45,'part','floatB'],
+ ['中号韧钩','通用款配件：提竿绿区宽 12%，补竿更从容。',40,'part','hookB'],
+ ['韧线中杯','通用款配件：余线 +2 米，断线阈值 +10%。',45,'part','spoolB'],
+ ['石墨中片','通用款配件：耐热好，热衰减 −30%。',40,'part','padB']
 ];
-const amounts=[6,5,3,5,4,4,2,1,1];
+const shopOrder=[7,8,9,10,0,1,2,3,4,5,6];
 
 function button(action,label,cls='btn',arg='',off=false,aria=''){
  return `<button class="${cls}" data-act="${action}" data-v="${arg}" ${aria?'aria-label="'+aria+'" title="'+aria+'"':''} ${off?'disabled':''}>${label}</button>`
 }
 function row(title,desc,actions='',pic=''){return `<div class="row">${pic?'<span class="menu-pic">'+pic+'</span>':''}<div><strong>${title}</strong>${desc?'<small>'+desc+'</small>':''}</div>${actions}</div>`}
 function tile(act,ico,title){return button(act,icon(ico)+`<b>${title}</b>`,'tile','',false,title)}
-function owned(key){return key==='rod'||key==='hook'?!!State.P[key]:false}
-const matIcon=m=>icon({'麦粉':'flour','玉米粉':'corn','虾粉':'shrimp','秘制香料':'spice','韧线纤维':'line','润滑油':'oil',rod:'rod',hook:'hook'}[m]||'gear');
+const matIcon=m=>icon({'麦粉':'flour','玉米粉':'corn','虾粉':'shrimp','秘制香料':'spice','韧线纤维':'line','润滑油':'oil','鱼骨':'bone','羽毛':'feather','软木':'cork'}[m]||'gear');
 const matShort=m=>({'秘制香料':'香料','韧线纤维':'韧线'}[m]||m);
 function material(m,n){return `<span class="item-pill" aria-label="${m} × ${n}">${matIcon(m)}${matShort(m)} <b>${n}</b></span>`}
 function smallFish(id,tier){
@@ -3153,7 +3392,7 @@ function perkBody(i){
 }
 function siteBadge(i){return icon(['leaf','shield','clock','fish'][i])}
 function mapWeather(){return icon(State.E.weather==='晴'?'sun':State.E.weather==='多云'?'cloud':State.E.season==='冬'?'snow':'rain')}
-function shopSymbol(i){return i<3?baitIcon(i+1):matIcon(shopGoods[i][3])}
+function shopSymbol(i){const g=shopGoods[i];return g[3]==='bait'?baitIcon(g[4]):g[3]==='part'?icon(slotMeta(parts[g[4]].slot).icon):matIcon(g[4])}
 
 // 每种页面返回 {title, html, coins?, back?}；未知页面返回 null，由路由层关闭菜单。
 // state 携带菜单层的临时数据：{mix: 制饵进度, offers: 强化候选}。
@@ -3173,10 +3412,11 @@ function pageView(kind,arg,state){
  html='<div id="trays"></div>';break;
  case 'shop':
  title='商店';back='bag';
- for(let i of [7,8,0,1,2,3,4,5,6]){
- let [name,note,price,k]=shopGoods[i],yes=owned(k);
- let hint=['','','巡查 '+cash('−55'),'','','',icon('bowl')+' +4',icon('reel')+' +13%　'+icon('line')+' −14%',icon('hook')+' +9%'][i];
- html+=row(name,hint,button('buy',yes?icon('check'):cash(price),'btn',i,yes||State.P.coins<price,yes?'已装配':'购买'+name+'，'+price+' 币。'+note),shopSymbol(i))
+ for(const i of shopOrder){
+  let [name,note,price,kind,key]=shopGoods[i];
+  const part=kind==='part'?parts[key]:null,yes=part?ownsPart(key):false;
+  const desc=part?`<span class="rigGain">＋ ${part.gain}</span><br><span class="rigCost">－ ${part.cost}</span>`:['','','巡查 '+cash('−55')][i]||'';
+  html+=row(name,desc,button('buy',yes?icon('check'):cash(price),'btn',i,yes||State.P.coins<price,yes?'已拥有':'购买'+name+'，'+price+' 币。'+note),shopSymbol(i))
  }break;
  case 'bait':
  title='鱼饵';back='bag';
@@ -3193,7 +3433,7 @@ function pageView(kind,arg,state){
  <div class="menu-line size-heading">${icon('weight')} 体重（kg）<span class="space"></span>${cash(f.price)}/kg</div>
  ${sizeGuide(i)}
  <div class="menu-line">${baitIcon(f.bait)} ${icon('hook')} ${f.chance}%　${f.seasons}　${f.sites.map(siteBadge).join('')}</div>
- <div class="menu-line">${icon('split')} ${material(f.mat,2)} ${material(f.gear,1)} ${icon('spice')} 20%</div></details>`
+ <div class="menu-line">${icon('split')} ${material(f.mat,2)} ${material(f.gear,1)} ${material(f.tool,1)} ${icon('spice')} 20%</div></details>`
  });break;
  case 'traits':
  title='强化';coins=false;
@@ -3206,9 +3446,9 @@ function pageView(kind,arg,state){
  title='鱼篮';
  html='<div id="trays"></div>';break;
  case 'split':{
- let f=State.P.basket[arg],sp=species[f.id];title=bodyLabel(f)+sp.name;back='basket';html=`<div class="menu-line">${smallFish(f.id,bodyTier(f))}${icon('arrow')} ${material(sp.mat,2)} ${material(sp.gear,1)}</div><div class="menu-line">${icon('spice')} 香料 20%</div>`+button('salvage',icon('split')+'确认拆解','wide',arg);break}
+ let f=State.P.basket[arg],sp=species[f.id];title=bodyLabel(f)+sp.name;back='basket';html=`<div class="menu-line">${smallFish(f.id,bodyTier(f))}${icon('arrow')} ${material(sp.mat,2)} ${material(sp.gear,1)} ${material(sp.tool,1)}</div><div class="menu-line">${icon('spice')} 香料 20%</div>`+button('salvage',icon('split')+'确认拆解','wide',arg);break}
  case 'craft':
- title='制饵';back='bag';html=craftHTML(state.mix);break;
+ title='制作台';back='bag';html=craftHTML(state.mix);break;
  case 'notice':title='钓场';coins=false;html='<p>'+arg+'</p>'+button('close',icon('check'),'wide','',false,'确认');break;
  case 'settings':
  title='设置';coins=false;
@@ -3222,27 +3462,33 @@ function pageView(kind,arg,state){
  ['bobber','浮漂轻顿两次，沉没后点水面提竿','空格'],
  ['hook','提竿后看中央滑块','上滑','滑块经过绿区时按住屏幕向上滑动；滑得越远越快，鱼越容易被刺牢，小鱼滑中一次就刺鱼，大型鱼（≥5 kg）要连续成功两次'],
  ['leftRight','顺竿尖箭头横拖，亮绿即稳','← →','顶部仪表（可在设置里整体隐藏）的体力条代表鱼的体力，耗尽后持续收线'],
- ['reel','顺时针收线，逆时针放线','D / A','右手沿圆盘转动；点背包里的鱼竿可调卸力，鱼拉过卸力会自动出线'],
+ ['reel','顺时针收线，逆时针放线','D / A','右手沿圆盘转动；点背包里的手竿打开四槽装配台，可换配件、调卸力；卸力只切当前摩擦片覆盖的档位'],
  ['warn','摆尾蓄力时先停转','','猛冲时放线并稳住竿尖，回游时换边压竿、收线'],
  ['fish','力竭后持续收线即可上岸','空格','距岸 1.6 米内也可点水面收鱼'],
- ['pack','背包换饵 · 每 3 条鱼选一次强化']
+ ['gear','四件套：漂读口 · 钩刺鱼 · 杯存线 · 片泄力','','点背包里的配件再点槽位（或直接拖进槽位）装上；点已装槽位卸下放回背包；三套预设一键换整套。只有线与钩会磨损：断线断钩只损失线和钩，浮漂与摩擦片不会坏'],
+ ['pack','背包换饵 · 点手竿换配件 · 每 3 条鱼选一次强化']
  ].map(([k,n,v,tip])=>`<div>${icon(k)}<span>${n}</span>${v?'<kbd>'+v+'</kbd>':''}${tip?'<small>'+tip+'</small>':''}</div>`).join('')+'</div>'+(State.saveOK?'':'<div class="shade">无法存档</div>')+button('close',icon('check'),'wide','',false,'继续钓鱼');break;
  default:return null
  }
  return {title,html,coins,back}
 }
+function partRecipeRow(id){
+ const p=parts[id],r=partRecipes[id],own=ownsPart(id),ok=!own&&r.mats.every(([m,n])=>(State.P.bag[m]||0)>=n);
+ const pills=r.mats.map(([m,n])=>material(m,n)).join('');
+ return `<div class="row rigRow"><span class="menu-pic p-${p.slot}">${icon(slotMeta(p.slot).icon)}</span><div><strong>${p.name}</strong><small><span class="rigGain">＋ ${p.gain}</span><br><span class="rigCost">－ ${p.cost}</span></small></div>${button('build',own?icon('check'):pills,'btn',id,own||!ok,own?'已拥有':'制作'+p.name)}</div>`
+}
 function craftHTML(mix){
  let id=mix.id,mat=id===1?'玉米粉':'虾粉',step=mix.step;
- let html=`<div class="columns">${[1,2].map(i=>button('recipe',baitIcon(i),i===id?'btn':'sub',i,false,baitNames[i])).join('')}</div><canvas id="bowl" aria-label="大碗，加入配料后在碗里划圈揉饵"></canvas>
+ let html=`<h3>鱼饵</h3><div class="columns">${[1,2].map(i=>button('recipe',baitIcon(i),i===id?'btn':'sub',i,false,baitNames[i])).join('')}</div><canvas id="bowl" aria-label="大碗，加入配料后在碗里划圈揉饵"></canvas>
  <div class="supply-grid">${['麦粉',mat,'秘制香料'].map(m=>material(m,State.P.bag[m])).join('')}</div>`;
- if(!State.P.bag['麦粉']||!State.P.bag[mat])return html+button('shop',icon('store')+'补货','wide');
- if(step<3){
- let label=['麦粉','水',mat][step];
- html+=button('add',icon('plus')+(step===1?icon('drop'):matIcon(label)),'wide','',false,'加入'+label)
+ if(!State.P.bag['麦粉']||!State.P.bag[mat])html+=button('shop',icon('store')+'补货','wide');
+ else if(step<3){
+  let label=['麦粉','水',mat][step];
+  html+=button('add',icon('plus')+(step===1?icon('drop'):matIcon(label)),'wide','',false,'加入'+label)
  }else if(step===3)html+='<div class="columns">'+button('add',icon('mix'),'sub','',false,'揉饵')+button('spice',icon('spice')+' +4','btn','',!State.P.bag['秘制香料'],'加香料，多做 4 份')+'</div>';
  else if(step===4)html+=button('stir',icon('mix')+'<progress id="knead" value="0" max="100" aria-label="揉饵进度"></progress>','wide','',false,'在碗里划圈或点按揉饵');
  else html+=button('finish',icon('check')+baitIcon(id)+' × '+(mix.spice?10:6),'wide','',false,'装入背包');
- return html
+ return html+`<h3>配件工坊</h3><div class="menu-line muted">${icon('gear')} 拆鱼得材料，做出小物灵敏套四件；通用款在商店，大物专用件由大鱼试钓场与稀有鱼掉落</div>`+Object.keys(partRecipes).map(partRecipeRow).join('')
 }
 function paintBowl(mix){
  let cv=$('bowl');if(!cv)return;let c=cv.getContext('2d');c.clearRect(0,0,640,295);
@@ -3285,7 +3531,7 @@ function endPreview(){
 function closePage(){
  if(bookPreview)return endPreview();
  if(page==='offer')return;
- page='';$('overlay').hidden=true;$('panel').innerHTML='';sync();
+ page='';$('overlay').hidden=true;$('overlay').classList.remove('bench');$('panel').innerHTML='';sync();
 }
 function offerTraits(){
  let ids=traits.map((_,i)=>i).filter(i=>!has(i));offers=[];
@@ -3302,7 +3548,7 @@ function openPage(kind,arg){
  const view=pageView(kind,arg,{mix,offers});
  if(!view)return closePage();
  const {title,html,coins,back}=view;
- $('overlay').hidden=false;
+ $('overlay').hidden=false;$('overlay').classList.remove('bench');
  panel.innerHTML=`<div class="bar">${back?button(back,icon('back'),'back','',false,'返回'):''}<h2>${title}</h2><span class="space"></span>${coins?cash(State.P.coins):''}${kind!=='offer'?'<button aria-label="关闭" data-act="close" class="x">'+icon('x')+'</button>':''}</div><div id="menuBody">${html}</div>`;
  panel.querySelectorAll('[data-fish]').forEach(paintPreview);
  if(kind==='basket'||kind==='bag')mountStorage(kind==='basket');
@@ -3324,7 +3570,7 @@ function bindBowl(){
 
 ;
 // actions
-// actions.js — 菜单按钮动作的分发（act）与业务操作：购买、装备、升级、出售、拆解、传送、制饵。
+// actions.js — 菜单按钮动作的分发（act）与业务操作：购买、装备、制作配件、出售、拆解、传送、制饵。
 // 只在这里修改金币、背包与库存；视图在 views.js，路由在 menus.js。
 function act(a,v){
  let i=Number(v);
@@ -3335,21 +3581,29 @@ function act(a,v){
  case 'sound':audio.set(!audio.on);State.P.muted=!audio.on;State.save();sync();return;
  case 'stamina':State.P.showStamina=State.P.showStamina===false;State.save();openPage('settings');sync();return;
  case 'drag':{
- // 钓鱼界面底部的卸力按钮：循环切档、立即存档并刷新读数，不打断当前等鱼/遛鱼。
- const n=dragLevels.length,i=clamp(Math.round(State.P.drag??dragDefault),0,n-1);
- State.P.drag=(i+1)%n;State.save();audio.play('tick');dragHUD();sync();
- const dl=dragLevels[State.P.drag];toast(icon('reel')+' 卸力 '+dl.name+' '+dl.cap+'%');return}
+ // 钓鱼界面底部的卸力按钮：只在当前摩擦片能覆盖的档位里循环切档，立即存档并刷新读数。
+ const i=nextDragIndex();
+ State.P.drag=i;State.save();audio.play('tick',gearSound());dragHUD();sync();
+ const dl=dragLevels[i];toast(icon('reel')+' 卸力 '+dl.name+' '+dl.cap+'%');return}
 
  case 'keep':return keep();
  case 'travel':
  if(i===2&&State.P.coins<15)return;
  if(i===2)State.P.coins-=15;State.save();closePage();enter(i);toast(icon('pin')+' '+State.E.site);return;
  case 'buy':{
- let [name,,price,k]=shopGoods[i];if(owned(k)||State.P.coins<price)return;
- State.P.coins-=price;if(i>=7)State.P[k]=1;else if(i<3)State.P.stock[k]+=amounts[i];else State.P.bag[k]+=amounts[i];State.save();openPage('shop');sync();toast(shopSymbol(i)+' +'+amounts[i]+'　'+cash('−'+price));return}
- case 'upgrade':{
- let m=v==='rod'?'韧线纤维':'润滑油';if(State.P[v]||State.P.bag[m]<2)return;
- State.P.bag[m]-=2;State.P[v]=1;State.save();openPage('bag');toast(matIcon(v)+icon('check'));return}
+ let [name,,price,kind,key,amount]=shopGoods[i];if(State.P.coins<price)return;
+ if(kind==='part'){
+  if(ownsPart(key))return;
+  State.P.coins-=price;State.P.parts=State.P.parts||[];State.P.parts.push(key);State.save();openPage('shop');sync();
+  toast(icon(slotMeta(parts[key].slot).icon)+' '+name+'　'+cash('−'+price));return
+ }
+ State.P.coins-=price;if(kind==='bait')State.P.stock[key]+=amount;else State.P.bag[key]+=amount;State.save();openPage('shop');sync();toast(shopSymbol(i)+' +'+amount+'　'+cash('−'+price));return}
+ case 'build':{
+ // 制作台做小物灵敏套配件：扣材料、放回背包；每件只做一次。
+ const r=partRecipes[v],p=parts[v];if(!r||!p||ownsPart(v)||!r.mats.every(([m,n])=>State.P.bag[m]>=n))return;
+ for(const [m,n] of r.mats)State.P.bag[m]-=n;
+ State.P.parts=State.P.parts||[];State.P.parts.push(v);State.save();openPage('craft');sync();
+ toast(icon(slotMeta(p.slot).icon)+' 做好 '+p.name+'，已放回背包');return}
  case 'equip':if(!i||State.P.stock[i]){State.P.bait=i;State.save();closePage();toast(baitIcon(i)+icon('check'))}return;
  case 'pick':if(page==='offer'&&offers.includes(i)&&!has(i)){State.E.perks.push(i);page='';closePage();toast(icon('spark')+' '+traits[i][0])}return;
  case 'sell':case 'sellAll':{
@@ -3357,9 +3611,9 @@ function act(a,v){
  State.P.coins+=value;State.save();sync();openPage('basket');toast(cash('+'+value));return}
  case 'split':return openPage('split',i);
  case 'salvage':{
- let f=State.P.basket.splice(i,1)[0];if(!f)return;let sp=species[f.id];State.P.bag[sp.mat]+=2;State.P.bag[sp.gear]++;
+ let f=State.P.basket.splice(i,1)[0];if(!f)return;let sp=species[f.id];State.P.bag[sp.mat]+=2;State.P.bag[sp.gear]++;State.P.bag[sp.tool]++;
  let bonus=Math.random()<.2;if(bonus)State.P.bag['秘制香料']++;
- State.save();sync();openPage('basket');toast(matIcon(sp.mat)+' +2　'+matIcon(sp.gear)+' +1'+(bonus?'　'+icon('spice')+' +1':''));return}
+ State.save();sync();openPage('basket');toast(matIcon(sp.mat)+' +2　'+matIcon(sp.gear)+' +1　'+matIcon(sp.tool)+' +1'+(bonus?'　'+icon('spice')+' +1':''));return}
  case 'recipe':mix={id:i,step:0,amount:0,spice:false};return openPage('craft');
  case 'spice':mix.spice=true;
  case 'add':mix.step++;return openPage('craft');
@@ -3427,9 +3681,9 @@ function createBoard({cols,rows,items,fish=false,pack=false}){
 // storage.js — 背包与鱼篮的界面层：把 State.P 组装成网格物品，渲染、选中、拖拽、旋转与翻页。
 // 纯摆放算法在 grid.js（createBoard）；这里只负责物品外观、DOM 与交互，坐标变化后调用 State.save()。
 // 托盘默认只展示物品；点击物品才在附近弹出小浮窗，集中显示说明与操作按钮。
-// 托盘网格用双倍密度（子格）：视觉格子更小，物品占格与容量按比例保持原样。
-const CELL=2;
-function dragIndex(){return clamp(Math.round(State.P.drag??dragDefault),0,dragLevels.length-1)}
+// 点手竿时浮窗改成四槽装配台：漂座 / 钩位 / 线杯 / 摩擦片，点背包部件再点槽位或直接拖进槽位。
+const CELL=2,BAG_COLS=14,BAG_ROWS=10,BASKET_COLS=16,BASKET_ROWS=16;
+const partMats={'韧线纤维':'做线杯的材料','润滑油':'做摩擦片的材料','鱼骨':'做钓钩的材料','羽毛':'做钩与漂的绑扎材料','软木':'削浮漂的材料'};
 function storageItems(fish,slots){
  const items=[];
  if(fish)State.P.basket.forEach((f,i)=>{
@@ -3442,12 +3696,14 @@ function storageItems(fish,slots){
   function add(key,w,name,art,type,n='',h=1){
    items.push({owner:slots,key,w:w*CELL,h:h*CELL,name,art,type,n,i:items.length})
   }
-  add('rod',3,State.P.rod?'竹节竿':'基础竿',icon('rod'),'tool');
-  add('hook',1,State.P.hook?'细刃钩':'普通钩',icon('hook'),'tool');
+  add('rod',3,'手竿',icon('rod'),'tool');
   baitNames.forEach((name,i)=>{
    if(!i||State.P.stock[i])add('b'+i,2,name,baitIcon(i),'lure',i?State.P.stock[i]:'∞')
   });
-  for(let [m,n] of Object.entries(State.P.bag))if(n)add(m,1,m,matIcon(m),'supply',n)
+  for(let [m,n] of Object.entries(State.P.bag))if(n)add(m,1,m,matIcon(m),'supply',n);
+  for(const id of State.P.parts||[]){
+   const p=parts[id];if(p)add(id,1,p.name,icon(slotMeta(p.slot).icon),'part '+p.slot)
+  }
  }
  return items
 }
@@ -3460,7 +3716,7 @@ function storageGrid(fish,pack=false){
   for(const f of State.P.basket||[])if(f&&f.slot)f.slot=conv(f.slot);
   State.P.gridV=CELL;State.save();
  }
- const cols=fish?16:12,rows=fish?16:8,slots=State.P.slots??={};
+ const cols=fish?BASKET_COLS:BAG_COLS,rows=fish?BASKET_ROWS:BAG_ROWS,slots=State.P.slots??={};
  const board=createBoard({cols,rows,items:storageItems(fish,slots),fish,pack});
  if(board.overflow)return storageGrid(false,true);
  State.save();
@@ -3482,23 +3738,61 @@ function paintStoredFish(a){
 }
 
 // Show the rod's reach directly, even when stored upright.
+// 手竿图标也随四件套换色：线杯缠线色、垫片色与竿尖垂挂的小浮漂。
 function storedRod(vertical){
+ const G=gearNow(),sp=G.spool.look,pd=G.pad.look,fl=G.float.look;
  const view=vertical?'0 0 50 150':'0 0 150 50';
  const angle=vertical?'translate(0 150) rotate(-90)':'';
  return `<svg class="stored-rod" viewBox="${view}" aria-hidden="true"><g transform="${angle}">
-  <path d="M12 34Q105 9 141 14L40 31Z" fill="${State.P.rod?'#e79d3c':'#8fd8c8'}"/>
+  <path d="M12 34Q105 9 141 14L40 31Z" fill="#e79d3c"/>
   <path d="M48 25Q109 11 141 14M140 14L42 31M141 14v11" fill="none" stroke="#d3e8cf" stroke-width=".9"/>
   <path d="M8 36 53 25" stroke="#8b512c" stroke-width="7"/>
   <path d="M7 34 52 23" stroke="#ffd28a" stroke-width="4"/>
   <path d="M27 31 44 27" stroke="#174652" stroke-width="7"/>
   <path d="m9 31 2 8m38-18 2 8m5-8 1 6m21-10 1 5m22-9 1 5m19-6v4" stroke="#ffe7a5" stroke-width="2"/>
-  <circle cx="38" cy="34" r="8" fill="#e8a355"/><circle cx="38" cy="33" r="6" fill="#266478"/>
+  <circle cx="38" cy="34" r="8" fill="#e8a355"/><circle cx="38" cy="33" r="6" fill="${sp.line}"/>
   <path d="m38 33 7 5m96-12v4q-2 5-5 0v-2" stroke="#fff0c4" stroke-width="1.5" fill="none"/>
-  <circle cx="45" cy="38" r="2" fill="#ffdc8b"/></g></svg>`
+  <circle cx="45" cy="38" r="2.6" fill="${pd.color}"/>
+  <line x1="141" y1="15" x2="143" y2="27" stroke="${fl.c2}" stroke-width="${Math.max(1.4,fl.tailW*.7)}" stroke-linecap="round"/>
+  <line x1="141" y1="15" x2="142" y2="21" stroke="${fl.c1}" stroke-width="${Math.max(1.4,fl.tailW*.7)}" stroke-linecap="round"/>
+  <ellipse cx="143.4" cy="31" rx="3" ry="4.4" fill="#ff5a2a" stroke="#ffe4a4" stroke-width=".9"/></g></svg>`
+}
+
+// 装配台里的立竿小图：浮漂（尾长/配色）、线杯（缠线色）、摇把旁的垫片色都随装配变化。
+function rigArt(){
+ const G=gearNow(),sp=G.spool.look,pd=G.pad.look,fl=G.float.look,hk=G.hook.look;
+ const tail=Math.max(5,fl.tip*.55),tw=Math.max(2,fl.tailW*1.55);
+ return `<svg class="rigArt" viewBox="0 0 64 120" aria-hidden="true">
+  <path d="M9 114Q26 64 46 10" fill="none" stroke="#8b512c" stroke-width="5.4" stroke-linecap="round"/>
+  <path d="M10 112Q26 64 46 10" fill="none" stroke="#e7a34b" stroke-width="3.4" stroke-linecap="round"/>
+  <path d="M11 111Q26 64 46 10" fill="none" stroke="#ffd48f" stroke-width="1.2" stroke-linecap="round"/>
+  <path d="M24 72l7-2m-5 14 7-2m-5 13 6-2" stroke="#ffe7a5" stroke-width="1.6"/>
+  <path d="M46 10L54 40" stroke="#e9f3dd" stroke-width="1" opacity=".85"/>
+  <line x1="54" y1="40" x2="54" y2="52" stroke="${fl.c2}" stroke-width="${tw}" stroke-linecap="round"/>
+  <line x1="54" y1="46" x2="54" y2="52" stroke="${fl.c1}" stroke-width="${tw}" stroke-linecap="round"/>
+  ${fl.glow?`<circle cx="54" cy="46" r="6" fill="#b7f56a" opacity=".22"/>`:''}
+  <line x1="54" y1="54" x2="54" y2="66" stroke="${fl.c2}" stroke-width="${Math.max(3,tw)}" stroke-linecap="round"/>
+  <ellipse cx="54" cy="72" rx="5" ry="6.4" fill="#ff5a2a"/>
+  <path d="M49 70h10" stroke="#ffe4a4" stroke-width="2"/>
+  <path d="M57 78 58 92" stroke="#d5eee6" stroke-width="1.1" opacity=".8"/>
+  <g transform="translate(58 93) scale(${hk.scale})" fill="none" stroke-linecap="round">
+   <path d="M0 0v6a4 4 0 0 1-8 0v-2" stroke="#a0bec2" stroke-width="${1.4*hk.wire}"/>
+   <circle cx="0" cy="0" r="1.6" fill="#eab66b" stroke="none"/>
+  </g>
+  <path d="M18 74 31 84" stroke="#132e39" stroke-width="3"/>
+  <circle cx="22" cy="92" r="11.5" fill="#1d4b51" stroke="#7ab2a6" stroke-width="1.4"/>
+  <circle cx="22" cy="92" r="9.5" fill="#10363b" stroke="#e9b35f" stroke-width="2.2"/>
+  <circle cx="22" cy="92" r="6.2" fill="${sp.line}"/>
+  <path d="M27 96 35 102" stroke="#e9ae53" stroke-width="3.2" stroke-linecap="round"/>
+  <circle cx="30.5" cy="99.5" r="4" fill="${pd.color}" stroke="#20150c" stroke-width="1"/>
+  <circle cx="36" cy="103" r="4.4" fill="#ffa947" stroke="#fff1bf" stroke-width="1"/>
+ </svg>`
 }
 
 function mountStorage(fish){
  let board=storageGrid(fish),z=board.items[0]?.z||0,selected=null,drag=null,suppress=false;
+ // 装配台临时状态：pending=背包里被选中的部件纸片；rig.part=待装部件 id；rig.slot=正在查看的槽位。
+ let pending=null,rig={slot:null,part:null},benchOpen=false;
  const host=$('trays');
  function area(x,y,w,h){return (y+1)+'/'+(x+1)+'/span '+h+'/span '+w}
  const {cols,rows}=board;
@@ -3513,9 +3807,44 @@ function mountStorage(fish){
   '<div id="slotPages"'+(board.count<2?' hidden':'')+'>'+nav('prevSlot',icon('back'),'上一页')+'<b id="slotPage"></b>'+nav('nextSlot',icon('arrow'),'下一页')+'</div>';
  const tray=$('gridTray'),preview=$('dropSlot'),wrap=$('trayWrap'),pop=$('trayPop'),empty=$('trayEmpty'),prev=$('prevSlot'),next=$('nextSlot');
 
- // —— 小浮窗内容：只展示被点击物品的说明与相关按钮 ——
+ // —— 小浮窗内容：只展示被点击物品的说明与相关按钮；手竿浮窗是四槽装配台 ——
  const rotBtn=a=>a.w!==a.h?`<button class="popAct" data-op="rotate" id="turnSlot" aria-label="旋转${a.name}">${icon('turn')}旋转</button>`:'';
- const bagLinks=(withCraft=true)=>`<div class="pop-links"><button data-op="tidy" id="tidy">整理</button>${withCraft?'<button data-act="craft" data-v="">制饵</button>':''}<button data-act="book" data-v="">图鉴</button><button data-act="shop" data-v="">商店</button></div>`;
+ const bagLinks=(withCraft=true,extra='')=>`<div class="pop-links">${extra}<button data-op="tidy" id="tidy">整理</button>${withCraft?'<button data-act="craft" data-v="">制作台</button>':''}<button data-act="book" data-v="">图鉴</button><button data-act="shop" data-v="">商店</button></div>`;
+ function partCard(p,from,slot){
+  const src=p.tier===0?'基础件 · 空槽兜底':p.source;
+  const cur=State.P.gear[slot]&&parts[State.P.gear[slot]]?parts[State.P.gear[slot]].name:'';
+  const note=from==='bag'?`<p class="rigNote">点「${slotMeta(slot).name}」或拖进槽位装上${cur?'；'+cur+'放回背包':''}</p>`:from==='spare'?`<p class="rigNote">先点背包里的手竿打开装配台，再点这件部件或把它拖进「${slotMeta(slot).name}」</p>`:'';
+  const act=from==='slot'?`<button class="rigUnload" data-op="unload" data-v="${slot}" aria-label="卸下${p.name}放回背包">卸下 · 放回背包</button>`:'';
+  return `<div class="rigCard${p.tier===0?' base':''}"><div class="rigCardHead"><span class="rigIco p-${p.slot}">${icon(slotMeta(p.slot).icon)}</span><b>${p.name}</b><small>${slotMeta(slot).name} · ${src}</small></div><p class="rigGain"><i>＋</i>${p.gain}</p><p class="rigCost"><i>－</i>${p.cost}</p>${note}${act}</div>`
+ }
+ function rigCard(){
+  if(rig.part&&parts[rig.part]){const p=parts[rig.part];return partCard(p,'bag',p.slot)}
+  if(rig.slot){const slot=rig.slot,id=State.P.gear[slot];return id&&parts[id]?partCard(parts[id],'slot',slot):partCard(gearPart(slot),'base',slot)}
+  return `<div class="rigCard base"><div class="rigCardHead"><span class="rigIco">${icon('rod')}</span><b>手竿</b><small>四槽装配台</small></div><p class="rigNote">点背包配件再点槽位装上，或直接拖进槽位；点已装槽位可卸下放回背包。</p></div>`
+ }
+ function isPreset(name){
+  const set=rigPresets[name].set;
+  return partSlots.every(s=>{const want=ownsPart(set[s.key])?set[s.key]:'';return (State.P.gear[s.key]||'')===want})
+ }
+ function rigHTML(a){
+  const dl=dragLevels[dragIndex()],L=dragLevelsFor();
+  const slots=partSlots.map(s=>{
+   const p=gearPart(s.key),own=!!State.P.gear[s.key];
+   const cls='rigSlot p-'+s.key+(own?'':' base')+(rig.slot===s.key?' on':'')+(rig.part&&parts[rig.part].slot===s.key?' want':'');
+   const dot=s.key==='pad'?p.look.color:s.key==='spool'?p.look.line:s.key==='float'?p.look.c1:'#9fe6dc';
+   return `<button class="${cls}" data-op="slot" data-v="${s.key}" aria-label="${s.name}：${p.name}${own?'，点按查看或卸下':'，基础件兜底'}" aria-pressed="${rig.slot===s.key}"><span class="rigIco">${icon(slotMeta(s.key).icon)}</span><span class="rigTxt"><small>${s.name}</small><b>${p.name}</b></span><i class="rigDot" style="background:${dot}"></i></button>`
+  }).join('');
+  const presets=Object.entries(rigPresets).map(([k,pr])=>{
+   const lack=partSlots.filter(s=>!ownsPart(pr.set[s.key])).length;
+   return `<button class="rigPreset${isPreset(k)?' cur':''}" data-op="preset" data-v="${k}" aria-label="${pr.name}套${lack?'，还缺 '+lack+' 件，缺的用基础件兜底':'，一键换整套'}">${pr.name}套${lack?'<i>缺'+lack+'</i>':''}</button>`
+  }).join('');
+  return `<div class="rigTop"><div class="rigRod" aria-hidden="true">${rigArt()}</div><div class="rigSlots">${slots}</div></div>
+   <div class="rigPresets" role="group" aria-label="整套预设">${presets}</div>
+   ${rigCard()}
+   <div class="pop-drag"><span>卸力 <b>${dl.name} ${dl.cap}%</b><small>可切 ${L.map(i=>dragLevels[i].name).join(' / ')} · 底部按钮同步</small></span><button class="popAct" data-op="drag" id="dragBtn" aria-label="切换卸力档位，当前${dl.name}${dl.cap}%，点按在摩擦片覆盖的档位里切到下一档">${icon('reel')}切换</button></div>
+   <div class="rigHintInline">${rigHint()}</div>
+   ${bagLinks(true,rotBtn(a))}`
+ }
  function popHTML(a){
   if(fish){
    const f=State.P.basket[a.i],sp=species[f.id];
@@ -3525,15 +3854,10 @@ function mountStorage(fish){
     <div class="pop-acts">${rotBtn(a)}<button class="popAct" data-act="split" data-v="${a.i}" aria-label="拆解${a.name}">${icon('split')}拆解</button><button class="popAct hot" data-act="sell" data-v="${a.i}" aria-label="出售${a.name}，${f.price} 币">出售 ${cash(f.price)}</button></div>
     <div class="pop-links"><button data-op="tidy" id="tidy">整理</button>${State.P.basket.length>1?`<button data-act="sellAll" aria-label="全部出售，共 ${total} 币">全卖 ${cash(total)}</button>`:''}</div>`
   }
-  if(a.type==='tool'){
-   const rod=a.key==='rod',has=State.P[a.key],m=rod?'韧线纤维':'润滑油';
-   const name=rod?(has?'竹节竿':'基础竿'):(has?'细刃钩':'普通钩');
-   const desc=rod?(has?'收线 +13% · 张力 −14%':'基础竿'):(has?'咬钩 +9%':'普通钩');
-   const req=has?`${icon('check')}已装配`:`${matIcon(m)} ${matShort(m)} ${State.P.bag[m]}/2`;
-   const up=has?`<button class="popAct" disabled>${icon('check')}已装配</button>`:button('upgrade',icon('plus')+'升级','popAct'+(State.P.bag[m]>=2?' hot':''),a.key,State.P.bag[m]<2,'升级'+name);
-   const dl=dragLevels[dragIndex()];
-   const dragCtl=rod?`<div class="pop-drag"><span>卸力 <b>${dl.name} ${dl.cap}%</b></span><button class="popAct" data-op="drag" id="dragBtn" aria-label="切换卸力档位，当前${dl.name}${dl.cap}%，点按切换下一档">${icon('reel')}切换</button></div><small class="pop-meta">鱼拉过卸力会自动出线；档位越高越少出线、猛冲硬收越易断线</small>`:'';
-   return `<div class="pop-head"><strong>${name}</strong></div><small class="pop-meta">${desc} · ${req}</small><div class="pop-acts">${rotBtn(a)}${up}</div>${dragCtl}${bagLinks()}`
+  if(a.type==='tool')return rigHTML(a);
+  if(a.type.startsWith('part')&&parts[a.key]){
+   const p=parts[a.key];
+   return `<div class="pop-head"><strong>${p.name}</strong><span class="pop-n">× ${a.n}</span></div>${partCard(p,'spare',p.slot)}<div class="pop-links">${rotBtn(a)}<button data-op="tidy" id="tidy">整理</button><button data-act="craft" data-v="">制作台</button><button data-act="book" data-v="">图鉴</button><button data-act="shop" data-v="">商店</button></div>`
   }
   if(a.type==='lure'){
    const id=+a.key.slice(1),on=State.P.bait===id,name=baitNames[id];
@@ -3541,37 +3865,65 @@ function mountStorage(fish){
    const equip=on?`<button class="popAct" disabled>${icon('check')}已挂</button>`:button('equip',icon('hook')+'挂钩','popAct hot',id,id&&!State.P.stock[id],'挂'+name);
    return `<div class="pop-head"><strong>${name}</strong><span class="pop-n">× ${a.n}</span></div><small class="pop-meta">${id===3?'活饵 · 巡查风险 · ':''}${fans}</small><div class="pop-acts">${rotBtn(a)}${equip}<button class="popAct" data-act="bait" data-v="">${icon('bait')}换饵</button></div>${bagLinks()}`
   }
-  const gear=['韧线纤维','润滑油'].indexOf(a.key);
-  const desc=gear<0?'制饵材料':gear===0?'升级钓竿材料 ×2':'升级鱼钩材料 ×2';
-  const craft=gear<0?button('craft',icon('bowl')+'制饵','popAct hot','',false,'制饵'):'';
-  return `<div class="pop-head"><strong>${a.name}</strong><span class="pop-n">× ${a.n}</span></div><small class="pop-meta">${desc}</small>${craft||rotBtn(a)?`<div class="pop-acts">${rotBtn(a)}${craft}</div>`:''}${bagLinks(!craft)}`
+  const pm=partMats[a.key];
+  const desc=pm?pm:'制饵材料';
+  const craft=pm?button('craft',icon('bowl')+'做配件','popAct hot','',false,'去制作台'):button('craft',icon('bowl')+'制饵','popAct hot','',false,'制饵');
+  return `<div class="pop-head"><strong>${a.name}</strong><span class="pop-n">× ${a.n}</span></div><small class="pop-meta">${desc}</small>${rotBtn(a)||craft?`<div class="pop-acts">${rotBtn(a)}${craft}</div>`:''}${bagLinks(!pm)}`
  }
  function renderPop(){
   if(!pop)return;
-  if(!selected||selected.el.hidden){pop.hidden=true;pop.innerHTML='';return}
+  const bench=!!(selected&&selected.key==='rod'&&board.items.includes(selected));
+  // 装配台比普通浮窗高得多：打开时让背包面板向上展开，托盘与装配台同屏可见（小屏仍可整体滚动）。
+  if(!selected||selected.el.hidden){pop.hidden=true;pop.innerHTML='';pop.classList.remove('rig');benchOpen=false;$('overlay').classList.remove('bench');host.style.paddingBottom='';return}
   pop.innerHTML=popHTML(selected);pop.hidden=false;
-  const w=wrap.getBoundingClientRect(),r=selected.el.getBoundingClientRect();
-  const pw=pop.offsetWidth,ph=pop.offsetHeight;
+  pop.classList.toggle('rig',bench);
+  const w=wrap.getBoundingClientRect(),pw=pop.offsetWidth,ph=pop.offsetHeight;
+  if(bench){
+   // 装配台固定挂在托盘下方：托盘网格完整露出，方便点选或把部件拖进槽位。
+   const left=Math.max(4,Math.min(Math.round((w.width-pw)/2),w.width-pw-4));
+   pop.style.left=left+'px';pop.style.top=Math.round(wrap.offsetHeight+8)+'px';
+   $('overlay').classList.add('bench');host.style.paddingBottom=Math.round(pop.offsetHeight+12)+'px';
+   if(!benchOpen){benchOpen=true;try{pop.scrollIntoView({block:'nearest'})}catch{}}
+   return
+  }
+  $('overlay').classList.remove('bench');host.style.paddingBottom='';
+  benchOpen=false;
+  const r=selected.el.getBoundingClientRect();
   const left=Math.max(4,Math.min(Math.round(r.left-w.left+r.width/2-pw/2),w.width-pw-4));
   let top=Math.round(r.top-w.top-ph-8);
   if(top<4)top=Math.round(r.bottom-w.top+8);
   pop.style.left=left+'px';pop.style.top=top+'px';
  }
+ function clearPending(){if(pending){pending.el.setAttribute('aria-pressed','false');pending=null}}
  function markSelected(a){
   selected?.el.setAttribute('aria-pressed','false');
+  const wasRod=!!(selected&&selected.key==='rod');
   selected=a||null;
   selected?.el.setAttribute('aria-pressed','true');
+  if(!(selected&&selected.key==='rod')){clearPending();rig={slot:null,part:null}}
+  else if(!wasRod){clearPending();rig={slot:null,part:null}}
  }
  function select(a){markSelected(a);renderPop()}
- function pick(a){if(drag)return;select(selected===a?null:a)}
+ function pick(a){
+  if(drag)return;
+  if(a.type.startsWith('part')&&selected&&selected.key==='rod'){
+   if(pending===a){clearPending();rig.part=null;renderPop();return}
+   clearPending();pending=a;rig.part=a.key;rig.slot=parts[a.key].slot;a.el.setAttribute('aria-pressed','true');renderPop();return
+  }
+  select(selected===a?null:a)
+ }
 
  pop.onclick=e=>{
   const b=e.target.closest('button[data-op]');
   if(!b||b.disabled)return;
-  if(b.dataset.op==='rotate')rotate();
-  else if(b.dataset.op==='tidy')tidy();
-  else if(b.dataset.op==='drag')cycleDrag();
-};
+  const op=b.dataset.op;
+  if(op==='rotate')rotate();
+  else if(op==='tidy')tidy();
+  else if(op==='drag')cycleDrag();
+  else if(op==='slot')slotTap(b.dataset.v);
+  else if(op==='unload')unload(b.dataset.v);
+  else if(op==='preset')applyPreset(b.dataset.v);
+ };
  host.onkeydown=e=>{if(e.key==='Escape'&&selected){e.preventDefault();select(null)}};
  host.onpointerdown=e=>{
   if(e.target===tray||e.target===wrap||e.target===empty||e.target.classList.contains('trayCase')||e.target.classList.contains('brass'))select(null);
@@ -3612,17 +3964,87 @@ function mountStorage(fish){
  next.onclick=()=>{if(!drag)show(z+1)};
  function tidy(){
   if(drag)return;
-  const index=selected?.i,old=z;
-  selected=null;
+  const wasRod=!!(selected&&selected.key==='rod'),index=selected?.i,old=z;
+  selected=null;pending=null;
   board=storageGrid(fish,true);
   bindItems();
-  const focus=board.items.find(a=>a.i===index);
+  const focus=wasRod?board.items.find(a=>a.key==='rod'):board.items.find(a=>a.i===index);
   show(focus?focus.z:old,focus||null);
  }
  function cycleDrag(){
   if(drag)return;
-  State.P.drag=(dragIndex()+1)%dragLevels.length;
-  State.save();audio.init();audio.play('tick');dragHUD();renderPop();
+  State.P.drag=nextDragIndex();
+  State.save();audio.init();audio.play('tick',gearSound());dragHUD();renderPop();
+ }
+ // —— 四槽装配：装、卸、整套预设都先改存档，再验证背包能否装下，最后重建网格 ——
+ function bagFits(){
+  const tmp={},items=storageItems(false,tmp),b=createBoard({cols:BAG_COLS,rows:BAG_ROWS,items,fish:false,pack:true});
+  return !b.overflow&&items.every(a=>a.z!=null)
+ }
+ function withGear(fn){
+  const snap=JSON.stringify([State.P.gear,State.P.parts,State.P.slots]);
+  fn();
+  State.P.drag=dragIndex();
+  if(!bagFits()){
+   const [g,p,sl]=JSON.parse(snap);State.P.gear=g;State.P.parts=p;State.P.slots=sl;State.P.drag=dragIndex();
+   toast('背包没空位，先腾出格子',1300);return false
+  }
+  State.save();return true
+ }
+ function afterGear(){
+  board=storageGrid(false);bindItems();
+  pending=null;
+  const rod=board.items.find(x=>x.key==='rod')||null;
+  show(rod?rod.z:z,rod);
+  dragHUD();
+ }
+ function install(id){
+  const p=parts[id];if(drag||!p||!State.P.parts.includes(id))return;
+  const prev=State.P.gear[p.slot]||'';
+  if(!withGear(()=>{
+   State.P.parts.splice(State.P.parts.indexOf(id),1);
+   if(prev)State.P.parts.push(prev);
+   State.P.gear[p.slot]=id;
+  }))return;
+  audio.init();audio.play('tick',gearSound());
+  rig={slot:p.slot,part:null};
+  afterGear();
+  toast(icon(slotMeta(p.slot).icon)+' 已装上 '+p.name+(prev?'，'+parts[prev].name+' 放回背包':''),1500);
+ }
+ function unload(slot){
+  const id=State.P.gear[slot];if(drag||!id)return;
+  if(!withGear(()=>{State.P.gear[slot]='';State.P.parts.push(id)}))return;
+  audio.init();audio.play('tick',gearSound());
+  rig={slot,part:null};
+  afterGear();
+  toast(icon(slotMeta(slot).icon)+' 已卸下 '+parts[id].name+'，放回背包',1400);
+ }
+ function slotTap(key){
+  if(drag)return;
+  if(rig.part){
+   const p=parts[rig.part];if(!p)return;
+   if(p.slot===key)install(rig.part);else toast('只能装进 '+slotMeta(p.slot).name,1100);
+   return
+  }
+  if(rig.slot===key&&State.P.gear[key]){unload(key);return}
+  rig.slot=rig.slot===key?null:key;renderPop();
+ }
+ function applyPreset(name){
+  const pr=rigPresets[name];if(drag||!pr)return;
+  const missing=partSlots.filter(s=>!ownsPart(pr.set[s.key])).length;
+  if(!withGear(()=>{
+   for(const s of partSlots){
+    const want=pr.set[s.key],cur=State.P.gear[s.key]||'',target=ownsPart(want)?want:'';
+    if(cur===target)continue;
+    if(cur)State.P.parts.push(cur);
+    if(target){const i=State.P.parts.indexOf(target);if(i>=0)State.P.parts.splice(i,1)}
+    State.P.gear[s.key]=target;
+   }
+  }))return;
+  audio.init();audio.play('tick',gearSound());
+  rig={slot:null,part:null};
+  afterGear();
+  toast(icon('gear')+' 已换 '+pr.name+'套'+(missing?'（缺 '+missing+' 件，用基础件兜底）':''),1500);
  }
  function rotate(){
   const a=selected;
@@ -3649,13 +4071,13 @@ function mountStorage(fish){
   State.save();
   show(a.z,a)
  }
- function begin(e,a){
-  if(drag||e.button!==0)return;
-  const el=a.el;
-  el.setPointerCapture(e.pointerId);
-  pop.hidden=true;
+function begin(e,a){
+ if(drag||e.button!==0)return;
+ const el=a.el,bench=!!(selected&&selected.key==='rod'&&a.type.startsWith('part'));
+ try{el.setPointerCapture(e.pointerId)}catch{}
+ if(!bench)pop.hidden=true;
   const cell=tray.children[0].getBoundingClientRect();
-  drag={id:e.pointerId,a,startX:e.clientX,startY:e.clientY,
+  drag={id:e.pointerId,a,startX:e.clientX,startY:e.clientY,bench,
    stepX:tray.children[1].getBoundingClientRect().left-cell.left,
    stepY:tray.children[cols].getBoundingClientRect().top-cell.top}
  }
@@ -3663,9 +4085,20 @@ function mountStorage(fish){
   if(e.pointerId!==drag?.id)return;
   const d=drag,a=d.a,dx=e.clientX-d.startX,dy=e.clientY-d.startY;
   if(!d.moved&&Math.hypot(dx,dy)<5)return;
-  if(!d.moved){d.moved=true;markSelected(a);markCells()}
+  if(!d.moved){
+   d.moved=true;
+   if(d.bench){clearPending();pending=a;rig.part=a.key;rig.slot=parts[a.key].slot;a.el.setAttribute('aria-pressed','true');renderPop()}
+   else markSelected(a);
+   markCells()
+  }
   a.el.classList.add('dragging');
   a.el.style.transform='translate('+dx+'px,'+dy+'px)';
+  if(d.bench){
+   // 拖部件时只找槽位：经过对应槽位高亮，其他位置不参与网格交换。
+   const slot=document.elementFromPoint(e.clientX,e.clientY)?.closest('.rigSlot'),hit=slot&&slot.dataset.v===parts[a.key].slot?slot:null;
+   if(d.slot!==hit){d.slot?.classList.remove('drop');d.slot=hit;hit?.classList.add('drop')}
+   a.el.classList.toggle('invalid',!hit);return
+  }
   // Hover a page arrow to carry the same item between trays.
   const arrow=board.count>1?document.elementFromPoint(e.clientX,e.clientY)?.closest('#prevSlot:enabled,#nextSlot:enabled'):null;
   if(arrow!==d.arrow){
@@ -3687,11 +4120,23 @@ function mountStorage(fish){
  function end(e){
   if(e.pointerId!==drag?.id)return;
   if(e.type==='pointerup')move(e);
-  const {a,moved,dest,timer}=drag;
+  const {a,moved,dest,timer,bench,slot}=drag;
   clearTimeout(timer);drag=null;preview.hidden=true;
+  slot?.classList.remove('drop');
   a.el.style.transform='';a.el.classList.remove('dragging','invalid');
-  if(!moved)return;
+  if(!moved){
+   if(bench&&e.type==='pointerup'){
+    const hit=document.elementFromPoint(e.clientX,e.clientY)?.closest('.rigSlot');
+    if(hit&&hit.dataset.v===parts[a.key].slot)install(a.key);
+   }
+   return
+  }
   suppress=true;setTimeout(()=>{suppress=false},0);
+  if(bench){
+   if(e.type==='pointerup'&&slot&&slot.dataset.v===parts[a.key].slot)install(a.key);
+   else{const rod=board.items.find(x=>x.key==='rod');if(rod)show(rod.z,rod)}
+   return
+  }
   if(e.type==='pointerup'&&dest)commit(a,dest);
   else show(a.z,a)
  }
@@ -3741,10 +4186,10 @@ function rotateReel(delta){
  rotor.style.transform='rotate('+rotorAngle+'rad)';
  if(delta<0){
   clickTravel-=delta;
-  if(clickTravel>=TAU/14){clickTravel%=TAU/14;audio.play('tick')}
+  if(clickTravel>=TAU/14){clickTravel%=TAU/14;audio.play('tick',gearSound())}
  }else{
   reelTravel+=delta;
-  if(reelTravel>=TAU/14){reelTravel%=TAU/14;audio.play('reel')}
+  if(reelTravel>=TAU/14){reelTravel%=TAU/14;audio.play('reel',gearSound())}
  }
  if(current()==='waiting'||current()==='approach'){
   const gain=delta>0&&has(4)?1.25:1;

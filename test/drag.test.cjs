@@ -1,5 +1,6 @@
 'use strict';
-// Headless check for the rod's drag (卸力) button inside the backpack popup.
+// Headless check for the drag (卸力) button: HUD button + rod workbench button follow the
+// current pad's allowed levels (基础片 covers 偏松/适中/偏紧 only) and save immediately.
 const { execFileSync } = require('node:child_process');
 const path = require('node:path');
 const assert = require('node:assert/strict');
@@ -20,28 +21,32 @@ assert.equal(h.hudReady1.value, 3, 'HUD drag should cycle to 偏紧 (3)');
 assert.equal(h.hudReady1.saved, 3, 'HUD drag change should save immediately');
 assert.equal(h.readyPhase, 'ready', 'tapping HUD drag in ready must not cast');
 assert.equal(h.waitPhase, 'waiting', 'tapping HUD drag in waiting must not recast or release');
-assert.equal(h.hudWait.value, 4, 'HUD drag works while waiting');
-assert.ok(h.hudWait.text.includes('紧 86%'), 'HUD drag text while waiting: ' + h.hudWait.text);
+assert.equal(h.hudWait.value, 1, 'base pad has no 紧 level: 偏紧 wraps to 偏松 (1)');
+assert.ok(h.hudWait.text.includes('偏松 52%'), 'HUD drag text while waiting: ' + h.hudWait.text);
 assert.equal(h.hudWait.pe, 'auto', 'HUD drag stays tappable while waiting');
 assert.equal(h.fightPhase, 'fight', 'tapping HUD drag in fight must not interrupt the fight');
 assert.equal(h.fightDist, 3, 'tapping HUD drag must not move line distance');
-assert.equal(h.hudFight.value, 0, 'HUD drag wraps around to 松 (0)');
-assert.ok(h.hudFight.text.includes('松 42%'), 'HUD drag text in fight: ' + h.hudFight.text);
+assert.equal(h.hudFight.value, 2, 'HUD drag goes 偏松 → 适中 (2)');
+assert.ok(h.hudFight.text.includes('适中 62%'), 'HUD drag text in fight: ' + h.hudFight.text);
 assert.equal(h.hudFight.pe, 'auto', 'HUD drag is tappable during fight');
-assert.equal(h.hudFight.saved, 0, 'HUD drag change in fight should save');
+assert.equal(h.hudFight.saved, 2, 'HUD drag change in fight should save');
 
-assert.equal(r.rodOpen.hidden, false, 'clicking the rod should open its popup');
-assert.equal(r.rodOpen.hasBtn, true, 'rod popup should expose a drag button');
+assert.equal(r.rodOpen.hidden, false, 'clicking the rod should open its workbench popup');
+assert.equal(r.rodOpen.hasBtn, true, 'rod workbench should expose a drag button');
 assert.equal(r.rodOpen.value, 2, 'default drag should be 适中 (2)');
 assert.ok(r.rodOpen.label.includes('切换'), 'drag button label: ' + r.rodOpen.label);
 
 assert.equal(r.seq.length, 6, 'clicking drag should cycle levels');
-assert.deepEqual(r.seq.slice(0, 5).map(s => s.value), [3, 4, 0, 1, 2], 'drag levels should wrap around 0..4');
+assert.deepEqual(r.seq.map(s => s.value), [3, 1, 2, 3, 1, 2], 'base pad cycles 适中→偏紧→偏松→适中 inside its allowed range');
 for (const s of r.seq) assert.equal(s.saved, s.value, 'each drag change should be saved immediately');
-assert.ok(r.seq[0].label.includes('调节') || r.seq[0].label.includes('切换'), 'button label should stay readable');
+assert.equal(r.afterCycle.value, 2);
 
-assert.equal(r.hookPop.hidden, false, 'clicking the hook should open its popup');
-assert.equal(r.hookPop.hasBtn, false, 'hook popup should not show the drag control');
-assert.ok(r.hookPop.text.includes('普通钩'), 'hook popup content: ' + r.hookPop.text);
+// Clicking a spare part piece (no rod selected) shows its part card (one gain + one cost) and no drag button.
+assert.equal(r.partPop.hidden, false, 'clicking a spare part should open its popup');
+assert.equal(r.partPop.hasBtn, false, 'part popup must not expose the drag control');
+assert.equal(r.partPop.rig, false, 'only the rod opens the four-slot workbench');
+assert.ok(r.partPop.text.includes('中号韧钩') && r.partPop.text.includes('＋') && r.partPop.text.includes('－'), 'part popup shows name, gain and cost: ' + r.partPop.text);
 
-console.log('drag.test.cjs: HUD drag button (ready/waiting/fight) and rod popup drag button cycle 松→偏松→适中→偏紧→紧 and save ok');
+assert.ok(r.audioLog.includes('tick:1'), 'drag clicks play the pad tick at base pad pitch: ' + r.audioLog);
+
+console.log('drag.test.cjs: HUD drag button and workbench drag button follow the pad range (base pad 偏松/适中/偏紧) and save ok');

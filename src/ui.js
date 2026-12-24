@@ -23,8 +23,9 @@ function sync(){
  $('hud').hidden=catching;$('landed').hidden=!catching;$('hud').dataset.phase=p;
  if(!catching)$('landed').removeAttribute('data-struggle');
  wheel.hidden=!(fight||p==='waiting'||p==='approach'||p==='submerged');
- spoolHUD();
- if(catching){$('toast').hidden=true;return}
+ if(!fight)wheel.dataset.heat='';
+ spoolHUD();padHUD();
+ if(catching){$('toast').hidden=true;$('rigHint').hidden=true;return}
  $('place').innerHTML=icon('pin');showClimate();
  $('coins').innerHTML=icon('coin')+State.P.coins;
  $('coins').setAttribute('aria-label','渔具店，余额 '+State.P.coins);
@@ -32,6 +33,10 @@ function sync(){
  $('basketLabel').textContent=State.P.basket.length||'';$('basketLabel').hidden=!State.P.basket.length;
  $('basketBtn').setAttribute('aria-label','鱼篮，'+State.P.basket.length+' 条鱼');
  dragHUD();
+ // 抛竿前的一句话搭配提示：只在 ready 阶段贴着湖面上沿显示。
+ const hintEl=$('rigHint');
+ if(ready){const h=rigHint();if(hintEl.textContent!==h)hintEl.textContent=h;hintEl.hidden=false}
+ else hintEl.hidden=true;
  let b=ready?State.P.bait:State.S.castingBait;
  $('qte').hidden=p!=='bite';
  $('pressure').hidden=!fight;
@@ -52,38 +57,50 @@ function sync(){
 }
 // 线轮缠线厚度直接表示余线：内径 20，满线厚 24.5，线越放越薄，余量 <3 米时转红。
 // 缠线画在压线盘孔位之上、中心轴与摇把之下，外加描边与 5 道绕线纹，保证一眼能看出线量。
+// 线杯配件改变满线厚度（look.full/thin）与线色（look.line/coil）：深杯更厚、细线浅杯更薄更白。
 // 不再在左侧显示米数，遛鱼时随 distance 每帧收放；非遛鱼阶段恢复满轮。
 const SPOOL_INNER=20,SPOOL_MAX=24.5,SPOOL_MIN=2.5;
 const SPOOL_COILS=[...document.querySelectorAll('#woundCoils circle')];
 let spoolKey='';
 function spoolHUD(){
  const s=State.S,fight=s.phase==='fight'&&s.maxDistance>0;
+ const look=gearNow().spool.look,maxT=look.full||SPOOL_MAX,minT=look.thin||SPOOL_MIN;
  const left=fight?Math.max(0,s.maxDistance-s.distance):0;
  const frac=fight?clamp(left/s.maxDistance,0,1):1;
  const low=fight&&left<3;
- const thick=SPOOL_MIN+(SPOOL_MAX-SPOOL_MIN)*frac;
+ const thick=minT+(maxT-minT)*frac;
  const width=thick.toFixed(2),r=(SPOOL_INNER+thick/2).toFixed(2),edge=(SPOOL_INNER+thick-.7).toFixed(2);
  const back=(thick+1.8).toFixed(2);
+ const line=look.line||'#ffe9ae',coil=look.coil||'#8a6a34';
  const label=fight?'线轮，余线约 '+left.toFixed(1)+' 米，顺时针收线，逆时针放线':'线轮，顺时针收线，逆时针放线';
- const key=[width,r,edge,back,low?1:0,label].join('|');
+ const key=[width,r,edge,back,low?1:0,line,coil,label].join('|');
  if(key===spoolKey)return;
  spoolKey=key;
  $('woundBack').setAttribute('stroke-width',back);
  $('woundBack').setAttribute('r',r);
  $('woundLine').setAttribute('stroke-width',width);
  $('woundLine').setAttribute('r',r);
+ $('woundLine').setAttribute('stroke',line);
  $('woundEdge').setAttribute('r',edge);
  $('woundCoils').setAttribute('stroke-width',clamp(thick/22,.4,.95).toFixed(2));
+ $('woundCoils').setAttribute('stroke',coil);
  SPOOL_COILS.forEach((c,i)=>c.setAttribute('r',(SPOOL_INNER+thick*(i+1)/(SPOOL_COILS.length+1)).toFixed(2)));
  wheel.toggleAttribute('data-low',low);
  wheel.setAttribute('aria-label',label);
 }
-// 钓鱼界面常驻的卸力档位按钮：显示当前档位与百分比，点按循环切到下一档（提竿滑动时禁用）。
+// 摇轮旁露出的摩擦片垫片：颜色随装配的摩擦片变化；遛鱼打滑发烫时由 battleHUD 给 #wheel 标 data-heat。
+let padKey='';
+function padHUD(){
+ const color=gearNow().pad.look.color||'#b98a4e';
+ if(padKey===color)return;
+ padKey=color;$('padWasher').setAttribute('fill',color);
+}
+// 钓鱼界面常驻的卸力档位按钮：显示当前档位与百分比，点按在摩擦片能覆盖的档位里切到下一档（提竿滑动时禁用）。
 function dragHUD(){
- const i=clamp(Math.round(State.P.drag??dragDefault),0,dragLevels.length-1),dl=dragLevels[i],next=dragLevels[(i+1)%dragLevels.length];
- const el=$('hudDrag');
- if(el.dataset.i===String(i))return;
- el.dataset.i=String(i);
+ const i=dragIndex(),dl=dragLevels[i],ni=nextDragIndex(),next=dragLevels[ni];
+ const el=$('hudDrag'),key=i+'|'+ni+'|'+(State.P.gear.pad||'');
+ if(el.dataset.i===key)return;
+ el.dataset.i=key;
  el.innerHTML=icon('reel')+'<span>卸力 <b>'+dl.name+' '+dl.cap+'%</b></span>';
  el.setAttribute('aria-label','卸力 '+dl.name+' '+dl.cap+'%，点按切换到 '+next.name+' '+next.cap+'%');
 }
@@ -110,11 +127,15 @@ function battleHUD(){
  updateMeter('energy',S.stamina);
  updateMeter('track',S.tension);
  $('track').firstElementChild.style.background=danger?'#ff815f':S.tension>70||S.tension<23?'#ffe08d':'#80edbf';
+ // 摩擦片打滑积热：垫片发烫时摇轮旁垫片转红，贴近过热时给出提醒。
+ const heat=clamp(S.padHeat||0,0,1),heatState=heat>=.72?'hot':heat>=.4?'warm':'';
+ if(wheel.dataset.heat!==heatState)wheel.dataset.heat=heatState;
  // Only exceptional events interrupt the water view. Normal cues live on the rod.
  let msg='';
  if(S.follow)msg='大鱼追来 · 松手 1 秒换钓';
  else if(S.age<S.noticeUntil&&S.notice)msg=S.notice;
  else if(S.stamina>0&&S.maxDistance-S.distance<3)msg='线快放完了 · 快收线';
+ else if(S.stamina>0&&heat>=.62)msg='摩擦片发烫 · 松一档卸力让它降温';
  if(advice.textContent!==msg)advice.textContent=msg;
  advice.hidden=!msg
 }

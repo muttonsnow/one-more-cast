@@ -31,8 +31,9 @@ assert.equal(typeof sandbox.localStorage, 'undefined');
 function blankP() {
   return {
     coins: 100, stock: [0, 4, 2, 1], bait: 0,
-    bag: { '麦粉': 3, '玉米粉': 2, '虾粉': 1, '秘制香料': 0, '韧线纤维': 0, '润滑油': 0 },
-    rod: 0, hook: 0, basket: [], records: {}, total: 0, muted: false,
+    bag: { '麦粉': 3, '玉米粉': 2, '虾粉': 1, '秘制香料': 0, '韧线纤维': 0, '润滑油': 0, '鱼骨': 0, '羽毛': 0, '软木': 0 },
+    gear: { float: '', hook: '', spool: '', pad: '' }, parts: [], drag: 2,
+    basket: [], records: {}, total: 0, muted: false,
   };
 }
 function setup(opts = {}) {
@@ -213,13 +214,25 @@ function startGame(opts) {
   assert.equal(g2.state.S.tries, 3);
   assert.equal(g2.state.S.willBite, true);
   assert.ok(g2.state.S.limit > 1.4);
-  // a low roll succeeds immediately (hook adds +9%, bait match adds +13%)
-  const g3 = startGame({ P: Object.assign(blankP(), { total: 10, hook: 1 }) });
+  // a low roll succeeds immediately (细刃小钩 +9%, bait match adds +13%)
+  const g3 = startGame({ P: Object.assign(blankP(), { total: 10, gear: { hook: 'hookA' } }) });
   g3.state.S.castingBait = 1;
   setRandom(0, 0.5);
   g3.rules.approach();
   let snapped = g3.state.S;
   assert.equal(snapped.willBite, true);
+  // 粗条大钩 −6%：roll 0.93 时玉米饵配鲤鱼（84+13−6 = 91%）咬不住，基础钩（97%）咬得住
+  const g4 = startGame({ P: Object.assign(blankP(), { total: 10, gear: { hook: 'hookC' } }) });
+  g4.state.S.castingBait = 1;
+  setRandom(0.5, 0.93);
+  g4.rules.approach();
+  assert.equal(g4.state.S.fish.id, 1, 'roll 0.5 should pick carp');
+  assert.equal(g4.state.S.willBite, false, '粗条大钩 −6% should fail a 0.93 bite roll');
+  const g5 = startGame({ P: Object.assign(blankP(), { total: 10 }) });
+  g5.state.S.castingBait = 1;
+  setRandom(0.5, 0.93);
+  g5.rules.approach();
+  assert.equal(g5.state.S.willBite, true, '基础钩 with matching bait should pass the same 0.93 roll');
   restoreRandom();
 }
 
@@ -389,8 +402,17 @@ function startGame(opts) {
   g.rules.tick(approachLimit + 0.01);
   assert.equal(g.state.S.phase, 'submerged');
   g.rules.tick(g.state.S.limit + 0.01);
-  assert.ok(g.log.includes('missBite:提竿晚了'));
-  // bite timeout -> missBite('没钩稳'); fight and bite ticks are delegated
+  assert.ok(g.log.includes('missBite:提竿晚了，等下一口'));
+  // 粗尾夜光漂窗口短：超时提示直接指出漂太钝
+  {
+    const gp = startGame({ P: Object.assign(blankP(), { total: 5, gear: { float: 'floatC' } }) });
+    gp.rules.cast(); setRandom(0.01); useQueue();
+    gp.rules.tick(0.83); gp.rules.tick(50); gp.rules.tick(gp.state.S.limit + 0.01);
+    assert.equal(gp.state.S.phase, 'submerged');
+    gp.rules.tick(gp.state.S.limit + 0.01);
+    assert.ok(gp.log.some(x => x.includes('missBite:漂太钝，错过一口')), 'dull float miss should name the float');
+  }
+  // bite timeout -> missBite('没钩稳，等下一口'); fight and bite ticks are delegated
   const g2 = startGame();
   g2.rules.cast();
   Object.assign(g2.state.S, { phase: 'fight', age: 0, limit: 0 });
@@ -400,7 +422,7 @@ function startGame(opts) {
   g2.rules.tick(0.05);
   assert.ok(g2.log.includes('moveQTE:0.050'));
   g2.rules.tick(0.2);
-  assert.ok(g2.log.includes('missBite:没钩稳'));
+  assert.ok(g2.log.includes('missBite:没钩稳，等下一口'));
   // casting sound fires once at 0.34 s, then plop when the cast settles
   const g3 = startGame();
   g3.rules.cast();
@@ -463,14 +485,16 @@ function startGame(opts) {
 
 // --- 10. patrol encounter: fines, confiscation, live-bait case -------------------------
 {
-  const g = startGame({ kind: 1, seed: 47, P: Object.assign(blankP(), { coins: 100, rod: 1, hook: 1, bait: 1, stock: [1, 3, 2, 1], basket: [{ id: 1, kg: 2, price: 16 }] }) });
+  const g = startGame({ kind: 1, seed: 47, P: Object.assign(blankP(), { coins: 100, gear: { float: 'floatB', hook: 'hookA', spool: 'spoolB', pad: 'padB' }, bait: 1, stock: [1, 3, 2, 1], basket: [{ id: 1, kg: 2, price: 16 }] }) });
   g.state.E.played = 20;
   g.state.P.bag['润滑油'] = 2; g.state.P.bag['韧线纤维'] = 2;
   setRandom(0); useQueue();
   g.rules.encounter();
   assert.equal(g.state.P.coins, 65);
-  assert.equal(g.state.P.rod, 0);
-  assert.equal(g.state.P.hook, 0);
+  assert.equal(g.state.P.gear.spool, '', '巡查没收线杯');
+  assert.equal(g.state.P.gear.hook, '', '巡查没收钓钩');
+  assert.equal(g.state.P.gear.float, 'floatB', '浮漂留在竿上');
+  assert.equal(g.state.P.gear.pad, 'padB', '摩擦片留在竿上');
   assert.equal(g.state.P.bag['润滑油'], 0);
   assert.equal(g.state.P.bag['韧线纤维'], 0);
   assert.equal(g.state.P.basket.length, 0);
@@ -479,6 +503,8 @@ function startGame(opts) {
   assert.ok(g.log.includes('audio:snap'));
   assert.equal(g.ui.lastPage[0], 'notice');
   assert.ok(g.ui.lastPage[1].includes('巡查') && g.ui.lastPage[1].includes('已没收') && g.ui.lastPage[1].includes('× 1'));
+  // 没收后只剩浮漂与摩擦片，卸力档位仍落在摩擦片覆盖范围内
+  assert.equal(g.state.P.drag, 2, 'base pad keeps 适中 after confiscation');
   // a high roll is ignored; landed / escaped fish are safe
   const g2 = startGame({ kind: 1, seed: 47 });
   g2.state.E.played = 20;
@@ -626,6 +652,64 @@ function startGame(opts) {
   assert.ok(normal >= 14.5 && normal <= 16.5, `normal cast should bite around 15 s, got ${normal.toFixed(2)} s`);
   const live = timeToSubmerged({ P: Object.assign(blankP(), { bait: 3, stock: [0, 4, 2, 1] }) });
   assert.ok(live >= 7.5 && live <= 10, `live bait should bite around 8.4 s, got ${live.toFixed(2)} s`);
+}
+
+// --- 15. 四件套：漂座读口窗口、大物掉落 ----------------------------------------------
+{
+  const windowFor = (gear, perks = []) => {
+    const g = startGame({ P: Object.assign(blankP(), { total: 5, gear }) });
+    g.state.E.perks = perks;
+    Object.assign(g.state.S, { phase: 'approach', age: 0, limit: 1, willBite: true, fish: { id: 2, kg: 6 }, tries: 1 });
+    g.rules.takeFloat();
+    return g.state.S.limit;
+  };
+  // 鱼体负荷 0.5：基础 1.07 − .18 = 0.89 秒
+  const base = windowFor({});
+  assert.ok(Math.abs(base - 0.89) < 1e-9, 'base float window: ' + base);
+  assert.ok(Math.abs(windowFor({ float: 'floatA' }) - (0.89 + .35)) < 1e-9, '细尾漂 +0.35 s');
+  assert.ok(Math.abs(windowFor({ float: 'floatB' }) - (0.89 + .18)) < 1e-9, '中尾漂 +0.18 s');
+  assert.ok(Math.abs(windowFor({ float: 'floatC' }) - (0.89 - .18)) < 1e-9, '粗尾夜光漂 −0.18 s');
+  // 观漂心得 (perk 5) 叠加在浮漂窗口之上
+  assert.ok(Math.abs(windowFor({ float: 'floatA' }, [5]) - (0.89 + .35 + 1.2)) < 1e-9, 'perk 5 stacks with 细尾漂');
+}
+{
+  const drop = (kind, fish, ownedGear = {}, caught = 1) => {
+    const g = startGame({ kind, seed: 77, P: Object.assign(blankP(), { total: 2, gear: ownedGear }) });
+    g.state.E.caught = caught;
+    Object.assign(g.state.S, { phase: 'landed', age: .3, slip: false, fish, aim: 0 });
+    g.rules.keep();
+    return g;
+  };
+  const big = { id: 2, kg: 6, price: 50 };
+  const g = drop(3, big);
+  assert.deepEqual(Array.from(g.state.P.parts), ['floatC'], '大鱼试钓场的大型草鱼先掉粗尾夜光漂');
+  assert.ok(g.log.some(x => x.includes('新配件 粗尾夜光漂')), 'drop should toast the new part: ' + g.log.join('|'));
+  for (let k = 0; k < 3; k++) drop(3, big);
+  // 连续掉落按 漂→钩→线杯→摩擦片 顺序补齐，集齐后不再掉
+  const all = startGame({ kind: 3, seed: 77, P: Object.assign(blankP(), { total: 2 }) });
+  for (let k = 0; k < 6; k++) {
+    all.state.E.caught = 1;
+    Object.assign(all.state.S, { phase: 'landed', age: .3, slip: false, fish: big, aim: 0 });
+    all.rules.keep();
+  }
+  assert.deepEqual(Array.from(all.state.P.parts), ['floatC', 'hookC', 'spoolC', 'padC']);
+  all.log.length = 0;
+  all.state.E.caught = 1;
+  Object.assign(all.state.S, { phase: 'landed', age: .3, slip: false, fish: big, aim: 0 });
+  all.rules.keep();
+  assert.equal(all.state.P.parts.length, 4, 'once all four big-fish parts are owned no more drop');
+  assert.ok(!all.log.some(x => x.includes('新配件')));
+  // 不到 5 kg 的中型鱼不掉；野钓区的常见大型鱼也不掉；稀有鱼（翘嘴鲌 rarity 2）在野钓区能掉
+  assert.equal(drop(3, { id: 2, kg: 3, price: 30 }).state.P.parts.length, 0, 'medium fish never drops a big-fish part');
+  assert.equal(drop(0, { id: 2, kg: 9, price: 80 }).state.P.parts.length, 0, 'wild common fish does not drop even when large');
+  assert.deepEqual(Array.from(drop(0, { id: 5, kg: 6, price: 150 }).state.P.parts), ['floatC'], 'rare large fish in the wild drops a part');
+  // 已装在上面的部件算已拥有，不会重复掉
+  assert.deepEqual(Array.from(drop(3, big, { float: 'floatC' }).state.P.parts), ['hookC'], 'equipped floatC counts as owned');
+  // 第 3 条鱼的强化与掉落同时触发时：强化面板照常弹出，掉落提示也不丢
+  const both = drop(3, big, {}, 2);
+  assert.deepEqual(Array.from(both.state.P.parts), ['floatC']);
+  assert.ok(both.log.includes('offerTraits'), 'third fish still offers a trait');
+  assert.ok(both.log.some(x => x.includes('新配件 粗尾夜光漂')), 'drop toast still fires alongside the trait offer');
 }
 
 console.log('rules.test.cjs: all assertions passed');

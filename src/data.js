@@ -1,4 +1,4 @@
-// data.js — 静态玩法数据：稀有度、鱼饵名、钓点与强化词条。只读。
+// data.js — 静态玩法数据：稀有度、鱼饵名、钓点、强化词条、卸力档位与钓竿四部件。只读。
 const rarity = ['常见', '少见', '稀有', '传说'], baitNames = ['麦香饵', '玉米饵', '鲜虾饵', '活饵'];
 const spots = [['松影湾', '听泉渡', '映霞湾', '青石滩', '杉溪口'], ['鹤鸣洲', '鹿隐湖', '月牙汀', '白鹭湾', '雾岚岛'], ['碧波塘', '竹溪苑', '云湖场', '镜水湾', '金泉塘'], ['巨物湾', '试钓台', '大物塘', '深水湾', '长竿坡']];
 // 卸力档位：cap 为鱼把线拉过此张力时线杯开始打滑、自动出线的上限。
@@ -11,6 +11,46 @@ const dragLevels = [
  { name: '紧', cap: 86 }
 ];
 const dragDefault = 2;
+// 钓竿四部件：漂座（浮漂·读口）、钩位（钓钩·刺鱼持鱼）、线杯（线圈·线强余量）、轮盖里的摩擦片（泄力手感）。
+// 槽位空着时用 0 号基础件兜底；每件只在卡上写一句主收益 gain 与一句代价 cost，数值都从参数读。
+// look 是外观参数：漂尾长度/粗细/配色、钩门大小/线径、线杯满线厚/线色、垫片颜色、收放线音高。
+const partSlots = [
+ { key: 'float', name: '漂座', icon: 'bobber' },
+ { key: 'hook', name: '钩位', icon: 'hook' },
+ { key: 'spool', name: '线杯', icon: 'reel' },
+ { key: 'pad', name: '摩擦片', icon: 'gear' }
+];
+const parts = {
+ float0: { slot: 'float', name: '基础漂', tier: 0, source: '基础件', gain: '兜底不占背包，随时能钓', cost: '普通漂尾，读口与窗口都没加成', window: 0, chance: 0, look: { tip: 27, tailW: 2.3, c1: '#ffb347', c2: '#fff8d7' } },
+ floatA: { slot: 'float', name: '细尾灵敏漂', tier: 1, source: '制作台', gain: '漂尾细长，提竿窗口 +0.35 秒', cost: '浪里漂相乱，咬钩率 −4%', window: .35, chance: -4, look: { tip: 31, tailW: 1.6, c1: '#ffd24d', c2: '#5a2a1a' } },
+ floatB: { slot: 'float', name: '巴尔杉中尾漂', tier: 1, source: '商店', gain: '提竿窗口 +0.18 秒', cost: '漂尾中粗，轻口时咬钩率 −1%', window: .18, chance: -1, look: { tip: 27, tailW: 2.5, c1: '#ffb347', c2: '#fff8d7' } },
+ floatC: { slot: 'float', name: '粗尾夜光漂', tier: 2, source: '大鱼掉落', gain: '漂尾粗壮夜光，咬钩率 +6%', cost: '漂身重钝，提竿窗口 −0.18 秒', window: -.18, chance: 6, look: { tip: 22, tailW: 3.6, c1: '#b7f56a', c2: '#254a20', glow: true } },
+ hook0: { slot: 'hook', name: '普通钩', tier: 0, source: '基础件', gain: '兜底不占背包，入口轻', cost: '钩条一般，4 kg 以上大鱼易拉直', chance: 0, qte: 0, dmg: 0, rating: 4, slack: 0, look: { scale: 1, wire: 1.5 } },
+ hookA: { slot: 'hook', name: '细刃小钩', tier: 1, source: '制作台', gain: '入口轻，咬钩率 +9%', cost: '钩条细，超过 3 kg 的鱼容易拉直', chance: 9, qte: .006, dmg: 0, rating: 3, slack: .08, look: { scale: .82, wire: 1.15 } },
+ hookB: { slot: 'hook', name: '中号韧钩', tier: 1, source: '商店', gain: '提竿绿区宽 12%，补竿更从容', cost: '钩门中规中矩，咬钩率 −2%', chance: -2, qte: .018, dmg: 1, rating: 7, slack: 0, look: { scale: 1, wire: 1.55 } },
+ hookC: { slot: 'hook', name: '粗条大钩', tier: 2, source: '大鱼掉落', gain: '钩条粗壮，12 kg 内拉不直', cost: '钩重入口差，咬钩率 −6%', chance: -6, qte: -.006, dmg: 2, rating: 12, slack: -.04, look: { scale: 1.22, wire: 2 } },
+ spool0: { slot: 'spool', name: '基础线杯', tier: 0, source: '基础件', gain: '兜底不占背包，容量标准', cost: '细线普通，断线阈值不加成', line: 1, cap: 0, speed: 1, look: { full: 24.5, thin: 2.5, line: '#ffe9ae', coil: '#8a6a34', snd: 1 } },
+ spoolA: { slot: 'spool', name: '细线浅杯', tier: 1, source: '制作台', gain: '出线轻快，收线速度 +12%', cost: '细线浅杯：余线 −3 米，断线阈值 −15%', line: .85, cap: -3, speed: 1.12, look: { full: 21.5, thin: 2, line: '#f6f9df', coil: '#98a077', snd: 1.12 } },
+ spoolB: { slot: 'spool', name: '韧线中杯', tier: 1, source: '商店', gain: '余线 +2 米，断线阈值 +10%', cost: '线身偏重，收线速度 −4%', line: 1.1, cap: 2, speed: .96, look: { full: 24.5, thin: 2.6, line: '#ffe9ae', coil: '#8a6a34', snd: .95 } },
+ spoolC: { slot: 'spool', name: '粗线深杯', tier: 2, source: '大鱼掉落', gain: '余线 +5 米，断线阈值 +25%', cost: '粗线水阻大，收线速度 −10%', line: 1.25, cap: 5, speed: .9, look: { full: 26, thin: 2.8, line: '#dbe8b3', coil: '#6f6a3d', snd: .84 } },
+ pad0: { slot: 'pad', name: '基础摩擦片', tier: 0, source: '基础件', gain: '兜底不占背包，偏松到偏紧三档通用', cost: '松不到头也紧不到头，用不了 松/紧 档', levels: [1, 2, 3], slip: 1, heat: 1, fade: .06, look: { color: '#b98a4e', snd: 1 } },
+ padA: { slot: 'pad', name: '软薄摩擦片', tier: 1, source: '制作台', gain: '出线顺滑，猛冲不顿（打滑出线 +15%）', cost: '片薄易热，久顶易过热（热衰减 −8%）', levels: [0, 1, 2], slip: 1.15, heat: 1.45, fade: .08, look: { color: '#d0855e', snd: .86 } },
+ padB: { slot: 'pad', name: '石墨中片', tier: 1, source: '商店', gain: '耐热好，热衰减 −30%', cost: '出线略涩（打滑出线 −8%），只到 偏紧', levels: [1, 2, 3], slip: .92, heat: .7, fade: .045, look: { color: '#7d8c95', snd: 1.05 } },
+ padC: { slot: 'pad', name: '碳纤硬片', tier: 2, source: '大鱼掉落', gain: '能锁到 紧 86%，耐热（热衰减 −45%）', cost: '片硬不顺（打滑出线 −20%），最低只到 适中', levels: [2, 3, 4], slip: .8, heat: .55, fade: .03, look: { color: '#3d5566', snd: 1.18 } }
+};
+// 制作台配方：小物灵敏套的四件用鱼获拆出的材料做（韧线纤维做线杯、润滑油做摩擦片、鱼骨/羽毛/软木做钩和漂）。
+const partRecipes = {
+ floatA: { mats: [['软木', 2], ['羽毛', 1]] },
+ hookA: { mats: [['鱼骨', 2], ['羽毛', 1]] },
+ spoolA: { mats: [['韧线纤维', 2]] },
+ padA: { mats: [['润滑油', 2]] }
+};
+// 三个预设位：一键换整套；还没集齐的部件用基础件兜底。
+const rigPresets = {
+ small: { name: '小物', set: { float: 'floatA', hook: 'hookA', spool: 'spoolA', pad: 'padA' } },
+ all: { name: '综合', set: { float: 'floatB', hook: 'hookB', spool: 'spoolB', pad: 'padB' } },
+ big: { name: '大物', set: { float: 'floatC', hook: 'hookC', spool: 'spoolC', pad: 'padC' } }
+};
 const traits = [
  ['聚鱼窝', '缩短等鱼时间，偏食鱼更容易咬钩。'],
  ['大鱼追食', '小鱼引来大鱼时，松手 1 秒换钓。'],
@@ -21,3 +61,47 @@ const traits = [
  ['丰收', '本钓点新钓到的鱼估价提高 30%。'],
  ['深水钓法', '更容易遇到体型大的鱼。']
 ];
+// —— 部件查询：全部在调用时读 State.P，空槽或无效存档一律回退到对应基础件 ——
+const slotMeta = key => partSlots.find(s => s.key === key);
+function basePart(slot) { return parts[slot + '0'] }
+function gearPart(slot) {
+ const id = ((State.P.gear || {})[slot]), p = parts[id];
+ return p && p.slot === slot ? p : basePart(slot)
+}
+function gearNow() { return { float: gearPart('float'), hook: gearPart('hook'), spool: gearPart('spool'), pad: gearPart('pad') } }
+function ownsPart(id) {
+ const p = parts[id]; if (!p) return false;
+ return (State.P.parts || []).includes(id) || partSlots.some(s => (State.P.gear || {})[s.key] === id)
+}
+// 当前摩擦片能覆盖的卸力档位；不在覆盖范围里的存档档位就近落到允许档。
+function dragLevelsFor() { return gearNow().pad.levels }
+function dragIndex() {
+ const L = dragLevelsFor(), i = Math.round(State.P.drag ?? dragDefault);
+ return L.includes(i) ? i : L.reduce((a, b) => Math.abs(b - i) < Math.abs(a - i) ? b : a, L[0])
+}
+function nextDragIndex() { const L = dragLevelsFor(), i = dragIndex(); return L[(L.indexOf(i) + 1) % L.length] }
+// 收放线音高：线杯越深线越粗音越低，摩擦片越硬棘轮声越脆。
+function gearSound() { const G = gearNow(); return { reel: G.spool.look.snd || 1, click: G.pad.look.snd || 1 } }
+// 抛竿前的一句话搭配提示：先指出最可能出问题的一对，其次认出三套预设，最后才是一般提醒。
+function rigHint() {
+ const G = gearNow(), g = State.P.gear || {}, line = G.spool.line, cap = G.spool.cap;
+ const hard = G.pad.levels.includes(4), loose = G.pad.levels.includes(0);
+ const lightLine = line < .95, heavyLine = line > 1.15, lightHook = G.hook.rating <= 3, heavyHook = G.hook.rating >= 12;
+ const dull = G.float.window < 0, sharp = G.float.window >= .3, shy = G.float.chance < 0;
+ const is = name => partSlots.every(s => (g[s.key] || '') === rigPresets[name].set[s.key]);
+ if (lightLine && hard) return '细线配硬片，大鱼猛冲易断线';
+ if (heavyLine && lightHook) return '粗线配小钩，线还结实钩先被拉直';
+ if (is('small')) return '小物灵敏套：轻口也清晰，碰到大鱼别恋战';
+ if (is('all')) return '综合套：不偏科，大小鱼都能周旋';
+ if (is('big')) return '大物硬扛套：拉不直也难断线，收线会慢些';
+ if (lightHook && dull) return '漂钝钩小，轻口鱼容易错过一口';
+ if (heavyHook && dull) return '大钩配钝漂，入口慢还容易错过一口';
+ if (lightLine && cap < 0) return '浅杯细线，大鱼一冲线杯先见底';
+ if (lightLine && lightHook) return '小物灵敏套：轻口也清晰，碰到大鱼别恋战';
+ if (heavyLine && heavyHook && !loose) return '大物硬扛套：拉不直也难断线，收线会慢些';
+ if (heavyLine && heavyHook) return '深杯大钩很稳，最低卸力仍偏松，小鱼也能出线';
+ if (dull) return '粗尾漂醒目但偏钝，提竿要更快';
+ if (shy && G.hook.chance < 0) return '钩重漂乱，咬钩偏慢，耐心等一口';
+ if (!sharp && shy) return '中尾漂偏钝，浪大时读口会差一点';
+ return '综合套：不偏科，大小鱼都能周旋';
+}

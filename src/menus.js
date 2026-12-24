@@ -25,7 +25,7 @@ function endPreview(){
 function closePage(){
  if(bookPreview)return endPreview();
  if(page==='offer')return;
- page='';$('overlay').hidden=true;$('panel').innerHTML='';sync();
+ page='';$('overlay').hidden=true;$('overlay').classList.remove('bench');$('panel').innerHTML='';sync();
 }
 function offerTraits(){
  let ids=traits.map((_,i)=>i).filter(i=>!has(i));offers=[];
@@ -42,7 +42,7 @@ function openPage(kind,arg){
  const view=pageView(kind,arg,{mix,offers});
  if(!view)return closePage();
  const {title,html,coins,back}=view;
- $('overlay').hidden=false;
+ $('overlay').hidden=false;$('overlay').classList.remove('bench');
  panel.innerHTML=`<div class="bar">${back?button(back,icon('back'),'back','',false,'返回'):''}<h2>${title}</h2><span class="space"></span>${coins?cash(State.P.coins):''}${kind!=='offer'?'<button aria-label="关闭" data-act="close" class="x">'+icon('x')+'</button>':''}</div><div id="menuBody">${html}</div>`;
  panel.querySelectorAll('[data-fish]').forEach(paintPreview);
  if(kind==='basket'||kind==='bag')mountStorage(kind==='basket');

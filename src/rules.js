@@ -74,13 +74,15 @@ function waitFish(){
 }
 function approach(){
  let id=chooseFish(State.S.castingBait),f=species[id],b=State.S.castingBait;
- let chance=(f.chance+(b===f.bait?13:0)+(b===3?20:0)+(State.P.hook?9:0)+(has(0)?9:0))/100;
+ // 钩位配件决定入口：细刃小钩 +9%，粗条大钩 −6%。
+ let chance=(f.chance+(b===f.bait?13:0)+(b===3?20:0)+(has(0)?9:0)+gearNow().hook.chance)/100;
  State.S.tries++;State.S.willBite=(!State.P.total&&State.S.tries===1)||State.S.tries>=3||Math.random()<chance;
  State.S.fish=makeFish(id);
  phase('approach',State.S.willBite?1.87+Math.random()*.34-.35*fishLoad(State.S.fish):.73)
 }
 function takeFloat(){
- const windowTime=State.P.total?1.07-.36*fishLoad(State.S.fish):1.4;
+ // 漂座配件决定读口窗口：细尾漂 +0.35 秒，粗尾夜光漂 −0.18 秒（保底 0.4 秒）。
+ const windowTime=Math.max(.4,(State.P.total?1.07-.36*fishLoad(State.S.fish):1.4)+gearNow().float.window);
  phase('submerged',windowTime+(has(5)?1.2:0));
  fx.audio('plop');fx.buzz(24)
 }
@@ -106,10 +108,26 @@ function land(){
  let record=!State.P.records[f.id]||State.P.records[f.id]<f.kg;
  fx.showLanded(f,record,flee);
 }
+// 大鱼试钓场或稀有/传说鱼入篮时，按顺序送一件大物专用件（浮漂→钩→线杯→摩擦片）；集齐后不再掉。
+function rareDrop(f){
+ if(bodyTier(f)!==2||!(State.E.kind===3||species[f.id].rarity>=2))return null;
+ State.P.parts=State.P.parts||[];
+ State.P.gear=State.P.gear||{};
+ for(const s of partSlots){
+  const id=s.key+'C';
+  if(ownsPart(id))continue;
+  State.P.parts.push(id);return parts[id]
+ }
+ return null
+}
 function keep(){
  if(current()!=='landed'||State.S.slip)return;
  let f=State.S.fish;State.P.records[f.id]=Math.max(State.P.records[f.id]||0,f.kg);State.P.basket.unshift(f);State.P.total++;State.E.caught++;
- releaseLine();if(State.E.caught%3===0&&State.E.perks.length<traits.length)fx.offerTraits();
+ const got=rareDrop(f);
+ releaseLine();
+ const offer=State.E.caught%3===0&&State.E.perks.length<traits.length;
+ if(offer)fx.offerTraits();
+ if(got)fx.toast(icon('gear')+' 新配件 '+got.name,1900);
 }
 function encounter(){
  if(State.E.kind===3)return;
@@ -118,11 +136,13 @@ function encounter(){
  let risk=(State.E.kind===1?clamp(.012+State.E.played*.00043,0,.135):0)+(live?.105:0);
  if(Math.random()>=risk)return;
  let count=State.P.basket.length,cost=Math.min(State.P.coins,live?55:35);
- State.P.coins-=cost;State.P.rod=0;State.P.hook=0;State.P.bag['润滑油']=0;State.P.bag['韧线纤维']=0;
+ // 巡查没收装在竿上的线组（线杯与钩）和制线材料；浮漂与摩擦片留在竿上。
+ State.P.coins-=cost;State.P.gear=State.P.gear||{};State.P.gear.hook='';State.P.gear.spool='';State.P.bag['润滑油']=0;State.P.bag['韧线纤维']=0;
+ State.P.drag=dragIndex();
  if(State.E.kind===1)State.P.basket=[];
  if(live)State.P.stock[3]=0;
  State.P.bait=0;State.save();enter(0);fx.audio('snap');
- fx.openPage('notice',icon('shield')+' 巡查　'+cash('−'+cost)+'<br>'+icon('rod')+icon('hook')+(live?icon('worm'):'')+(count&&!State.P.basket.length?icon('basket')+' × '+count:'')+' 已没收')
+ fx.openPage('notice',icon('shield')+' 巡查　'+cash('−'+cost)+'<br>'+icon('reel')+icon('hook')+(live?icon('worm'):'')+(count&&!State.P.basket.length?icon('basket')+' × '+count:'')+' 已没收')
 }
 function tick(dt){
  if(fx.inPage())return;
@@ -158,8 +178,10 @@ function tick(dt){
  case 'approach':
   if(!State.S.willBite){waitFish();break}
   takeFloat();break;
- case 'submerged':fx.fight().missBite('提竿晚了');break;
- case 'bite':fx.fight().missBite('没钩稳');break;
+ case 'submerged':
+  // 漂太钝时窗口短，超时直接点明是漂的问题；基础/中尾漂仍是普通的提竿晚了。
+  fx.fight().missBite(gearNow().float.window<0?'漂太钝，错过一口 · 换灵敏漂':'提竿晚了，等下一口');break;
+ case 'bite':fx.fight().missBite('没钩稳，等下一口');break;
  }
 }
 return {resetState,enter,phase,weather,fishPool,chooseFish,makeFish,cast,waitFish,approach,takeFloat,releaseLine,land,keep,encounter,tick,biteDelay,

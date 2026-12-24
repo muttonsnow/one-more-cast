@@ -24,8 +24,8 @@ assert.equal(typeof sandbox.document, 'undefined');
 assert.equal(typeof sandbox.localStorage, 'undefined');
 
 const DT = 1 / 60;
-function freshGame({ total = 5, rod = 0, perks = [] } = {}) {
-  const store = { P: { total, rod, hook: 0 }, E: { perks, season: '夏', kind: 0, caught: 0 }, S: {} };
+function freshGame({ total = 5, gear = {}, parts = [], drag, perks = [] } = {}) {
+  const store = { P: { total, gear: { ...gear }, parts: [...parts], drag }, E: { perks, season: '夏', kind: 0, caught: 0 }, S: {} };
   const state = {
     get P() { return store.P }, get E() { return store.E }, get S() { return store.S },
     has(i) { return store.E.perks.includes(i) },
@@ -296,7 +296,7 @@ function startFight(engine, state, fish) {
   S.maxDistance = 20; S.distance = 20;
   assert.equal(engine.checkLine(DT), false);
   assert.ok(log.includes('release'));
-  assert.ok(log.some(x => x.includes('放线太远')));
+  assert.ok(log.some(x => x.includes('线杯见底')));
 }
 {
   const { engine, state, log } = setup();
@@ -326,34 +326,50 @@ function startFight(engine, state, fish) {
 // --- 6. gear perks change the numbers, not the flow ------------------------------
 {
   const a = setup(); startFight(a.engine, a.state, { id: 1, kg: 5 });
-  const b = setup({ rod: 1, perks: [2, 4] }); startFight(b.engine, b.state, { id: 1, kg: 5 });
+  const b = setup({ perks: [2, 4] }); startFight(b.engine, b.state, { id: 1, kg: 5 });
   assert.equal(a.state.S.maxDistance, b.state.S.maxDistance);
   assert.equal(a.state.S.stamina, b.state.S.stamina);
   assert.ok(b.state.S.rodWork === 0 && a.state.S.rodWork === 0);
 }
 
 // --- 7. drag (卸力): fish runs above the setting slip line out and cap tension ----
+// 卸力档位只覆盖当前摩擦片允许的范围：基础片 [1,2,3]，软薄片 [0,1,2]，石墨/基础 [1,2,3]，碳纤硬片 [2,3,4]。
 {
-  const run = (drag, { command = 0, power = 0, seconds = 1.4 } = {}) => {
-    const { engine, state, log } = setup();
+  const run = (drag, { pad, command = 0, power = 0, seconds = 1.4, fish = { id: 2, kg: 6 } } = {}) => {
+    const { engine, state, log } = setup(pad ? { gear: { pad } } : {});
     if (drag !== undefined) state.P.drag = drag;
-    startFight(engine, state, { id: 2, kg: 6 });
+    startFight(engine, state, fish);
     const S = state.S, d0 = S.distance;
     Object.assign(S, { swim: 'rush', rushing: true, paceAge: 0, runLength: 4, runForce: 1.15, runFeed: .4, aim: 1, aimCenter: -1, command, power });
     for (let i = 0; i < Math.round(seconds / DT); i++) { S.age += DT; S.paceAge += DT; engine.pullFish(DT); }
     return { S, log, d0, engine };
   };
-  // fallbacks: tests without P.drag default to 适中 62; capped values are clamped
+  // fallbacks: tests without P.drag default to 适中 62; values outside the pad's range snap to the nearest allowed level
   {
     const { engine } = setup();
     assert.equal(engine.dragCap(), 62, 'missing P.drag should fall back to 适中 62');
   }
   {
-    const { engine, state } = setup();
-    for (const [v, cap] of [[0, 42], [1, 52], [2, 62], [3, 74], [4, 86], [-3, 42], [99, 86]]) {
-      state.P.drag = v;
-      assert.equal(engine.dragCap(), cap, `drag ${v} should map to ${cap}`);
+    const capOf = (pad, v) => { const { engine, state } = setup(pad ? { gear: { pad } } : {}); state.P.drag = v; return engine.dragCap(); };
+    for (const [v, cap] of [[0, 52], [1, 52], [2, 62], [3, 74], [4, 74], [-3, 52], [99, 74]]) {
+      assert.equal(capOf(undefined, v), cap, `base pad drag ${v} should map to ${cap}`);
     }
+    for (const [v, cap] of [[0, 42], [1, 52], [2, 62], [3, 62], [4, 62]]) {
+      assert.equal(capOf('padA', v), cap, `soft pad drag ${v} should map to ${cap}`);
+    }
+    for (const [v, cap] of [[0, 62], [1, 62], [2, 62], [3, 74], [4, 86], [99, 86]]) {
+      assert.equal(capOf('padC', v), cap, `carbon pad drag ${v} should map to ${cap}`);
+    }
+  }
+  // 摩擦片热衰减：发烫时实际卸力上限按 fade 比例下降
+  {
+    const capHot = (pad, v) => {
+      const { engine, state } = setup(pad ? { gear: { pad } } : {});
+      state.P.drag = v; startFight(engine, state, { id: 2, kg: 6 }); state.S.padHeat = 1;
+      return engine.dragCap();
+    };
+    assert.ok(Math.abs(capHot(undefined, 2) - 62 * .94) < 1e-9, 'base pad fades 6% when fully hot');
+    assert.ok(Math.abs(capHot('padC', 4) - 86 * .97) < 1e-9, 'carbon pad fades only 3%');
   }
   // idle angler during a run: tension stops at the drag cap and line pays out; no break
   {
@@ -363,22 +379,33 @@ function startFight(engine, state, fish) {
     assert.ok(cap62.S.distance > cap62.d0 + .3, 'drag slip should pay out line: ' + (cap62.S.distance - cap62.d0));
     assert.ok(!cap62.log.includes('release'), 'drag should prevent tension breakage');
   }
-  // loose drag pays out more line than tight drag; both cap tension at their own setting
+  // loose drag (soft pad) pays out more line than tight drag (carbon pad); both cap tension at their own setting
   {
-    const loose = run(0), tight = run(4);
-    assert.ok(loose.S.tension <= 42 + 1e-6 && loose.S.tension >= 40, 'loose drag cap: ' + loose.S.tension);
+    const loose = run(0, { pad: 'padA' }), tight = run(4, { pad: 'padC' });
+    assert.ok(loose.S.tension <= 42 + 1e-6 && loose.S.tension >= 38, 'loose drag cap: ' + loose.S.tension);
     assert.ok(tight.S.tension <= 86 + 1e-6, 'tight drag cap: ' + tight.S.tension);
     assert.ok(loose.S.distance - loose.d0 > (tight.S.distance - tight.d0) + .35,
       `loose drag should pay out more than tight: ${loose.S.distance - loose.d0} vs ${tight.S.distance - tight.d0}`);
   }
+  // 软薄片长时间打滑发热会过热断线；碳纤硬片同样跑一段猛冲不过热
+  {
+    const soft = run(0, { pad: 'padA', seconds: 6 });
+    assert.ok(soft.log.some(x => x.includes('摩擦片过热')), 'soft pad on a loose drag should overheat during a long run');
+    const hard = run(3, { pad: 'padC', seconds: 2.5 });
+    assert.ok(!hard.log.some(x => x.includes('过热')), 'carbon pad should not overheat on the same run');
+    assert.ok(hard.S.padHeat > .2 && hard.S.padHeat < .8, 'carbon pad heat builds slowly: ' + hard.S.padHeat);
+    // 同一条鱼、同一档更紧的设定让基础片更热；松一档后升温更慢
+    const tightBase = run(3, { seconds: 2 }), looseBase = run(1, { seconds: 2 });
+    assert.ok(tightBase.S.padHeat > looseBase.S.padHeat, `tighter drag should heat the pad faster: ${tightBase.S.padHeat} vs ${looseBase.S.padHeat}`);
+  }
   // winding in while the fish runs bypasses the slip: tension climbs past the drag cap
   {
-    const wind = run(0, { command: 1, power: 1, seconds: 1.2 });
+    const wind = run(0, { pad: 'padA', command: 1, power: 1, seconds: 1.2 });
     assert.ok(wind.S.tension > 42 + 10, 'winding against a run should push tension past the drag cap: ' + wind.S.tension);
   }
   // hard winding against a run can still snap the line
   {
-    const snap = run(0, { command: 1, power: 1, seconds: 4 });
+    const snap = run(0, { pad: 'padA', command: 1, power: 1, seconds: 4 });
     assert.ok(snap.log.some(x => x.includes('断线了')), 'hard winding against a run should still be able to break the line');
   }
 }
@@ -444,6 +471,86 @@ function startFight(engine, state, fish) {
   for (let i = 0; i < 60; i++) { S.age += DT; engine.tickFight(DT); worst = Math.max(worst, prev - S.tension); prev = S.tension; }
   assert.ok(worst < 1.3, 'tired fish tension should ease down smoothly, worst frame drop ' + worst.toFixed(2));
   assert.ok(S.tension > 42 && S.tension < 62, 'after 1 s of a tired fish tension should still be easing: ' + S.tension.toFixed(1));
+}
+
+// --- 9. 四件套对遛鱼的各自影响：钩、线杯、摩擦片（漂的读口窗口见 rules.test） ----------
+{
+  // 9a 线杯线强：断线阈值 = 1.20 × line（细线 0.85 / 韧线 1.10 / 粗线 1.25）
+  const trial = gear => {
+    const { engine, state, log } = setup({ gear });
+    startFight(engine, state, { id: 2, kg: 6 });
+    const S = state.S; S.tension = 98; S.rushing = false; S.command = 0; S.slack = 0;
+    let n = 0; while (!log.includes('release') && n < 400) { engine.checkLine(DT); n++; }
+    return { n, reason: log.find(x => x.startsWith('toast:')) || '' };
+  };
+  const base = trial({}), thin = trial({ spool: 'spoolA' }), thick = trial({ spool: 'spoolC' });
+  assert.ok(thin.n < base.n && base.n < thick.n, `line strength should order thin < base < thick: ${thin.n}/${base.n}/${thick.n}`);
+  assert.ok(thin.reason.includes('断线了') && base.reason.includes('断线了') && thick.reason.includes('断线了'));
+  // 9b 钩条承受极限：鱼比钩的标称重量大且张力长期顶在 88 以上，钩被慢慢拉直；粗条大钩 12 kg 内拉不直
+  const bendTest = hook => {
+    const { engine, state, log } = setup(hook ? { gear: { hook } } : {});
+    startFight(engine, state, { id: 2, kg: 10 });
+    const S = state.S; S.tension = 92; S.rushing = false; S.command = 0; S.slack = 0; S.danger = 0;
+    for (let i = 0; i < 60 * 3 && !log.includes('release'); i++) engine.checkLine(DT);
+    return { released: log.includes('release'), reason: log.find(x => x.startsWith('toast:')) || '', bend: S.bend || 0 };
+  };
+  const small = bendTest('hook0'), mid = bendTest('hookB'), big = bendTest('hookC');
+  assert.ok(small.released && small.reason.includes('钩被拉直了'), '普通钩 (4 kg) bends on a 10 kg fish at 92 tension');
+  assert.ok(mid.released && mid.reason.includes('钩被拉直了'), '中号韧钩 (7 kg) bends on a 10 kg fish at 92 tension');
+  assert.ok(!big.released && big.bend === 0, '粗条大钩 (12 kg) holds a 10 kg fish at 92 tension');
+  // 低张力时钩不会被拉直（bend 还会回退）
+  {
+    const { engine, state, log } = setup();
+    startFight(engine, state, { id: 2, kg: 10 });
+    const S = state.S; S.tension = 60; S.rushing = false; S.slack = 0; S.bend = .6;
+    for (let i = 0; i < 60; i++) engine.checkLine(DT);
+    assert.ok(!log.includes('release') && S.bend === 0, 'slack-ish tension lets the hook recover');
+  }
+  // 9c 线杯容量：细线浅杯 −3 米、韧线中杯 +2 米、粗线深杯 +5 米；收线速度 1.12 / 0.96 / 0.90
+  {
+    const cap = spool => { const { engine, state } = setup(spool ? { gear: { spool } } : {}); startFight(engine, state, { id: 0, kg: 0.5 }); return state.S.maxDistance; };
+    const c0 = cap(undefined);
+    assert.equal(cap('spoolA'), c0 - 3);
+    assert.equal(cap('spoolB'), c0 + 2);
+    assert.equal(cap('spoolC'), c0 + 5);
+    const wind = spool => {
+      const { engine, state } = setup({ gear: { spool } });
+      startFight(engine, state, { id: 0, kg: 0.5 });
+      const S = state.S; Object.assign(S, { swim: 'pull', rushing: false, tension: 40, aim: 0, aimCenter: 0, command: 1, power: 1, turnAt: 999, nextRun: 999 });
+      const d0 = S.distance; for (let i = 0; i < 20; i++) { S.age += DT; engine.pullFish(DT); } return d0 - S.distance;
+    };
+    const fast = wind('spoolA'), normal = wind(undefined), slow = wind('spoolC');
+    assert.ok(fast > normal && normal > slow, `reel speed should order thin < base < deep: ${fast} / ${normal} / ${slow}`);
+  }
+  // 9d 钩位：绿区半宽 qte 与起手优势 dmg
+  {
+    const halfFor = hook => {
+      const { engine, state } = setup(hook ? { gear: { hook } } : {});
+      Object.assign(state.S, { phase: 'submerged', age: .1, limit: 1, fish: { id: 2, kg: 6 }, distance: 10, initial: 10, fx: .5, target: .2, tries: 1 });
+      engine.beginBite();
+      return state.S.q.half;
+    };
+    const base = halfFor(undefined);
+    assert.ok(Math.abs(halfFor('hookB') - (base + .018)) < 1e-9, '中号韧钩 widens the green zone');
+    assert.ok(Math.abs(halfFor('hookA') - (base + .006)) < 1e-9, '细刃小钩 slightly widens the green zone');
+    assert.ok(Math.abs(halfFor('hookC') - (base - .006)) < 1e-9, '粗条大钩 narrows the green zone');
+    const dmgFor = hook => {
+      const { engine } = setup({ gear: { hook } });
+      return [engine.hookDamage(0), engine.hookDamage(.5), engine.hookDamage(1)];
+    };
+    assert.deepEqual(dmgFor(undefined), [4, 12, 20]);
+    assert.deepEqual(dmgFor('hookB'), [5, 13, 21]);
+    assert.deepEqual(dmgFor('hookC'), [6, 14, 22]);
+  }
+  // 9e 摩擦片：setFish 重置 padHeat 与 bend；薄片比硬片更容易发热
+  {
+    const { engine, state } = setup();
+    startFight(engine, state, { id: 1, kg: 2.5 });
+    state.S.padHeat = .8; state.S.bend = .7;
+    engine.setFish({ id: 1, kg: 2.5 });
+    assert.equal(state.S.padHeat, 0);
+    assert.equal(state.S.bend, 0);
+  }
 }
 
 console.log('fight.test.cjs: all assertions passed');

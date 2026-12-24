@@ -61,7 +61,10 @@ Object.assign(icons,{
  wheat:'<g stroke="#8b5927" stroke-width=".7" fill="#ffcc56"><path d="M13 19Q5 20 3 13q7-1 10 6Zm.5-5Q6 13 6 7q6 0 7.5 7Zm1-5C12 4 16 2 19 1q1 5-4.5 8Z" fill="#ffdd7b"/><path d="M13 19q1-7 9-6-1 7-9 6Zm1-5q1-7 8-7 0 6-8 7Z"/></g><path d="m12 18-3 4" stroke="#ebac41"/>',
  corn:'<g transform="rotate(30 12 12)"><rect x="6.5" y="1.5" width="11" height="18" rx="5.5" fill="#ffcf4a" stroke="#b1711c" stroke-width="1"/><path d="M7 6h10M7 10h10M7 14h10M10 3v15m4-15v15" stroke="#db8b19" stroke-width="1"/><path d="M12 22Q2 19 3 10q8 2 9 10 2-7 9-10 0 9-9 12Z" stroke="#397851" fill="#94c867" stroke-width="1"/></g>',
  shrimp:'<path d="M21 7Q16 1 9 3C-1 6 1 18 12 19L18 22l-1-4 3-3-6 1C7 17 8 11 11 10q6 2 10-3Z" fill="#ff9979" stroke="#ad4637" stroke-width="1.25"/><path d="m10 4 1 6m-5-4 3 5m-6 0 5 2m-3 3 4-1" stroke="#ffe1b4" stroke-width="1.2"/><circle cx="16" cy="6.5" r="1.3" fill="#3d3021" stroke="none"/>',
- worm:'<path d="M3 19C10 24 14 12 8 11S5 19 12 16 14 3 20 5" stroke="#943d30" stroke-width="5"/><path d="M3 18C10 23 14 11 8 10S5 18 12 15 14 2 20 4" stroke="#ff946b" stroke-width="3"/><path d="m15 8 3 1M6 12l3 1" stroke-width="1" stroke="#af543a"/>'
+   worm:'<path d="M3 19C10 24 14 12 8 11S5 19 12 16 14 3 20 5" stroke="#943d30" stroke-width="5"/><path d="M3 18C10 23 14 11 8 10S5 18 12 15 14 2 20 4" stroke="#ff946b" stroke-width="3"/><path d="m15 8 3 1M6 12l3 1" stroke-width="1" stroke="#af543a"/>',
+   bone:'<path d="M3 12h11M14 12l6-4v8l-6-4M6 12l2-3m-2 3 2 3m3-3 2-3m-2 3 2 3"/>',
+   feather:'<path d="M20 4C11 4 5 10 4 19l5-2C18 16 20 11 20 4ZM4 19 14 9M9 15l1 3m3-6 3 1"/>',
+   cork:'<rect x="4" y="7" width="16" height="10" rx="3"/><path d="M4 12h16M8 7v10m8-10v10M7 4q2-2 5 0t5 0"/>'
 });
 function baitIcon(i){return icon(['wheat','corn','shrimp','worm'][i])}
 function badge(symbol,label){return `<span role="img" aria-label="${label}">${icon(symbol)}</span>`}

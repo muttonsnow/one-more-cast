@@ -13,7 +13,8 @@ function beginBite(){
  const starter=!State.P.total,load=fishLoad(S.fish),need=bodyTier(S.fish)===2?2:1;
  const q=S.q={
   hits:0,need,damage:0,miss:0,dir:Math.random()<.5?-1:1,timer:0,center:.5,
-  half:(starter?.175:.145)-.021*load,pass:(starter?.63:.55)-.046*load,point:.5,until:0,feedback:'',
+  // 钩位配件加宽绿区（中号韧钩 +12%）；滑块速度与路程仍按鱼重。
+  half:clamp((starter?.175:.145)-.021*load+gearNow().hook.qte,.07,.28),pass:(starter?.63:.55)-.046*load,point:.5,until:0,feedback:'',
   power:0,swipe:null,armed:0,blocked:0
  };
  fx.hideToast();
@@ -39,15 +40,16 @@ function moveQTE(dt){
 function missBite(reason){
  if(S.q)S.q.swipe=null;
  fx.clearControls();fx.audio(current()==='bite'?'snap':'eddy');fx.buzz(36);fx.waitFish();
- fx.toast(icon('hook')+reason+'，等下一口',1600)
+ fx.toast(icon('hook')+reason,1600)
 }
 function inZone(){
  const q=S.q;
  return !!q&&Math.abs(q.point-q.center)<=q.half+.015
 }
 // 起手优势只由滑动力度（距离+速度）决定：最轻 4，拉满 20（内部数值，界面只给定性反馈）。
+// 钩位配件的 dmg 直接加在每次刺鱼的起手优势上（中号韧钩 +1，粗条大钩 +2）。
 function hookDamage(power){
- return Math.round(4+16*clamp(power,0,1))
+ return Math.round(4+16*clamp(power,0,1)+(gearNow().hook.dmg||0))
 }
 function beginSwipe(){
  if(current()!=='bite'||!S.q)return;
@@ -125,7 +127,9 @@ function setFish(f,bonus=0){
  S.braceTime=0;S.turnWork=0;S.countered=false;S.counterFlash=0;
  S.notice='';
  S.noticeUntil=S.age+.65;
- S.maxDistance=Math.max(18,S.initial+10)+tier*1.25
+ S.padHeat=0;S.bend=0;
+ // 线杯配件决定余线：细线浅杯 −3 米，韧线中杯 +2 米，粗线深杯 +5 米。
+ S.maxDistance=Math.max(18,S.initial+10)+tier*1.25+gearNow().spool.cap
 }
 function strike(power=0){
  if(fx.inPage()||current()!=='bite'||!S.q||S.q.hits<S.q.need)return;
@@ -239,26 +243,35 @@ function checkLine(dt){
  S.tension=clamp(S.tension,0,100);
  const high=S.tension>=97,low=S.tension<9;
  // The rod flexes at peak load. Actively paying out line relieves it immediately.
- const tolerance=State.P.rod?1.50:1.20;
+ // 线杯配件决定断线阈值（基础 1.20 × 线强：细线 0.85 倍、韧线 1.10 倍、粗线 1.25 倍）。
+ const G=gearNow(),tolerance=1.20*G.spool.line,hook=G.hook;
  const relieving=S.command<-.25&&S.power<-.10;
  S.danger=Math.max(0,S.danger+dt*(relieving?-3:high?1:-2.4));
  S.slack=clamp(S.slack+dt*(low?1:-1.4),0,1.5);
- if(S.danger>=tolerance){loseFish('断线了 · 张力过高');return false}
- if(S.slack>1.06){loseFish('脱钩了 · 鱼线太松');return false}
- if(S.distance>=S.maxDistance){loseFish('鱼跑了 · 放线太远');return false}
+ if(S.danger>=tolerance){loseFish('断线了 · 张力过高，换粗线或松卸力');return false}
+ // 钩条承受极限：鱼比钩的标称重量大、张力又长期顶在 88 以上，钩会被慢慢拉直。
+ if(S.fish&&S.fish.kg>hook.rating&&S.tension>=88){
+  S.bend=(S.bend||0)+dt*(S.fish.kg/hook.rating-1)*(S.rushing?1.6:1);
+  if(S.bend>1.1){loseFish('钩被拉直了 · 换粗条大钩');return false}
+ }else S.bend=Math.max(0,(S.bend||0)-dt*.8);
+ // 小钩容错更高（脱钩阈值略放宽），粗条大钩略收窄。
+ if(S.slack>1.06+(hook.slack||0)){loseFish('脱钩了 · 鱼线太松');return false}
+ if(S.distance>=S.maxDistance){loseFish('线杯见底 · 换深杯或松卸力');return false}
  return true
 }
 const DRAG_SLIP=.022;
+// 实际卸力上限：当前档位 × 摩擦片热衰减（发烫时按 fade 比例线性下降）。
 function dragCap(){
- const i=clamp(Math.round(State.P.drag??dragDefault),0,dragLevels.length-1);
- return dragLevels[i].cap
+ const pd=gearNow().pad,i=dragIndex(),cap=dragLevels[i].cap,heat=clamp(S.padHeat||0,0,1);
+ return cap*(1-pd.fade*heat)
 }
 // 遛鱼节奏：体力消耗 ×.45、回复/反击收益 ×.60（相对原版），小鱼约 17–28 秒、
 // 中型约 26–34 秒、大鱼约 37–50 秒；两档同比例缩放以保留原有的出线与控竿博弈。
 function pullFish(dt){
  const held=braced(),rush=S.rushing,relief=S.swim==='return';
  const pull=Math.max(0,S.power),feed=Math.max(0,-S.power);
- const size=S.effort,gear=(has(2)?.75:1)*(State.P.rod?.86:1);
+ const G=gearNow(),pd=G.pad,sp=G.spool;
+ const size=S.effort,gear=(has(2)?.75:1);
  // 回游的松弛力平滑过渡：猛冲刚结束的一瞬间不会从满拉力直接跳到负值，
  // 避免不控线时张力断崖式下跌。
  S.relief=lerp(S.relief||0,relief?1:0,1-Math.exp(-5*dt));
@@ -283,9 +296,16 @@ function pullFish(dt){
   const capped=S.tension<=cap+1e-6;
   const over=capped?raw-cap:Math.max(0,Math.min(raw-cap,dt*Math.max(0,slope)));
   S.tension=capped?cap:Math.max(cap,S.tension+Math.min(0,slope*dt)-dt*30);
-  S.distance+=Math.min(over,4)*DRAG_SLIP;
- }else S.tension=raw;
- let gained=pull*(has(4)?1.25:1)*(State.P.rod?1.13:1)*(held?2.15:.62)/Math.pow(size,.8);
+  // 摩擦片打滑：软片出线更顺（slip 1.15），硬片出线更涩（0.8）；滑得越猛、片越薄越容易发烫。
+  // 发热还随档位上限放大（绷得越紧摩擦越热），所以过热时「松一档」或换耐热硬片都管用。
+  S.distance+=Math.min(over,4)*DRAG_SLIP*pd.slip;
+  S.padHeat=clamp((S.padHeat||0)+Math.max(0,over)/240*pd.heat*(dragLevels[dragIndex()].cap/62),0,1);
+  if(S.padHeat>=1){loseFish('摩擦片过热 · 换耐热硬片或松一档');return}
+ }else{
+  S.padHeat=Math.max(0,(S.padHeat||0)-dt*.2);
+  S.tension=raw;
+ }
+ let gained=pull*(has(4)?1.25:1)*sp.speed*(held?2.15:.62)/Math.pow(size,.8);
  // A controlled burst spends line and fish energy together. On the turn,
  // recover the paid-out line by winding while the fish swims in.
  const returnSpeed=.78+(S.dashSolved?1.25*S.load*(1-S.heavy*.6):0);
