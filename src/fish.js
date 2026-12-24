@@ -218,7 +218,7 @@
   // viewer, with the thumb at the outside and curled fingers behind the fish.
   function cradle(ctx,side,x,y,unit,slope,roll,open=0){
     const spread=open*open*(3-2*open);
-    ctx.save();ctx.translate(x-side*unit*7*spread,y);ctx.scale(side*unit,unit);
+    ctx.save();ctx.translate(x-side*unit*10*spread,y);ctx.scale(side*unit,unit);
     ctx.transform(1,0,-.23,1,0,0);
     const pg=(...a)=>poly(ctx,...a);
     const rim='#93462e',warm='#d57946',skin='#ed985b',sun='#ffb776',lit='#ffd79d';
@@ -232,61 +232,108 @@
     pg('#2c696c',-36,108,5,127,25,256,-53,192);
     pg('#143745',-27,35,29,29,31,49,-12,68,8,46);
     ctx.restore();
-    // 指尖沿各自的方向展开，指根和掌垫始终共用一块底色。
-    // 只改变几何形状，不用半透明手指或横向色块遮挡指根。
-    if(spread>0){
-      // 鱼腹离开后从掌后翻出，避免把指节压成很薄的横纹。
-      ctx.save();
-      const unfold=1-(1-open)**2;
-      ctx.scale(1,unfold);
-      const finger=(base,w,len,lean)=>{
-        ctx.save();
-        ctx.translate(base,0);
-        ctx.transform(w/9,0,-lean/len,len/54,0,0);
-        // 远节略向掌内弯，指缝从两侧收进，指腹朝向光源。
-        pg(rim,-10,2,-10,-22,-9,-40,-7,-49,-3,-54,4,-54,9,-49,10,-41,8,-25,10,-10,9,4);
-        pg(skin,-8,2,-8,-23,-7,-40,-5,-48,-2,-52,3,-52,7,-48,8,-41,6,-25,8,-10,7,3);
-        pg(warm,3,-52,7,-48,8,-41,6,-25,8,-10,7,3,2,-7,3,-24,5,-40);
-        pg(sun,-7,-40,-5,-48,-2,-52,3,-52,6,-46,4,-38,-2,-35,-7,-37);
-        pg(lit,-6,-44,-3,-50,2,-51,4,-48,-1,-46,-6,-40);
-        pg(sun,-8,-23,-7,-34,-2,-32,4,-34,2,-24,-4,-21);
-        if(unfold>.4)pg('#c67243',-7,-37,-1,-35,5,-37,0,-33);
-        if(unfold>.4)pg('#bd633d',-8,-22,-2,-20,5,-23,0,-19,-5,-20);
-        pg('#ffbd7d',-8,-19,0,-17,4,-19,1,-5,-6,-1);
-        ctx.restore();
-      };
-      finger(29,7.9,39,5);
-      finger(10.5,9,53,3);
-      finger(-9,9.6,60,-2);
-      finger(-28,9.1,51,-6);
-      ctx.restore();
+    // MCP → PIP → DIP → 指腹。每个关节的朝向和屈伸量独立，
+    // 指尖向掌内收，近节先伸出，避免整根指头等比拉长。
+    function digit(x0,y0,r,ax,ay,bx,by,tx,ty,lag){
+      const u=clamp((open-lag)/(1-lag)),curl=1-u;
+      if(u<=0)return;
+      const a=1-curl**2,b=u,c=1-curl**1.5;
+      const x1=x0+ax*a,y1=y0-ay*a;
+      const x2=x1+bx*b,y2=y1-by*b;
+      const x3=x2+tx*c,y3=y2-ty*c;
+      const l=r*.95,m=r*.84,n=r*.76;
+      const cap=min(5,ty*c*.73);
+      // 指侧在关节处稍宽，指尖收圆。根部埋入掌垫，指蹼不描横线。
+      ctx.beginPath();
+      ctx.moveTo(x0-r,y0+6);ctx.lineTo(x0-r,y0);
+      ctx.lineTo(x1-l,y1+3*a);ctx.lineTo(x1-l*.95,y1-3*b);
+      ctx.lineTo(x2-m,y2);ctx.lineTo(x3-n,y3+cap);
+      ctx.quadraticCurveTo(x3-n,y3-1,x3,y3-1);
+      ctx.quadraticCurveTo(x3+n,y3-1,x3+n,y3+cap);
+      ctx.lineTo(x2+m,y2);
+      ctx.lineTo(x1+l,y1-2*b);ctx.lineTo(x1+l,y1+2*a);
+      ctx.lineTo(x0+r,y0);ctx.lineTo(x0+r,y0+6);
+      ctx.lineJoin='round';ctx.lineWidth=3.3;ctx.strokeStyle=rim;ctx.stroke();
+      ctx.fillStyle=skin;ctx.fill();
+      pg(warm,x0+r,y0+4,x1+l,y1+2*a,x2+m,y2,x3+n,y3+cap,
+        x3+n*.55,y3+4*c,x2+m*.36,y2+2*b,x1+l*.53,y1+4*a,x0+r*.47,y0+3);
+      pg(sun,x0-r*.91,y0+2,x1-l*.86,y1+3*a,x1+l*.44,y1+5*a,x0+r*.29,y0+3);
+      pg('#ffc67e',x1-l*.87,y1-a,x2-m*.96,y2+1.7*b,x2+m*.35,y2+3*b,x1+l*.45,y1-3*b);
+      pg('#ffba77',x2-m,y2,x3-n,y3+cap,x3-n*.62,y3+2*c,x3+n*.22,y3+.5*c,
+        x3+n*.72,y3+4*c,x2+m*.5,y2-1.5*c);
+      pg(lit,x3-n*.93,y3+7*c,x3-n*.61,y3+2.3*c,x3+n*.18,y3+.6*c,
+        x3+n*.52,y3+2.7*c,x3-n*.1,y3+3.6*c);
+      if(b>.26){
+        pg('#ba633d',x1-l*.79,y1,x1-l*.3,y1+.6*b,x1+l*.43,y1+.3*b,x1-l*.22,y1+2*b);
+        pg('#d27a48',x2-m*.75,y2,x2+.64*m,y2-.85*c,x2+.1*m,y2+1.1*c);
+      }
     }
-    // 掌缘、腕部和小鱼际。顶部沿四个指根错落，留出三个指蹼。
-    pg(rim,-38,-5,-29,-9,-20,-6,-10,-10,0,-7,10,-9,20,-5,30,-8,37,-5,39,12,33,29,10,53,3,73,-5,80,-36,68,-41,59,-41,24);
-    pg(skin,-36,-6,-26,-10,-19,-4,-10,-9,1,-5,10,-9,20,-3,30,-8,35,-5,37,11,31,28,8,52,1,73,-8,77,-35,65,-39,59,-39,24);
-    pg(warm,-39,39,-18,53,4,46,25,27,37,10,31,28,8,52,1,73,-8,77,-35,65,-39,59);
-    pg(sun,-36,33,-15,45,6,44,2,61,-18,63,-36,54);
-    pg(skin,-33,51,-15,55,1,50,2,61,-16,65);
-    pg('#f3a364',-19,41,-4,19,20,7,35,2,34,16,17,36,2,46);
-    pg('#ffbe80',-12,37,4,26,31,14,23,26,3,43,-11,46);
-    pg(lit,-9,42,6,34,17,32,1,43);
-    // 各指根的受光面延伸到掌心，掌纹向拇指根弯折。
-    pg(sun,-36,-6,-31,-14*spread,-25,-9,-19,-4,-21,5,-36,11);
-    pg(sun,-18,-5,-12,-14*spread,-6,-9,0,-4,-5,9,-21,13);
-    pg('#ffc183',1,-5,7,-12*spread,14,-7,20,-3,15,5,-3,10);
-    pg(sun,21,-4,27,-10*spread,33,-6,35,0,28,5,14,8);
-    pg('#ce7746',-20,-7,-16,-3,-19,2);
-    pg('#ce7746',0,-8,4,-4,0,2);
-    pg('#ce7746',19,-6,23,-3,19,2);
-    pg('#c1673e',-15,15,3,10,19,8,34,2,22,9,3,12);
-    pg('#ffbc79',-19,17,2,13,19,11,7,19,-3,23);
-    pg('#c86b3f',-33,10,-17,15,-6,22,11,24,-5,24,-19,17);
-    pg('#cc7245',-24,17,-14,22,-9,30,-10,38,-11,31,-16,24);
-    // 贴鱼时只压暗指根内侧，投影不越过手掌的外轮廓。
-    if(open<.45){
-      ctx.save();ctx.globalAlpha*=(1-open/.45)**2;
-      const tilt=12*slope;
-      pg('#b65e38',-33,-4,-15,-5,0,-3,15,-4,30,-3,22,3+tilt,6,5,-10,7,-23,5-tilt);
+    // 掌弓向小指侧下斜，四指长度、关节转向和张开时间各不相同。
+    digit(26,0,6.6, 5,18, 1,12, -2,10+side,.12);
+    digit(10,-7,7.8, 3,23, 1,17, -2.7,12+side,.08);
+    digit(-8,-11,8.5, 0,27, 1.5,19, 0,13,.04);
+    digit(-26,-9,8.1, -6,24, -1,16, 1+side*.7,12-side,0);
+
+    // 食指虎口、掌缘、腕口和拇指外缘是一条连续轮廓。
+    // 拇指掌指关节从掌根外展，指间关节略向食指回弯。
+    const turn=1-(1-open)**3;
+    const mx=-43-9*turn,my=28-6*turn;
+    const ix=-49-19*turn,iy=7-6*turn;
+    const tipX=-42-(32+side)*turn,tipY=-11-(7-side)*turn;
+    const webX=-35-7*turn,webY=14+4*turn;
+    const aRoot=.75+.25*spread;
+    ctx.beginPath();
+    ctx.moveTo(-34,-8);ctx.lineTo(-34,6);ctx.quadraticCurveTo(-35,webY,webX,webY);
+    ctx.quadraticCurveTo(mx+5,my-5,ix+8,iy-1);
+    ctx.lineTo(tipX+8,tipY+10);ctx.lineTo(tipX+7,tipY+5);
+    ctx.quadraticCurveTo(tipX+5,tipY-2,tipX-2,tipY-1);
+    ctx.quadraticCurveTo(tipX-9,tipY,tipX-8,tipY+8);
+    ctx.lineTo(ix-8.5,iy+2);
+    ctx.lineTo(mx-10,my+5);ctx.lineTo(-43,44);
+    ctx.lineTo(-38,53);ctx.lineTo(-38,62);ctx.lineTo(1,75);
+    ctx.lineTo(7,54);ctx.lineTo(19,42);ctx.lineTo(31,25);
+    ctx.lineTo(34,12);ctx.lineTo(33,0);
+    ctx.lineJoin='round';ctx.lineWidth=4;ctx.strokeStyle=rim;ctx.stroke();
+
+    ctx.lineTo(26,-3);ctx.lineTo(19,0);ctx.lineTo(12,-9);
+    ctx.lineTo(2,-7);ctx.lineTo(-6,-13);ctx.lineTo(-18,-8);
+    ctx.lineTo(-26,-11);ctx.closePath();ctx.fillStyle=skin;ctx.fill();
+    ctx.save();ctx.clip();
+    // 小鱼际、腕部和掌心凹面。
+    pg('#d77946',-38,51,-20,53,-1,48,19,37,31,23,19,42,7,54,1,75,-38,62);
+    pg(sun,-35,44,-9,46,9,41,3,54,-14,62,-34,56);
+    pg(skin,-28,53,-11,55,3,50,-1,64);
+    pg('#f8a966',-14,31,-5,15,25,6,33,3,29,23,15,37,-3,46);
+    pg('#ffc182',-12,38,6,26,32,10,26,25,6,40,-6,43);
+    pg(lit,9,30,26,19,17,30,3,38);
+    ctx.restore();
+    // 指根从关节过渡到掌垫，指缝随掌弓错开。
+    pg(sun,-34,-8,-29,-12*aRoot,-22,-9,-18,-6,-22,5,-33,9);
+    pg(sun,-17,-8,-10,-14*aRoot,-1,-10,1,-6,-7,3,-22,6);
+    pg(sun,2,-6,9,-10*aRoot,17,-6,19,0,12,5,-5,6);
+    pg('#ffbd77',19,0,25,-4*aRoot,32,0,33,3,18,7,9,7);
+    pg('#c47045',-18,-10,-15,-7,-17,-3);
+    pg('#c47045',1,-9,4,-6,1,-2);
+    pg('#c47045',18,-4,21,0,18,3);
+    pg('#d47643',-9,10,4,7,19,8,33,4,21,10,7,9);
+    pg('#ffbd76',-23,10,6,11,12,13,-3,20);
+    pg('#ca6b3e',-30,9,-18,11,-4,19,14,24,-3,21,-19,13);
+    // 虎口的投影停在掌内，拇指球从掌根抬起，内侧不画一圈硬边。
+    pg('#c46a44',webX+2,webY,-33,10,-25,13,-17,20,-12,30,-13,40,-18,46,-14,39,-14,31,-20,21,-28,15);
+    pg('#ee9758',mx-10,my+5,mx+3,my-8,webX,webY,-30,14,-20,23,-15,35,-21,47,-31,52,-43,43);
+    pg('#ffb471',mx-6,my+3,mx+4,my-6,-32,19,-22,25,-16,34,-18,42,-25,47,-32,47,-43,38);
+    pg('#ffc47c',mx+2,my-3,-33,21,-24,25,-18,34,-27,31,-39,29);
+    pg('#df844d',mx-10,my+5,mx-5,my+4,-34,46,-26,49,-19,45,-25,51,-32,53,-42,44);
+    // 拇指两节与指腹。用外侧阴面塑造圆度，内侧留出虎口。
+    pg(warm,tipX-8,tipY+7,ix-8.5,iy+2,mx-10,my+5,mx-6,my+6,ix-4,iy+3,tipX-5,tipY+5);
+    pg(sun,ix-4,iy+4,ix+5,iy+3,mx+6,my-6,mx+4,my+1,mx-6,my+5);
+    pg('#ffbd7c',tipX-7,tipY+6,tipX-4,tipY+1,tipX+4,tipY,tipX+7,tipY+5,ix+7,iy-2,ix-4,iy+2);
+    pg(lit,tipX-5,tipY+4,tipX,tipY,tipX+4,tipY+1,tipX+5,tipY+5,tipX-2,tipY+4,tipX-5,tipY+10);
+    pg('#bc6037',ix-6,iy+4,ix,iy+1,ix+6,iy+2,ix,iy+2.5);
+    pg('#cd7444',mx-6,my+4,mx-2,my-1,mx+3,my-3,mx,my-1);
+    if(open<.35){
+      ctx.save();ctx.globalAlpha*=(1-open/.35)**2;
+      pg('#ad5734',-33,-6,-20,-7,-8,-10,10,-7,31,0,14,4+9*slope,-4,6,-20,3-8*slope);
       ctx.restore();
     }
     ctx.save();ctx.translate(-16,64);ctx.rotate(.36+roll);
@@ -297,16 +344,6 @@
     pg('#c77a32',-31,19,30,17,31,23,-31,25);
     pg('#ffd277',-31,19,14,18,14,22,-31,23);
     ctx.restore();
-    // 拇指与大鱼际相连，掌侧轮廓向腕口自然收束。
-    ctx.transform(1,0,Math.max(0,slope-.2)*.6,1,0,0);
-    pg(rim,-38,49,-47,33,-58,10,-58,-2,-54,-9,-47,-11,-42,-8,-38,0,-35,8,-20,21,-13,34,-17,45,-27,52);
-    pg(skin,-36,48,-46,30,-56,10,-56,-2,-52,-7,-47,-9,-44,-6,-37,9,-21,23,-15,34,-19,45,-28,53);
-    pg(sun,-45,25,-56,9,-55,-2,-50,-7,-46,-6,-39,10,-32,18);
-    pg(lit,-54,7,-54,-1,-50,-6,-48,-5,-49,2,-44,16);
-    pg('#cc7443',-48,18,-41,14,-37,13,-40,16);
-    pg('#ffc080',-41,22,-35,14,-23,23,-17,34,-21,43,-29,43);
-    pg(warm,-44,29,-32,41,-24,44,-15,35,-18,46,-27,52,-35,48);
-    pg(sun,-37,44,-27,49,-17,46,-22,54,-34,54);
     ctx.restore();
   }
   window.drawTrophy=function(ctx,id,cx,cy,length,t=0,body=1,width=length/[.66,.90,1.2][body],slip=0,height=0,flop=0){
