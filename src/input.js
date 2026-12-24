@@ -1,8 +1,8 @@
 const game=$('game'),wheel=$('wheel'),rotor=$('rotor'),heldKeys=new Set();
 // Fingers own their controls until release, even when their paths cross.
-let finger=null,reelFinger=null,rotorAngle=0,clickTravel=0;
+let finger=null,reelFinger=null,rotorAngle=0,clickTravel=0,reelTravel=0;
 let reelDriving=false,idleDist=null,lastReelPhase='',biteSpinAge=1;
-const IDLE_TURN_PER_M=TAU/1.8,IDLE_MAX_SPIN=3.2,BITE_SPIN_TIME=.85,BITE_SPIN_TURNS=.55;
+const IDLE_TURN_PER_M=TAU*1.45,IDLE_MAX_SPIN=TAU*2,BITE_SPIN_TIME=.72,BITE_SPIN_TURNS=.78;
 const fullSpeed=TAU*.85;
 function clearControls(){
  finger=reelFinger=null;heldKeys.clear();
@@ -10,12 +10,16 @@ function clearControls(){
  reelDriving=false;idleDist=null;
  wheel.dataset.input=''
 }
-function rotateReel(delta,click=true){
+// 棘轮放线声只在逆时针放线（手动或鱼拉线）时响，转得越快越密；顺时针收线只留轻微摇轮声。
+function rotateReel(delta){
  rotorAngle=(rotorAngle+delta)%TAU;
  rotor.style.transform='rotate('+rotorAngle+'rad)';
- if(click){
-  clickTravel+=Math.abs(delta);
+ if(delta<0){
+  clickTravel-=delta;
   if(clickTravel>=TAU/14){clickTravel%=TAU/14;audio.play('tick')}
+ }else{
+  reelTravel+=delta;
+  if(reelTravel>=TAU/14){reelTravel%=TAU/14;audio.play('reel')}
  }
  if(current()==='waiting'||current()==='approach'){
   const gain=delta>0&&has(4)?1.25:1;
@@ -157,9 +161,9 @@ function advanceKeys(dt){
  const mode=drive<-.04?'feed':drive>.04?'haul':'';
  if(wheel.dataset.input!==mode)wheel.dataset.input=mode
 }
-// 玩家不转线轮时：鱼咬钩（上钩瞬间）线轮自动向左（逆时针，放线）空转半圈多；
-// 遛鱼时鱼把线往外拉多少米，线轮就按同样比例向左转多少，放线不再毫无动静。
-// 自动空转不触发棘轮声，避免和玩家亲手收放的咔哒声混在一起。
+// 玩家不转线轮时：鱼咬钩（上钩瞬间）线轮自动向左（逆时针，放线）空转约四分之三圈；
+// 遛鱼时鱼把线往外拉多少米，线轮就按比例向左转多少，并带棘轮放线声，速度随出线加快。
+// 自动空转与手动放线共用同一棘轮声，收线则始终没有棘轮咔哒声。
 function idleReel(dt){
  const phase=current(),s=State.S;
  if(phase!==lastReelPhase){
@@ -171,13 +175,13 @@ function idleReel(dt){
   biteSpinAge=Math.min(BITE_SPIN_TIME,biteSpinAge+dt);
   const k=biteSpinAge/BITE_SPIN_TIME;
   const rate=TAU*BITE_SPIN_TURNS*(Math.PI/2)*Math.sin(Math.PI*k)/BITE_SPIN_TIME;
-  if(rate>0)rotateReel(-rate*dt,false)
+  if(rate>0)rotateReel(-rate*dt)
  }
  if(phase!=='fight'||s.finished||!s.stamina||s.follow){idleDist=null;return}
  if(reelDriving){idleDist=s.distance;return}
  if(idleDist===null){idleDist=s.distance;return}
  const out=s.distance-idleDist;idleDist=s.distance;
- if(out>0)rotateReel(-Math.min(out*IDLE_TURN_PER_M,IDLE_MAX_SPIN*dt),false)
+ if(out>0)rotateReel(-Math.min(out*IDLE_TURN_PER_M,IDLE_MAX_SPIN*dt))
 }
 function swingCrank(){
  State.S.crankUntil=T+.16;
