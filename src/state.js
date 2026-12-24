@@ -2,7 +2,7 @@
 // 只负责数据的生命周期与持久化；规则在 game.js / fight.js，界面在各 UI 模块。
 // 约定：State.S 对象身份保持不变，resetState 原地清空后重填，供战斗引擎长期引用。
 const State = (() => {
- const blank = () => ({ coins: 100, stock: [0, 4, 2, 1], bait: 0, bag: { '麦粉': 3, '玉米粉': 2, '虾粉': 1, '秘制香料': 0, '韧线纤维': 0, '润滑油': 0 }, rod: 0, hook: 0, basket: [], records: {}, total: 0, muted: false, showStamina: true });
+ const blank = () => ({ coins: 100, stock: [0, 4, 2, 1], bait: 0, bag: { '麦粉': 3, '玉米粉': 2, '虾粉': 1, '秘制香料': 0, '韧线纤维': 0, '润滑油': 0 }, rod: 0, hook: 0, basket: [], records: {}, total: 0, muted: false, showStamina: true, gridV: 2 });
  const store = { P: blank(), S: {}, E: null, saveOK: true };
  try {
   const p = JSON.parse(localStorage.getItem('lake-v3'));

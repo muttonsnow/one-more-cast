@@ -1,17 +1,19 @@
 // storage.js — 背包与鱼篮的界面层：把 State.P 组装成网格物品，渲染、选中、拖拽、旋转与翻页。
 // 纯摆放算法在 grid.js（createBoard）；这里只负责物品外观、DOM 与交互，坐标变化后调用 State.save()。
 // 托盘默认只展示物品；点击物品才在附近弹出小浮窗，集中显示说明与操作按钮。
+// 托盘网格用双倍密度（子格）：视觉格子更小，物品占格与容量按比例保持原样。
+const CELL=2;
 function storageItems(fish,slots){
  const items=[];
  if(fish)State.P.basket.forEach((f,i)=>{
   const tier=bodyTier(f),sp=species[f.id];
-  const w=2+tier,h=tier===2||tier===1&&![2,5,6].includes(f.id)?2:1;
+  const w=(2+tier)*CELL,h=(tier===2||tier===1&&![2,5,6].includes(f.id)?2:1)*CELL;
   items.push({owner:f,key:'slot',w,h,name:bodyLabel(f)+sp.name,type:'catch r'+sp.rarity,i,
    art:'<canvas aria-hidden="true"></canvas>'})
  });
  else{
-  function add(key,w,name,art,type,n=''){
-   items.push({owner:slots,key,w,h:1,name,art,type,n,i:items.length})
+  function add(key,w,name,art,type,n='',h=1){
+   items.push({owner:slots,key,w:w*CELL,h:h*CELL,name,art,type,n,i:items.length})
   }
   add('rod',3,State.P.rod?'竹节竿':'基础竿',icon('rod'),'tool');
   add('hook',1,State.P.hook?'细刃钩':'普通钩',icon('hook'),'tool');
@@ -24,7 +26,14 @@ function storageItems(fish,slots){
 }
 // A tray contains whole items. Only committed moves update the save.
 function storageGrid(fish,pack=false){
- const cols=fish?8:6,rows=fish?8:4,slots=State.P.slots??={};
+ // 旧存档的坐标以原单格为单位，首次打开时统一放大到双倍子格。
+ if(State.P.gridV!==CELL){
+  const conv=v=>Array.isArray(v)&&v.length>=3&&Number.isFinite(v[0])&&Number.isFinite(v[1])?[v[0]*CELL,v[1]*CELL,...v.slice(2)]:v;
+  if(State.P.slots)for(const k in State.P.slots)State.P.slots[k]=conv(State.P.slots[k]);
+  for(const f of State.P.basket||[])if(f&&f.slot)f.slot=conv(f.slot);
+  State.P.gridV=CELL;State.save();
+ }
+ const cols=fish?16:12,rows=fish?16:8,slots=State.P.slots??={};
  const board=createBoard({cols,rows,items:storageItems(fish,slots),fish,pack});
  if(board.overflow)return storageGrid(false,true);
  State.save();
