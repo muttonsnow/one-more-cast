@@ -873,5 +873,42 @@ function ripple(seed) {
  };
 }
 
-module.exports = { play, menus, miss, sites, boot, gauge, resume, qte, bigfish, settings, trend, drag, rig, ripple };
+// 鱼篮满 32/32 时点水面抛竿会弹出鱼篮页；触屏随后补发的 click 会落到新页面同位置的鱼上，
+// 必须被拦下来（不能"点水面顺手选中鱼/弹出拆解出售浮窗"），而之后正常点鱼仍要能选中。
+function tapfull(seed) {
+  try { Object.defineProperty(Document.prototype, 'hidden', { get() { return true; }, configurable: true }); } catch (e) {}
+  T = 0; enter(0, seed); T = 0;
+  const game = $('game'), S = State.S, box = game.getBoundingClientRect();
+  const ev = (type, x, y) => game.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, button: 0, pointerId: 1, clientX: x, clientY: y }));
+  const cx = Math.round(box.left + box.width * .45), cy = Math.round(box.top + box.height * .42);
+  const tapLake = () => { ev('pointerdown', cx, cy); ev('pointerup', cx, cy); };
+  // 1) 鱼篮未满：点水面照常抛竿
+  State.P.basket = []; State.P.gridV = 0; sync();
+  tapLake();
+  const normal = { phase: S.phase, page, overlayHidden: $('overlay').hidden };
+  // 2) 鱼篮满：点水面弹出鱼篮页，同一次点击补发的 click 必须被吞掉
+  enter(0, seed); T = 0;
+  State.P.basket = Array.from({ length: 32 }, (_, i) => ({ id: 1, kg: 3.1 + i * .01, price: 26 }));
+  State.P.gridV = 0; sync();
+  tapLake();
+  const opened = { phase: S.phase, page, overlayHidden: $('overlay').hidden, toast: $('toast').textContent.trim() };
+  const hit = document.elementFromPoint(cx, cy);
+  const piece = (hit && hit.closest('#gridTray .piece')) || document.querySelector('#gridTray .piece:not([hidden])');
+  const fishUnder = !!(hit && hit.closest('#gridTray .piece'));
+  if (piece) piece.click(); // 模拟触屏兼容事件补发的 click 落在鱼上
+  const pop = $('trayPop');
+  const afterGhost = { fishUnder, popVisible: pop ? !pop.hidden : null, selected: document.querySelectorAll('#gridTray .piece[aria-pressed=true]').length, page };
+  // 3) 下一次正常点鱼（新 pointerdown 手势）仍能选中并弹出浮窗
+  let afterTap = null;
+  if (piece) {
+    const r = piece.getBoundingClientRect(), px = Math.round(r.left + r.width / 2), py = Math.round(r.top + r.height / 2);
+    piece.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, button: 0, pointerId: 1, clientX: px, clientY: py }));
+    piece.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, button: 0, pointerId: 1, clientX: px, clientY: py }));
+    piece.click();
+    afterTap = { popVisible: pop ? !pop.hidden : null, selected: document.querySelectorAll('#gridTray .piece[aria-pressed=true]').length };
+  }
+  return { normal, opened, afterGhost, afterTap };
+}
+
+module.exports = { play, menus, miss, sites, boot, gauge, resume, qte, bigfish, settings, trend, drag, rig, ripple, tapfull };
 
