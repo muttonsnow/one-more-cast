@@ -8,7 +8,7 @@ const MUSIC=[
  {src:'assets/audio/idle-meditation-impromptu-01.mp3',name:'Meditation Impromptu 01'},
  {src:'assets/audio/idle-meditation-impromptu-02.mp3',name:'Meditation Impromptu 02'}
 ];
-const LAKE_VOL=.07,MUSIC_VOL=.2,IDLE_DELAY=2.5,FADE_IN=7,FADE_OUT=2.2;
+const LAKE_VOL=.03,MUSIC_VOL=.2,IDLE_DELAY=2.5,FADE_IN=7,FADE_OUT=2.2;
 let musicEls=[],musicIdx=0,musicEnv=0,musicVol=0,idleFor=0,musicRetry=0,musicBroken=false,musicFailed={};
 function volume(node,v,time=.07){if(node)node.gain.setTargetAtTime(v,ac.currentTime,time)}
 function mediaVol(el,v,prev){v=Math.round(Math.max(0,Math.min(1,v))*1000)/1000;if(el&&v!==prev)el.volume=v;return v}
@@ -91,7 +91,7 @@ function tone(a,b,d,v=.08,delay=0,wave='sine'){
 function play(id,g){
  if(!ac||!enabled)return;
  if(id==='tick'){if(ac.currentTime-last<.024)return;last=ac.currentTime;const k=g?.click||1;stream(2800*k,1,'highpass',.11,.032);tone(1010*k,500*k,.038,.075,0,'triangle')}
- else if(id==='reel'){if(ac.currentTime-lastReel<.032)return;lastReel=ac.currentTime;const k=g?.reel||1;stream(460*k,.72,'lowpass',.13,.085);tone(215*k,128*k,.09,.095,0,'triangle');tone(560*k,360*k,.045,.07,0,'triangle');stream(2300*k,1,'highpass',.085,.028)}
+ else if(id==='reel'){if(ac.currentTime-lastReel<.048)return;lastReel=ac.currentTime;const k=g?.reel||1;stream(460*k,.72,'lowpass',.055,.085);tone(215*k,128*k,.09,.042,0,'triangle');tone(560*k,360*k,.045,.028,0,'triangle');stream(2300*k,1,'highpass',.035,.028)}
  else if(id==='splash'||id==='strike'){stream(1150,.7,'bandpass',.34,.5);stream(3700,.75,'bandpass',.14,.65,.07);for(let j=0;j<6;j++)tone(270+Math.random()*530,1280,.1,.075,j*.052);if(id==='strike')tone(450,1450,.29,.15)}
  else if(id==='strain'){tone(260,415,.35,.085,0,'triangle');tone(405,570,.23,.055,.12,'triangle');stream(2350,.65,'bandpass',.06,.32)}
  else if(id==='eddy'){stream(650,.58,'bandpass',.23,.46);tone(395,168,.25,.065)}
