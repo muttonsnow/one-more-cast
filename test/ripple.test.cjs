@@ -40,4 +40,20 @@ assert.ok(ratio(r.farDive.swirlRx, r.nearDiveTip.swirlRx) < 0.55, 'diving at ran
 assert.ok(r.nearDive.ringRx < r.near.ringRx && r.farDive.ringRx < r.far.ringRx, 'diving rings stay tighter than calm rings at the same depth');
 assert.ok(close(ratio(r.nearDive.ringRx, r.near.ringRx), 0.86, 0.03), 'dive tightens calm rings by ~14%: ' + ratio(r.nearDive.ringRx, r.near.ringRx).toFixed(3));
 
+// 5) 方案三：下潜读作"往下沉、向内收"——漩涡内圈从外沿向中心收（像拔塞子），不是往外荡开。
+assert.equal(r.swirl0.inner.length, 3, 'three whirl rings at dive time 0: ' + JSON.stringify(r.swirl0.inner));
+assert.equal(r.swirl1.inner.length, 3, 'three whirl rings a moment later: ' + JSON.stringify(r.swirl1.inner));
+const maxI = a => Math.max(...a);
+assert.ok(maxI(r.swirl1.inner) < maxI(r.swirl0.inner) * 0.95, 'whirl rings must contract inward over time: ' + maxI(r.swirl0.inner) + ' -> ' + maxI(r.swirl1.inner));
+const desc = a => [...a].sort((x, y) => y - x);
+const w0 = desc(r.swirl0.inner), w1 = desc(r.swirl1.inner);
+for (let i = 0; i < 3; i++) assert.ok(w1[i] < w0[i] * 0.96, `ring ${i} must move toward the centre: ${w0[i]} -> ${w1[i]}`);
+
+// 6) 猛冲尾迹：方向感交给拖在鱼儿身后的人字水痕——dir=+1 拖在左侧、dir=-1 拖在右侧；不猛冲不画。
+assert.equal(r.calm.wakeN, 0, 'calm dive draws no trailing wake');
+assert.ok(r.rushR.wakeN >= 2 && r.rushL.wakeN >= 2, 'a rushing fish leaves a V wake behind it: ' + r.rushR.wakeN + ' / ' + r.rushL.wakeN);
+assert.ok(r.rushR.wakeDx < -40, 'rushing right drags the wake behind on the left: ' + r.rushR.wakeDx);
+assert.ok(r.rushL.wakeDx > 40, 'rushing left drags the wake behind on the right: ' + r.rushL.wakeDx);
+assert.ok(Math.abs(r.rushR.wakeDx + r.rushL.wakeDx) < 0.01, 'left/right wakes mirror each other');
+
 console.log('ripple.test.cjs: all assertions passed');
