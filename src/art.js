@@ -593,7 +593,15 @@ function waterContact(h,s,t){
   const power=(dive>.15?1.1+.8*dive:s.swim==='warn'?1.15:.55+.004*s.tension)*view.scale;
   return {x,y,power,phase:t*10,depth,dive}
  }
- const x=.46+s.target*.28,y=.49+bob+clamp((s.initial-s.distance)*.011,-.072,.082);
+ if(s.phase==='hook'){
+  // 上滑拉杆：浮漂从水面被扯起，随提竿朝竿梢方向抬起；开头 .12 秒从水下冒出来。
+  const u=ease(clamp(age/Math.max(.12,s.limit),0,1));
+  const x0=.46+s.target*.28,y0=.49+bob+clamp((s.initial-s.distance)*.011,-.072,.082);
+  return {x:lerp(x0,.50,u*.5),y:lerp(y0,.49-.085*u,u),power:.45+.9*u,dip:clamp(1-age/.12),phase:t*10,depth:floatDepth(s)}
+ }
+ // 走漂：真口时浮漂被横着拖走一小段（斜拉），水纹跟着移动。
+ const kd=biteKinds[s.biteKind],drift=kd&&kd.drift&&(s.phase==='submerged'||s.phase==='bite')?kd.drift*ease(clamp(age/Math.max(.15,s.limit||1),0,1)):0;
+ const x=.46+s.target*.28+drift,y=.49+bob+clamp((s.initial-s.distance)*.011,-.072,.082);
  const splash=s.phase==='submerged'||(s.phase==='waiting'&&s.landing);
  const dip=Motion.floatDip(s);
  const power=.32+.5*dip+(splash?1.6*clamp(1-age/.53):0);
@@ -606,6 +614,7 @@ function waterFx(w,h,s,t,hit){
  if(!(s.phase==='ready'||s.phase==='casting'))
   rings(fx,fy,w,h,t,fight?(.95+.55*clamp(s.tension/100))*(1-.14*dive):1+.55*(hit.dip||0),scale*depth,depth);
  if(s.phase==='submerged'&&age<.52)splashAt(fx,fy,scale*depth*.63,age/.52,squash);
+ if(s.phase==='hook'&&age<.34)splashAt(fx,fy,scale*depth*.5,age/.34,squash);
  if(s.phase==='approach'&&s.willBite){
   for(const at of Motion.dipBeats){
    const k=(age/s.limit-at)/.29;
@@ -672,19 +681,27 @@ function rod(w,h,s,t,hit){
   if(!fight)pose={bx:.50*w,by:h*(.858+.019*whip),cx:w*.5+(tx-.5*w)*.38+w*.085*whip,cy:h*(.60-.026*whip)}
  }
  const waterline=fy,dip=hit.dip||0;
- const underwater=s.phase==='submerged'||s.phase==='bite';
+ // 真口漂相由 dip 决定浮漂露多少：顿口半沉、送漂上浮、走漂斜沉横移、黑漂 dip=1 整支没入（不画）。
+ const underwater=(s.phase==='hook'&&dip>.8);
  const depth=hit.depth,tip=gearNow().float.look.tip||27,z=scale*depth;
  // The two dips are fractions of the projected tip, even at maximum line-out.
  fy+=z*(tip+2)*dip;
- if(s.phase==='bite'){
-  // Snap the rod back on the player's strike, then keep a loaded bend.
-  const lift=ease(age/.13),kick=lift*(1-ease((age-.13)/.24));
-  // 每次向上滑：拖动中竿梢随力度（q.power）上抬，松手后按该次力度回落；大鱼补竿每一竿各抬一次。
-  const q=s.q||{},pull=Math.max(q.swipe?clamp(q.power||0,0,1):0,(q.kickPower||0)*(1-ease(clamp((age-(q.kickAt||0))/.3,0,1))));
+ if(s.phase==='hook'){
+  // 上滑拉杆：竿梢猛地抬起后仰；有鱼时线绷住、竿身被压弯一点，空竿只是把竿拎起来再收回。
+  const lift=ease(age/.16),fish=s.hookFish,settle=ease(clamp((age-.14)/Math.max(.12,s.limit-.14),0,1));
+  const pull=fish?.28*(1-settle):0,shake=lift*(1-settle);
   tx+=w*(.5-tx/w)*(lift*.52+pull*.3);
-  ty-=h*(.046*lift+.093*kick+.095*pull);
-  tension=.29*lift+.26*kick+.2*pull;
-  pose={bx:w*.5,by:h*(.858-.035*kick-.02*pull),cx:tx*.5+w*.25+w*.08*tension,cy:h*(.60-.09*kick-.07*lift-.05*pull)}
+  ty-=h*(.046*lift+.05*pull+.012*shake*Math.sin(age*44));
+  tension=.29*lift+.2*pull;
+  pose={bx:w*.5,by:h*(.858-.02*pull),cx:tx*.5+w*.25+w*.08*tension,cy:h*(.60-.07*lift-.05*pull)};
+ }
+ if(s.phase==='bite'){
+  // 拉杆后保持抬竿姿态；每次点击屏幕竿梢小颤一下（点得越正越有力）。
+  const q=s.q||{},kick=clamp(q.kickPower||0,0,1)*(1-ease(clamp((age-(q.kickAt??-9))/.3,0,1)));
+  tx+=w*(.5-tx/w)*.52;
+  ty-=h*(.046+.06*kick);
+  tension=.29+.2*kick;
+  pose={bx:w*.5,by:h*(.858-.02*kick),cx:tx*.5+w*.25+w*.08*tension,cy:h*(.60-.07-.05*kick)};
  }
  const afloat=!ready&&!cast;
  const slack=fight?clamp((40-s.tension)/26):0;
@@ -707,7 +724,7 @@ function rod(w,h,s,t,hit){
  }
  c.strokeStyle=strain>=.875?'#ff6643':strain>.23?'#ffcb68':slack>.6?'#cbf6ff':'#fffde7f2';
  c.lineWidth=(fight?1.7+strain:1.2-.22*rest)*scale;c.stroke();
- if(!underwater&&dive<.98)bobber(fx,floatY,waterline,z,t,afloat,tilt,tip);
+ if(!underwater&&dive<.98&&dip<.95)bobber(fx,floatY,waterline,z,t,afloat,tilt,tip);
  const hand=ready?1-ease((stow-.58)/.42):cast?Math.max(1-ease((stow-.58)/.42),ease(k/.12)):1;
  drawPole(w,h,scale,tx,ty,tension,fight?s.bendSide:0,pose,s,hand);
  if(fight)rodGuide(s,tx,ty,scale,t)
@@ -740,6 +757,28 @@ function paint(ctx,w,h,ratio,s,t,env){
  }
  else rings(w*.5,h*.51,w,h,t,2)
  }else{pier(w,h,ratio);rod(w,h,s,t,hit)}
+ skyTint(w,h,t)
+}
+// 白天/黑夜（按中国时间）：整幅罩一层夜色偏蓝，天边加清晨/黄昏余晖，入夜后画星空与月亮。
+function skyTint(w,h,t){
+ const n=DayNight.night();if(n<=.01)return;
+ const warm=Math.sin(Math.PI*n);
+ if(warm>.02){
+  const g=c.createLinearGradient(0,0,0,h*.44);
+  g.addColorStop(0,'rgba(255,138,66,0)');g.addColorStop(.62,'rgba(255,138,66,'+(.24*warm).toFixed(3)+')');g.addColorStop(1,'rgba(255,138,66,0)');
+  c.fillStyle=g;c.fillRect(0,0,w,h*.44);
+ }
+ c.fillStyle='rgba(5,14,40,'+(.5*n).toFixed(3)+')';c.fillRect(0,0,w,h);
+ const top=h*Motion.HORIZON;
+ for(let i=0;i<34;i++){
+  const sx=seeded(i*7+3)*w,sy=seeded(i*13+5)*top*.92,r=Math.max(.5,seeded(i*17+9)*1.4*(w/396));
+  const tw=.55+.45*Math.sin(t*(1.1+seeded(i*5)*1.7)+i);
+  c.globalAlpha=n*tw*.85;c.fillStyle='#f3f7ff';c.beginPath();c.arc(sx,sy,r,0,TAU);c.fill()
+ }
+ const mx=w*.79,my=top*.36,mr=Math.max(7,h*.024);
+ c.globalAlpha=n*.92;c.fillStyle='#f6f1d6';c.beginPath();c.arc(mx,my,mr,0,TAU);c.fill();
+ c.globalAlpha=n*.5;c.fillStyle='#e7ddb8';c.beginPath();c.arc(mx-mr*.3,my-mr*.25,mr*.28,0,TAU);c.fill();c.beginPath();c.arc(mx+mr*.32,my+mr*.28,mr*.18,0,TAU);c.fill();
+ c.globalAlpha=1
 }
 // 丢掉缓存的木台画布，下次 pier() 按尺寸重建（切后台回来背景/木台丢失时用）。
 function reset(){deck=null;deckKey=''}

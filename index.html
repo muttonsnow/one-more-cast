@@ -421,7 +421,7 @@ p{line-height:1.65;color:#a9c0b8;font-size:14px;margin:6px 0 12px}
 <body>
 <canvas id="backdrop" aria-hidden="true"></canvas>
 <main id="game" aria-label="我在钓鱼">
-<canvas id="scene" aria-label="点水面抛竿或收竿，浮漂点两下后完全沉没时点水面提竿，再在滑块经过绿区时按住向上滑动刺鱼，大型鱼要连续两次。左右拖动控竿，顺时针转动线轮收线，逆时针放线"></canvas>
+<canvas id="scene" aria-label="点水面抛竿或收竿，观察浮漂：轻顿是试探，完全沉没时向上滑拉杆，有鱼才会在滑块经过绿区时点屏幕提竿，大型鱼要连续两次。左右拖动控竿，顺时针转动线轮收线，逆时针放线"></canvas>
 <div id="hud">
 <div id="top">
 <button class="coin" id="coins" data-act="shop" aria-label="渔具店"></button>
@@ -431,7 +431,7 @@ p{line-height:1.65;color:#a9c0b8;font-size:14px;margin:6px 0 12px}
 <div id="conditions"></div>
 <div id="fishing">
 <div id="tip" role="status" hidden></div>
-<div id="qte" hidden aria-label="提竿：滑块经过绿区时向上滑动，滑得越远越快鱼越容易被刺牢；大型鱼要连续成功两次">
+<div id="qte" hidden aria-label="提竿：滑块经过绿区时点击屏幕，点在绿区中心鱼更容易被刺牢；大型鱼要连续点中两次">
  <div id="qClock" aria-hidden="true"></div>
  <div class="q-lane"><div id="catchZone"></div><div id="cursor"></div></div>
  <div id="qCaption" role="status"></div>
@@ -517,11 +517,57 @@ const upDown = d => d < 0 ? '上滑' : '下滑';
 function randomSeed() { return Math.floor(Math.random() * 900000) + 100000 }
 function seeded(n) { n = Math.imul(n ^ n >>> 16, 0x45d9f3b); n = Math.imul(n ^ n >>> 16, 0x45d9f3b); return ((n ^ n >>> 16) >>> 0) / 4294967296 }
 function cnSeason() { let m = new Date(Date.now() + 8 * 3600000).getUTCMonth() + 1; return ['冬', '春', '夏', '秋'][Math.floor(m % 12 / 3)] }
+// 白天/黑夜：按中国时间（UTC+8，不依赖设备时区）算当前时段与夜色强度，供画面罩色与 HUD 时段标签使用。
+// 测试可用 DayNight.setHour(12) 固定为白天，避免像素断言随运行时间变化。
+const DayNight = (() => {
+ let override = null;
+ function hour() {
+  if (override !== null) return override;
+  const d = new Date();
+  return ((d.getUTCHours() + 8) % 24) + d.getUTCMinutes() / 60 + d.getUTCSeconds() / 3600
+ }
+ function setHour(h) { override = h === null || h === undefined ? null : ((h % 24) + 24) % 24 }
+ // 05:00–06:30 天亮，18:00–19:30 天黑；其余时段夜晚=1、白天=0。
+ function night() {
+  const h = hour();
+  if (h >= 19.5 || h < 5) return 1;
+  if (h < 6.5) return 1 - (h - 5) / 1.5;
+  if (h < 18) return 0;
+  return (h - 18) / 1.5
+ }
+ function phase() {
+  const h = hour();
+  if (h >= 5 && h < 6.5) return '清晨';
+  if (h >= 6.5 && h < 17.5) return '白天';
+  if (h >= 17.5 && h < 19.5) return '黄昏';
+  return '夜晚'
+ }
+ function clock() {
+  const h = hour(), hh = Math.floor(h), mm = Math.floor((h - hh) * 60);
+  return String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0')
+ }
+ return { hour, setHour, night, phase, clock }
+})();
 
 ;
 // data
 // data.js — 静态玩法数据：稀有度、鱼饵名、钓点、强化词条、卸力档位与钓竿四部件。只读。
 const rarity = ['常见', '少见', '稀有', '传说'], baitNames = ['麦香饵', '玉米饵', '鲜虾饵', '活饵'];
+// 真口漂相（四种）：weight 为出现权重；window 为读口窗口倍率（顿口短、黑漂最长）；
+// dip 为浮漂下沉量（负数=送漂上浮，1=整支没入）；drift 为走漂时的横向漂移。
+const biteKinds = {
+ dun: { name: '顿口', weight: 36, window: .55, dip: .55, drift: 0, cue: '顿口！向上滑拉杆' },
+ hei: { name: '黑漂', weight: 30, window: 1, dip: 1, drift: 0, cue: '黑漂！向上滑拉杆' },
+ song: { name: '送漂', weight: 17, window: .8, dip: -.55, drift: 0, cue: '送漂！向上滑拉杆' },
+ xie: { name: '走漂', weight: 17, window: .85, dip: .85, drift: .055, cue: '走漂！向上滑拉杆' }
+};
+// 假口（没鱼，拉杆只会空竿）：试饵轻顿 / 蹭线急沉急回 / 小杂鱼急点。
+const falseKinds = { nibble: { weight: 40 }, scratch: { weight: 30 }, jitter: { weight: 30 } };
+function pickKind(table, rnd = Math.random) {
+ const keys = Object.keys(table), total = keys.reduce((a, k) => a + table[k].weight, 0);
+ let n = rnd() * total;
+ return keys.find(k => (n -= table[k].weight) < 0) || keys[0]
+}
 const spots = [['松影湾', '听泉渡', '映霞湾', '青石滩', '杉溪口'], ['鹤鸣洲', '鹿隐湖', '月牙汀', '白鹭湾', '雾岚岛'], ['碧波塘', '竹溪苑', '云湖场', '镜水湾', '金泉塘'], ['巨物湾', '试钓台', '大物塘', '深水湾', '长竿坡']];
 // 卸力档位：cap 为鱼把线拉过此张力时线杯开始打滑、自动出线的上限。
 // 越松出线越多但更护线；越紧出线少、张力更高，猛冲时硬收线更容易断线。
@@ -713,13 +759,21 @@ const Motion = (() => {
  // Share the two low points between the antenna, its wake and the sound.
  const dipBeats = [.17, .535];
  function floatDip(s) {
-  if (s.phase === 'submerged' || s.phase === 'bite') return 1;
+  const kind = biteKinds[s.biteKind];
+  if (s.phase === 'submerged' || s.phase === 'bite') return kind ? kind.dip : 1;
   if (s.phase === 'waiting') return (s.resurface || 0) * clamp(1 - s.age / .26) ** 2;
   if (s.phase !== 'approach') return 0;
   const u = clamp(s.age / s.limit);
   const dip = (center, width) => Math.sin(Math.PI * clamp((u - center) / width + .5)) ** 2;
-  if (!s.willBite) return .21 * dip(.47, .82);
-  return .38 * dip(dipBeats[0], .30) + .61 * dip(dipBeats[1], .33) + clamp((u - .79) / .21) ** 1.65
+  if (!s.willBite) {
+   // 假口：试饵轻顿（慢小顿）/ 蹭线（急沉一下马上弹回）/ 小杂鱼急点（快速细碎点动）
+   if (s.falseKind === 'scratch') return .78 * Math.pow(dip(.46, .22), 1.4);
+   if (s.falseKind === 'jitter') return .12 * (Math.sin(u * Math.PI * 11) * .5 + .5) * (.35 + .65 * dip(.5, 1));
+   return .21 * dip(.47, .82)
+  }
+  // 真口：先轻顿两次（试探），末尾转成对应漂相——顿口半沉 / 黑漂全没 / 送漂上浮 / 走漂下沉并横移。
+  const target = kind ? kind.dip : 1;
+  return .38 * dip(dipBeats[0], .30) + .61 * dip(dipBeats[1], .33) + target * clamp((u - .79) / .21) ** 1.65
  }
 // 湖面统一透视（方案一）：远岸水线（地平线）在画面 .318 处，画面 .56 处作为近端基准（缩放 1）。
 // 水面上的点只有一条规律——屏幕高度与纵深缩放出自同一条公式：
@@ -2546,7 +2600,15 @@ function waterContact(h,s,t){
   const power=(dive>.15?1.1+.8*dive:s.swim==='warn'?1.15:.55+.004*s.tension)*view.scale;
   return {x,y,power,phase:t*10,depth,dive}
  }
- const x=.46+s.target*.28,y=.49+bob+clamp((s.initial-s.distance)*.011,-.072,.082);
+ if(s.phase==='hook'){
+  // 上滑拉杆：浮漂从水面被扯起，随提竿朝竿梢方向抬起；开头 .12 秒从水下冒出来。
+  const u=ease(clamp(age/Math.max(.12,s.limit),0,1));
+  const x0=.46+s.target*.28,y0=.49+bob+clamp((s.initial-s.distance)*.011,-.072,.082);
+  return {x:lerp(x0,.50,u*.5),y:lerp(y0,.49-.085*u,u),power:.45+.9*u,dip:clamp(1-age/.12),phase:t*10,depth:floatDepth(s)}
+ }
+ // 走漂：真口时浮漂被横着拖走一小段（斜拉），水纹跟着移动。
+ const kd=biteKinds[s.biteKind],drift=kd&&kd.drift&&(s.phase==='submerged'||s.phase==='bite')?kd.drift*ease(clamp(age/Math.max(.15,s.limit||1),0,1)):0;
+ const x=.46+s.target*.28+drift,y=.49+bob+clamp((s.initial-s.distance)*.011,-.072,.082);
  const splash=s.phase==='submerged'||(s.phase==='waiting'&&s.landing);
  const dip=Motion.floatDip(s);
  const power=.32+.5*dip+(splash?1.6*clamp(1-age/.53):0);
@@ -2559,6 +2621,7 @@ function waterFx(w,h,s,t,hit){
  if(!(s.phase==='ready'||s.phase==='casting'))
   rings(fx,fy,w,h,t,fight?(.95+.55*clamp(s.tension/100))*(1-.14*dive):1+.55*(hit.dip||0),scale*depth,depth);
  if(s.phase==='submerged'&&age<.52)splashAt(fx,fy,scale*depth*.63,age/.52,squash);
+ if(s.phase==='hook'&&age<.34)splashAt(fx,fy,scale*depth*.5,age/.34,squash);
  if(s.phase==='approach'&&s.willBite){
   for(const at of Motion.dipBeats){
    const k=(age/s.limit-at)/.29;
@@ -2625,19 +2688,27 @@ function rod(w,h,s,t,hit){
   if(!fight)pose={bx:.50*w,by:h*(.858+.019*whip),cx:w*.5+(tx-.5*w)*.38+w*.085*whip,cy:h*(.60-.026*whip)}
  }
  const waterline=fy,dip=hit.dip||0;
- const underwater=s.phase==='submerged'||s.phase==='bite';
+ // 真口漂相由 dip 决定浮漂露多少：顿口半沉、送漂上浮、走漂斜沉横移、黑漂 dip=1 整支没入（不画）。
+ const underwater=(s.phase==='hook'&&dip>.8);
  const depth=hit.depth,tip=gearNow().float.look.tip||27,z=scale*depth;
  // The two dips are fractions of the projected tip, even at maximum line-out.
  fy+=z*(tip+2)*dip;
- if(s.phase==='bite'){
-  // Snap the rod back on the player's strike, then keep a loaded bend.
-  const lift=ease(age/.13),kick=lift*(1-ease((age-.13)/.24));
-  // 每次向上滑：拖动中竿梢随力度（q.power）上抬，松手后按该次力度回落；大鱼补竿每一竿各抬一次。
-  const q=s.q||{},pull=Math.max(q.swipe?clamp(q.power||0,0,1):0,(q.kickPower||0)*(1-ease(clamp((age-(q.kickAt||0))/.3,0,1))));
+ if(s.phase==='hook'){
+  // 上滑拉杆：竿梢猛地抬起后仰；有鱼时线绷住、竿身被压弯一点，空竿只是把竿拎起来再收回。
+  const lift=ease(age/.16),fish=s.hookFish,settle=ease(clamp((age-.14)/Math.max(.12,s.limit-.14),0,1));
+  const pull=fish?.28*(1-settle):0,shake=lift*(1-settle);
   tx+=w*(.5-tx/w)*(lift*.52+pull*.3);
-  ty-=h*(.046*lift+.093*kick+.095*pull);
-  tension=.29*lift+.26*kick+.2*pull;
-  pose={bx:w*.5,by:h*(.858-.035*kick-.02*pull),cx:tx*.5+w*.25+w*.08*tension,cy:h*(.60-.09*kick-.07*lift-.05*pull)}
+  ty-=h*(.046*lift+.05*pull+.012*shake*Math.sin(age*44));
+  tension=.29*lift+.2*pull;
+  pose={bx:w*.5,by:h*(.858-.02*pull),cx:tx*.5+w*.25+w*.08*tension,cy:h*(.60-.07*lift-.05*pull)};
+ }
+ if(s.phase==='bite'){
+  // 拉杆后保持抬竿姿态；每次点击屏幕竿梢小颤一下（点得越正越有力）。
+  const q=s.q||{},kick=clamp(q.kickPower||0,0,1)*(1-ease(clamp((age-(q.kickAt??-9))/.3,0,1)));
+  tx+=w*(.5-tx/w)*.52;
+  ty-=h*(.046+.06*kick);
+  tension=.29+.2*kick;
+  pose={bx:w*.5,by:h*(.858-.02*kick),cx:tx*.5+w*.25+w*.08*tension,cy:h*(.60-.07-.05*kick)};
  }
  const afloat=!ready&&!cast;
  const slack=fight?clamp((40-s.tension)/26):0;
@@ -2660,7 +2731,7 @@ function rod(w,h,s,t,hit){
  }
  c.strokeStyle=strain>=.875?'#ff6643':strain>.23?'#ffcb68':slack>.6?'#cbf6ff':'#fffde7f2';
  c.lineWidth=(fight?1.7+strain:1.2-.22*rest)*scale;c.stroke();
- if(!underwater&&dive<.98)bobber(fx,floatY,waterline,z,t,afloat,tilt,tip);
+ if(!underwater&&dive<.98&&dip<.95)bobber(fx,floatY,waterline,z,t,afloat,tilt,tip);
  const hand=ready?1-ease((stow-.58)/.42):cast?Math.max(1-ease((stow-.58)/.42),ease(k/.12)):1;
  drawPole(w,h,scale,tx,ty,tension,fight?s.bendSide:0,pose,s,hand);
  if(fight)rodGuide(s,tx,ty,scale,t)
@@ -2693,6 +2764,28 @@ function paint(ctx,w,h,ratio,s,t,env){
  }
  else rings(w*.5,h*.51,w,h,t,2)
  }else{pier(w,h,ratio);rod(w,h,s,t,hit)}
+ skyTint(w,h,t)
+}
+// 白天/黑夜（按中国时间）：整幅罩一层夜色偏蓝，天边加清晨/黄昏余晖，入夜后画星空与月亮。
+function skyTint(w,h,t){
+ const n=DayNight.night();if(n<=.01)return;
+ const warm=Math.sin(Math.PI*n);
+ if(warm>.02){
+  const g=c.createLinearGradient(0,0,0,h*.44);
+  g.addColorStop(0,'rgba(255,138,66,0)');g.addColorStop(.62,'rgba(255,138,66,'+(.24*warm).toFixed(3)+')');g.addColorStop(1,'rgba(255,138,66,0)');
+  c.fillStyle=g;c.fillRect(0,0,w,h*.44);
+ }
+ c.fillStyle='rgba(5,14,40,'+(.5*n).toFixed(3)+')';c.fillRect(0,0,w,h);
+ const top=h*Motion.HORIZON;
+ for(let i=0;i<34;i++){
+  const sx=seeded(i*7+3)*w,sy=seeded(i*13+5)*top*.92,r=Math.max(.5,seeded(i*17+9)*1.4*(w/396));
+  const tw=.55+.45*Math.sin(t*(1.1+seeded(i*5)*1.7)+i);
+  c.globalAlpha=n*tw*.85;c.fillStyle='#f3f7ff';c.beginPath();c.arc(sx,sy,r,0,TAU);c.fill()
+ }
+ const mx=w*.79,my=top*.36,mr=Math.max(7,h*.024);
+ c.globalAlpha=n*.92;c.fillStyle='#f6f1d6';c.beginPath();c.arc(mx,my,mr,0,TAU);c.fill();
+ c.globalAlpha=n*.5;c.fillStyle='#e7ddb8';c.beginPath();c.arc(mx-mr*.3,my-mr*.25,mr*.28,0,TAU);c.fill();c.beginPath();c.arc(mx+mr*.32,my+mr*.28,mr*.18,0,TAU);c.fill();
+ c.globalAlpha=1
 }
 // 丢掉缓存的木台画布，下次 pier() 按尺寸重建（切后台回来背景/木台丢失时用）。
 function reset(){deck=null;deckKey=''}
@@ -2711,8 +2804,14 @@ let didCast=false;
 // 上钩前等待：从抛竿到浮漂完全沉没平均约 7 秒。先按剩余时间等鱼，给最后一次试探留约 1.75 秒；
 // 活饵、聚鱼窝、空塘沿用原倍率，并限制在 2–35 秒内。
 const BITE_DELAY=7,APPROACH_LEAD=1.75;
+// 白天/黑夜影响鱼口：夜晚等口更久、口更轻，但大鱼/稀有鱼更敢靠岸；清晨黄昏（twilight）鱼口最好。
+function nightMood(){
+ const n=DayNight.night(),twilight=Math.sin(Math.PI*n);
+ return {night:n,twilight,dark:n*(1-twilight)}
+}
 function biteDelay(){
- const mult=(State.S.castingBait===3?.56:1)*(has(0)?.65:1)*(State.E.poor?3.7:1);
+ const {dark,twilight}=nightMood();
+ const mult=(State.S.castingBait===3?.56:1)*(has(0)?.65:1)*(State.E.poor?3.7:1)*(1+.30*dark)*(1-.14*twilight);
  return clamp(BITE_DELAY*mult,2,35);
 }
 
@@ -2720,7 +2819,7 @@ function biteDelay(){
 function resetState(aim=0){
  fx.clearControls();
  for(const k of Object.keys(State.S))delete State.S[k];
- Object.assign(State.S,{phase:'ready',age:0,aim,target:aim,fx:.5,dir:1,fish:null,distance:9,initial:9,tension:0,tries:0,limit:0,biteLeft:0,castingBait:0,feedAge:1,feedForce:0,follow:0,chased:false});
+ Object.assign(State.S,{phase:'ready',age:0,aim,target:aim,fx:.5,dir:1,fish:null,distance:9,initial:9,tension:0,tries:0,limit:0,biteLeft:0,castingBait:0,feedAge:1,feedForce:0,follow:0,chased:false,hookFish:false});
 }
 function enter(kind,seed=randomSeed()){
  let season=cnSeason();
@@ -2728,7 +2827,7 @@ function enter(kind,seed=randomSeed()){
  resetState();fx.refreshBack();fx.sync();
 }
 function phase(p,limit=0){
- if(p==='submerged'||p==='fight'||p==='landed'||p==='escaped')fx.clearControls();State.S.phase=p;State.S.age=0;State.S.limit=limit;fx.sync();
+ if(p==='submerged'||p==='hook'||p==='fight'||p==='landed'||p==='escaped')fx.clearControls();State.S.phase=p;State.S.age=0;State.S.limit=limit;fx.sync();
 }
 function weather(dt){
  let a=State.E.played/39,i=Math.floor(a),f=clamp((a-i-.47)/.53);f=f*f*(3-2*f);
@@ -2743,9 +2842,12 @@ function fishPool(){
  return species.map((sp,id)=>id).filter(i=>species[i].seasons.includes(State.E.season)&&species[i].sites.includes(State.E.kind))
 }
 function chooseFish(b){
+ const {dark,twilight}=nightMood();
  let ids=fishPool(),weights=ids.map(id=>{
  let f=species[id],scale=[[1,.59,.108,.013],[1,1.32,.85,.095],[1,1.06,.55,.06],[1,1,1,.35]][State.E.kind][f.rarity];
- return scale*(b===f.bait?2.1:1)*(id===7&&has(3)?6:1)*(State.E.depth>4&&f.rarity>0?1.15:1)
+ // 夜晚：常见鱼口变少、少见/稀有/传说鱼权重上升；清晨黄昏整体略好口。
+ const mood=(f.rarity>0?1+.38*dark:1-.22*dark)*(1+.14*twilight);
+ return scale*(b===f.bait?2.1:1)*(id===7&&has(3)?6:1)*(State.E.depth>4&&f.rarity>0?1.15:1)*mood
  });
  let n=Math.random()*weights.reduce((a,v)=>a+v,0);return ids.find((id,i)=>(n-=weights[i])<0)??ids[0];
 }
@@ -2773,24 +2875,42 @@ function waitFish(){
  State.S.resurface=Motion.floatDip(State.S);
  if(!(State.S.biteLeft>0))State.S.biteLeft=biteDelay();
  phase('waiting',Math.max(.12,State.S.biteLeft-APPROACH_LEAD));
- if(!State.P.total&&!State.S.tries)fx.showCue('watch','浮漂轻顿两次，沉没后点水面','等浮漂完全沉没再点水面提竿')
+ if(!State.P.total&&!State.S.tries)fx.showCue('watch','浮漂轻顿后完全沉没，再向上滑拉杆','浮漂完全沉没后向上滑拉杆')
 }
 function approach(){
  let id=chooseFish(State.S.castingBait),f=species[id],b=State.S.castingBait;
- // 钩位配件决定入口：细刃小钩 +9%，粗条大钩 −6%。
- let chance=(f.chance+(b===f.bait?13:0)+(b===3?20:0)+(has(0)?9:0)+gearNow().hook.chance)/100;
+ const {dark,twilight}=nightMood();
+ // 钩位配件决定入口：细刃小钩 +9%，粗条大钩 −6%；夜晚口轻 −20%，清晨黄昏好口 +14%。
+ let chance=(f.chance+(b===f.bait?13:0)+(b===3?20:0)+(has(0)?9:0)+gearNow().hook.chance)/100*(1-.20*dark)*(1+.14*twilight);
  State.S.tries++;State.S.willBite=(!State.P.total&&State.S.tries===1)||State.S.tries>=3||Math.random()<chance;
  State.S.fish=makeFish(id);
+ // 每次试探/咬钩随机一种漂相：真口 4 种（顿口/黑漂/送漂/走漂），假口 3 种（试饵轻顿/蹭线/杂鱼急点）。
+ State.S.biteKind=pickKind(biteKinds);State.S.falseKind=pickKind(falseKinds);
  phase('approach',State.S.willBite?1.87+Math.random()*.34-.35*fishLoad(State.S.fish):.73)
 }
 function takeFloat(){
  // 漂座配件决定读口窗口：细尾漂 +0.35 秒，粗尾夜光漂 −0.18 秒（保底 0.4 秒）。
- const windowTime=Math.max(.4,(State.P.total?1.07-.36*fishLoad(State.S.fish):1.4)+gearNow().float.window);
- phase('submerged',windowTime+(has(5)?1.2:0));
- fx.audio('plop');fx.buzz(24)
+ // 不同漂相窗口不同：顿口短（要快），黑漂最长，送漂/走漂居中。
+ const kind=biteKinds[State.S.biteKind]||biteKinds.hei;
+ const base=Math.max(.4,(State.P.total?1.07-.36*fishLoad(State.S.fish):1.4)+gearNow().float.window);
+ const windowTime=Math.max(.28,base*kind.window)+(has(5)?1.2:0);
+ phase('submerged',windowTime);
+ fx.audio('plop');fx.buzz(24);
+ fx.showCue('lift',icon('hook')+kind.cue,kind.cue)
+}
+// 真实钓鱼的提竿：观察浮漂后自己决定何时向上滑拉杆。
+// 只有浮漂完全沉没（submerged，鱼已吞钩）才算真口；在等鱼/试探阶段就拉杆只会空竿。
+function liftRod(){
+ if(fx.inPage())return;
+ const p=current();
+ if(p!=='waiting'&&p!=='approach'&&p!=='submerged')return;
+ const fish=p==='submerged';
+ State.S.hookFish=fish;
+ fx.hideToast();fx.audio('cast');fx.buzz(fish?28:16);
+ phase('hook',fish?.46:.4)
 }
 function releaseLine(msg){
- const stow=current()==='waiting'||current()==='approach'?
+ const stow=current()==='waiting'||current()==='approach'||current()==='hook'?
   {target:State.S.target,depth:.49+clamp((State.S.initial-State.S.distance)*.011,-.072,.082)}:null;
  resetState(State.S.aim);State.S.stow=stow;
  if(State.P.bait&&!State.P.stock[State.P.bait])State.P.bait=0;State.save();fx.sync();if(msg)fx.toast(msg)
@@ -2875,6 +2995,12 @@ function tick(dt){
   for(const at of Motion.dipBeats)if(State.S.age-dt<at*State.S.limit&&State.S.age>=at*State.S.limit)fx.audio('dip')
  }
  if(current()==='bite')fx.fight().moveQTE(dt);
+ if(current()==='hook'&&State.S.age>=State.S.limit){
+  // 拉杆动画结束：真口进入提竿 QTE（点击屏幕），空竿只是把竿收回来。
+  if(State.S.hookFish)fx.fight().beginBite();
+  else{releaseLine();fx.toast(icon('hook')+'空竿，没鱼',1500)}
+  return
+ }
  if(State.S.age<State.S.limit)return;
  switch(current()){
  case 'casting':State.S.stow=null;fx.audio('plop');waitFish();break;
@@ -2888,7 +3014,7 @@ function tick(dt){
  case 'bite':fx.fight().missBite('没钩稳，等下一口');break;
  }
 }
-return {resetState,enter,phase,weather,fishPool,chooseFish,makeFish,cast,waitFish,approach,takeFloat,releaseLine,land,keep,encounter,tick,biteDelay,
+return {resetState,enter,phase,weather,fishPool,chooseFish,makeFish,cast,waitFish,approach,takeFloat,liftRod,releaseLine,land,keep,encounter,tick,biteDelay,
  get didCast(){return didCast}};
 }
 
@@ -2899,19 +3025,19 @@ return {resetState,enter,phase,weather,fishPool,chooseFish,makeFish,cast,waitFis
 // 所有表现与跨模块动作（清理输入、音效、震动、HUD、阶段切换、上岸）都经由 fx 回调。
 function createFight(fx){
 const S=State.S;
-// 上钩提竿 QTE：按住并向上滑动。滑动过程中滑块经过绿区即算抓准时机，
-// 滑得越远、越快，起手越有力（内部仍换算成 4–14 的初始优势，但界面只用震动、水花与
+// 提竿 QTE：拉杆动画结束后，若确实有鱼才进入这里。滑块经过绿区时点击屏幕即可刺鱼，
+// 点在绿区里越靠中心，起手越有力（内部仍换算成 4–14 的初始优势，但界面只用震动、水花与
 // 「完美/有力/提竿成功」这类定性反馈，不显示任何数值）。
 // 小型/中型鱼成功一次即可刺鱼；大型鱼（≥5 kg）要连续成功两次，优势累计。
 function beginBite(){
- if(fx.inPage()||current()!=='submerged'||S.age>=S.limit)return;
+ if(fx.inPage()||current()!=='hook'||!S.hookFish||S.age<S.limit)return;
  fx.clearControls();
  const starter=!State.P.total,load=fishLoad(S.fish),need=bodyTier(S.fish)===2?2:1;
  const q=S.q={
   hits:0,need,damage:0,miss:0,dir:Math.random()<.5?-1:1,timer:0,center:.5,
   // 钩位配件加宽绿区（中号韧钩 +12%）；滑块速度与路程仍按鱼重。
   half:clamp((starter?.175:.145)-.021*load+gearNow().hook.qte,.07,.28),pass:(starter?.63:.55)-.046*load,point:.5,until:0,feedback:'',
-  power:0,swipe:null,armed:0,blocked:0,kickAt:-9,kickPower:0
+  power:0,armed:0,blocked:0,kickAt:-9,kickPower:0
  };
  fx.hideToast();
  newPass(q);
@@ -2930,11 +3056,10 @@ function moveQTE(dt){
  // Reflect at both ends instead of slowing down near either edge.
  let offset=(q.start+q.dir*q.timer/q.pass+40)%2;
  q.point=1-Math.abs(1-offset);
- if(q.swipe&&inZone())q.swipe.wasInZone=true;
  fx.qteHUD()
 }
 function missBite(reason){
- if(S.q)S.q.swipe=null;
+ S.q=null;
  fx.clearControls();fx.audio(current()==='bite'?'snap':'eddy');fx.buzz(36);fx.waitFish();
  fx.toast(icon('hook')+reason,1600)
 }
@@ -2942,50 +3067,35 @@ function inZone(){
  const q=S.q;
  return !!q&&Math.abs(q.point-q.center)<=q.half+.015
 }
-// 起手优势只由滑动力度（距离+速度）决定：最轻 4，拉满 14（内部数值，界面只给定性反馈）。
+// 起手优势由点击时机决定：点在绿区正中最有力（14），贴边最轻（4）；界面只给定性反馈。
 // 钩位配件的 dmg 直接加在每次刺鱼的起手优势上（中号韧钩 +1，粗条大钩 +2）。
 function hookDamage(power){
  return Math.round(4+10*clamp(power,0,1)+(gearNow().hook.dmg||0))
 }
-function beginSwipe(){
- if(current()!=='bite'||!S.q)return;
- S.q.swipe={wasInZone:inZone()};
- S.q.power=0;S.q.until=0;S.q.feedback='';
- fx.qteHUD()
-}
-function swipeMove(power){
+// 点击精度：滑块中心与绿区中心的重合度，1=正中，0=绿区边缘。
+function precision(){
  const q=S.q;
- if(!q||!q.swipe||current()!=='bite')return;
- q.power=clamp(power,0,1);
- fx.qteHUD()
+ return clamp(1-Math.abs(q.point-q.center)/Math.max(.06,q.half+.06),0,1)
 }
-function swipeCancel(hint){
+// 提竿 QTE 改成点击屏幕：滑块经过绿区时点一下即可；点偏记一次失误，三次失误鱼跑掉。
+function tapQTE(){
  const q=S.q;
- if(!q||!q.swipe)return;
- q.swipe=null;q.power=0;
- if(hint&&current()==='bite'){q.feedback='向上滑得更远更快些';q.until=S.age+.62}
- fx.qteHUD()
-}
-function releaseSwipe(power){
- const q=S.q;
- if(!q||!q.swipe)return;
- if(current()!=='bite'){q.swipe=null;return}
- const caught=q.swipe.wasInZone;
- q.swipe=null;
- // 每次向上滑松手都记一下力度与时刻，竿梢据此做一次对应的上拉回落（art.js rod 的 bite 分支）。
- q.kickAt=S.age;q.kickPower=clamp(power,0,1);
- if(S.age<q.armed||S.age<q.blocked){q.power=0;fx.qteHUD();return}
- if(!caught){
-  q.miss++;q.blocked=S.age+.23;q.power=0;
+ if(fx.inPage()||current()!=='bite'||!q)return;
+ if(S.age<q.armed||S.age<q.blocked)return;
+ const win=inZone();
+ // 每次点击都让竿梢小颤一下（点中越正，颤得越有力；点偏也有一次轻抖反馈）。
+ q.kickAt=S.age;q.kickPower=win?precision():.35;
+ if(!win){
+  q.miss++;q.blocked=S.age+.24;q.power=0;
   if(q.miss>=3){missBite('提竿没抓准');return}
-  q.feedback='滑块没经过绿区，再滑一次';
-  q.until=S.age+.55;fx.audio('tap');fx.buzz(22);fx.qteHUD();return
+  q.feedback='没点在绿区，等滑块再过绿区再点';
+  q.until=S.age+.6;fx.audio('tap');fx.buzz(22);fx.qteHUD();return
  }
- const p=clamp(power,0,1);
+ const p=precision();
  q.hits++;q.power=p;q.damage=(q.damage||0)+hookDamage(p);
  if(q.hits<q.need){
   newPass(q);
-  q.feedback='刺中了！等滑块再过绿区，补一竿';
+  q.feedback='刺中了！等滑块再过绿区，再点一下';
   fx.audio('dip');fx.buzz(24);fx.qteHUD();return
  }
  strike(p)
@@ -3314,7 +3424,7 @@ function tickFight(dt){
  }
  waterMotion(dt);fx.battleHUD()
 }
-return {beginBite,moveQTE,beginSwipe,swipeMove,swipeCancel,releaseSwipe,hookDamage,strike,moveRod,pushLine,beginLift,tickFight,fishLoad,setFish,waterRead,advanceFish,pullFish,checkLine,missBite,dragCap};
+return {beginBite,moveQTE,tapQTE,hookDamage,strike,moveRod,pushLine,beginLift,tickFight,fishLoad,setFish,waterRead,advanceFish,pullFish,checkLine,missBite,dragCap};
 }
 
 ;
@@ -3323,14 +3433,15 @@ return {beginBite,moveQTE,beginSwipe,swipeMove,swipeCancel,releaseSwipe,hookDama
 // 以及逐帧驱动 advanceKeys/tick/art.paint 的 drawFrame。规则在 rules.js / fight.js。
 const scene=$('scene'),ctx=scene.getContext('2d',{alpha:false});
 if(State.P.muted)audio.set(false);
-let W=0,H=0,R=1,T=0,mainTimer=0,refreshBack=true,toastTimer=0,lastFrame=-1;
+let W=0,H=0,R=1,T=0,mainTimer=0,refreshBack=true,toastTimer=0,lastFrame=-1,lastClimate=-9;
 const has=State.has,current=State.current;
 function toast(text,ms=1850){clearTimeout(toastTimer);$('toast').innerHTML=text;$('toast').hidden=false;toastTimer=setTimeout(()=>$('toast').hidden=true,ms)}
 function buzz(n){try{if(navigator.vibrate)navigator.vibrate(n)}catch{}}
 function showClimate(){
  let sym=State.E.weather==='晴'?'sun':State.E.weather==='多云'?'cloud':State.E.season==='冬'?'snow':'rain';
- $('climate').innerHTML=icon(sym)+'<span>'+State.E.weather+' · '+State.E.season+'</span>';
- $('location').setAttribute('aria-label',State.E.site+' · '+State.E.season+'季 · '+State.E.weather+' · '+State.E.depth+' 米，切换钓场');
+ const part=DayNight.phase();
+ $('climate').innerHTML=icon(sym)+'<span>'+State.E.weather+' · '+State.E.season+' · '+part+'</span>';
+ $('location').setAttribute('aria-label',State.E.site+' · '+State.E.season+'季 · '+State.E.weather+' · '+part+'（中国时间 '+DayNight.clock()+'）· '+State.E.depth+' 米，切换钓场');
 }
 function showCue(key,value,label){
  let el=$('tip');
@@ -3472,8 +3583,9 @@ function showEscape(){
  $('landed').innerHTML=`<div class="title" aria-label="鱼溜走了"><div class="stars">${icon("broken")}</div><h1>鱼溜走了</h1></div><div id="tipFree">${icon("tap")}</div>`
 }
 function qteHUD(){
- const q=State.S.q,need=q.need||1,win=Math.abs(q.point-q.center)<=q.half,sw=!!(q.swipe&&current()==='bite');
- const miss=State.S.age<q.until&&!sw,caught=sw?q.swipe.wasInZone:q.hits>0,power=clamp(q.power||0,0,1);
+ const q=State.S.q;if(!q)return;
+ const need=q.need||1,win=Math.abs(q.point-q.center)<=q.half;
+ const miss=State.S.age<q.until,caught=q.hits>0,power=clamp(q.power||0,0,1);
  const steps=$('qSteps');
  if(+steps.dataset.need!==need){
   steps.dataset.need=need;
@@ -3483,13 +3595,13 @@ function qteHUD(){
  }
  $('qClock').style.setProperty('--left',clamp(1-State.S.age/State.S.limit));
  $('qte').dataset.state=miss?'miss':(win||caught)?'in':'seek';
- $('qte').toggleAttribute('data-swipe',sw);
+ $('qte').removeAttribute('data-swipe');
  $('cursor').style.top=(100*q.point)+'%';
  $('catchZone').style.height=(200*q.half)+'%';$('catchZone').style.top=(100*q.center)+'%';
  const between=q.hits>0&&q.hits<need;
- const txt=miss?q.feedback:sw?(caught?(q.hits<need-1?'刺中了！松手补下一竿':power>=.8?'完美发力！松手起竿':'继续上滑，滑得越远越有力'):'向上滑，让滑块经过绿区'):between?(q.feedback||'再向上滑动补一竿！'):'滑块经过绿区时向上滑动提竿';
+ const txt=miss?q.feedback:between?(q.feedback||'再点一下屏幕补一竿！'):'滑块经过绿区时点击屏幕提竿';
  if($('qCaption').textContent!==txt)$('qCaption').textContent=txt;
- const lit=Math.min(need,q.hits+((sw?caught:win)?1:0));
+ const lit=Math.min(need,q.hits+(win?1:0));
  [...steps.children].forEach((el,i)=>el.tagName==='I'&&el.classList.toggle('hit',i<lit));
  $('qPower').firstElementChild.style.transform='scaleX('+power.toFixed(2)+')';
 }
@@ -3512,8 +3624,10 @@ function drawFrame(now){
  if(!page)advanceKeys(dt);
  tick(dt);idleReel(dt);
  // 收竿待机或抛竿等鱼、且手/线轮/方向键都没在操作时才算空置，交给音频层慢放纯音乐。
- const ph=current(),musicIdle=(ph==='ready'||ph==='waiting')&&!finger&&!reelFinger&&!swipe&&!heldKeys.size;
+ const ph=current(),musicIdle=(ph==='ready'||ph==='waiting')&&!finger&&!reelFinger&&!heldKeys.size;
  audio.update(T,State.E.rain,musicIdle);
+ // 白天/黑夜按中国时间实时走：跨过时段边界时刷新左上角的气候标签。
+ if(T-lastClimate>2){lastClimate=T;if(!$('hud').hidden&&!page)showClimate()}
  if(!page||bookPreview||refreshBack||now-mainTimer>=160){
   art.paint(ctx,W,H,R,bookPreview||State.S,T,State.E);mainTimer=now;
   if(refreshBack){let bg=$('backdrop');bg.hidden=window.innerWidth<=W+1;if(!bg.hidden){bg.width=160;bg.height=200;bg.getContext('2d').drawImage(scene,0,0,160,200)}refreshBack=false}
@@ -3650,8 +3764,8 @@ function pageView(kind,arg,state){
  title='玩法说明';back='settings';coins=false;
  html='<div class="guide">'+[
  ['tap','点水面抛竿、收竿','空格'],
- ['bobber','浮漂轻顿两次，沉没后点水面提竿','空格'],
- ['hook','提竿后看中央滑块','上滑','滑块经过绿区时按住屏幕向上滑动；滑得越远越快，鱼越容易被刺牢，小鱼滑中一次就刺鱼，大型鱼（≥5 kg）要连续成功两次'],
+ ['bobber','观察浮漂：轻顿只是试探，完全沉没才是真口','上滑','等鱼/试探时向上滑只会空竿（把竿拉起再收回）；浮漂完全沉没后向上滑拉杆，有鱼才会进入提竿判定；回车键等同向上滑'],
+ ['hook','看中央滑块，点屏幕提竿','点击','滑块经过绿区时点一下屏幕（空格/回车也行）；点在绿区里越靠中心，鱼越容易被刺牢。小鱼点中一次就刺鱼，大型鱼（≥5 kg）要连续点中两次，点偏三次鱼跑掉'],
  ['leftRight','顺竿尖箭头横拖，亮绿即稳','← →','顶部轨道（可在设置里隐藏）显示左右控竿方向；鱼的体力不显示，力竭后鱼停止挣扎，持续收线即可上岸'],
  ['reel','顺时针收线，逆时针放线','D / A','右手沿圆盘转动；点背包里的手竿打开四槽装配台换配件；点摩擦片槽位，在卡片上选 松 / 偏松 / 适中 / 偏紧 / 紧 调卸力'],
  ['warn','摆尾蓄力时先停转','','猛冲时放线并稳住竿尖，回游时换边压竿、收线'],
@@ -4367,7 +4481,7 @@ function begin(e,a){
 // input
 const game=$('game'),wheel=$('wheel'),rotor=$('rotor'),heldKeys=new Set();
 // Fingers own their controls until release, even when their paths cross.
-let finger=null,reelFinger=null,rotorAngle=0,clickTravel=0,reelTravel=0,swipe=null;
+let finger=null,reelFinger=null,rotorAngle=0,clickTravel=0,reelTravel=0;
 let reelDriving=false,idleDist=null,lastReelPhase='',biteSpinAge=1;
 // 点水面后若同一拍里弹出了页面（如鱼篮满 32/32 自动打开鱼篮），触屏随后补发的 click 会落在新页面同位置的鱼/按钮上；
 // 置位后在捕获阶段吞掉这一次 click，下一次 pointerdown 重新放行。
@@ -4378,7 +4492,7 @@ const fullSpeed=TAU*.85;
 function clearControls(){
  finger=reelFinger=null;heldKeys.clear();
  if(State.S){State.S.command=0;State.S.power=0}
- reelDriving=false;idleDist=null;swipe=null;
+ reelDriving=false;idleDist=null;
  wheel.dataset.input=''
 }
 // 逆时针放线（手动或鱼拉线）带棘轮咔哒声，转得越快越密；顺时针收线有清晰的摇轮与棘爪声。
@@ -4430,51 +4544,18 @@ function lakeTap(){
  switch(current()){
  case 'ready':cast();break;
  case 'waiting':audio.play('cast');releaseLine();break;
- case 'approach':
-  audio.play('cast');buzz(36);
-  releaseLine(icon('hook')+'提竿早了，点水面重新抛竿');break;
- case 'submerged':beginBite();break;
+ case 'approach':audio.play('cast');releaseLine();break;
+ case 'submerged':break;
+ case 'bite':tapQTE();break;
  case 'fight':if(State.S.stamina===0)beginLift();break;
  case 'escaped':releaseLine();break;
  }
 }
-// 提竿 QTE：按住后向上滑动。滑得越远、越快，力度越大，起手越有力（鱼一开始就越被动）。
-// 有效上滑距离按竖向位移计算，横向偏得越多折减越多；速度只算真正移动之后的时间。
-function swipeSample(e,now,sw){
- const up=sw.y0-e.clientY,side=Math.abs(e.clientX-sw.x0);
- if(up<=0)return {eff:0,dur:.2};
- if(up>=3&&!sw.t1)sw.t1=now;
- const eff=up*clamp(1-side/(up*2.2+60),.3,1);
- const dur=sw.t1?Math.max(.04,(now-sw.t1)/1000+.04):.14;
- return {eff,dur};
-}
-function swipePower(eff,dur){
- const dist=clamp(eff/Math.max(90,H*.24),0,1);
- const speed=clamp((eff/dur)/Math.max(900,H*3.2),0,1);
- return clamp(.55*dist+.45*speed,0,1);
-}
-function trackSwipe(e){
- if(!swipe||e.pointerId!==swipe.id||current()!=='bite')return;
- const now=performance.now(),m=swipeSample(e,now,swipe);
- if(m.eff>swipe.bestEff){swipe.bestEff=m.eff;swipe.bestAt=now}
- const p=swipePower(m.eff,m.dur);
- if(Math.abs(p-swipe.power)>.008){swipe.power=p;swipeMove(p)}
-}
-function finishSwipe(e){
- if(!swipe||e.pointerId!==swipe.id)return;
- const sw=swipe;swipe=null;
- if(e.type!=='pointerup'||current()!=='bite'){swipeCancel(false);return}
- const now=performance.now(),m=swipeSample(e,now,sw);
- if(m.eff>sw.bestEff){sw.bestEff=m.eff;sw.bestAt=now}
- // 太短的一下（点按或轻蹭）不算提竿，只提示要滑得更远更快。
- if(sw.bestEff<Math.max(16,H*.045)){swipeCancel(true);return}
- const dur=Math.max(.04,(sw.bestAt-(sw.t1||sw.bestAt))/1000+.04);
- releaseSwipe(swipePower(sw.bestEff,dur))
-}
-function keySwipe(){
- const q=State.S.q;
- if(current()!=='bite'||!q||swipe||State.S.age<q.blocked)return;
- beginSwipe();releaseSwipe(.72)
+// 上滑拉杆：等鱼/试探/浮漂沉没时，向上滑（键盘回车）就是提竿。
+// 只有浮漂完全沉没时才有鱼；其它时候只是空竿，把竿拉起来再收回来。
+const LIFT_PHASES=['waiting','approach','submerged'];
+function keyLift(){
+ if(LIFT_PHASES.includes(current()))liftRod()
 }
 game.addEventListener('pointerdown',e=>{
  swallowClick=false;
@@ -4488,29 +4569,21 @@ game.addEventListener('pointerdown',e=>{
   reelFinger={id:e.pointerId,cx:box.left+box.width/2,cy:box.top+box.height/2,radius:box.width/2,angle:null,travel:0};
   game.setPointerCapture(e.pointerId);e.preventDefault();trackReel(e);return
  }
- // 提竿 QTE：按住后向上滑动，松手结算时机与力度。
- if(current()==='bite'){
-  e.preventDefault();
-  if(swipe)return;
-  const q=State.S.q;
-  if(!q||State.S.age<q.blocked)return;
-  swipe={id:e.pointerId,x0:x,y0:y,t1:0,bestEff:0,bestAt:0,power:0};
-  try{game.setPointerCapture(e.pointerId)}catch{}
-  beginSwipe();return
- }
  if(finger)return;
  finger={id:e.pointerId,x,startX:x,startY:y,phase:current(),start:performance.now(),drag:false,aim:State.S.aim,last:0,pointY:y};
  if(current()==='fight')finger.range=W*.225;
  game.setPointerCapture(e.pointerId);e.preventDefault()
 });
 function drag(e){
- if(swipe?.id===e.pointerId){trackSwipe(e);return}
  if(reelFinger?.id===e.pointerId){trackReel(e);return}
  let p=finger;
  if(!p||e.pointerId!==p.id||page||current()!==p.phase)return;
  let dx=e.clientX-p.startX,dy=e.clientY-p.startY;
  if(Math.hypot(dx,dy)>7)p.drag=true;
  if(!p.drag)return;
+ // 上滑拉杆：向上滑过约 6.5% 画面高、且以竖向为主，就记作一次拉杆（松手时结算）。
+ if(LIFT_PHASES.includes(p.phase)&&p.startY-e.clientY>=Math.max(26,H*.065)&&p.startY-e.clientY>Math.abs(dx)*.8){p.lift=true;return}
+ if(p.lift)return;
  if(p.phase==='fight'){
   // The reel owns line length. Vertical drift of the steering thumb is ignored.
   if(Math.abs(dx)>4||Math.abs(p.aim-State.S.aim)>.05){
@@ -4524,7 +4597,6 @@ function drag(e){
 }
 game.addEventListener('pointermove',drag);
 function endPointer(e){
- if(swipe?.id===e.pointerId){finishSwipe(e);return}
  if(reelFinger?.id===e.pointerId){
   if(e.type==='pointerup')trackReel(e);
   reelFinger=null;wheel.dataset.input='';
@@ -4534,7 +4606,9 @@ function endPointer(e){
  const p=finger;if(!p||p.id!==e.pointerId)return;
  if(p!==finger)return;
  finger=null;
- if(e.type!=='pointerup'||p.drag||performance.now()-p.start>490||page)return;
+ if(e.type!=='pointerup'||page)return;
+ if(p.lift){swallowClick=true;liftRod();return}
+ if(p.drag||performance.now()-p.start>490)return;
  if(Math.hypot(e.clientX-p.startX,e.clientY-p.startY)>9)return;
  if(p.phase===current()||p.phase==='waiting'&&current()==='approach'){swallowClick=true;lakeTap()}
 }
@@ -4553,11 +4627,12 @@ window.addEventListener('keydown',e=>{
  if(e.key==='Escape'){clearControls();if(page)closePage();else if(!['landed','escaped'].includes(current()))openPage('help');return}
  if(page||e.ctrlKey||e.metaKey||e.altKey||!keyset.includes(e.code))return;
  audio.init();e.preventDefault();if(e.repeat)return;
- if(e.code==='Space'){if(current()==='landed')keep();else if(current()==='bite')keySwipe();else lakeTap();return}
+ if(e.code==='Space'){if(current()==='landed')keep();else if(current()==='bite')tapQTE();else lakeTap();return}
  if(current()==='bite'){
-   if(e.code==='ArrowUp'||e.code==='Enter')keySwipe();
+   if(e.code==='ArrowUp'||e.code==='Enter')tapQTE();
    return
  }
+ if(e.code==='Enter'&&LIFT_PHASES.includes(current())){keyLift();return}
  heldKeys.add(e.code)
 });
 function advanceKeys(dt){
@@ -4651,16 +4726,14 @@ function cast(){return Rules.cast()}
 function waitFish(){return Rules.waitFish()}
 function approach(){return Rules.approach()}
 function takeFloat(){return Rules.takeFloat()}
+function liftRod(){return Rules.liftRod()}
 function releaseLine(){return Rules.releaseLine(...arguments)}
 function land(){return Rules.land()}
 function keep(){return Rules.keep()}
 function tick(dt){return Rules.tick(dt)}
 function beginBite(){return Fight.beginBite()}
 function moveQTE(dt){return Fight.moveQTE(dt)}
-function beginSwipe(){return Fight.beginSwipe()}
-function swipeMove(power){return Fight.swipeMove(power)}
-function swipeCancel(hint){return Fight.swipeCancel(hint)}
-function releaseSwipe(power){return Fight.releaseSwipe(power)}
+function tapQTE(){return Fight.tapQTE()}
 function hookDamage(power){return Fight.hookDamage(power)}
 function strike(){return Fight.strike()}
 function moveRod(x){return Fight.moveRod(x)}

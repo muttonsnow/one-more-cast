@@ -17,6 +17,8 @@ for (const f of ['utils.js', 'data.js', 'icons.js', 'motion.js', 'species.js', '
 sandbox.species = sandbox.window.species;
 sandbox.bodyTier = sandbox.window.bodyTier;
 const { createRules, species } = sandbox;
+// 固定白天（中国时间 12:00），让夜晚/晨昏的鱼口修正不影响既有断言。
+vm.runInContext('DayNight.setHour(12)', sandbox);
 const { spots, traits, SIZE_CUTS } = vm.runInContext('({ spots, traits, SIZE_CUTS })', sandbox);
 const vmMath = vm.runInContext('Math', sandbox);
 const realRandom = vmMath.random;
@@ -60,7 +62,7 @@ function setup(opts = {}) {
     clearControls: () => log.push('clear'),
     sync: () => log.push('sync'),
     showClimate: () => log.push('showClimate'),
-    showCue: (k, v, l) => log.push('showCue:' + k),
+    showCue: (k, v, l) => { log.push('showCue:' + k); if (k === 'lift') log.push('cue:' + v) },
     showEscape: () => log.push('showEscape'),
     showLanded: (f, record, flee) => log.push('showLanded:' + f.id + ':' + record + ':' + flee),
     toast: html => log.push('toast:' + html.replace(/<[^>]+>/g, '')),
@@ -728,6 +730,67 @@ function startGame(opts) {
   assert.deepEqual(Array.from(both.state.P.parts), ['floatC']);
   assert.ok(both.log.includes('offerTraits'), 'third fish still offers a trait');
   assert.ok(both.log.some(x => x.includes('新配件 粗尾夜光漂')), 'drop toast still fires alongside the trait offer');
+}
+
+// --- 16. 漂相（真口四种 + 假口三种）与白天/黑夜鱼口 --------------------------------
+{
+  const setHour = h => vm.runInContext(`DayNight.setHour(${h})`, sandbox);
+  // 16a 每种真口漂相的读口窗口与提示
+  const kindWindow = kind => {
+    const g = startGame({ P: Object.assign(blankP(), { total: 5 }) });
+    Object.assign(g.state.S, { phase: 'approach', age: 0, limit: 1, willBite: true, fish: { id: 2, kg: 6 }, tries: 1, biteKind: kind });
+    g.rules.takeFloat();
+    return { limit: g.state.S.limit, cue: g.log.find(x => x.startsWith('cue:')) || '' };
+  };
+  const hei = kindWindow('hei'), xie = kindWindow('xie'), song = kindWindow('song'), dun = kindWindow('dun');
+  assert.ok(hei.limit > xie.limit && xie.limit > song.limit && song.limit > dun.limit, `window order hei>xie>song>dun: ${hei.limit}/${xie.limit}/${song.limit}/${dun.limit}`);
+  assert.ok(dun.limit >= .28, '顿口 window keeps a minimum of .28 s: ' + dun.limit);
+  assert.ok(hei.cue.includes('黑漂') && dun.cue.includes('顿口') && song.cue.includes('送漂') && xie.cue.includes('走漂'), 'each bite kind shows its own cue: ' + [hei.cue, dun.cue, song.cue, xie.cue].join('|'));
+  // 16b approach 会随机出真口 4 种与假口 3 种
+  const seen = { bite: new Set(), fake: new Set() };
+  for (let i = 0; i < 80; i++) {
+    const g = startGame({ P: Object.assign(blankP(), { total: 5 }) });
+    g.state.S.castingBait = 0;
+    setRandom((i % 20 + .5) / 20, (i % 7 + .5) / 7, (i % 11 + .5) / 11, (i % 5 + .5) / 5, (i % 3 + .5) / 3, (i % 9 + .5) / 9);
+    useQueue();
+    g.rules.approach();
+    seen.bite.add(g.state.S.biteKind); seen.fake.add(g.state.S.falseKind);
+  }
+  restoreRandom();
+  assert.deepEqual([...seen.bite].sort(), ['dun', 'hei', 'song', 'xie'], 'all four true-bite kinds appear: ' + [...seen.bite]);
+  assert.deepEqual([...seen.fake].sort(), ['jitter', 'nibble', 'scratch'], 'all three false-bite kinds appear: ' + [...seen.fake]);
+  // 16c 白天/黑夜/晨昏对鱼口的影响
+  const delayAt = h => { setHour(h); const g = startGame(); g.state.S.castingBait = 0; return g.rules.biteDelay(); };
+  const day = delayAt(12), night = delayAt(22), dusk = delayAt(18.75);
+  assert.ok(night > day * 1.2, `night wait should be longer than day: ${night.toFixed(2)} vs ${day.toFixed(2)}`);
+  assert.ok(dusk < day * .98, `dusk wait should be shorter than day: ${dusk.toFixed(2)} vs ${day.toFixed(2)}`);
+  // 夜晚轻口：金色鲤鱼（chance 35%）同一随机数 .3，白天咬钩、夜里（×.82≈28.7%）不咬
+  const bitesAt = h => {
+    setHour(h);
+    const g = startGame({ P: Object.assign(blankP(), { total: 5 }) });
+    g.state.E.season = '冬'; g.state.S.castingBait = 2;
+    setRandom(.999, .3, .5, .5, .5, .5, .5, .5); useQueue();
+    g.rules.approach();
+    assert.equal(g.state.S.fish.id, 7, 'roll .999 picks 金色鲤鱼 from the winter pool');
+    return g.state.S.willBite;
+  };
+  assert.equal(bitesAt(12), true, 'daytime chance .35 accepts roll .3');
+  assert.equal(bitesAt(22), false, 'night lowers bite chance (.35×.82) so roll .3 fails');
+  restoreRandom();
+  // 夜晚稀有鱼权重上升：同样多次抽取，“少见及以上”占比明显更高
+  const rareRatio = h => {
+    setHour(h);
+    const g = startGame({ P: Object.assign(blankP(), { total: 5 }) });
+    g.state.E.kind = 0; g.state.E.season = '冬';
+    let s = 12345; vmMath.random = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296 };
+    let rare = 0;
+    for (let i = 0; i < 900; i++) if (species[g.rules.chooseFish(0)].rarity > 0) rare++;
+    restoreRandom();
+    return rare;
+  };
+  const dayRare = rareRatio(12), nightRare = rareRatio(22);
+  assert.ok(nightRare > dayRare * 1.15, `night should favour rarer fish: day ${dayRare} vs night ${nightRare} of 900`);
+  setHour(12);
 }
 
 console.log('rules.test.cjs: all assertions passed');

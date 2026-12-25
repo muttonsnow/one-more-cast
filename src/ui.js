@@ -2,14 +2,15 @@
 // 以及逐帧驱动 advanceKeys/tick/art.paint 的 drawFrame。规则在 rules.js / fight.js。
 const scene=$('scene'),ctx=scene.getContext('2d',{alpha:false});
 if(State.P.muted)audio.set(false);
-let W=0,H=0,R=1,T=0,mainTimer=0,refreshBack=true,toastTimer=0,lastFrame=-1;
+let W=0,H=0,R=1,T=0,mainTimer=0,refreshBack=true,toastTimer=0,lastFrame=-1,lastClimate=-9;
 const has=State.has,current=State.current;
 function toast(text,ms=1850){clearTimeout(toastTimer);$('toast').innerHTML=text;$('toast').hidden=false;toastTimer=setTimeout(()=>$('toast').hidden=true,ms)}
 function buzz(n){try{if(navigator.vibrate)navigator.vibrate(n)}catch{}}
 function showClimate(){
  let sym=State.E.weather==='晴'?'sun':State.E.weather==='多云'?'cloud':State.E.season==='冬'?'snow':'rain';
- $('climate').innerHTML=icon(sym)+'<span>'+State.E.weather+' · '+State.E.season+'</span>';
- $('location').setAttribute('aria-label',State.E.site+' · '+State.E.season+'季 · '+State.E.weather+' · '+State.E.depth+' 米，切换钓场');
+ const part=DayNight.phase();
+ $('climate').innerHTML=icon(sym)+'<span>'+State.E.weather+' · '+State.E.season+' · '+part+'</span>';
+ $('location').setAttribute('aria-label',State.E.site+' · '+State.E.season+'季 · '+State.E.weather+' · '+part+'（中国时间 '+DayNight.clock()+'）· '+State.E.depth+' 米，切换钓场');
 }
 function showCue(key,value,label){
  let el=$('tip');
@@ -151,8 +152,9 @@ function showEscape(){
  $('landed').innerHTML=`<div class="title" aria-label="鱼溜走了"><div class="stars">${icon("broken")}</div><h1>鱼溜走了</h1></div><div id="tipFree">${icon("tap")}</div>`
 }
 function qteHUD(){
- const q=State.S.q,need=q.need||1,win=Math.abs(q.point-q.center)<=q.half,sw=!!(q.swipe&&current()==='bite');
- const miss=State.S.age<q.until&&!sw,caught=sw?q.swipe.wasInZone:q.hits>0,power=clamp(q.power||0,0,1);
+ const q=State.S.q;if(!q)return;
+ const need=q.need||1,win=Math.abs(q.point-q.center)<=q.half;
+ const miss=State.S.age<q.until,caught=q.hits>0,power=clamp(q.power||0,0,1);
  const steps=$('qSteps');
  if(+steps.dataset.need!==need){
   steps.dataset.need=need;
@@ -162,13 +164,13 @@ function qteHUD(){
  }
  $('qClock').style.setProperty('--left',clamp(1-State.S.age/State.S.limit));
  $('qte').dataset.state=miss?'miss':(win||caught)?'in':'seek';
- $('qte').toggleAttribute('data-swipe',sw);
+ $('qte').removeAttribute('data-swipe');
  $('cursor').style.top=(100*q.point)+'%';
  $('catchZone').style.height=(200*q.half)+'%';$('catchZone').style.top=(100*q.center)+'%';
  const between=q.hits>0&&q.hits<need;
- const txt=miss?q.feedback:sw?(caught?(q.hits<need-1?'刺中了！松手补下一竿':power>=.8?'完美发力！松手起竿':'继续上滑，滑得越远越有力'):'向上滑，让滑块经过绿区'):between?(q.feedback||'再向上滑动补一竿！'):'滑块经过绿区时向上滑动提竿';
+ const txt=miss?q.feedback:between?(q.feedback||'再点一下屏幕补一竿！'):'滑块经过绿区时点击屏幕提竿';
  if($('qCaption').textContent!==txt)$('qCaption').textContent=txt;
- const lit=Math.min(need,q.hits+((sw?caught:win)?1:0));
+ const lit=Math.min(need,q.hits+(win?1:0));
  [...steps.children].forEach((el,i)=>el.tagName==='I'&&el.classList.toggle('hit',i<lit));
  $('qPower').firstElementChild.style.transform='scaleX('+power.toFixed(2)+')';
 }
@@ -191,8 +193,10 @@ function drawFrame(now){
  if(!page)advanceKeys(dt);
  tick(dt);idleReel(dt);
  // 收竿待机或抛竿等鱼、且手/线轮/方向键都没在操作时才算空置，交给音频层慢放纯音乐。
- const ph=current(),musicIdle=(ph==='ready'||ph==='waiting')&&!finger&&!reelFinger&&!swipe&&!heldKeys.size;
+ const ph=current(),musicIdle=(ph==='ready'||ph==='waiting')&&!finger&&!reelFinger&&!heldKeys.size;
  audio.update(T,State.E.rain,musicIdle);
+ // 白天/黑夜按中国时间实时走：跨过时段边界时刷新左上角的气候标签。
+ if(T-lastClimate>2){lastClimate=T;if(!$('hud').hidden&&!page)showClimate()}
  if(!page||bookPreview||refreshBack||now-mainTimer>=160){
   art.paint(ctx,W,H,R,bookPreview||State.S,T,State.E);mainTimer=now;
   if(refreshBack){let bg=$('backdrop');bg.hidden=window.innerWidth<=W+1;if(!bg.hidden){bg.width=160;bg.height=200;bg.getContext('2d').drawImage(scene,0,0,160,200)}refreshBack=false}

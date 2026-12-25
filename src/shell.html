@@ -10,7 +10,7 @@
 <body>
 <canvas id="backdrop" aria-hidden="true"></canvas>
 <main id="game" aria-label="我在钓鱼">
-<canvas id="scene" aria-label="点水面抛竿或收竿，浮漂点两下后完全沉没时点水面提竿，再在滑块经过绿区时按住向上滑动刺鱼，大型鱼要连续两次。左右拖动控竿，顺时针转动线轮收线，逆时针放线"></canvas>
+<canvas id="scene" aria-label="点水面抛竿或收竿，观察浮漂：轻顿是试探，完全沉没时向上滑拉杆，有鱼才会在滑块经过绿区时点屏幕提竿，大型鱼要连续两次。左右拖动控竿，顺时针转动线轮收线，逆时针放线"></canvas>
 <div id="hud">
 <div id="top">
 <button class="coin" id="coins" data-act="shop" aria-label="渔具店"></button>
@@ -20,7 +20,7 @@
 <div id="conditions"></div>
 <div id="fishing">
 <div id="tip" role="status" hidden></div>
-<div id="qte" hidden aria-label="提竿：滑块经过绿区时向上滑动，滑得越远越快鱼越容易被刺牢；大型鱼要连续成功两次">
+<div id="qte" hidden aria-label="提竿：滑块经过绿区时点击屏幕，点在绿区中心鱼更容易被刺牢；大型鱼要连续点中两次">
  <div id="qClock" aria-hidden="true"></div>
  <div class="q-lane"><div id="catchZone"></div><div id="cursor"></div></div>
  <div id="qCaption" role="status"></div>

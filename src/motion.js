@@ -4,13 +4,21 @@ const Motion = (() => {
  // Share the two low points between the antenna, its wake and the sound.
  const dipBeats = [.17, .535];
  function floatDip(s) {
-  if (s.phase === 'submerged' || s.phase === 'bite') return 1;
+  const kind = biteKinds[s.biteKind];
+  if (s.phase === 'submerged' || s.phase === 'bite') return kind ? kind.dip : 1;
   if (s.phase === 'waiting') return (s.resurface || 0) * clamp(1 - s.age / .26) ** 2;
   if (s.phase !== 'approach') return 0;
   const u = clamp(s.age / s.limit);
   const dip = (center, width) => Math.sin(Math.PI * clamp((u - center) / width + .5)) ** 2;
-  if (!s.willBite) return .21 * dip(.47, .82);
-  return .38 * dip(dipBeats[0], .30) + .61 * dip(dipBeats[1], .33) + clamp((u - .79) / .21) ** 1.65
+  if (!s.willBite) {
+   // 假口：试饵轻顿（慢小顿）/ 蹭线（急沉一下马上弹回）/ 小杂鱼急点（快速细碎点动）
+   if (s.falseKind === 'scratch') return .78 * Math.pow(dip(.46, .22), 1.4);
+   if (s.falseKind === 'jitter') return .12 * (Math.sin(u * Math.PI * 11) * .5 + .5) * (.35 + .65 * dip(.5, 1));
+   return .21 * dip(.47, .82)
+  }
+  // 真口：先轻顿两次（试探），末尾转成对应漂相——顿口半沉 / 黑漂全没 / 送漂上浮 / 走漂下沉并横移。
+  const target = kind ? kind.dip : 1;
+  return .38 * dip(dipBeats[0], .30) + .61 * dip(dipBeats[1], .33) + target * clamp((u - .79) / .21) ** 1.65
  }
 // 湖面统一透视（方案一）：远岸水线（地平线）在画面 .318 处，画面 .56 处作为近端基准（缩放 1）。
 // 水面上的点只有一条规律——屏幕高度与纵深缩放出自同一条公式：

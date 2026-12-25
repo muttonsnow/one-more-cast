@@ -29,10 +29,10 @@ function play(seed, seconds, sampleEvery, dumpFrom, dumpTo) {
     } else if (ph === 'ready') {
       if (s.age > 0.1) { cast(); counts.casts++; }
     } else if (ph === 'submerged') {
-      if (s.age < s.limit && !s.q) { beginBite(); counts.bites++; }
+      if (s.age < s.limit) { liftRod(); counts.bites++; }
     } else if (ph === 'bite') {
       const q = s.q;
-      if (q && s.age >= q.armed && s.age >= q.blocked && Math.abs(q.point - q.center) <= q.half * 0.55) { beginSwipe(); releaseSwipe(0.75); }
+      if (q && s.age >= q.armed && s.age >= q.blocked && Math.abs(q.point - q.center) <= q.half * 0.55) tapQTE();
     } else if (ph === 'fight') {
       if (s.stamina === 0) {
         if (!s.finished) { if (s.distance > 0.6) pushLine(1); else beginLift(); }
@@ -173,8 +173,8 @@ function miss(seed, seconds) {
       if (page) act('close');
       else if (ph === 'ready') { if (s.age > 0.1) { cast(); counts.casts++; } }
       else if (ph === 'submerged') {
-        // odd attempts: never strike; even attempts: strike at once but never tap
-        if (attempts % 2 === 0 && s.age < 0.05) { beginBite(); counts.lateStrikes++; }
+        // odd attempts: never lift the rod; even attempts: lift at once (hook → QTE) but never tap
+        if (attempts % 2 === 0 && s.age < 0.05) { liftRod(); counts.lateStrikes++; }
         else if (attempts % 2 === 1 && s.age > s.limit - 0.02) counts.skips++;
       }
       tick(dt);
@@ -286,10 +286,10 @@ function gauge(seed, seconds) {
     } else if (s.phase === 'ready') {
       if (s.age > 0.1) cast();
     } else if (s.phase === 'submerged') {
-      if (s.age < s.limit && !s.q) beginBite();
+      if (s.age < s.limit) liftRod();
     } else if (s.phase === 'bite') {
       const q = s.q;
-      if (q && s.age >= q.armed && s.age >= q.blocked && Math.abs(q.point - q.center) <= q.half * 0.55) { beginSwipe(); releaseSwipe(0.75); }
+      if (q && s.age >= q.armed && s.age >= q.blocked && Math.abs(q.point - q.center) <= q.half * 0.55) tapQTE();
     } else if (s.phase === 'fight') {
       if (s.stamina === 0) {
         if (!s.finished) { if (s.distance > 0.6) pushLine(1); else beginLift(); }
@@ -403,8 +403,7 @@ async function resume(seed) {
   };
 }
 
-// New-build only: bite QTE is an upward swipe. Swiping up while the marker crosses the
-// green zone sets the hook; a longer, faster swipe raises the opening stamina damage.
+// New-build only: 提竿流程 = 观察浮漂 → 上滑拉杆（有动画）→ 真口才进入点击式提竿 QTE；空竿只把竿拉起。
 function qte(seed) {
   const cur = () => (typeof State !== 'undefined') ? State : { P: P, S: S, E: E };
   const dt = 1 / 60;
@@ -412,46 +411,55 @@ function qte(seed) {
   T = 0; enter(0, seed); T = 0;
   const S = cur().S, game = $('game'), qteEl = $('qte'), cap = $('qCaption'), powerBar = document.querySelector('#qPower i');
   const step = (n = 1) => { for (let i = 0; i < n; i++) { S.age += dt; moveQTE(dt); } };
+  const tickN = (n = 1) => { for (let i = 0; i < n; i++) tick(dt); };
   const inZone = () => Math.abs(S.q.point - S.q.center) <= S.q.half * .55;
   const readyZone = () => { for (let i = 0; i < 600; i++) { if (S.age >= S.q.armed && S.age >= S.q.blocked && inZone()) return true; step(); } return false; };
-  const begin = () => {
-    Object.assign(S, { phase: 'submerged', age: .1, limit: 1, fish: { id: 1, kg: 3 }, distance: 10, initial: 10, fx: .5, target: .2, tries: 1 });
-    beginBite();
-  };
   const ev = (type, x, y) => game.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, button: 0, pointerId: 1, clientX: x, clientY: y }));
-  begin();
-  const info = { hasArrow: !!$('qArrow'), qteHidden: qteEl.hidden, caption: cap.textContent, aria: qteEl.getAttribute('aria-label') };
-  // A plain tap or tiny nudge must not set the hook.
-  ev('pointerdown', 180, 420); ev('pointerup', 180, 420);
-  const tap = { hits: S.q.hits, miss: S.q.miss, phase: S.phase, caption: cap.textContent };
-  // A long upward swipe that misses the green zone is rejected with feedback.
+  const swipeUp = () => { ev('pointerdown', 180, 560); ev('pointermove', 180, 500); ev('pointermove', 180, 420); ev('pointerup', 180, 420); };
+  const tapAt = (x = 180, y = 300) => { ev('pointerdown', x, y); ev('pointerup', x, y); };
+  // 1) 空竿：等鱼阶段向上滑 → 拉杆动画（无鱼）→ 动画结束只是把竿收回来，不进 QTE
+  Object.assign(S, { phase: 'waiting', age: .2, limit: 3, fish: { id: 1, kg: 3 }, distance: 10, initial: 10, fx: .5, target: .2, tries: 1 });
+  sync();
+  swipeUp();
+  const emptyLift = { phase: S.phase, hookFish: S.hookFish, qteHidden: qteEl.hidden, limit: S.limit };
+  tickN(40);
+  const emptyEnd = { phase: S.phase, page, toast: $('toast').textContent.trim(), toastHidden: $('toast').hidden, qteHidden: qteEl.hidden };
+  // 2) 真口：浮漂完全沉没（submerged）时向上滑 → 拉杆动画 → 动画结束自动进入提竿 QTE
+  Object.assign(S, { phase: 'submerged', age: .1, limit: 1, fish: { id: 1, kg: 3 }, distance: 10, initial: 10, fx: .5, target: .2, tries: 1 });
+  sync();
+  swipeUp();
+  const hookLift = { phase: S.phase, hookFish: S.hookFish, qteHidden: qteEl.hidden };
+  tickN(40);
+  const info = { hasArrow: !!$('qArrow'), qteHidden: qteEl.hidden, caption: cap.textContent, aria: qteEl.getAttribute('aria-label'), phase: S.phase };
+  // 3) 点在绿区外：记一次失误，不改变阶段
   step(8);
   for (let i = 0; i < 240 && Math.abs(S.q.point - S.q.center) <= S.q.half + .08; i++) step();
-  ev('pointerdown', 180, 520); ev('pointermove', 180, 420); ev('pointermove', 180, 280); ev('pointerup', 180, 280);
+  tapAt();
   const off = { hits: S.q.hits, miss: S.q.miss, phase: S.phase, caption: cap.textContent, state: qteEl.dataset.state };
-  // Weak in-zone swipe.
-  step(6); const okWeak = readyZone();
-  ev('pointerdown', 180, 470); ev('pointermove', 180, 425);
-  const live = { caption: cap.textContent, power: powerBar.style.transform, state: qteEl.dataset.state };
-  ev('pointerup', 180, 425);
-  const weak = { ok: okWeak, phase: S.phase, stamina: S.stamina, notice: S.notice, live };
-  // Long, fast in-zone swipe.
-  begin(); const okStrong = readyZone();
-  ev('pointerdown', 180, 640); ev('pointermove', 180, 430); ev('pointermove', 180, 220);
-  const liveStrong = { caption: cap.textContent, power: powerBar.style.transform };
-  ev('pointerup', 180, 220);
-  const strong = { ok: okStrong, phase: S.phase, stamina: S.stamina, notice: S.notice, live: liveStrong };
-  // Big fish (≥5 kg) needs two successful in-zone swipes; damage from both adds up.
-  Object.assign(S, { phase: 'submerged', age: .1, limit: 1, fish: { id: 2, kg: 8 }, distance: 10, initial: 10, fx: .5, target: .2, tries: 1 });
+  // 4) 点在绿区边缘：刺中，但起手优势小
+  step(30); const okWeak = readyZone();
+  for (let i = 0; i < 240 && Math.abs(S.q.point - S.q.center) < S.q.half * .8; i++) step();
+  const weakEdge = Math.abs(S.q.point - S.q.center) / S.q.half;
+  tapAt();
+  const weak = { ok: okWeak, edge: weakEdge, phase: S.phase, stamina: S.stamina, notice: S.notice, kick: S.q ? S.q.kickPower : null };
+  // 5) 点在绿区正中：完美提竿，起手优势最大
+  Object.assign(S, { phase: 'hook', hookFish: true, age: .5, limit: .46, fish: { id: 1, kg: 3 }, distance: 10, initial: 10, fx: .5, target: .2, tries: 1 });
+  beginBite();
+  const okStrong = readyZone();
+  for (let i = 0; i < 600 && Math.abs(S.q.point - S.q.center) > S.q.half * .06; i++) step();
+  tapAt();
+  const strong = { ok: okStrong, phase: S.phase, stamina: S.stamina, notice: S.notice, kick: S.q ? S.q.kickPower : null };
+  const qteHiddenAfter = qteEl.hidden;
+  // 6) 大型鱼（≥5 kg）要连续点中两次；两次伤害累计
+  Object.assign(S, { phase: 'hook', hookFish: true, age: .5, limit: .46, fish: { id: 2, kg: 8 }, distance: 10, initial: 10, fx: .5, target: .2, tries: 1 });
   beginBite();
   const pips = () => [...document.querySelectorAll('#qSteps>i')];
   const bigInfo = { need: S.q.need, pips: pips().length, caption: cap.textContent };
-  const swipeUp = () => { ev('pointerdown', 180, 520); ev('pointermove', 180, 430); ev('pointerup', 180, 430); };
-  step(6); const okBig1 = readyZone(); swipeUp();
+  step(6); const okBig1 = readyZone(); tapAt();
   const bigFirst = { ok: okBig1, phase: S.phase, hits: S.q.hits, damage: S.q.damage, caption: cap.textContent, lit: pips().filter(p => p.classList.contains('hit')).length };
-  step(8); const okBig2 = readyZone(); swipeUp();
+  step(8); const okBig2 = readyZone(); tapAt();
   const bigSecond = { ok: okBig2, phase: S.phase, hits: S.q.hits, damage: S.q.damage, stamina: S.stamina, notice: S.notice, lit: pips().filter(p => p.classList.contains('hit')).length };
-  return { info, tap, off, weak, strong, big: { info: bigInfo, first: bigFirst, second: bigSecond }, phase: S.phase, qteHidden: qteEl.hidden };
+  return { emptyLift, emptyEnd, hookLift, info, off, weak, strong, qteHiddenAfter, big: { info: bigInfo, first: bigFirst, second: bigSecond }, phase: S.phase, qteHidden: qteEl.hidden };
 }
 
 // New-build only: the map menu exposes the big-fish test scene (kind 3), travelling

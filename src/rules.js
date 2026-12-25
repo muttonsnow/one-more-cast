@@ -8,8 +8,14 @@ let didCast=false;
 // 上钩前等待：从抛竿到浮漂完全沉没平均约 7 秒。先按剩余时间等鱼，给最后一次试探留约 1.75 秒；
 // 活饵、聚鱼窝、空塘沿用原倍率，并限制在 2–35 秒内。
 const BITE_DELAY=7,APPROACH_LEAD=1.75;
+// 白天/黑夜影响鱼口：夜晚等口更久、口更轻，但大鱼/稀有鱼更敢靠岸；清晨黄昏（twilight）鱼口最好。
+function nightMood(){
+ const n=DayNight.night(),twilight=Math.sin(Math.PI*n);
+ return {night:n,twilight,dark:n*(1-twilight)}
+}
 function biteDelay(){
- const mult=(State.S.castingBait===3?.56:1)*(has(0)?.65:1)*(State.E.poor?3.7:1);
+ const {dark,twilight}=nightMood();
+ const mult=(State.S.castingBait===3?.56:1)*(has(0)?.65:1)*(State.E.poor?3.7:1)*(1+.30*dark)*(1-.14*twilight);
  return clamp(BITE_DELAY*mult,2,35);
 }
 
@@ -17,7 +23,7 @@ function biteDelay(){
 function resetState(aim=0){
  fx.clearControls();
  for(const k of Object.keys(State.S))delete State.S[k];
- Object.assign(State.S,{phase:'ready',age:0,aim,target:aim,fx:.5,dir:1,fish:null,distance:9,initial:9,tension:0,tries:0,limit:0,biteLeft:0,castingBait:0,feedAge:1,feedForce:0,follow:0,chased:false});
+ Object.assign(State.S,{phase:'ready',age:0,aim,target:aim,fx:.5,dir:1,fish:null,distance:9,initial:9,tension:0,tries:0,limit:0,biteLeft:0,castingBait:0,feedAge:1,feedForce:0,follow:0,chased:false,hookFish:false});
 }
 function enter(kind,seed=randomSeed()){
  let season=cnSeason();
@@ -25,7 +31,7 @@ function enter(kind,seed=randomSeed()){
  resetState();fx.refreshBack();fx.sync();
 }
 function phase(p,limit=0){
- if(p==='submerged'||p==='fight'||p==='landed'||p==='escaped')fx.clearControls();State.S.phase=p;State.S.age=0;State.S.limit=limit;fx.sync();
+ if(p==='submerged'||p==='hook'||p==='fight'||p==='landed'||p==='escaped')fx.clearControls();State.S.phase=p;State.S.age=0;State.S.limit=limit;fx.sync();
 }
 function weather(dt){
  let a=State.E.played/39,i=Math.floor(a),f=clamp((a-i-.47)/.53);f=f*f*(3-2*f);
@@ -40,9 +46,12 @@ function fishPool(){
  return species.map((sp,id)=>id).filter(i=>species[i].seasons.includes(State.E.season)&&species[i].sites.includes(State.E.kind))
 }
 function chooseFish(b){
+ const {dark,twilight}=nightMood();
  let ids=fishPool(),weights=ids.map(id=>{
  let f=species[id],scale=[[1,.59,.108,.013],[1,1.32,.85,.095],[1,1.06,.55,.06],[1,1,1,.35]][State.E.kind][f.rarity];
- return scale*(b===f.bait?2.1:1)*(id===7&&has(3)?6:1)*(State.E.depth>4&&f.rarity>0?1.15:1)
+ // 夜晚：常见鱼口变少、少见/稀有/传说鱼权重上升；清晨黄昏整体略好口。
+ const mood=(f.rarity>0?1+.38*dark:1-.22*dark)*(1+.14*twilight);
+ return scale*(b===f.bait?2.1:1)*(id===7&&has(3)?6:1)*(State.E.depth>4&&f.rarity>0?1.15:1)*mood
  });
  let n=Math.random()*weights.reduce((a,v)=>a+v,0);return ids.find((id,i)=>(n-=weights[i])<0)??ids[0];
 }
@@ -70,24 +79,42 @@ function waitFish(){
  State.S.resurface=Motion.floatDip(State.S);
  if(!(State.S.biteLeft>0))State.S.biteLeft=biteDelay();
  phase('waiting',Math.max(.12,State.S.biteLeft-APPROACH_LEAD));
- if(!State.P.total&&!State.S.tries)fx.showCue('watch','浮漂轻顿两次，沉没后点水面','等浮漂完全沉没再点水面提竿')
+ if(!State.P.total&&!State.S.tries)fx.showCue('watch','浮漂轻顿后完全沉没，再向上滑拉杆','浮漂完全沉没后向上滑拉杆')
 }
 function approach(){
  let id=chooseFish(State.S.castingBait),f=species[id],b=State.S.castingBait;
- // 钩位配件决定入口：细刃小钩 +9%，粗条大钩 −6%。
- let chance=(f.chance+(b===f.bait?13:0)+(b===3?20:0)+(has(0)?9:0)+gearNow().hook.chance)/100;
+ const {dark,twilight}=nightMood();
+ // 钩位配件决定入口：细刃小钩 +9%，粗条大钩 −6%；夜晚口轻 −20%，清晨黄昏好口 +14%。
+ let chance=(f.chance+(b===f.bait?13:0)+(b===3?20:0)+(has(0)?9:0)+gearNow().hook.chance)/100*(1-.20*dark)*(1+.14*twilight);
  State.S.tries++;State.S.willBite=(!State.P.total&&State.S.tries===1)||State.S.tries>=3||Math.random()<chance;
  State.S.fish=makeFish(id);
+ // 每次试探/咬钩随机一种漂相：真口 4 种（顿口/黑漂/送漂/走漂），假口 3 种（试饵轻顿/蹭线/杂鱼急点）。
+ State.S.biteKind=pickKind(biteKinds);State.S.falseKind=pickKind(falseKinds);
  phase('approach',State.S.willBite?1.87+Math.random()*.34-.35*fishLoad(State.S.fish):.73)
 }
 function takeFloat(){
  // 漂座配件决定读口窗口：细尾漂 +0.35 秒，粗尾夜光漂 −0.18 秒（保底 0.4 秒）。
- const windowTime=Math.max(.4,(State.P.total?1.07-.36*fishLoad(State.S.fish):1.4)+gearNow().float.window);
- phase('submerged',windowTime+(has(5)?1.2:0));
- fx.audio('plop');fx.buzz(24)
+ // 不同漂相窗口不同：顿口短（要快），黑漂最长，送漂/走漂居中。
+ const kind=biteKinds[State.S.biteKind]||biteKinds.hei;
+ const base=Math.max(.4,(State.P.total?1.07-.36*fishLoad(State.S.fish):1.4)+gearNow().float.window);
+ const windowTime=Math.max(.28,base*kind.window)+(has(5)?1.2:0);
+ phase('submerged',windowTime);
+ fx.audio('plop');fx.buzz(24);
+ fx.showCue('lift',icon('hook')+kind.cue,kind.cue)
+}
+// 真实钓鱼的提竿：观察浮漂后自己决定何时向上滑拉杆。
+// 只有浮漂完全沉没（submerged，鱼已吞钩）才算真口；在等鱼/试探阶段就拉杆只会空竿。
+function liftRod(){
+ if(fx.inPage())return;
+ const p=current();
+ if(p!=='waiting'&&p!=='approach'&&p!=='submerged')return;
+ const fish=p==='submerged';
+ State.S.hookFish=fish;
+ fx.hideToast();fx.audio('cast');fx.buzz(fish?28:16);
+ phase('hook',fish?.46:.4)
 }
 function releaseLine(msg){
- const stow=current()==='waiting'||current()==='approach'?
+ const stow=current()==='waiting'||current()==='approach'||current()==='hook'?
   {target:State.S.target,depth:.49+clamp((State.S.initial-State.S.distance)*.011,-.072,.082)}:null;
  resetState(State.S.aim);State.S.stow=stow;
  if(State.P.bait&&!State.P.stock[State.P.bait])State.P.bait=0;State.save();fx.sync();if(msg)fx.toast(msg)
@@ -172,6 +199,12 @@ function tick(dt){
   for(const at of Motion.dipBeats)if(State.S.age-dt<at*State.S.limit&&State.S.age>=at*State.S.limit)fx.audio('dip')
  }
  if(current()==='bite')fx.fight().moveQTE(dt);
+ if(current()==='hook'&&State.S.age>=State.S.limit){
+  // 拉杆动画结束：真口进入提竿 QTE（点击屏幕），空竿只是把竿收回来。
+  if(State.S.hookFish)fx.fight().beginBite();
+  else{releaseLine();fx.toast(icon('hook')+'空竿，没鱼',1500)}
+  return
+ }
  if(State.S.age<State.S.limit)return;
  switch(current()){
  case 'casting':State.S.stow=null;fx.audio('plop');waitFish();break;
@@ -185,6 +218,6 @@ function tick(dt){
  case 'bite':fx.fight().missBite('没钩稳，等下一口');break;
  }
 }
-return {resetState,enter,phase,weather,fishPool,chooseFish,makeFish,cast,waitFish,approach,takeFloat,releaseLine,land,keep,encounter,tick,biteDelay,
+return {resetState,enter,phase,weather,fishPool,chooseFish,makeFish,cast,waitFish,approach,takeFloat,liftRod,releaseLine,land,keep,encounter,tick,biteDelay,
  get didCast(){return didCast}};
 }

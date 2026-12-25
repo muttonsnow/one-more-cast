@@ -120,101 +120,94 @@ function startFight(engine, state, fish) {
   assert.equal(read({ tension: 40, swim: 'return' }), 'wind');
 }
 
-// --- 3. QTE: one upward swipe through the green zone hooks the fish; power sets initial damage ---
+// --- 3. 提竿 QTE 改成点击屏幕：点在绿区正中起手最有力，点偏记失误 ---
 {
   const { engine, state, log } = setup();
   const S = state.S;
-  Object.assign(S, { phase: 'submerged', age: .1, limit: 1, fish: { id: 1, kg: 3 }, distance: 10, initial: 10, fx: .5, target: .2, tries: 1 });
+  Object.assign(S, { phase: 'hook', hookFish: true, age: .1, limit: .46, fish: { id: 1, kg: 3 }, distance: 10, initial: 10, fx: .5, target: .2, tries: 1 });
+  // 拉杆动画没结束（仍是 hook 且未到 limit）时不进入 QTE
+  engine.beginBite();
+  assert.equal(S.phase, 'hook', 'QTE must wait until the lift animation ends');
+  // 拉杆是空竿（hookFish=false）时也不会进入 QTE
+  Object.assign(S, { phase: 'hook', hookFish: false, age: .5 });
+  engine.beginBite();
+  assert.equal(S.phase, 'hook', 'an empty lift never enters the QTE');
+  Object.assign(S, { phase: 'hook', hookFish: true, age: .5 });
   engine.beginBite();
   assert.equal(S.phase, 'bite');
   assert.ok(S.q && S.q.hits === 0);
-  let swipes = 0;
+  let taps = 0;
   for (let i = 0; i < 600 && S.phase === 'bite'; i++) {
     S.age += DT; engine.moveQTE(DT);
     const q = S.q;
-    if (S.age >= q.armed && S.age >= q.blocked && Math.abs(q.point - q.center) <= q.half * .55) { engine.beginSwipe(); engine.swipeMove(.6); engine.releaseSwipe(.6); swipes++; }
+    if (S.age >= q.armed && S.age >= q.blocked && Math.abs(q.point - q.center) <= q.half * .55) { engine.tapQTE(); taps++; }
   }
   assert.equal(S.phase, 'fight');
-  assert.equal(swipes, 1);
+  assert.equal(taps, 1);
   assert.ok(S.stamina > 0 && S.stamina < 100);
   assert.ok(log.includes('audio:strike'));
   assert.ok(S.notice.includes('提竿') && S.notice.endsWith('！'), 'strike notice should be a qualitative cue: ' + S.notice);
-  assert.ok(!/\d/.test(S.notice) && !S.notice.includes('暴击') && !S.notice.includes('体力'), 'strike notice must not show numbers or crit wording: ' + S.notice);
-  // timing also counts when the marker sweeps through the zone while finger is already down
+  assert.ok(!/\d/.test(S.notice) && !S.notice.includes('暴击') && !S.notice.includes('体力'), 'strike notice must show no numbers or crit wording: ' + S.notice);
+  // 点击精度决定起手伤害：正中 14、绿区边缘 4
   {
-    const { engine: e4, state: st4 } = setup();
-    const S4 = st4.S;
-    Object.assign(S4, { phase: 'submerged', age: .1, limit: 1, fish: { id: 1, kg: 3 }, distance: 10, initial: 10, fx: .5, target: .2, tries: 1 });
-    e4.beginBite();
-    S4.age += .3; e4.moveQTE(.3);
-    for (let i = 0; i < 240 && Math.abs(S4.q.point - S4.q.center) <= S4.q.half + .08; i++) { S4.age += DT; e4.moveQTE(DT); }
-    assert.ok(Math.abs(S4.q.point - S4.q.center) > S4.q.half + .08);
-    e4.beginSwipe();
-    assert.equal(S4.q.swipe.wasInZone, false);
-    for (let i = 0; i < 240 && !S4.q.swipe.wasInZone; i++) { S4.age += DT; e4.moveQTE(DT); }
-    assert.equal(S4.q.swipe.wasInZone, true, 'marker passing through the green zone counts during a swipe');
-    e4.releaseSwipe(.5);
-    assert.equal(S4.phase, 'fight');
-  }
-  // swipe power scales initial stamina damage: stronger swipe -> lower starting stamina
-  {
-    const strikeWith = power => {
+    const strikeWith = frac => {
       const g = setup(), sg = g.state.S;
-      Object.assign(sg, { phase: 'submerged', age: .1, limit: 1, fish: { id: 1, kg: 3 }, distance: 10, initial: 10, fx: .5, target: .2, tries: 1 });
+      Object.assign(sg, { phase: 'hook', hookFish: true, age: .5, limit: .46, fish: { id: 1, kg: 3 }, distance: 10, initial: 10, fx: .5, target: .2, tries: 1 });
       g.engine.beginBite();
-      for (let i = 0; i < 600 && Math.abs(sg.q.point - sg.q.center) > sg.q.half * .55; i++) { sg.age += DT; g.engine.moveQTE(DT); }
-      assert.ok(Math.abs(sg.q.point - sg.q.center) <= sg.q.half * .55);
-      g.engine.beginSwipe(); g.engine.releaseSwipe(power);
+      for (let i = 0; i < 600 && Math.abs(sg.q.point - sg.q.center) > sg.q.half * frac; i++) { sg.age += DT; g.engine.moveQTE(DT); }
+      assert.ok(Math.abs(sg.q.point - sg.q.center) <= sg.q.half * frac);
+      sg.age += .2; // 过了 armed / blocked
+      g.engine.tapQTE();
       assert.equal(sg.phase, 'fight');
       return { stamina: sg.stamina, notice: sg.notice, engine: g.engine, pulse: sg.pulse, spark: sg.spark, kick: sg.q ? sg.q.kickPower : null };
     };
-    const weak = strikeWith(0), strong = strikeWith(1);
-    assert.equal(weak.stamina, 100 - 4);
-    assert.equal(strong.stamina, 100 - 14);
+    const weak = strikeWith(.9), strong = strikeWith(.02);
+    assert.ok(strong.stamina < weak.stamina, 'center hit should deal more opening damage than an edge hit');
+    assert.ok(weak.stamina <= 100 - 4 && strong.stamina >= 100 - 14);
     assert.equal(strong.engine.hookDamage(1), 14);
     assert.equal(strong.engine.hookDamage(0), 4);
     assert.equal(strong.engine.hookDamage(.5), 9);
-    // 每次上滑松手都会记录该次力度，竿梢据此上拉（0 力度也会落一次记录）
-    assert.equal(weak.kick, 0);
-    assert.equal(strong.kick, 1);
-    assert.ok(weak.notice.includes('提竿成功') && !/\d/.test(weak.notice), weak.notice);
+    // 每次点击都记录力度与时刻，竿梢据此小颤（点偏力度为 .35）
+    assert.ok(weak.kick > 0 && strong.kick > weak.kick, 'center tap should record a stronger rod kick: ' + strong.kick + ' vs ' + weak.kick);
     assert.ok(strong.notice.includes('完美提竿') && !/\d/.test(strong.notice), strong.notice);
-    assert.ok(strong.pulse > weak.pulse && strong.spark > weak.spark, 'stronger swipe should drive stronger visual feedback');
+    assert.ok(weak.notice.includes('提竿成功') && !/\d/.test(weak.notice), weak.notice);
+    assert.ok(strong.pulse > weak.pulse && strong.spark > weak.spark, 'center tap should drive stronger visual feedback');
   }
-  // a swipe that never crosses the green zone is rejected without changing phase
+  // 点在绿区外记一次失误、不改变阶段
   const { engine: e2, state: st2, log: log2 } = setup();
   const S2 = st2.S;
-  Object.assign(S2, { phase: 'submerged', age: .1, limit: 1, fish: { id: 1, kg: 3 }, distance: 10, initial: 10, fx: .5, target: 0, tries: 1 });
+  Object.assign(S2, { phase: 'hook', hookFish: true, age: .5, limit: .46, fish: { id: 1, kg: 3 }, distance: 10, initial: 10, fx: .5, target: 0, tries: 1 });
   e2.beginBite();
   S2.age += .5; e2.moveQTE(.5);
   for (let i = 0; i < 120 && Math.abs(S2.q.point - S2.q.center) <= S2.q.half + .015; i++) { S2.age += DT; e2.moveQTE(DT); }
-  e2.beginSwipe(); e2.releaseSwipe(.7);
+  S2.age += .2;
+  e2.tapQTE();
   assert.equal(S2.q.hits, 0);
   assert.equal(S2.q.miss, 1);
   assert.equal(S2.phase, 'bite');
-  assert.equal(S2.q.feedback, '滑块没经过绿区，再滑一次');
+  assert.equal(S2.q.feedback, '没点在绿区，等滑块再过绿区再点');
   assert.ok(log2.includes('audio:tap'));
-  // three wild swipes lose the bite
+  // 三次点偏鱼跑掉
   const { engine: e3, state: st3, log: log3 } = setup();
   const S3 = st3.S;
-  Object.assign(S3, { phase: 'submerged', age: .1, limit: 1, fish: { id: 1, kg: 3 }, distance: 10, initial: 10, fx: .5, target: 0, tries: 1 });
+  Object.assign(S3, { phase: 'hook', hookFish: true, age: .5, limit: .46, fish: { id: 1, kg: 3 }, distance: 10, initial: 10, fx: .5, target: 0, tries: 1 });
   e3.beginBite();
   for (let k = 0; k < 3; k++) {
     S3.age += .5; e3.moveQTE(.5);
     for (let i = 0; i < 120 && Math.abs(S3.q.point - S3.q.center) <= S3.q.half + .015; i++) { S3.age += DT; e3.moveQTE(DT); }
-    e3.beginSwipe(); e3.releaseSwipe(.7);
+    S3.age += .3;
+    if (k < 2) e3.tapQTE(); else { const q = S3.q; e3.tapQTE(); assert.equal(q.hits, 0); assert.equal(q.miss, 3); }
   }
-  assert.equal(S3.q.hits, 0);
-  assert.equal(S3.q.miss, 3);
+  assert.equal(S3.q, null, 'missBite clears the QTE state');
   assert.ok(log3.includes('waitFish'));
   assert.ok(log3.some(x => x.includes('提竿没抓准')));
 }
 
-// --- 3b. big fish (≥5 kg) needs two successful in-zone strikes; small/medium one ---
+// --- 3b. big fish (≥5 kg) needs two in-zone taps; small/medium one ---
 {
   const needFor = kg => {
     const { engine, state } = setup();
-    Object.assign(state.S, { phase: 'submerged', age: .1, limit: 1, fish: { id: 2, kg }, distance: 10, initial: 10, fx: .5, target: .2, tries: 1 });
+    Object.assign(state.S, { phase: 'hook', hookFish: true, age: .5, limit: .46, fish: { id: 2, kg }, distance: 10, initial: 10, fx: .5, target: .2, tries: 1 });
     engine.beginBite();
     return state.S.q.need;
   };
@@ -225,7 +218,7 @@ function startFight(engine, state, fish) {
 
   const { engine, state, log } = setup();
   const S = state.S;
-  Object.assign(S, { phase: 'submerged', age: .1, limit: 1, fish: { id: 2, kg: 8 }, distance: 10, initial: 10, fx: .5, target: .2, tries: 1 });
+  Object.assign(S, { phase: 'hook', hookFish: true, age: .5, limit: .46, fish: { id: 2, kg: 8 }, distance: 10, initial: 10, fx: .5, target: .2, tries: 1 });
   engine.beginBite();
   assert.equal(S.phase, 'bite');
   assert.equal(S.q.need, 2);
@@ -233,28 +226,29 @@ function startFight(engine, state, fish) {
   const waitZone = () => {
     for (let i = 0; i < 600; i++) {
       const q = S.q;
-      if (S.age >= q.armed && S.age >= q.blocked && Math.abs(q.point - q.center) <= q.half * .55) return;
+      if (S.age >= q.armed && S.age >= q.blocked && Math.abs(q.point - q.center) <= q.half * .35) return;
       S.age += DT; engine.moveQTE(DT);
     }
     throw new Error('never reached green zone');
   };
   waitZone();
-  engine.beginSwipe(); engine.swipeMove(.5); engine.releaseSwipe(.5);
-  assert.equal(S.phase, 'bite', 'one strike should not hook a big fish');
+  engine.tapQTE();
+  assert.equal(S.phase, 'bite', 'one tap should not hook a big fish');
   assert.equal(S.q.hits, 1);
-  assert.equal(S.q.damage, 9);
-  assert.equal(S.q.kickPower, .5, 'each swipe release should record its power for the rod pull animation');
-  assert.ok(S.q.kickAt <= S.age, 'swipe release time should be recorded');
-  assert.ok(S.q.feedback.includes('补一竿'), S.q.feedback);
-  assert.ok(!log.includes('phase:fight'), 'fight should not start after the first strike');
+  assert.ok(S.q.damage >= 9, 'in-zone tap should deal opening damage: ' + S.q.damage);
+  const firstDamage = S.q.damage;
+  assert.ok(S.q.kickPower > .5, 'tap should record its precision for the rod flick');
+  assert.ok(S.q.kickAt <= S.age, 'tap time should be recorded');
+  assert.ok(S.q.feedback.includes('再点一下'), S.q.feedback);
+  assert.ok(!log.includes('phase:fight'), 'fight should not start after the first hit');
   waitZone();
-  engine.beginSwipe(); engine.swipeMove(1); engine.releaseSwipe(1);
+  engine.tapQTE();
   assert.equal(S.phase, 'fight');
   assert.equal(S.q.hits, 2);
-  assert.equal(S.q.damage, 23);
-  assert.equal(S.stamina, 100 - 23, 'big fish opening stamina should subtract both strikes');
+  assert.ok(S.q.damage > firstDamage, 'second hit adds damage');
+  assert.equal(S.stamina, 100 - S.q.damage, 'big fish opening stamina should subtract both hits');
   assert.ok(S.notice.includes('补竿') && !/\d/.test(S.notice) && !S.notice.includes('暴击'), S.notice);
-  assert.equal(log.filter(x => x === 'audio:strike').length, 1, 'strike sound only on the final strike');
+  assert.equal(log.filter(x => x === 'audio:strike').length, 1, 'strike sound only on the final hit');
 }
 
 // --- 4. a competent angler lands a fish; invariants hold every tick -------------
@@ -531,7 +525,7 @@ function startFight(engine, state, fish) {
   {
     const halfFor = hook => {
       const { engine, state } = setup(hook ? { gear: { hook } } : {});
-      Object.assign(state.S, { phase: 'submerged', age: .1, limit: 1, fish: { id: 2, kg: 6 }, distance: 10, initial: 10, fx: .5, target: .2, tries: 1 });
+      Object.assign(state.S, { phase: 'hook', hookFish: true, age: .5, limit: .46, fish: { id: 2, kg: 6 }, distance: 10, initial: 10, fx: .5, target: .2, tries: 1 });
       engine.beginBite();
       return state.S.q.half;
     };

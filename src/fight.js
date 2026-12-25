@@ -3,19 +3,19 @@
 // 所有表现与跨模块动作（清理输入、音效、震动、HUD、阶段切换、上岸）都经由 fx 回调。
 function createFight(fx){
 const S=State.S;
-// 上钩提竿 QTE：按住并向上滑动。滑动过程中滑块经过绿区即算抓准时机，
-// 滑得越远、越快，起手越有力（内部仍换算成 4–14 的初始优势，但界面只用震动、水花与
+// 提竿 QTE：拉杆动画结束后，若确实有鱼才进入这里。滑块经过绿区时点击屏幕即可刺鱼，
+// 点在绿区里越靠中心，起手越有力（内部仍换算成 4–14 的初始优势，但界面只用震动、水花与
 // 「完美/有力/提竿成功」这类定性反馈，不显示任何数值）。
 // 小型/中型鱼成功一次即可刺鱼；大型鱼（≥5 kg）要连续成功两次，优势累计。
 function beginBite(){
- if(fx.inPage()||current()!=='submerged'||S.age>=S.limit)return;
+ if(fx.inPage()||current()!=='hook'||!S.hookFish||S.age<S.limit)return;
  fx.clearControls();
  const starter=!State.P.total,load=fishLoad(S.fish),need=bodyTier(S.fish)===2?2:1;
  const q=S.q={
   hits:0,need,damage:0,miss:0,dir:Math.random()<.5?-1:1,timer:0,center:.5,
   // 钩位配件加宽绿区（中号韧钩 +12%）；滑块速度与路程仍按鱼重。
   half:clamp((starter?.175:.145)-.021*load+gearNow().hook.qte,.07,.28),pass:(starter?.63:.55)-.046*load,point:.5,until:0,feedback:'',
-  power:0,swipe:null,armed:0,blocked:0,kickAt:-9,kickPower:0
+  power:0,armed:0,blocked:0,kickAt:-9,kickPower:0
  };
  fx.hideToast();
  newPass(q);
@@ -34,11 +34,10 @@ function moveQTE(dt){
  // Reflect at both ends instead of slowing down near either edge.
  let offset=(q.start+q.dir*q.timer/q.pass+40)%2;
  q.point=1-Math.abs(1-offset);
- if(q.swipe&&inZone())q.swipe.wasInZone=true;
  fx.qteHUD()
 }
 function missBite(reason){
- if(S.q)S.q.swipe=null;
+ S.q=null;
  fx.clearControls();fx.audio(current()==='bite'?'snap':'eddy');fx.buzz(36);fx.waitFish();
  fx.toast(icon('hook')+reason,1600)
 }
@@ -46,50 +45,35 @@ function inZone(){
  const q=S.q;
  return !!q&&Math.abs(q.point-q.center)<=q.half+.015
 }
-// 起手优势只由滑动力度（距离+速度）决定：最轻 4，拉满 14（内部数值，界面只给定性反馈）。
+// 起手优势由点击时机决定：点在绿区正中最有力（14），贴边最轻（4）；界面只给定性反馈。
 // 钩位配件的 dmg 直接加在每次刺鱼的起手优势上（中号韧钩 +1，粗条大钩 +2）。
 function hookDamage(power){
  return Math.round(4+10*clamp(power,0,1)+(gearNow().hook.dmg||0))
 }
-function beginSwipe(){
- if(current()!=='bite'||!S.q)return;
- S.q.swipe={wasInZone:inZone()};
- S.q.power=0;S.q.until=0;S.q.feedback='';
- fx.qteHUD()
-}
-function swipeMove(power){
+// 点击精度：滑块中心与绿区中心的重合度，1=正中，0=绿区边缘。
+function precision(){
  const q=S.q;
- if(!q||!q.swipe||current()!=='bite')return;
- q.power=clamp(power,0,1);
- fx.qteHUD()
+ return clamp(1-Math.abs(q.point-q.center)/Math.max(.06,q.half+.06),0,1)
 }
-function swipeCancel(hint){
+// 提竿 QTE 改成点击屏幕：滑块经过绿区时点一下即可；点偏记一次失误，三次失误鱼跑掉。
+function tapQTE(){
  const q=S.q;
- if(!q||!q.swipe)return;
- q.swipe=null;q.power=0;
- if(hint&&current()==='bite'){q.feedback='向上滑得更远更快些';q.until=S.age+.62}
- fx.qteHUD()
-}
-function releaseSwipe(power){
- const q=S.q;
- if(!q||!q.swipe)return;
- if(current()!=='bite'){q.swipe=null;return}
- const caught=q.swipe.wasInZone;
- q.swipe=null;
- // 每次向上滑松手都记一下力度与时刻，竿梢据此做一次对应的上拉回落（art.js rod 的 bite 分支）。
- q.kickAt=S.age;q.kickPower=clamp(power,0,1);
- if(S.age<q.armed||S.age<q.blocked){q.power=0;fx.qteHUD();return}
- if(!caught){
-  q.miss++;q.blocked=S.age+.23;q.power=0;
+ if(fx.inPage()||current()!=='bite'||!q)return;
+ if(S.age<q.armed||S.age<q.blocked)return;
+ const win=inZone();
+ // 每次点击都让竿梢小颤一下（点中越正，颤得越有力；点偏也有一次轻抖反馈）。
+ q.kickAt=S.age;q.kickPower=win?precision():.35;
+ if(!win){
+  q.miss++;q.blocked=S.age+.24;q.power=0;
   if(q.miss>=3){missBite('提竿没抓准');return}
-  q.feedback='滑块没经过绿区，再滑一次';
-  q.until=S.age+.55;fx.audio('tap');fx.buzz(22);fx.qteHUD();return
+  q.feedback='没点在绿区，等滑块再过绿区再点';
+  q.until=S.age+.6;fx.audio('tap');fx.buzz(22);fx.qteHUD();return
  }
- const p=clamp(power,0,1);
+ const p=precision();
  q.hits++;q.power=p;q.damage=(q.damage||0)+hookDamage(p);
  if(q.hits<q.need){
   newPass(q);
-  q.feedback='刺中了！等滑块再过绿区，补一竿';
+  q.feedback='刺中了！等滑块再过绿区，再点一下';
   fx.audio('dip');fx.buzz(24);fx.qteHUD();return
  }
  strike(p)
@@ -418,5 +402,5 @@ function tickFight(dt){
  }
  waterMotion(dt);fx.battleHUD()
 }
-return {beginBite,moveQTE,beginSwipe,swipeMove,swipeCancel,releaseSwipe,hookDamage,strike,moveRod,pushLine,beginLift,tickFight,fishLoad,setFish,waterRead,advanceFish,pullFish,checkLine,missBite,dragCap};
+return {beginBite,moveQTE,tapQTE,hookDamage,strike,moveRod,pushLine,beginLift,tickFight,fishLoad,setFish,waterRead,advanceFish,pullFish,checkLine,missBite,dragCap};
 }

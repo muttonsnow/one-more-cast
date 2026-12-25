@@ -84,6 +84,8 @@ async function runScenario(htmlFile, fn, args) {
       if (!booted) await sleep(50);
     }
     if (!booted) throw new Error('game did not boot: ' + htmlFile);
+    // 固定白天，避免白天/黑夜罩色让像素断言随运行时刻变化。
+    await send('Runtime.evaluate', { expression: `typeof DayNight!=='undefined'&&DayNight.setHour(12)`, returnByValue: true });
     const expr = `(${fn.toString()})(${args.map(a => JSON.stringify(a)).join(',')})`;
     const r = await send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true });
     const details = r.result && r.result.exceptionDetails;

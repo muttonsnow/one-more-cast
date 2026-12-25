@@ -1,5 +1,20 @@
 // data.js — 静态玩法数据：稀有度、鱼饵名、钓点、强化词条、卸力档位与钓竿四部件。只读。
 const rarity = ['常见', '少见', '稀有', '传说'], baitNames = ['麦香饵', '玉米饵', '鲜虾饵', '活饵'];
+// 真口漂相（四种）：weight 为出现权重；window 为读口窗口倍率（顿口短、黑漂最长）；
+// dip 为浮漂下沉量（负数=送漂上浮，1=整支没入）；drift 为走漂时的横向漂移。
+const biteKinds = {
+ dun: { name: '顿口', weight: 36, window: .55, dip: .55, drift: 0, cue: '顿口！向上滑拉杆' },
+ hei: { name: '黑漂', weight: 30, window: 1, dip: 1, drift: 0, cue: '黑漂！向上滑拉杆' },
+ song: { name: '送漂', weight: 17, window: .8, dip: -.55, drift: 0, cue: '送漂！向上滑拉杆' },
+ xie: { name: '走漂', weight: 17, window: .85, dip: .85, drift: .055, cue: '走漂！向上滑拉杆' }
+};
+// 假口（没鱼，拉杆只会空竿）：试饵轻顿 / 蹭线急沉急回 / 小杂鱼急点。
+const falseKinds = { nibble: { weight: 40 }, scratch: { weight: 30 }, jitter: { weight: 30 } };
+function pickKind(table, rnd = Math.random) {
+ const keys = Object.keys(table), total = keys.reduce((a, k) => a + table[k].weight, 0);
+ let n = rnd() * total;
+ return keys.find(k => (n -= table[k].weight) < 0) || keys[0]
+}
 const spots = [['松影湾', '听泉渡', '映霞湾', '青石滩', '杉溪口'], ['鹤鸣洲', '鹿隐湖', '月牙汀', '白鹭湾', '雾岚岛'], ['碧波塘', '竹溪苑', '云湖场', '镜水湾', '金泉塘'], ['巨物湾', '试钓台', '大物塘', '深水湾', '长竿坡']];
 // 卸力档位：cap 为鱼把线拉过此张力时线杯开始打滑、自动出线的上限。
 // 越松出线越多但更护线；越紧出线少、张力更高，猛冲时硬收线更容易断线。
