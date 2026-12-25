@@ -110,9 +110,10 @@ function pageView(kind,arg,state){
  case 'settings':
  title='设置';coins=false;
  html=row('显示顶部控竿轨道','遛鱼时在屏幕顶部显示左右控竿轨道；关闭后隐藏，改看竿尖金色箭头与鱼的蓄力前摇（鱼线张力始终画在线轮缠线上）',`<button class="switch" role="switch" aria-checked="${State.P.showStamina!==false}" aria-label="显示顶部控竿轨道" data-act="stamina"><i></i></button>`)+
- row('声音','水声、鱼竿与线轮的提示音',`<button class="switch" role="switch" aria-checked="${audio.on}" aria-label="声音" data-act="sound"><i></i></button>`)+
+ row('声音','湖畔轻拍水声、闲置时的静心纯音乐，以及鱼竿与线轮提示音',`<button class="switch" role="switch" aria-checked="${audio.on}" aria-label="声音" data-act="sound"><i></i></button>`)+
  row('玩法说明','操作方式与钓具规则',button('help',icon('arrow'),'chev','',false,'查看玩法说明'))+
- `<div class="menu-line muted">${icon('cog')} 设置会自动保存在本机</div>`;
+ `<div class="menu-line muted">${icon('cog')} 设置会自动保存在本机</div>`+
+ `<div class="menu-line muted audio-credit">配乐 Meditation Impromptu 01/02 · Kevin MacLeod（CC BY 3.0）｜湖畔水声 Slap Alert（CC0）</div>`;
  break;
  case 'help':
  title='玩法说明';back='settings';coins=false;
