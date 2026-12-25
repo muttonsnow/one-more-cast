@@ -15,7 +15,7 @@ function beginBite(){
   hits:0,need,damage:0,miss:0,dir:Math.random()<.5?-1:1,timer:0,center:.5,
   // 钩位配件加宽绿区（中号韧钩 +12%）；滑块速度与路程仍按鱼重。
   half:clamp((starter?.175:.145)-.021*load+gearNow().hook.qte,.07,.28),pass:(starter?.63:.55)-.046*load,point:.5,until:0,feedback:'',
-  power:0,swipe:null,armed:0,blocked:0
+  power:0,swipe:null,armed:0,blocked:0,kickAt:-9,kickPower:0
  };
  fx.hideToast();
  newPass(q);
@@ -76,6 +76,8 @@ function releaseSwipe(power){
  if(current()!=='bite'){q.swipe=null;return}
  const caught=q.swipe.wasInZone;
  q.swipe=null;
+ // 每次向上滑松手都记一下力度与时刻，竿梢据此做一次对应的上拉回落（art.js rod 的 bite 分支）。
+ q.kickAt=S.age;q.kickPower=clamp(power,0,1);
  if(S.age<q.armed||S.age<q.blocked){q.power=0;fx.qteHUD();return}
  if(!caught){
   q.miss++;q.blocked=S.age+.23;q.power=0;

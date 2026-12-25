@@ -166,7 +166,7 @@ function startFight(engine, state, fish) {
       assert.ok(Math.abs(sg.q.point - sg.q.center) <= sg.q.half * .55);
       g.engine.beginSwipe(); g.engine.releaseSwipe(power);
       assert.equal(sg.phase, 'fight');
-      return { stamina: sg.stamina, notice: sg.notice, engine: g.engine, pulse: sg.pulse, spark: sg.spark };
+      return { stamina: sg.stamina, notice: sg.notice, engine: g.engine, pulse: sg.pulse, spark: sg.spark, kick: sg.q ? sg.q.kickPower : null };
     };
     const weak = strikeWith(0), strong = strikeWith(1);
     assert.equal(weak.stamina, 100 - 4);
@@ -174,6 +174,9 @@ function startFight(engine, state, fish) {
     assert.equal(strong.engine.hookDamage(1), 14);
     assert.equal(strong.engine.hookDamage(0), 4);
     assert.equal(strong.engine.hookDamage(.5), 9);
+    // 每次上滑松手都会记录该次力度，竿梢据此上拉（0 力度也会落一次记录）
+    assert.equal(weak.kick, 0);
+    assert.equal(strong.kick, 1);
     assert.ok(weak.notice.includes('提竿成功') && !/\d/.test(weak.notice), weak.notice);
     assert.ok(strong.notice.includes('完美提竿') && !/\d/.test(strong.notice), strong.notice);
     assert.ok(strong.pulse > weak.pulse && strong.spark > weak.spark, 'stronger swipe should drive stronger visual feedback');
@@ -240,6 +243,8 @@ function startFight(engine, state, fish) {
   assert.equal(S.phase, 'bite', 'one strike should not hook a big fish');
   assert.equal(S.q.hits, 1);
   assert.equal(S.q.damage, 9);
+  assert.equal(S.q.kickPower, .5, 'each swipe release should record its power for the rod pull animation');
+  assert.ok(S.q.kickAt <= S.age, 'swipe release time should be recorded');
   assert.ok(S.q.feedback.includes('补一竿'), S.q.feedback);
   assert.ok(!log.includes('phase:fight'), 'fight should not start after the first strike');
   waitZone();

@@ -575,7 +575,10 @@ function waterContact(h,s,t){
  }
  if(s.phase==='fight'){
   const view=Motion.fightLayout(s,h),dive=clamp(s.dive||0);
-  let x=s.fx,y=view.y/h+s.surge+bob;
+  let x=s.fx,y=view.y/h+s.surge+bob,depth=view.scale;
+  // 刚刺中时浮漂从提竿阶段的位置与大小平滑过渡到遛鱼视角（与竿梢过渡同一时长）。
+  const enter=1-ease(clamp(age/.42,0,1));
+  if(enter>0){x=lerp(.46+s.target*.28,x,1-enter);y=lerp(.49+bob,y,1-enter);depth=lerp(floatDepth(s),depth,1-enter)}
   if(s.stamina===0){
    x=lerp(x,.445,s.home||0);y=lerp(y,.60,s.home||0)
   }
@@ -588,7 +591,7 @@ function waterContact(h,s,t){
    x=lerp(x,.45,k);y-=.10*k*k
   }
   const power=(dive>.15?1.1+.8*dive:s.swim==='warn'?1.15:.55+.004*s.tension)*view.scale;
-  return {x,y,power,phase:t*10,depth:view.scale,dive}
+  return {x,y,power,phase:t*10,depth,dive}
  }
  const x=.46+s.target*.28,y=.49+bob+clamp((s.initial-s.distance)*.011,-.072,.082);
  const splash=s.phase==='submerged'||(s.phase==='waiting'&&s.landing);
@@ -653,6 +656,14 @@ function rod(w,h,s,t,hit){
   }
   if(s.counterFlash>0)ty-=h*.051*Math.sin(s.counterFlash*Math.PI)*s.heavy;
   if(s.finished){let lift=clamp(s.finishTime/.66);ty-=h*.15*lift}
+  // 提竿命中到遛鱼开头：先接住提竿时的抬竿姿态（按该次滑动力度），约 0.42 秒内平滑落回遛鱼姿态。
+  const enter=1-ease(clamp(age/.42,0,1));
+  if(enter>0){
+   const p0=clamp((s.q&&s.q.kickPower)||0,0,1),base=w*(.65+s.aim*.29+.016*Math.sin(t*1.2));
+   tx=lerp(tx,base+(w*.5-base)*(.52+.3*p0),enter);
+   ty=lerp(ty,h*(.318-.095*p0)+Math.sin(t*2)*2,enter);
+   tension=lerp(tension,.29+.2*p0,enter);
+  }
  }
  if(!cast&&!ready&&s.feedAge<.4&&!s.finished){
   const a=s.feedAge/.4,whip=Math.sin(a*Math.PI*2)*(1-a)*s.feedForce;
@@ -668,10 +679,12 @@ function rod(w,h,s,t,hit){
  if(s.phase==='bite'){
   // Snap the rod back on the player's strike, then keep a loaded bend.
   const lift=ease(age/.13),kick=lift*(1-ease((age-.13)/.24));
-  tx+=w*(.5-tx/w)*lift*.52;
-  ty-=h*(.046*lift+.093*kick);
-  tension=.29*lift+.26*kick;
-  pose={bx:w*.5,by:h*(.858-.035*kick),cx:tx*.5+w*.25+w*.08*tension,cy:h*(.60-.09*kick-.07*lift)}
+  // 每次向上滑：拖动中竿梢随力度（q.power）上抬，松手后按该次力度回落；大鱼补竿每一竿各抬一次。
+  const q=s.q||{},pull=Math.max(q.swipe?clamp(q.power||0,0,1):0,(q.kickPower||0)*(1-ease(clamp((age-(q.kickAt||0))/.3,0,1))));
+  tx+=w*(.5-tx/w)*(lift*.52+pull*.3);
+  ty-=h*(.046*lift+.093*kick+.095*pull);
+  tension=.29*lift+.26*kick+.2*pull;
+  pose={bx:w*.5,by:h*(.858-.035*kick-.02*pull),cx:tx*.5+w*.25+w*.08*tension,cy:h*(.60-.09*kick-.07*lift-.05*pull)}
  }
  const afloat=!ready&&!cast;
  const slack=fight?clamp((40-s.tension)/26):0;
