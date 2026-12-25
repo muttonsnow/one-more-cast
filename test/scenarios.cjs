@@ -816,5 +816,43 @@ async function rig(seed) {
   return out;
 }
 
-module.exports = { play, menus, miss, sites, boot, gauge, resume, qte, bigfish, settings, trend, drag, rig };
+// 统一湖面透视：在水面层画出同一套投影，量出水纹圈与下潜漩涡在不同纵深下的实际屏幕半径/压扁/线宽。
+// 下潜漩涡是唯一填充 rgba(8,38,52,…) 的椭圆；水纹圈取 ripple() 的两道主描边（#07405175 / #b5fff36e）。
+function ripple(seed) {
+ const cur = () => (typeof State !== 'undefined') ? State : { P: P, S: S, E: E };
+ enter(0, 4242);
+ const env = cur().E, w = 390, h = 844;
+ const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+ const cx = cv.getContext('2d');
+ const base = { phase: 'fight', stamina: 62, aim: 0, aimCenter: 0, band: .1, tension: 55, rushing: false, distance: 5, maxDistance: 20,
+  fish: { id: 0, kg: .5 }, heavy: .5, tier: 0, load: .3, bendSide: 0, surge: 0, home: 0, swim: 'pull', paceAge: 0, runLength: 1, runWarning: 1,
+  follow: 0, finished: false, finishTime: 0, counterFlash: 0, facing: 1, pulse: 0, age: 1.2, limit: 3, stow: null, target: 0, feedAge: 1,
+  feedForce: 0, initial: 9, tries: 1, q: null, dive: 0, fx: .5, drift: 0, power: .2, tailTime: 0, landing: false, willBite: false };
+ const read = (distance, dive) => {
+  const s = Object.assign({}, base, { distance, dive });
+  const rec = []; let pend = [];
+  const P = CanvasRenderingContext2D.prototype, oE = P.ellipse, oF = P.fill, oS = P.stroke;
+  const dF = Object.getOwnPropertyDescriptor(P, 'fillStyle'), dS = Object.getOwnPropertyDescriptor(P, 'strokeStyle');
+  Object.defineProperty(P, 'fillStyle', { configurable: true, get: dF.get, set(v) { this.__rawFill = v; dF.set.call(this, v); } });
+  Object.defineProperty(P, 'strokeStyle', { configurable: true, get: dS.get, set(v) { this.__rawStroke = v; dS.set.call(this, v); } });
+  P.ellipse = function (x, y, rx, ry, rot, a0, a1) { pend.push({ x, y, rx, ry }); return oE.apply(this, arguments); };
+  P.fill = function () { for (const p of pend) rec.push(Object.assign({ kind: 'fill', col: String(this.__rawFill) }, p)); pend = []; return oF.apply(this, arguments); };
+  P.stroke = function () { for (const p of pend) rec.push(Object.assign({ kind: 'stroke', col: String(this.__rawStroke), lw: this.lineWidth }, p)); pend = []; return oS.apply(this, arguments); };
+  try { art.paint(cx, w, h, 1, s, 1.3, env); }
+  finally {
+    P.ellipse = oE; P.fill = oF; P.stroke = oS;
+    Object.defineProperty(P, 'fillStyle', dF); Object.defineProperty(P, 'strokeStyle', dS);
+  }
+  const swirl = rec.filter(r => r.kind === 'fill' && /^rgba\(8,\s*38,\s*52/.test(r.col));
+  const ring = rec.filter(r => r.kind === 'stroke' && (r.col.includes('07405175') || r.col.includes('b5fff36e')));
+  const maxBy = (arr, key) => arr.reduce((m, v) => v[key] > m ? v[key] : m, 0);
+  return {
+   swirlRx: +maxBy(swirl, 'rx').toFixed(2), swirlRy: +maxBy(swirl, 'ry').toFixed(2), nSwirl: swirl.length,
+   ringRx: +maxBy(ring, 'rx').toFixed(2), ringRy: +maxBy(ring, 'ry').toFixed(2), ringLw: +maxBy(ring, 'lw').toFixed(3), nRing: ring.length,
+  };
+ };
+ return { near: read(1, 0), nearDive: read(1, 1), nearDiveTip: read(1, .03), mid: read(6.5, .5), far: read(18, 0), farDive: read(18, 1) };
+}
+
+module.exports = { play, menus, miss, sites, boot, gauge, resume, qte, bigfish, settings, trend, drag, rig, ripple };
 

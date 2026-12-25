@@ -75,9 +75,10 @@ function ripple(x,y,rx,ry,life,z,angle){
  }
  c.restore()
 }
-// 湖面透视：y 是接触点的画面高度比例。与水面着色器的涟漪模型一致——
-// 越靠远岸（y 越小）椭圆越扁；大小另由浮漂的纵深缩放 depth 决定（近大远小）。
-function surfaceSquash(y){return .15+.35*clamp((y-.318)/(1-.318),0,1)}
+// 湖面透视：y 是接触点的画面高度比例。竖向压扁与纵深缩放成正比（lakeScale 同为线性），
+// 所以椭圆的横向半径 ∝ k、竖向半径 ∝ k²：越靠远岸（y 越小）越扁，也越小。
+const LAKE_SQUASH=.274; // y=.56 近端基准处的压扁比（surfaceSquash(.56)）
+function surfaceSquash(y){return LAKE_SQUASH*Motion.lakeScale(y)}
 // 远岸水线（画面高度比例）：中间是 Z，左右两角被岸坡抬高（与 lake.js 的 land 高度一致）。
 function shoreTop(x){
  const info=drawLake.shore&&drawLake.shore();
@@ -85,14 +86,16 @@ function shoreTop(x){
  const lx=x*480;
  return info.Z/info.H+(lx<info.spanL?.019:lx>480-info.spanR?.044:0);
 }
-function rings(x,y,w,h,t,strength=1,z=w/396){
+// 湖面涟漪：strength 只是"水面被搅动的幅度"（张力、点水），depth 是统一的纵深缩放。
+// 半径和线宽都乘 depth，越远越窄、越扁、越细，和浮漂用的是同一个比例。
+function rings(x,y,w,h,t,strength=1,z=w/396,depth=1){
  const squash=surfaceSquash(y/h);
- const max=.135*w*strength,top=y-(shoreTop(x/w)*h+5),bottom=h*.75-y-5;
+ const max=.135*w*strength*depth,top=y-(shoreTop(x/w)*h+5),bottom=h*.75-y-5;
  // 不越过湖面：横向留出到左右边缘的余量，纵向不顶到远岸与木台。
  const fit=clamp(Math.min((x-5)/max,(w-x-5)/max,top/(max*squash),bottom/(max*squash)),0,1);
  for(let i=0;i<3;i++){
   const k=(t*.52+i/3)%1;
-  const rx=(.017+.118*k)*w*strength*fit,ry=rx*squash;
+  const rx=(.017+.118*k)*w*strength*depth*fit,ry=rx*squash;
   ripple(x,y,rx,ry,.86*(1-k)*Math.min(1,k*12),z,i*2.7+.65*Math.sin(t*1.45+i))
  }
 }
@@ -330,9 +333,9 @@ function fightingWater(s,x,y,w,h,t,persp){
  const returning=active&&s.swim==='return',dive=active?clamp(s.dive||0):0,z=(w/396)*persp;
  const size=w*(.19+.10*s.load+.025*s.tier)*persp,heading=s.facing<0?-1:1;
  const u=charge?clamp(s.paceAge/s.runWarning):0;
- // 画面透视：以 1–11 米近端（y=.56h 时 squash≈.274）为基准 1，越远越扁；
- // 横向按到湖面左右边缘的余量收拢，水纹、水花与破水鱼背都不会越过湖面。
- const flat=surfaceSquash(y/h)/.274,room=Math.max(0,Math.min(x-6,w-x-6));
+ // 画面透视：flat 就是统一的 lakeScale（y=.56h 时为 1），越远越扁；size 里的 persp 同源，
+ // 所以横半径 ∝ k、竖半径 ∝ k²。横向按到湖面左右边缘的余量收拢，不越过湖面。
+ const flat=Motion.lakeScale(y/h),room=Math.max(0,Math.min(x-6,w-x-6));
  const roomL=Math.max(0,x-6),roomR=Math.max(0,w-x-6);
  const place=(cx,rx)=>{let f=1;if(cx-rx<-roomL)f=Math.min(f,roomL/(rx-cx));if(cx+rx>roomR)f=Math.min(f,roomR/(rx+cx));return Math.max(0,f)};
  const ell=(cx,cy,rx,ry,col,edge,wd=1,rot=0)=>{const f=place(cx,rx);oval(cx*f,cy*f,rx*f,ry*f*flat,col,edge,wd,rot)};
@@ -381,9 +384,10 @@ function fightingWater(s,x,y,w,h,t,persp){
   }
   c.globalAlpha=1
  }
- // 猛冲下潜：鱼把浮漂和线一起拽进水里，水面只剩打转的漩涡、下沉的暗影与气泡，不再向天空方向窜。
+ // 猛冲下潜：鱼把浮漂和线一起拽进水里，水面只剩向内收拢的漩涡、下沉的暗影与气泡，不再向天空方向窜。
+ // 漩涡半径不再被下潜撑大（反而略收），往远处跑时按 persp 正常缩小，不会"跑远了还一样大"。
  if(dive>.02){
-  const r=size*(.66+.4*dive);
+  const r=size*(.64-.12*dive);
   ell(0,0,r,r*.36,'rgba(8,38,52,'+(.46*dive).toFixed(3)+')',null,1);
   ell(0,0,r*.7,r*.23,null,'rgba(226,255,247,'+(.62*dive).toFixed(3)+')',1.9*z);
   for(let i=0;i<3;i++){
@@ -515,9 +519,10 @@ function stowPose(p,w,h,s,t,amount){
  p.fx=lerp(p.fx,w*(.46+s.stow.target*.28),a);
  p.fy=lerp(p.fy,h*s.stow.depth+Math.sin(t*2.6)*2,a)-lift*h*.18
 }
-function splashAt(x,y,z,k){
+function splashAt(x,y,z,k,squash=.22){
  c.save();c.translate(x,y);c.scale(z,z);c.globalAlpha=1-k;
- ripple(0,1,6+56*k,2+12*k,1,1.45,k*1.2);
+ const rx=6+56*k;
+ ripple(0,1,rx,rx*Math.max(.03,squash),1,1.45,k*1.2);
  for(let j=0;j<12;j++){
   const a=j*2.4,r=5+38*k;
   oval(Math.cos(a)*r,Math.sin(a)*r*.21-(.5+.45*Math.sin(j*4))*110*k*(1-k),1.5,3,'#edffff',null,1,Math.cos(a)*k)
@@ -554,7 +559,7 @@ function waterContact(h,s,t){
    x=lerp(x,.45,k);y-=.10*k*k
   }
   const power=(dive>.15?1.1+.8*dive:s.swim==='warn'?1.15:.55+.004*s.tension)*view.scale;
-  return {x,y,view,power,phase:t*10,depth:view.scale,dive}
+  return {x,y,power,phase:t*10,depth:view.scale,dive}
  }
  const x=.46+s.target*.28,y=.49+bob+clamp((s.initial-s.distance)*.011,-.072,.082);
  const splash=s.phase==='submerged'||(s.phase==='waiting'&&s.landing);
@@ -562,20 +567,21 @@ function waterContact(h,s,t){
  const power=.32+.5*dip+(splash?1.6*clamp(1-age/.53):0);
  return {x,y,power,dip,phase:t*10,depth:floatDepth(s)}
 }
-// 湖面涟漪与水花：在湖面层绘制（前景岸线/水草/木台在它们之上），全部带近大远小的透视。
+// 湖面涟漪与水花：在湖面层绘制（前景岸线/水草/木台在它们之上），全部走同一套湖面透视——
+// depth 是浮漂的纵深缩放（hit.depth），半径、线宽、水花、竖向压扁都由它和湖面高度算出。
 function waterFx(w,h,s,t,hit){
- const fx=w*hit.x,fy=h*hit.y,fight=s.phase==='fight',age=s.age,scale=w/396;
+ const fx=w*hit.x,fy=h*hit.y,fight=s.phase==='fight',age=s.age,scale=w/396,depth=hit.depth||1,dive=clamp(s.dive||0),squash=surfaceSquash(fy/h);
  if(!(s.phase==='ready'||s.phase==='casting'))
-  rings(fx,fy,w,h,t,fight?(.95+.55*clamp(s.tension/100)+.45*clamp(s.dive||0))*hit.view.scale:1+.55*(hit.dip||0),scale*hit.depth);
- if(s.phase==='submerged'&&age<.52)splashAt(fx,fy,scale*.63,age/.52);
+  rings(fx,fy,w,h,t,fight?(.95+.55*clamp(s.tension/100))*(1-.14*dive):1+.55*(hit.dip||0),scale*depth,depth);
+ if(s.phase==='submerged'&&age<.52)splashAt(fx,fy,scale*depth*.63,age/.52,squash);
  if(s.phase==='approach'&&s.willBite){
   for(const at of Motion.dipBeats){
    const k=(age/s.limit-at)/.29;
-   if(k>=0&&k<1)ripple(fx,fy,(9+38*k)*scale,(2+8*k)*scale,1-k,1.25*scale,k*1.5)
+   if(k>=0&&k<1){const rx=(9+38*k)*scale*depth;ripple(fx,fy,rx,rx*squash,1-k,1.25*scale*depth,k*1.5)}
   }
  }
- if(fight)fightingWater(s,fx,fy,w,h,t,hit.view.scale);
- if(s.phase==='waiting'&&s.landing&&age<.43)splashAt(fx,fy,scale,age/.43);
+ if(fight)fightingWater(s,fx,fy,w,h,t,depth);
+ if(s.phase==='waiting'&&s.landing&&age<.43)splashAt(fx,fy,scale*depth,age/.43,squash);
 }
 function rod(w,h,s,t,hit){
  let fight=s.phase==='fight',ready=s.phase==='ready',cast=s.phase==='casting',age=s.age,scale=w/396;

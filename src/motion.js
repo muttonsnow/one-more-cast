@@ -12,12 +12,20 @@ const Motion = (() => {
   if (!s.willBite) return .21 * dip(.47, .82);
   return .38 * dip(dipBeats[0], .30) + .61 * dip(dipBeats[1], .33) + clamp((u - .79) / .21) ** 1.65
  }
+// 湖面统一透视（方案一）：远岸水线（地平线）在画面 .318 处，画面 .56 处作为近端基准（缩放 1）。
+// 水面上的点只有一条规律——屏幕高度与纵深缩放出自同一条公式：
+//   y = 地平线 + (近端 - 地平线) × 缩放
+// 半径/线宽/竖扁/亮度都由这个缩放派生，所以浮漂和水纹往远处走时必然一起收小。
+const HORIZON=.318,NEAR=.56;
+function lakeRow(k){return HORIZON+(NEAR-HORIZON)*k}
+function lakeScale(y){return clamp((y-HORIZON)/(NEAR-HORIZON),0,1.8)}
 // 遛鱼画面透视：distance 是已放出的线长（鱼离岸距离），放线越多画面位置越高、越小（更远），
-// 收线越多位置越低、越大（更近）。绝对映射，不再用相对 initial 的进度，避免超过起钓距离后卡住。
-// 常见遛鱼距离只有 1–11 米，所以 1→11 米就用满 0.58–1 的缩放，让鱼影、水花与浮漂的前后大小变化看得出来。
+// 收线越多位置越低、越大（更近）。纵深按 1/(1+.72·far) 衰减：越远屏幕移动越慢（贴向地平线），
+// 1→11 米把缩放从 1 收到 0.58；高度直接由 lakeRow(缩放) 给出，不再各自线性凑数。
 function fightLayout(s,h){
  const span=Math.min(11,Math.max(8,(s.maxDistance||20)-1)),far=clamp((s.distance-1)/span,0,1);
- return {far,y:h*(.56-.16*far),scale:1-.42*far};
+ const k=1/(1+.72*far);
+ return {far,y:h*lakeRow(k),scale:k};
 }
  // 竿尖趋势预告：预判绿框下一步会往哪一侧移动（+1 右 / -1 左），只读遛鱼状态、不改规则。
  // kind: 'charge' 鱼蓄力即将猛冲（贴边掉头已计入）、'run' 猛冲中定向拉扯、
@@ -41,5 +49,5 @@ function fightLayout(s,h){
   if(until>0&&until<.45&&runIn>.45)return { kind:'turn', side:s.dir, urgency:clamp(1-until/.45) };
   return { kind:'drift', side:-s.dir, urgency:0 };
  }
- return { dipBeats, floatDip, fightLayout, guideTrend };
+ return { dipBeats, floatDip, fightLayout, guideTrend, lakeRow, lakeScale };
 })();

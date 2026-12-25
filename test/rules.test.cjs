@@ -643,6 +643,17 @@ function startGame(opts) {
   assert.ok(at(1).far === 0 && at(20).far === 1, 'distance maps onto the 0..1 far range');
   assert.ok(at(2).scale - at(10).scale > .3, 'fights in the common 2–10 m range should visibly shrink/grow: ' + at(2).scale + ' vs ' + at(10).scale);
   assert.ok(at(12).scale === at(18).scale, 'beyond 11 m the scale stays at its smallest');
+  // 统一湖面透视：屏幕高度与纵深缩放出自同一条公式 y = 地平线 + (近端 - 地平线) × 缩放。
+  for (const d of [1, 2, 5, 10, 18]) {
+    const l = at(d);
+    const implied = (l.y / 800 - .318) / (.56 - .318);
+    assert.ok(Math.abs(l.scale - implied) < 1e-9, `d=${d}: scale ${l.scale} must equal the height projection ${implied}`);
+  }
+  // 纵深按 1/(1+.72·far) 收：越靠地平线，同样线长在屏幕上挪得越少，不会匀速平移像贴图层。
+  const rise = (a, b) => at(a).y - at(b).y;
+  assert.ok(rise(2, 4) > rise(8, 10) && rise(8, 10) > rise(10, 12), 'far movement must slow down toward the horizon: ' + [rise(2, 4), rise(8, 10), rise(10, 12)].map(v => v.toFixed(2)).join(' / '));
+  // 近端 y=.56h、远端缩放 0.58：和改动前同一档大小，只是远端高度改由投影公式给出（.459h 而不是 .40h）。
+  assert.ok(Math.abs(at(1).y / 800 - .56) < 1e-9 && Math.abs(at(18).scale - 1 / 1.72) < 1e-9, 'near stays at .56h with scale 1, far lands on 1/1.72');
 }
 
 // --- 14. 上钩前节奏：抛竿到浮漂完全沉没约 7 秒，活饵缩短 ---------------
