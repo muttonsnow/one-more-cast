@@ -170,10 +170,10 @@ function startFight(engine, state, fish) {
     };
     const weak = strikeWith(0), strong = strikeWith(1);
     assert.equal(weak.stamina, 100 - 4);
-    assert.equal(strong.stamina, 100 - 20);
-    assert.equal(strong.engine.hookDamage(1), 20);
+    assert.equal(strong.stamina, 100 - 14);
+    assert.equal(strong.engine.hookDamage(1), 14);
     assert.equal(strong.engine.hookDamage(0), 4);
-    assert.equal(strong.engine.hookDamage(.5), 12);
+    assert.equal(strong.engine.hookDamage(.5), 9);
     assert.ok(weak.notice.includes('提竿成功') && !/\d/.test(weak.notice), weak.notice);
     assert.ok(strong.notice.includes('完美提竿') && !/\d/.test(strong.notice), strong.notice);
     assert.ok(strong.pulse > weak.pulse && strong.spark > weak.spark, 'stronger swipe should drive stronger visual feedback');
@@ -239,15 +239,15 @@ function startFight(engine, state, fish) {
   engine.beginSwipe(); engine.swipeMove(.5); engine.releaseSwipe(.5);
   assert.equal(S.phase, 'bite', 'one strike should not hook a big fish');
   assert.equal(S.q.hits, 1);
-  assert.equal(S.q.damage, 12);
+  assert.equal(S.q.damage, 9);
   assert.ok(S.q.feedback.includes('补一竿'), S.q.feedback);
   assert.ok(!log.includes('phase:fight'), 'fight should not start after the first strike');
   waitZone();
   engine.beginSwipe(); engine.swipeMove(1); engine.releaseSwipe(1);
   assert.equal(S.phase, 'fight');
   assert.equal(S.q.hits, 2);
-  assert.equal(S.q.damage, 32);
-  assert.equal(S.stamina, 100 - 32, 'big fish opening stamina should subtract both strikes');
+  assert.equal(S.q.damage, 23);
+  assert.equal(S.stamina, 100 - 23, 'big fish opening stamina should subtract both strikes');
   assert.ok(S.notice.includes('补竿') && !/\d/.test(S.notice) && !S.notice.includes('暴击'), S.notice);
   assert.equal(log.filter(x => x === 'audio:strike').length, 1, 'strike sound only on the final strike');
 }
@@ -538,9 +538,9 @@ function startFight(engine, state, fish) {
       const { engine } = setup({ gear: { hook } });
       return [engine.hookDamage(0), engine.hookDamage(.5), engine.hookDamage(1)];
     };
-    assert.deepEqual(dmgFor(undefined), [4, 12, 20]);
-    assert.deepEqual(dmgFor('hookB'), [5, 13, 21]);
-    assert.deepEqual(dmgFor('hookC'), [6, 14, 22]);
+    assert.deepEqual(dmgFor(undefined), [4, 9, 14]);
+    assert.deepEqual(dmgFor('hookB'), [5, 10, 15]);
+    assert.deepEqual(dmgFor('hookC'), [6, 11, 16]);
   }
   // 9e 摩擦片：setFish 重置 padHeat 与 bend；薄片比硬片更容易发热
   {

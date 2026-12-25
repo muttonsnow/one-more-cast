@@ -61,4 +61,10 @@ assert.equal(r.chargeDiffers, true, 'charge frame should differ between left/rig
 assert.equal(r.rushDiffers, true, 'rush frame should differ between left/right aim');
 assert.equal(r.hiddenSame, true, 'hiding the top HUD must not draw a forecast arrow at the rod tip');
 assert.ok(r.rushLen > 100000 && r.backLen > 100000 && r.chargeLen > 100000, 'fight frames should paint');
-console.log('trend.test.cjs: guideTrend forecasts, charge pre-swing and no rod-tip forecast arrow ok');
+// Rod line itself is the tension gauge: green when steady, yellow near the edges, red too tight or too slack.
+assert.ok(r.tensionLine.green > 20, 'steady tension should paint a green rod line: ' + r.tensionLine.green);
+assert.ok(r.tensionLine.red > 20, 'too-tight tension should paint a red rod line: ' + r.tensionLine.red);
+assert.ok(r.tensionLine.slackRed > 20, 'too-slack tension should paint a red rod line: ' + r.tensionLine.slackRed);
+assert.ok(r.tensionLine.yellow > 20, 'near-edge tension should paint a yellow rod line: ' + r.tensionLine.yellow);
+assert.equal(r.tensionLine.differs, true, 'rod line should change colour with tension');
+console.log('trend.test.cjs: guideTrend forecasts, charge pre-swing, rod-line tension colours and no rod-tip forecast arrow ok');

@@ -190,19 +190,12 @@ p{line-height:1.65;color:#a9c0b8;font-size:14px;margin:6px 0 12px}
 }
 
 
-/* 顶部仪表（遛鱼时显示）：体力条 + 张力条 + 左右控竿轨道；设置开关整组显隐 */
+/* 顶部仪表（遛鱼时显示）：只剩左右控竿轨道；鱼线张力直接画在竿梢到浮漂的鱼线上（见 art.js rod） */
 #fightHUD{--hud-top:max(8.8cqh,calc(var(--safe) + 1.15cqh + clamp(44px,10cqw + 6px,53px)));position:absolute;top:var(--hud-top);width:66%;left:17%;display:flex;flex-direction:column;align-items:center;gap:clamp(10px,4cqh,42px);pointer-events:none}
-#pressure{font-weight:650;font-variant-numeric:tabular-nums;position:static;width:100%;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:14px 14px;border-radius:15px;gap:2px 7px;padding:6px 11px;align-items:center;background:#10383dba;border:1px solid #fff8df60;box-shadow:0 2px 8px #062c3d20;opacity:.82}
+#pressure{font-weight:650;font-variant-numeric:tabular-nums;position:static;width:100%;display:grid;grid-template-columns:minmax(0,1fr);border-radius:15px;padding:5px 11px;align-items:center;background:#10383dba;border:1px solid #fff8df60;box-shadow:0 2px 8px #062c3d20;opacity:.82}
 #pressure[data-mode=finish],#pressure[data-mode=lift]{border-color:#abfeda}
 #pressure[data-mode=danger]{border-color:#ffab7e}
-#pressure .stat-title{font-size:clamp(12px,3.4cqw,16px);color:#fff6de;line-height:1.1}
-#track,#energy{position:relative;height:5px;border-radius:8px;overflow:hidden}
-#energy{background:#cfb78955}
-#energy i{display:block;width:100%;height:100%;transform-origin:left;background:#ffce66;border-radius:8px}
-#track{background:linear-gradient(to right,#f8775b88 0 10%,#e2b47466 10% 23%,#8aefc942 23% 74%,#e2b47466 74% 90%,#f8775b88 90%)}
-#track:after{content:"";position:absolute;inset:0 26% 0 23%;border-inline:1px solid #fffbcdce}
-#track i{display:block;width:100%;height:100%;transform-origin:left;border-radius:10px;background:#7fe1b4}
-#control{grid-column:1/-1;margin-top:1px}
+#control{grid-column:1}
 #steer{display:flex;align-items:center;width:100%;gap:4.6%;height:22px}
 #aimTrack{flex:1;height:7px;position:relative;border-radius:24px;background:#0b363eec;box-shadow:0 0 0 1px #fff8da6b}
 #aimTrack:before{content:"";position:absolute;inset:24% 5%;background:repeating-linear-gradient(90deg,#fff6 0 2px,transparent 2px 10px)}
@@ -446,8 +439,6 @@ p{line-height:1.65;color:#a9c0b8;font-size:14px;margin:6px 0 12px}
 </div>
 <div id="fightHUD">
 <div id="pressure" hidden>
- <span class="stat-title" id="energyTitle">体力</span><div id="energy" class="gauge" role="meter" aria-label="鱼的体力" aria-valuemin="0" aria-valuemax="100"><i></i></div>
- <span class="stat-title">张力</span><div id="track" class="gauge" role="meter" aria-label="鱼线张力" aria-valuemin="0" aria-valuemax="100"><i></i></div>
  <div id="control" aria-label="左右拖动控竿" hidden>
   <div id="steer">
    <svg class="toward" id="goLeft" viewBox="0 0 28 28"><path d="M15 5l-9 9 9 9M24 5l-9 9 9 9"/></svg>
@@ -2574,11 +2565,15 @@ function rod(w,h,s,t,hit){
  const bendY=fight?scale*(4+slack*124):lerp(9-fly*h*.157,-7*scale,rest);
  c.beginPath();c.moveTo(tx,ty);
  c.quadraticCurveTo((tx+endX)*.5+bendX,(ty+endY)*.5+bendY,endX,endY);
+ // 遛鱼时鱼线本身就是张力表：过紧/过松红、偏紧/偏松黄、正常绿，带同色微光；其余阶段保持原来的浅色线。
  if(fight){
-  c.strokeStyle=strain>=.875?'#722a266b':'#06354259';c.lineWidth=scale*(3.1+strain);c.stroke()
+  const tight=s.tension>=84||s.tension<=15,warnT=s.tension>70||s.tension<23,col=tight?'#ff5a45':warnT?'#ffd447':'#3dffb0';
+  c.strokeStyle=tight?'#5c1a12aa':'#06354259';c.lineWidth=scale*(3.1+strain);c.stroke();
+  c.strokeStyle=col;c.globalAlpha=.26;c.lineWidth=(6.4+strain*3)*scale;c.stroke();c.globalAlpha=1;
+  c.strokeStyle=col;c.lineWidth=(2+strain*.9)*scale;c.stroke();
+ }else{
+  c.strokeStyle='#fffde7f2';c.lineWidth=(1.2-.22*rest)*scale;c.stroke();
  }
- c.strokeStyle=strain>=.875?'#ff6643':strain>.23?'#ffcb68':slack>.6?'#cbf6ff':'#fffde7f2';
- c.lineWidth=(fight?1.7+strain:1.2-.22*rest)*scale;c.stroke();
  if(!underwater&&dive<.98)bobber(fx,floatY,waterline,z,t,afloat,tilt,tip);
  const hand=ready?1-ease((stow-.58)/.42):cast?Math.max(1-ease((stow-.58)/.42),ease(k/.12)):1;
  drawPole(w,h,scale,tx,ty,tension,fight?s.bendSide:0,pose,s,hand);
@@ -2819,7 +2814,7 @@ return {resetState,enter,phase,weather,fishPool,chooseFish,makeFish,cast,waitFis
 function createFight(fx){
 const S=State.S;
 // 上钩提竿 QTE：按住并向上滑动。滑动过程中滑块经过绿区即算抓准时机，
-// 滑得越远、越快，起手越有力（内部仍换算成 4–20 的初始优势，但界面只用震动、水花与
+// 滑得越远、越快，起手越有力（内部仍换算成 4–14 的初始优势，但界面只用震动、水花与
 // 「完美/有力/提竿成功」这类定性反馈，不显示任何数值）。
 // 小型/中型鱼成功一次即可刺鱼；大型鱼（≥5 kg）要连续成功两次，优势累计。
 function beginBite(){
@@ -2861,10 +2856,10 @@ function inZone(){
  const q=S.q;
  return !!q&&Math.abs(q.point-q.center)<=q.half+.015
 }
-// 起手优势只由滑动力度（距离+速度）决定：最轻 4，拉满 20（内部数值，界面只给定性反馈）。
+// 起手优势只由滑动力度（距离+速度）决定：最轻 4，拉满 14（内部数值，界面只给定性反馈）。
 // 钩位配件的 dmg 直接加在每次刺鱼的起手优势上（中号韧钩 +1，粗条大钩 +2）。
 function hookDamage(power){
- return Math.round(4+16*clamp(power,0,1)+(gearNow().hook.dmg||0))
+ return Math.round(4+10*clamp(power,0,1)+(gearNow().hook.dmg||0))
 }
 function beginSwipe(){
  if(current()!=='bite'||!S.q)return;
@@ -3297,6 +3292,7 @@ function sync(){
 // 缠线画在压线盘孔位之上、中心轴与摇把之下，外加描边与 5 道绕线纹，保证一眼能看出线量。
 // 线杯配件改变满线厚度（look.full/thin）与线色（look.line/coil）：深杯更厚、细线浅杯更薄更白。
 // 不再在左侧显示米数，遛鱼时随 distance 每帧收放；非遛鱼阶段恢复满轮。
+// 鱼线张力直接画在竿梢到浮漂的鱼线上（art.js rod：过紧/过松红、偏紧/偏松黄、正常绿），线轮只管余线厚度。
 const SPOOL_INNER=20,SPOOL_MAX=24.5,SPOOL_MIN=2.5;
 const SPOOL_COILS=[...document.querySelectorAll('#woundCoils circle')];
 let spoolKey='';
@@ -3346,19 +3342,13 @@ function dragHUD(){
  el.innerHTML=padDisc(color)+'<span class="padPips" aria-hidden="true">'+L.map((k,j)=>'<i class="'+(j<=pos?'on':'')+'"></i>').join('')+'</span>';
  el.setAttribute('aria-label','摩擦片卸力 '+dl.name+' '+dl.cap+'%，点按切到 '+next.name+' '+next.cap+'%');
 }
-// 顶部仪表读数（沿用旧版）：体力条与张力条各 0–100，体力耗尽转 finish，张力过紧/过松转 danger。
-function updateMeter(id,v){
- const el=$(id),p=Math.ceil(clamp(v,0,100));
- if(el.getAttribute('aria-valuenow')!==String(p)){
-  el.firstElementChild.style.transform='scaleX('+p*.01+')';el.setAttribute('aria-valuenow',p)
- }
-}
+// 顶部只保留左右控竿轨道（体力条已隐藏；张力直接画在竿梢到浮漂的鱼线上，见 art.js rod）。
 function battleHUD(){
  const S=State.S,tired=S.stamina===0,held=Math.abs(S.aim-S.aimCenter)<=S.band,danger=S.tension>=84||S.tension<=15;
  const box=$('control'),pressure=$('pressure'),advice=$('advice'),hudOn=State.P.showStamina!==false;
  wheel.hidden=S.finished;
  spoolHUD();
- // 关闭「显示顶部仪表」时整套顶部仪表（体力、张力、左右轨道）都隐藏，靠竿尖金色箭头与蓄力前摇判断。
+ // 关闭「显示顶部仪表」时隐藏顶部控竿轨道（鱼线变色仍在），靠竿尖金色箭头与蓄力前摇判断。
  pressure.hidden=!hudOn;
  box.hidden=!hudOn||tired||!!S.follow;
  box.dataset.dir=held?'ok':S.aim>S.aimCenter?'left':'right';
@@ -3366,9 +3356,6 @@ function battleHUD(){
  $('zone').style.width=S.band*100+'%';
  $('rodPin').style.left=(S.aim+1)*50+'%';
  pressure.dataset.mode=tired?'finish':danger?'danger':'';
- updateMeter('energy',S.stamina);
- updateMeter('track',S.tension);
- $('track').firstElementChild.style.background=danger?'#ff815f':S.tension>70||S.tension<23?'#ffe08d':'#80edbf';
  // 摩擦片打滑积热：垫片发烫时摇轮旁垫片转红，贴近过热时给出提醒。
  const heat=clamp(S.padHeat||0,0,1),heatState=heat>=.72?'hot':heat>=.4?'warm':'';
  if(wheel.dataset.heat!==heatState)wheel.dataset.heat=heatState;
@@ -3562,7 +3549,7 @@ function pageView(kind,arg,state){
  case 'notice':title='钓场';coins=false;html='<p>'+arg+'</p>'+button('close',icon('check'),'wide','',false,'确认');break;
  case 'settings':
  title='设置';coins=false;
- html=row('显示顶部仪表','遛鱼时在屏幕顶部显示体力、张力和左右控竿轨道；关闭后全部隐藏，改看竿尖金色箭头与鱼的蓄力前摇',`<button class="switch" role="switch" aria-checked="${State.P.showStamina!==false}" aria-label="显示顶部仪表" data-act="stamina"><i></i></button>`)+
+ html=row('显示顶部控竿轨道','遛鱼时在屏幕顶部显示左右控竿轨道；关闭后隐藏，改看竿尖金色箭头与鱼的蓄力前摇（鱼线张力始终画在线轮缠线上）',`<button class="switch" role="switch" aria-checked="${State.P.showStamina!==false}" aria-label="显示顶部控竿轨道" data-act="stamina"><i></i></button>`)+
  row('声音','水声、鱼竿与线轮的提示音',`<button class="switch" role="switch" aria-checked="${audio.on}" aria-label="声音" data-act="sound"><i></i></button>`)+
  row('玩法说明','操作方式与钓具规则',button('help',icon('arrow'),'chev','',false,'查看玩法说明'))+
  `<div class="menu-line muted">${icon('cog')} 设置会自动保存在本机</div>`;
@@ -3573,7 +3560,7 @@ function pageView(kind,arg,state){
  ['tap','点水面抛竿、收竿','空格'],
  ['bobber','浮漂轻顿两次，沉没后点水面提竿','空格'],
  ['hook','提竿后看中央滑块','上滑','滑块经过绿区时按住屏幕向上滑动；滑得越远越快，鱼越容易被刺牢，小鱼滑中一次就刺鱼，大型鱼（≥5 kg）要连续成功两次'],
- ['leftRight','顺竿尖箭头横拖，亮绿即稳','← →','顶部仪表（可在设置里整体隐藏）的体力条代表鱼的体力，耗尽后持续收线'],
+ ['leftRight','顺竿尖箭头横拖，亮绿即稳','← →','顶部轨道（可在设置里隐藏）显示左右控竿方向；鱼的体力不显示，力竭后鱼停止挣扎，持续收线即可上岸'],
  ['reel','顺时针收线，逆时针放线','D / A','右手沿圆盘转动；点背包里的手竿打开四槽装配台换配件；点摩擦片槽位，在卡片上选 松 / 偏松 / 适中 / 偏紧 / 紧 调卸力'],
  ['warn','摆尾蓄力时先停转','','猛冲时放线并稳住竿尖，回游时换边压竿、收线'],
  ['fish','力竭后持续收线即可上岸','空格','距岸 1.6 米内也可点水面收鱼'],

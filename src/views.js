@@ -109,7 +109,7 @@ function pageView(kind,arg,state){
  case 'notice':title='钓场';coins=false;html='<p>'+arg+'</p>'+button('close',icon('check'),'wide','',false,'确认');break;
  case 'settings':
  title='设置';coins=false;
- html=row('显示顶部仪表','遛鱼时在屏幕顶部显示体力、张力和左右控竿轨道；关闭后全部隐藏，改看竿尖金色箭头与鱼的蓄力前摇',`<button class="switch" role="switch" aria-checked="${State.P.showStamina!==false}" aria-label="显示顶部仪表" data-act="stamina"><i></i></button>`)+
+ html=row('显示顶部控竿轨道','遛鱼时在屏幕顶部显示左右控竿轨道；关闭后隐藏，改看竿尖金色箭头与鱼的蓄力前摇（鱼线张力始终画在线轮缠线上）',`<button class="switch" role="switch" aria-checked="${State.P.showStamina!==false}" aria-label="显示顶部控竿轨道" data-act="stamina"><i></i></button>`)+
  row('声音','水声、鱼竿与线轮的提示音',`<button class="switch" role="switch" aria-checked="${audio.on}" aria-label="声音" data-act="sound"><i></i></button>`)+
  row('玩法说明','操作方式与钓具规则',button('help',icon('arrow'),'chev','',false,'查看玩法说明'))+
  `<div class="menu-line muted">${icon('cog')} 设置会自动保存在本机</div>`;
@@ -120,7 +120,7 @@ function pageView(kind,arg,state){
  ['tap','点水面抛竿、收竿','空格'],
  ['bobber','浮漂轻顿两次，沉没后点水面提竿','空格'],
  ['hook','提竿后看中央滑块','上滑','滑块经过绿区时按住屏幕向上滑动；滑得越远越快，鱼越容易被刺牢，小鱼滑中一次就刺鱼，大型鱼（≥5 kg）要连续成功两次'],
- ['leftRight','顺竿尖箭头横拖，亮绿即稳','← →','顶部仪表（可在设置里整体隐藏）的体力条代表鱼的体力，耗尽后持续收线'],
+ ['leftRight','顺竿尖箭头横拖，亮绿即稳','← →','顶部轨道（可在设置里隐藏）显示左右控竿方向；鱼的体力不显示，力竭后鱼停止挣扎，持续收线即可上岸'],
  ['reel','顺时针收线，逆时针放线','D / A','右手沿圆盘转动；点背包里的手竿打开四槽装配台换配件；点摩擦片槽位，在卡片上选 松 / 偏松 / 适中 / 偏紧 / 紧 调卸力'],
  ['warn','摆尾蓄力时先停转','','猛冲时放线并稳住竿尖，回游时换边压竿、收线'],
  ['fish','力竭后持续收线即可上岸','空格','距岸 1.6 米内也可点水面收鱼'],

@@ -494,23 +494,25 @@ function settings(seed) {
  let saved = null; try { saved = JSON.parse(localStorage.getItem('lake-v3')).showStamina; } catch (e) {}
  const afterOff = { checked: sw() && sw().getAttribute('aria-checked'), value: cur().P.showStamina, saved };
  const fake = { phase: 'fight', stamina: 62, aim: 0, aimCenter: 0, band: .1, tension: 35, rushing: false, distance: 5, maxDistance: 9, fish: { id: 0, kg: .5 }, heavy: .2, tier: 0, load: .3, bendSide: 0, surge: 0, home: 0, swim: 'pull', paceAge: 0, runLength: 1, runWarning: 1, follow: 0, finished: false, finishTime: 0, counterFlash: 0, facing: 1, pulse: 0, age: 1, limit: 3, stow: null, target: 0, feedAge: 1, feedForce: 0, initial: 9, tries: 1, q: null };
- // Fake a mid-fight state and check the top instrument (energy/tension gauges + steer rail).
+ // Fake a mid-fight state and check the top instrument (steer rail only; stamina bar and old tension bar removed).
  Object.assign(cur().S, fake);
- const pressure = $('pressure'), energy = $('energy'), track = $('track'), ctl = $('control');
+ const pressure = $('pressure'), ctl = $('control');
  cur().P.showStamina = true; sync(); battleHUD();
- const on = { pressureHidden: pressure.hidden, energyHidden: energy.hidden,
-  energyNow: energy.getAttribute('aria-valuenow'), trackNow: track.getAttribute('aria-valuenow'),
-  energyT: energy.firstElementChild.style.transform, trackT: track.firstElementChild.style.transform,
+ const on = { pressureHidden: pressure.hidden,
   controlHidden: ctl.hidden, dir: ctl.dataset.dir, mode: pressure.dataset.mode,
-  zoneLeft: $('zone').style.left, zoneWidth: $('zone').style.width, pinLeft: $('rodPin').style.left };
+  zoneLeft: $('zone').style.left, zoneWidth: $('zone').style.width, pinLeft: $('rodPin').style.left,
+  energyGone: !$('energy'), trackGone: !$('track'), titleGone: !$('energyTitle'),
+  arcGone: !$('tensionArc') && !$('tensionTrack') };
+ cur().S.tension = 90; battleHUD();
+ const danger = { mode: pressure.dataset.mode };
+ cur().S.tension = 35;
  cur().P.showStamina = false; sync(); battleHUD();
- // Off hides the whole top instrument: energy, tension and the left/right steer rail.
- const off = { pressureHidden: pressure.hidden, controlHidden: ctl.hidden, energyHidden: energy.hidden,
-  trackHidden: track.hidden, dataEnergy: pressure.dataset.energy || '' };
+ // Off hides the top steer rail only; tension now lives on the rod line (canvas).
+ const off = { pressureHidden: pressure.hidden, controlHidden: ctl.hidden };
  cur().S.phase = 'ready'; // leave fight so the settings page can re-render on the next click
  sw().click();
  const afterOn = { checked: sw() && sw().getAttribute('aria-checked'), value: cur().P.showStamina };
- return { hasBtn, opened, initial, afterOff, afterOn, on, off };
+ return { hasBtn, opened, initial, afterOff, afterOn, on, danger, off };
 }
 
 // Trend cues: Motion.guideTrend predictions and charge water/rod-tip pre-swing.
@@ -558,11 +560,21 @@ function trend(seed) {
  cur().P.showStamina = false;
  const chargeRightHidden = draw({ swim: 'warn', dir: 1, fx: .5, paceAge: .5, aim: -.1 });
  cur().P.showStamina = true;
+ // 遛鱼时鱼线本身按张力变色：正常绿 #3dffb0、过紧/过松红 #ff5a45、偏紧/偏松黄 #ffd447。
+ const countCol = (over, rgb) => { draw(over); const d = g.getImageData(0, 0, 400, 700).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] === rgb[0] && d[i + 1] === rgb[1] && d[i + 2] === rgb[2]) n++; return n; };
+ const tensionLine = {
+  green: countCol({ tension: 35 }, [61, 255, 176]),
+  red: countCol({ tension: 90 }, [255, 90, 69]),
+  slackRed: countCol({ tension: 8 }, [255, 90, 69]),
+  yellow: countCol({ tension: 18 }, [255, 212, 71]),
+  differs: draw({ tension: 35 }) !== draw({ tension: 90 }),
+ };
  // Restore live game to a harmless ready state so the running loop does not draw a fake fight.
  cur().S.phase = 'ready'; cur().S.age = 0; cur().P.showStamina = true; sync();
  return { unit, chargeDiffers: chargeRight !== chargeLeft, hiddenSame: chargeRight === chargeRightHidden,
   rushDiffers: rushShot !== rushOther,
   rushLen: rushShot.length, backLen: backShot.length, chargeLen: chargeRight.length,
+  tensionLine,
   hasGuide: typeof Motion.guideTrend === 'function' };
 }
 

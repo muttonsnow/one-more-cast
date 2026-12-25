@@ -4,7 +4,7 @@
 function createFight(fx){
 const S=State.S;
 // 上钩提竿 QTE：按住并向上滑动。滑动过程中滑块经过绿区即算抓准时机，
-// 滑得越远、越快，起手越有力（内部仍换算成 4–20 的初始优势，但界面只用震动、水花与
+// 滑得越远、越快，起手越有力（内部仍换算成 4–14 的初始优势，但界面只用震动、水花与
 // 「完美/有力/提竿成功」这类定性反馈，不显示任何数值）。
 // 小型/中型鱼成功一次即可刺鱼；大型鱼（≥5 kg）要连续成功两次，优势累计。
 function beginBite(){
@@ -46,10 +46,10 @@ function inZone(){
  const q=S.q;
  return !!q&&Math.abs(q.point-q.center)<=q.half+.015
 }
-// 起手优势只由滑动力度（距离+速度）决定：最轻 4，拉满 20（内部数值，界面只给定性反馈）。
+// 起手优势只由滑动力度（距离+速度）决定：最轻 4，拉满 14（内部数值，界面只给定性反馈）。
 // 钩位配件的 dmg 直接加在每次刺鱼的起手优势上（中号韧钩 +1，粗条大钩 +2）。
 function hookDamage(power){
- return Math.round(4+16*clamp(power,0,1)+(gearNow().hook.dmg||0))
+ return Math.round(4+10*clamp(power,0,1)+(gearNow().hook.dmg||0))
 }
 function beginSwipe(){
  if(current()!=='bite'||!S.q)return;

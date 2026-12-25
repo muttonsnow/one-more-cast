@@ -59,6 +59,7 @@ function sync(){
 // 缠线画在压线盘孔位之上、中心轴与摇把之下，外加描边与 5 道绕线纹，保证一眼能看出线量。
 // 线杯配件改变满线厚度（look.full/thin）与线色（look.line/coil）：深杯更厚、细线浅杯更薄更白。
 // 不再在左侧显示米数，遛鱼时随 distance 每帧收放；非遛鱼阶段恢复满轮。
+// 鱼线张力直接画在竿梢到浮漂的鱼线上（art.js rod：过紧/过松红、偏紧/偏松黄、正常绿），线轮只管余线厚度。
 const SPOOL_INNER=20,SPOOL_MAX=24.5,SPOOL_MIN=2.5;
 const SPOOL_COILS=[...document.querySelectorAll('#woundCoils circle')];
 let spoolKey='';
@@ -108,19 +109,13 @@ function dragHUD(){
  el.innerHTML=padDisc(color)+'<span class="padPips" aria-hidden="true">'+L.map((k,j)=>'<i class="'+(j<=pos?'on':'')+'"></i>').join('')+'</span>';
  el.setAttribute('aria-label','摩擦片卸力 '+dl.name+' '+dl.cap+'%，点按切到 '+next.name+' '+next.cap+'%');
 }
-// 顶部仪表读数（沿用旧版）：体力条与张力条各 0–100，体力耗尽转 finish，张力过紧/过松转 danger。
-function updateMeter(id,v){
- const el=$(id),p=Math.ceil(clamp(v,0,100));
- if(el.getAttribute('aria-valuenow')!==String(p)){
-  el.firstElementChild.style.transform='scaleX('+p*.01+')';el.setAttribute('aria-valuenow',p)
- }
-}
+// 顶部只保留左右控竿轨道（体力条已隐藏；张力直接画在竿梢到浮漂的鱼线上，见 art.js rod）。
 function battleHUD(){
  const S=State.S,tired=S.stamina===0,held=Math.abs(S.aim-S.aimCenter)<=S.band,danger=S.tension>=84||S.tension<=15;
  const box=$('control'),pressure=$('pressure'),advice=$('advice'),hudOn=State.P.showStamina!==false;
  wheel.hidden=S.finished;
  spoolHUD();
- // 关闭「显示顶部仪表」时整套顶部仪表（体力、张力、左右轨道）都隐藏，靠竿尖金色箭头与蓄力前摇判断。
+ // 关闭「显示顶部仪表」时隐藏顶部控竿轨道（鱼线变色仍在），靠竿尖金色箭头与蓄力前摇判断。
  pressure.hidden=!hudOn;
  box.hidden=!hudOn||tired||!!S.follow;
  box.dataset.dir=held?'ok':S.aim>S.aimCenter?'left':'right';
@@ -128,9 +123,6 @@ function battleHUD(){
  $('zone').style.width=S.band*100+'%';
  $('rodPin').style.left=(S.aim+1)*50+'%';
  pressure.dataset.mode=tired?'finish':danger?'danger':'';
- updateMeter('energy',S.stamina);
- updateMeter('track',S.tension);
- $('track').firstElementChild.style.background=danger?'#ff815f':S.tension>70||S.tension<23?'#ffe08d':'#80edbf';
  // 摩擦片打滑积热：垫片发烫时摇轮旁垫片转红，贴近过热时给出提醒。
  const heat=clamp(S.padHeat||0,0,1),heatState=heat>=.72?'hot':heat>=.4?'warm':'';
  if(wheel.dataset.heat!==heatState)wheel.dataset.heat=heatState;
