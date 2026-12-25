@@ -13,7 +13,7 @@ const WaterSurface=(()=>{
  precision highp float;
  varying vec2 uv;
  uniform sampler2D lake,slopes;
- uniform float time,aspect,sun,cloud,wind,wakeSize;
+ uniform float time,aspect,sun,cloud,wind,wakeSize,night;
  uniform vec4 wake;
  void main(){
    // Intersect the view ray with the lake. A unit of water projects to a
@@ -51,11 +51,11 @@ const WaterSurface=(()=>{
    // on top, so roofs, piers and reeds never stretch with their reflections.
    vec2 shift=slope*vec2(.115,.113)*smoothstep(0.,.105,v);
    vec3 base=texture2D(lake,uv+shift).rgb;
-   vec3 sky=vec3(.55,.87,.94);
-   vec3 color=mix(base,sky,fresnel*(.22+.30*depth));
+   vec3 sky=mix(vec3(.55,.87,.94),vec3(.075,.115,.215),night);
+   vec3 color=mix(base,sky,fresnel*(.22+.30*depth)*(1.-.45*night));
    float shade=dot(slope,vec2(.28,1.));
-   color+=shade*vec3(.29,.49,.51)*(.67+depth*.53);
-   // Bright broken streaks on the sun path, subdued at the float.
+   color+=shade*mix(vec3(.29,.49,.51),vec3(.15,.24,.34),night)*(.67+depth*.53);
+   // Bright broken streaks on the sun/moon path, subdued at the float.
    vec3 L=normalize(vec3((sun-.5)*.78,.25,1.));
    float h=clamp(dot(normalize(V+L),N),0.,1.);
    float gloss=pow(h,210.);
@@ -63,8 +63,10 @@ const WaterSurface=(()=>{
    float beam=1.-smoothstep(.012,.18+v*.23,abs(uv.x-sun+.13*slope.x));
    float light=(1.-cloud*.90)*(1.-smoothstep(.28,.78,v));
    float calm=mix(.22,1.,smoothstep(.02,.14,radius));
-   color+=vec3(1.,.83,.52)*light*beam*(.045+gloss*.135+glint*.68)*calm;
-   color+=vec3(.65,.95,1.)*(.115*max(0.,pulse)+.18*smoothstep(.105,.21,shade));
+   // 夜里水面的反光变成清冷的月光，亮度也收一收
+   vec3 gleam=mix(vec3(1.,.83,.52),vec3(.72,.82,1.),night)*(1.-.42*night);
+   color+=gleam*light*beam*(.045+gloss*.135+glint*.68)*calm;
+   color+=mix(vec3(.65,.95,1.),vec3(.34,.50,.74),night)*(.115*max(0.,pulse)+.18*smoothstep(.105,.21,shade))*(1.-.35*night);
    gl_FragColor=vec4(color,1.);
  }`;
 
@@ -115,7 +117,7 @@ const WaterSurface=(()=>{
   gl.useProgram(program);
   const loc=n=>gl.getUniformLocation(program,n);
   const u={};
-  for(const key of ['time','aspect','sun','wind','cloud','wake','wakeSize'])u[key]=loc(key);
+  for(const key of ['time','aspect','sun','wind','cloud','wake','wakeSize','night'])u[key]=loc(key);
   gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
   const a=gl.getAttribLocation(program,'pos');
@@ -150,7 +152,7 @@ const WaterSurface=(()=>{
    if(stamp!==frame||Math.abs(power-lastPower)>.1){
     lastPower=power;
     gl.uniform1f(u.time,frame/30);gl.uniform1f(u.cloud,sky);
-    gl.uniform1f(u.wind,rain);
+    gl.uniform1f(u.wind,rain);gl.uniform1f(u.night,map.night||0);
     gl.uniform1f(u.wakeSize,hit?hit.depth||1:1);
     if(hit)gl.uniform4f(u.wake,map.flip?1-hit.x:hit.x,(hit.y*map.H-map.Z)/pond.height,hit.power,hit.phase);
     else gl.uniform4f(u.wake,-1,0,0,0);

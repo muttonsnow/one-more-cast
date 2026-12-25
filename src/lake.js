@@ -3,7 +3,34 @@
 "use strict"
 const W=480, TAU=Math.PI*2, {cos,sin,abs,pow}=Math;
 let cached
-function makeScene(H,pixel,env,token){
+const clampN=(v,a,b)=>v<a?a:v>b?b:v
+// 夜晚色调：N=0 原样返回；N>0 时把场景里每种颜色压暗、降饱和并向蓝偏移，
+// 让夜空/山/水/树/岸整体变成夜色，而不是最后罩一层蒙版。暖色灯光（窗、灯）用 lit() 保留发光。
+function parseHex(s){
+ if(typeof s!=='string'||s[0]!=='#')return null
+ let h=s.slice(1)
+ if(h.length===3)h=h[0]+h[0]+h[1]+h[1]+h[2]+h[2]
+ if(h.length===4)h=h[0]+h[0]+h[1]+h[1]+h[2]+h[2]+h[3]+h[3]
+ if(h.length!==6&&h.length!==8)return null
+ const v=parseInt(h.slice(0,6),16)
+ return [v>>16&255,v>>8&255,v&255,h.length===8?parseInt(h.slice(6,8),16)/255:1]
+}
+function makeScene(H,pixel,env,token,N){
+  N=clampN(N||0,0,1)
+  const nc=s=>{
+    if(N<=.001)return s
+    const p=parseHex(s);if(!p)return s
+    // 直接按 RGB 压暗并向冷蓝偏移：白/灰变冷灰蓝，彩色变暗沉，不会因 HSL 色相偏移把云染绿。
+    const k=1-.68*N
+    const r=Math.round(p[0]*k*(1-.10*N)),g=Math.round(p[1]*k*(1-.04*N)),b=Math.min(255,Math.round(p[2]*k*(1+.06*N)+18*N))
+    return 'rgba('+r+','+g+','+b+','+p[3]+')'
+  }
+  // 夜晚发光的暖色（窗灯、灯笼）：保留原色并略提亮，不参与压暗
+  const lit=s=>{
+    if(N<=.001)return s
+    const p=parseHex(s);if(!p)return s
+    return 'rgba('+Math.min(255,Math.round(p[0]*1.03))+','+Math.min(255,Math.round(p[1]*1.0))+','+Math.round(p[2]*.92)+','+p[3]+')'
+  }
   let state=(env.seed|0)^((env.kind+4)*16127)
   function rand(){state=state+0x6d2b79f5|0;let x=Math.imul(state^(state>>>15),state|1);x^=x+Math.imul(x^(x>>>7),61|x);return ((x^(x>>>14))>>>0)/4294967296}
   const range=(a,b)=>a+(b-a)*rand(),pick=a=>a[Math.floor(rand()*a.length)]
@@ -36,20 +63,55 @@ function makeScene(H,pixel,env,token){
   a.scale(pixel,pixel)
   let c=a
   function shape(color,...p){
-    c.beginPath();c.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)c.lineTo(p[i],p[i+1]);c.closePath();c.fillStyle=color;c.fill()
+    c.beginPath();c.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)c.lineTo(p[i],p[i+1]);c.closePath();c.fillStyle=nc(color);c.fill()
   }
-  function rect(col,x,y,w,h){c.fillStyle=col;c.fillRect(x,y,w,h)}
-  function grad(y,b,...cols){const g=c.createLinearGradient(0,y,0,b);cols.forEach((v,i)=>g.addColorStop(i/(cols.length-1),v));return g}
-  function disk(x,y,r,col){c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,TAU);c.fill()}
+  function rect(col,x,y,w,h){c.fillStyle=nc(col);c.fillRect(x,y,w,h)}
+  function grad(y,b,...cols){const g=c.createLinearGradient(0,y,0,b);cols.forEach((v,i)=>g.addColorStop(i/(cols.length-1),nc(v)));return g}
+  function disk(x,y,r,col){c.fillStyle=nc(col);c.beginPath();c.arc(x,y,r,0,TAU);c.fill()}
+  // 夜间元素（月亮、星星）直接上色，不参与压暗。
+  function raw(col,x,y,r){a.fillStyle=col;a.beginPath();a.arc(x,y,r,0,TAU);a.fill()}
+  // 夜间灯光（窗、灯笼）：保留暖色发光。
+  function lrect(col,x,y,w,h){c.fillStyle=lit(col);c.fillRect(x,y,w,h)}
+  function ldisk(x,y,r,col){c.fillStyle=lit(col);c.beginPath();c.arc(x,y,r,0,TAU);c.fill()}
   const flip=rand()<.5, warm=env.seed%4===1, jade=env.seed%3===1
   const sunX=range(97,169),sunY=range(91,112)*sy
+  const night=N>=.5
   a.save();a.scale(1,sy)
-  rect(warm?grad(-35,300,'#568ec5','#a9cde8','#ffddb9','#ffb678'):grad(-35,317,'#398ec9','#82cee7','#c5e9eb','#fff4c4'),0,0,W,328)
-  let glow=a.createRadialGradient(sunX,sunY/sy,0,sunX,sunY/sy,147)
-  glow.addColorStop(0,'#fffcdb');glow.addColorStop(.37,'#fff8c572');glow.addColorStop(1,'#ffedb900')
-  rect(glow,0,0,W,324)
+  if(night){
+    // 夜空：深蓝渐变，不用白天的天空色
+    const skyG=a.createLinearGradient(0,-35,0,317)
+    skyG.addColorStop(0,'#050b1c');skyG.addColorStop(.42,'#0c1b3a');skyG.addColorStop(.76,'#1a335c');skyG.addColorStop(1,'#2a4a74')
+    rect(skyG,0,0,W,328)
+    const gl=a.createRadialGradient(sunX,sunY/sy,0,sunX,sunY/sy,132)
+    gl.addColorStop(0,'rgba(214,228,255,.40)');gl.addColorStop(.36,'rgba(160,190,255,.15)');gl.addColorStop(1,'rgba(140,170,255,0)')
+    rect(gl,0,0,W,324)
+    // 晨昏：地平线附近留一条暖色余晖，夜色越深越淡
+    const tw=sin(Math.PI*N)
+    if(tw>.03){
+      const hg=a.createLinearGradient(0,180,0,326)
+      hg.addColorStop(0,'rgba(255,120,60,0)');hg.addColorStop(.68,'rgba(255,128,72,'+(.34*tw).toFixed(3)+')');hg.addColorStop(1,'rgba(255,162,98,'+(.48*tw).toFixed(3)+')')
+      rect(hg,0,0,W,328)
+    }
+  }else{
+    rect(warm?grad(-35,300,'#568ec5','#a9cde8','#ffddb9','#ffb678'):grad(-35,317,'#398ec9','#82cee7','#c5e9eb','#fff4c4'),0,0,W,328)
+    let glow=a.createRadialGradient(sunX,sunY/sy,0,sunX,sunY/sy,147)
+    glow.addColorStop(0,nc('#fffcdb'));glow.addColorStop(.37,nc('#fff8c572'));glow.addColorStop(1,nc('#ffedb900'))
+    rect(glow,0,0,W,324)
+  }
   a.restore()
-  disk(sunX,sunY,22,'#fffef12b');disk(sunX,sunY,17,'#ffffed')
+  if(night){
+    // 月亮（带环形山）+ 星星，太阳不画
+    raw('rgba(208,224,255,.16)',sunX,sunY,31)
+    raw('#f3f1da',sunX,sunY,16.5)
+    raw('#dcd8bc',sunX-5,sunY-3.4,3.6);raw('#e0dcc0',sunX+5.2,sunY+4.6,2.5);raw('#e6e2c8',sunX+3,sunY-7,1.8);raw('#e3dfc4',sunX-2.4,sunY+6.8,1.4)
+    const skyBot=sunY>0?Math.min(326,sunY*3.4):230
+    for(let i=0;i<78;i++){
+      const x=range(2,W-2),y=range(3,Math.min(Z*.9,skyBot)),r=range(.4,1.35)
+      a.save();a.globalAlpha=range(.35,.95);raw(pick(['#f6f9ff','#e9f1ff','#fff6d8','#dfe8ff']),x,y,r);a.restore()
+    }
+  }else{
+    disk(sunX,sunY,22,'#fffef12b');disk(sunX,sunY,17,'#ffffed')
+  }
   a.save();a.scale(1,sy)
   function cloud(x,y,s){
     a.save();a.translate(x,y);a.scale(s,s)
@@ -173,7 +235,7 @@ function makeScene(H,pixel,env,token){
     rect('#573833',-5,-14,9,13)
     for(let j of [-16,6,14]){
       rect('#714431',j-1,-15,6.6,6.6)
-      rect('#ffe5a1',j,-14,5,5)
+      lrect('#ffe5a1',j,-14,5,5)
       rect('#945230',j+2,-14,.9,5)
     }
     shape('#563d37',-30,-19,-16,-31,16,-31,30,-19,23,-15,-23,-15)
@@ -183,8 +245,14 @@ function makeScene(H,pixel,env,token){
     shape(winter?'#fbf8e7':'#f29b59',-31,-20,-21,-24,-17,-32,17,-32,22,-24,30,-20,17,-23,12,-28,-15,-27,-20,-22)
     rect('#513f37',-19,-34,39,2)
     for(let j of [-20,11,20])rect('#563837',j,-16,2,16)
-    for(let j of [-21,22]){rect('#442f27',j,-16,1,3);disk(j,-11,2.35,'#f74819');rect('#ffd977',j-1,-9,2,1)}
+    for(let j of [-21,22]){rect('#442f27',j,-16,1,3);ldisk(j,-11,2.35,'#f74819');lrect('#ffd977',j-1,-9,2,1)}
     rect('#674532',-25,-3,50,3)
+    if(N>.05){
+      // 夜里窗灯在屋身周围晕开一圈暖光
+      const g=a.createRadialGradient(0,-11,0,0,-11,36)
+      g.addColorStop(0,'rgba(255,208,120,'+(.32*N).toFixed(3)+')');g.addColorStop(1,'rgba(255,208,120,0)')
+      a.fillStyle=g;a.fillRect(-42,-50,84,70)
+    }
     a.restore()
   }
   function land(side,span,high,dep,house){
@@ -253,7 +321,7 @@ function makeScene(H,pixel,env,token){
   }
   if(warm){
     const g=water.createRadialGradient(sunX,Z+60,0,sunX,Z+60,122)
-    g.addColorStop(0,'#ffe7a877');g.addColorStop(1,'#ffe3ab00')
+    g.addColorStop(0,nc('#ffe7a877'));g.addColorStop(1,nc('#ffe3ab00'))
     rect(g,0,Z,W,H*.3)
   }
   c=m
@@ -281,43 +349,48 @@ function makeScene(H,pixel,env,token){
   for(let i=0;i<105;i++)rain.push([rand()*W,rand()*H,range(.5,1.6)])
   const tint=m.createLinearGradient(0,0,0,H)
   tint.addColorStop(0,'#4a627dda');tint.addColorStop(.31,'#adc2cf63');tint.addColorStop(.63,'#1933525e')
-  return {img,base,pond,H,W,tint,spark,waves,flip,Z,sunX,sunY,token,rain,winter,spanL,spanR}
+  return {img,base,pond,H,W,tint,spark,waves,flip,Z,sunX,sunY,token,rain,winter,spanL,spanR,night:N}
 }
 window.drawLake=function(c,w,h,t,e,hit,mid){
-  const scale=w/W,H=h/scale,pixel=Math.max(1,Math.min(2.35,(c.canvas.width||w)/W)),token=[w,h,pixel,e.seed,e.season,e.kind].join('/')
-  if(!cached||cached.token!==token)cached=makeScene(H,pixel,e,token)
-  const {flip,spark,waves,rain,Z,sunX,sunY,winter}=cached
+  const scale=w/W,H=h/scale,pixel=Math.max(1,Math.min(2.35,(c.canvas.width||w)/W))
+  // 昼夜按 1/8 档位缓存：夜色直接画进场景，不叠蒙版；白天仍是 N=0 的原场景。
+  const N=DayNight.night(),nb=Math.round(N*8)/8
+  const token=[w,h,pixel,e.seed,e.season,e.kind,nb].join('/')
+  if(!cached||cached.token!==token)cached=makeScene(H,pixel,e,token,nb)
+  const {flip,spark,waves,rain,Z,sunX,sunY,winter,night}=cached
   const sky=e.cloud||0,r=e.rain||0
   c.save()
   c.scale(scale,scale)
   if(flip){c.translate(W,0);c.scale(-1,1)}
   const gpu=WaterSurface.draw(c,cached,t,sky,r,hit)
-  c.fillStyle='#ddffff';c.beginPath()
+  c.fillStyle=night>=.5?'#aec4e4':'#ddffff';c.beginPath()
   for(let [x,y,l,k] of waves){
     x+=sin(k+t*.85)*7;y+=sin(k+t*1.8)*1.5;l*=.64+.35*sin(k+t*1.5)
     c.moveTo(x-l,y);c.lineTo(x+l,y-.4);c.lineTo(x+3,y+.89);c.closePath()
   }
-  c.globalAlpha=gpu ? .09:.19;c.fill()
-  c.fillStyle='#ffffe8'
+  c.globalAlpha=(gpu ? .09:.19)*(1-.55*night);c.fill()
+  c.fillStyle=night>=.5?'#e4ecff':'#ffffe8'
   for(let [x,y,l,k] of spark){
     let glow=sin(k+t*2.3)
     if(glow<0)continue
-    c.globalAlpha=glow*(1-sky*.85)*(gpu ? .53:.88)
+    c.globalAlpha=glow*(1-sky*.85)*(gpu ? .53:.88)*(1-.28*night)
     x+=sin(t+k)*6;y+=sin(t*2+k)*1.5
     c.fillRect(x-l*2*glow,y,l*4*glow,1.4)
     if(glow>.94&&l>1.7)c.fillRect(x-.8,y-l*1.45,1.6,l*3.2)
   }
-  c.globalAlpha=.85;c.fillStyle='#234e60'
-  for(let i=0;i<4;i++){
-    let x=((t*9.2+200+16*i)%610)-60,y=Z*(.413+.052*sin(t*.4+i*.46))+[4,-8,3,10][i]
-    let l=4+i*.89,b=-1.4+sin(t*5+i)*2.3
-    c.beginPath();c.moveTo(x,y);c.lineTo(x+l*.42,y+b-.8);c.lineTo(x+l,y+b);c.lineTo(x+2,y+.52);c.lineTo(x,y+2);c.lineTo(x-2,y+.52);c.lineTo(x-l,y+b);c.lineTo(x-l*.45,y+b-.9);c.fill()
+  if(night<.5){
+    c.globalAlpha=.85;c.fillStyle='#234e60'
+    for(let i=0;i<4;i++){
+      let x=((t*9.2+200+16*i)%610)-60,y=Z*(.413+.052*sin(t*.4+i*.46))+[4,-8,3,10][i]
+      let l=4+i*.89,b=-1.4+sin(t*5+i)*2.3
+      c.beginPath();c.moveTo(x,y);c.lineTo(x+l*.42,y+b-.8);c.lineTo(x+l,y+b);c.lineTo(x+2,y+.52);c.lineTo(x,y+2);c.lineTo(x-2,y+.52);c.lineTo(x-l,y+b);c.lineTo(x-l*.45,y+b-.9);c.fill()
+    }
   }
   if(sky>.001||r>.001){
     c.globalAlpha=Math.min(1,sky*.84+r*.24)
     c.fillStyle=cached.tint;c.fillRect(0,0,W,H*.63)
     c.fillStyle='#1933525e';c.fillRect(0,H*.63,W,H*.37)
-    c.globalAlpha=sky*.55;c.fillStyle='#b8cbdc';c.beginPath();c.arc(sunX,sunY,18,0,TAU);c.fill()
+    if(night<.5){c.globalAlpha=sky*.55;c.fillStyle='#b8cbdc';c.beginPath();c.arc(sunX,sunY,18,0,TAU);c.fill()}
   }
   if(r>.01){
     c.globalAlpha=r*.74;c.beginPath();c.fillStyle='#fff';c.strokeStyle='#e2f8ff';c.lineWidth=1

@@ -44,8 +44,10 @@ function basket(){
  line('#734224',3,-42,1,-21,11,11,13,41,2);line('#ffe08d',2,-42,-1,-21,9,11,11,41,0);
  poly('#91441c',-6,10,6,10,5,24,0,27,-5,23);oval(0,16,2.5,2.5,'#ffde74');c.restore();
 }
-function pier(w,h,ratio){
- let key=[w,h,ratio].join('-');if(deckKey!==key){
+// 木台按昼夜档位缓存：夜里把木台整体压暗，只在重建缓存时算一次，不逐帧套滤镜。
+function pier(w,h,ratio,n){
+ n=n||0;
+ let key=[w,h,ratio,n.toFixed(3)].join('-');if(deckKey!==key){
  deckKey=key;const cv=document.createElement('canvas');deck=cv;cv.width=Math.round(w*ratio);cv.height=Math.ceil(h*.245*ratio);
  cv.addEventListener('contextlost',()=>{if(deck===cv){deck=null;deckKey=''}});
  let prev=c;c=cv.getContext('2d');c.scale(ratio,ratio);c.translate(0,cv.height/ratio);
@@ -60,8 +62,32 @@ function pier(w,h,ratio){
  line('#643b23',1.2,join,y,join+(join-w/2)*.08,b-1);for(let x of [join-8,join+8,w*.045,w*.955])oval(x,(y+b)*.5,2,1.7,'#5f4838','#dfad78',.7);
  y=b}
  let s=Math.min(w/396,h*.00144);c.translate(w/2,-h*.093);c.scale(s,s);c.translate(-198,0);bag();basket();c=prev;
+ if(n>.02){
+  const tmp=document.createElement('canvas');tmp.width=cv.width;tmp.height=cv.height;
+  const t=tmp.getContext('2d');t.filter='brightness('+(1-.55*n).toFixed(3)+') saturate('+(1-.32*n).toFixed(3)+')';
+  t.drawImage(cv,0,0);
+  tmp.addEventListener('contextlost',()=>{if(deck===tmp){deck=null;deckKey=''}});
+  deck=tmp;
+ }
  }
  c.drawImage(deck,0,h-deck.height/ratio,w,deck.height/ratio)
+}
+// 夜色下把钓竿/鱼线/浮漂的颜色按同一套 RGB 公式压暗（代理 ctx 的 fillStyle/strokeStyle），
+// 避免对主画布逐帧使用 canvas filter（软件渲染会掉到几帧）。
+function nightColor(s,n){
+ if(typeof s!=='string'||s[0]!=='#')return s
+ let h=s.slice(1)
+ if(h.length===3||h.length===4)h=h.split('').map(x=>x+x).join('')
+ if(h.length!==6&&h.length!==8)return s
+ const a=h.length===8?parseInt(h.slice(6,8),16)/255:1,v=parseInt(h.slice(0,6),16)
+ const k=1-.55*n,r=v>>16&255,g=v>>8&255,b=v&255
+ return 'rgba('+Math.round(r*k*(1-.10*n))+','+Math.round(g*k*(1-.04*n))+','+Math.round(Math.min(255,b*k*(1+.06*n)+14*n))+','+a+')'
+}
+function nightCtx(ctx,n){
+ return new Proxy(ctx,{
+  get(t,p){if(p==='fillStyle'||p==='strokeStyle')return t[p];const v=t[p];return typeof v==='function'?v.bind(t):v},
+  set(t,p,v){t[p]=(p==='fillStyle'||p==='strokeStyle')?nightColor(v,n):v;return true}
+ })
 }
 // A lit rim over a darker trough. Break the rim where it meets a wave.
 function ripple(x,y,rx,ry,life,z,angle){
@@ -756,29 +782,13 @@ function paint(ctx,w,h,ratio,s,t,env){
   drawTrophy(c,s.fish.id,w*.5,height,width,t,bodyShape(s.fish),w,jump,h,flop)
  }
  else rings(w*.5,h*.51,w,h,t,2)
- }else{pier(w,h,ratio);rod(w,h,s,t,hit)}
- skyTint(w,h,t)
-}
-// 白天/黑夜（按中国时间）：整幅罩一层夜色偏蓝，天边加清晨/黄昏余晖，入夜后画星空与月亮。
-function skyTint(w,h,t){
- const n=DayNight.night();if(n<=.01)return;
- const warm=Math.sin(Math.PI*n);
- if(warm>.02){
-  const g=c.createLinearGradient(0,0,0,h*.44);
-  g.addColorStop(0,'rgba(255,138,66,0)');g.addColorStop(.62,'rgba(255,138,66,'+(.24*warm).toFixed(3)+')');g.addColorStop(1,'rgba(255,138,66,0)');
-  c.fillStyle=g;c.fillRect(0,0,w,h*.44);
+ }else{
+  // 夜景的湖/天/山由 drawLake 直接按夜色重绘；前景木台用夜间缓存，钓竿颜色跟着压暗。
+  const n=DayNight.night();
+  pier(w,h,ratio,n);
+  if(n>.02){const prev=c;c=nightCtx(ctx,n);rod(w,h,s,t,hit);c=prev}
+  else rod(w,h,s,t,hit);
  }
- c.fillStyle='rgba(5,14,40,'+(.5*n).toFixed(3)+')';c.fillRect(0,0,w,h);
- const top=h*Motion.HORIZON;
- for(let i=0;i<34;i++){
-  const sx=seeded(i*7+3)*w,sy=seeded(i*13+5)*top*.92,r=Math.max(.5,seeded(i*17+9)*1.4*(w/396));
-  const tw=.55+.45*Math.sin(t*(1.1+seeded(i*5)*1.7)+i);
-  c.globalAlpha=n*tw*.85;c.fillStyle='#f3f7ff';c.beginPath();c.arc(sx,sy,r,0,TAU);c.fill()
- }
- const mx=w*.79,my=top*.36,mr=Math.max(7,h*.024);
- c.globalAlpha=n*.92;c.fillStyle='#f6f1d6';c.beginPath();c.arc(mx,my,mr,0,TAU);c.fill();
- c.globalAlpha=n*.5;c.fillStyle='#e7ddb8';c.beginPath();c.arc(mx-mr*.3,my-mr*.25,mr*.28,0,TAU);c.fill();c.beginPath();c.arc(mx+mr*.32,my+mr*.28,mr*.18,0,TAU);c.fill();
- c.globalAlpha=1
 }
 // 丢掉缓存的木台画布，下次 pier() 按尺寸重建（切后台回来背景/木台丢失时用）。
 function reset(){deck=null;deckKey=''}
