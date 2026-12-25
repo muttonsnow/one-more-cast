@@ -560,21 +560,11 @@ function trend(seed) {
  cur().P.showStamina = false;
  const chargeRightHidden = draw({ swim: 'warn', dir: 1, fx: .5, paceAge: .5, aim: -.1 });
  cur().P.showStamina = true;
- // 遛鱼时鱼线本身按张力变色：正常绿 #3dffb0、过紧/过松红 #ff5a45、偏紧/偏松黄 #ffd447。
- const countCol = (over, rgb) => { draw(over); const d = g.getImageData(0, 0, 400, 700).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] === rgb[0] && d[i + 1] === rgb[1] && d[i + 2] === rgb[2]) n++; return n; };
- const tensionLine = {
-  green: countCol({ tension: 35 }, [61, 255, 176]),
-  red: countCol({ tension: 90 }, [255, 90, 69]),
-  slackRed: countCol({ tension: 8 }, [255, 90, 69]),
-  yellow: countCol({ tension: 18 }, [255, 212, 71]),
-  differs: draw({ tension: 35 }) !== draw({ tension: 90 }),
- };
  // Restore live game to a harmless ready state so the running loop does not draw a fake fight.
  cur().S.phase = 'ready'; cur().S.age = 0; cur().P.showStamina = true; sync();
  return { unit, chargeDiffers: chargeRight !== chargeLeft, hiddenSame: chargeRight === chargeRightHidden,
   rushDiffers: rushShot !== rushOther,
   rushLen: rushShot.length, backLen: backShot.length, chargeLen: chargeRight.length,
-  tensionLine,
   hasGuide: typeof Motion.guideTrend === 'function' };
 }
 

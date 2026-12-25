@@ -2565,15 +2565,11 @@ function rod(w,h,s,t,hit){
  const bendY=fight?scale*(4+slack*124):lerp(9-fly*h*.157,-7*scale,rest);
  c.beginPath();c.moveTo(tx,ty);
  c.quadraticCurveTo((tx+endX)*.5+bendX,(ty+endY)*.5+bendY,endX,endY);
- // 遛鱼时鱼线本身就是张力表：过紧/过松红、偏紧/偏松黄、正常绿，带同色微光；其余阶段保持原来的浅色线。
  if(fight){
-  const tight=s.tension>=84||s.tension<=15,warnT=s.tension>70||s.tension<23,col=tight?'#ff5a45':warnT?'#ffd447':'#3dffb0';
-  c.strokeStyle=tight?'#5c1a12aa':'#06354259';c.lineWidth=scale*(3.1+strain);c.stroke();
-  c.strokeStyle=col;c.globalAlpha=.26;c.lineWidth=(6.4+strain*3)*scale;c.stroke();c.globalAlpha=1;
-  c.strokeStyle=col;c.lineWidth=(2+strain*.9)*scale;c.stroke();
- }else{
-  c.strokeStyle='#fffde7f2';c.lineWidth=(1.2-.22*rest)*scale;c.stroke();
+  c.strokeStyle=strain>=.875?'#722a266b':'#06354259';c.lineWidth=scale*(3.1+strain);c.stroke()
  }
+ c.strokeStyle=strain>=.875?'#ff6643':strain>.23?'#ffcb68':slack>.6?'#cbf6ff':'#fffde7f2';
+ c.lineWidth=(fight?1.7+strain:1.2-.22*rest)*scale;c.stroke();
  if(!underwater&&dive<.98)bobber(fx,floatY,waterline,z,t,afloat,tilt,tip);
  const hand=ready?1-ease((stow-.58)/.42):cast?Math.max(1-ease((stow-.58)/.42),ease(k/.12)):1;
  drawPole(w,h,scale,tx,ty,tension,fight?s.bendSide:0,pose,s,hand);
