@@ -24,7 +24,11 @@ window.bodyTier=function bodyTier(fish){
  return grams>=Math.round(SIZE_CUTS[1]*1000)?2:grams>=Math.round(SIZE_CUTS[0]*1000)?1:0
 };
 function bodyLabel(f){return bodyLabels[bodyTier(f)]}
-function bodyLength(f){return [.66,.90,1.20][bodyTier(f)]}
+// 外观的体型大小与肥瘦不再分三档，而是按重量连续变化：load 0–1（log1p(kg)/log(19)，18 kg 封顶），
+// bodyLength 为画布宽度占比 .62–1.22；bodyShape 0–2 是体态模板的插值位置（0 瘦、1 标准、2 宽厚）。
+function bodyLoad(f){return Math.min(1,Math.max(0,Math.log1p(f.kg)/Math.log(19)))}
+function bodyShape(f){return bodyLoad(f)*2}
+function bodyLength(f){return .62+.60*bodyLoad(f)}
 // 某鱼种在某一档实际能抽到的重量区间（kg）；达不到该档时返回 null。
 function sizeTierRange(id,tier){
  const sp=species[id];

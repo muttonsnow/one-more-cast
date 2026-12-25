@@ -53,8 +53,9 @@ function paintStoredFish(a){
  // Leave room above the back for tall dorsal fins, even in a vertical slot.
  const tier=bodyTier(f),slim=[2,5,6].includes(f.id);
  const aspect=slim?(f.id===6?2.7:2.08):[1.84,1.58,1.48][tier];
- const length=Math.min(Math.max(cv.width,cv.height)*.91,Math.min(cv.width,cv.height)*aspect);
- drawFish(c,f.id,0,slim||tier===0?0:length*.02,length,0,false,false,tier)
+ // 占格仍按档位（整数网格），格内的鱼按重量连续缩放与肥瘦渐变：轻的略小、重的顶满。
+ const length=Math.min(Math.max(cv.width,cv.height)*.91,Math.min(cv.width,cv.height)*aspect)*(.70+.30*bodyLoad(f));
+ drawFish(c,f.id,0,slim||tier===0?0:length*.02,length,0,false,false,bodyShape(f))
 }
 
 // Show the rod's reach directly, even when stored upright.

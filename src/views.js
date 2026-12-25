@@ -24,9 +24,9 @@ function tile(act,ico,title){return button(act,icon(ico)+`<b>${title}</b>`,'tile
 const matIcon=m=>icon({'麦粉':'flour','玉米粉':'corn','虾粉':'shrimp','秘制香料':'spice','韧线纤维':'line','润滑油':'oil','鱼骨':'bone','羽毛':'feather','软木':'cork'}[m]||'gear');
 const matShort=m=>({'秘制香料':'香料','韧线纤维':'韧线'}[m]||m);
 function material(m,n){return `<span class="item-pill" aria-label="${m} × ${n}">${matIcon(m)}${matShort(m)} <b>${n}</b></span>`}
-function smallFish(id,tier){
+function smallFish(id,tier,kg){
  const label=(bodyLabels[tier]||'')+species[id].name;
- return `<canvas width="180" height="110" data-fish="${id}" ${tier==null?'':'data-tier="'+tier+'"'} role="img" aria-label="${label}"></canvas>`
+ return `<canvas width="180" height="110" data-fish="${id}" ${tier==null?'':'data-tier="'+tier+'"'} ${kg==null?'':'data-kg="'+kg+'"'} role="img" aria-label="${label}"></canvas>`
 }
 function sizeGuide(id){
  const f=species[id],tiers=sizeTiers(id);
@@ -34,8 +34,12 @@ function sizeGuide(id){
  `<button data-act="study" data-v="${id*3+tier}" aria-label="全屏预览${bodyLabels[tier]}${f.name}">${smallFish(id,tier)}<b>${bodyLabels[tier]}</b><small>${low.toFixed(2)}–${high.toFixed(2)}</small><svg class="inspect" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="8" cy="8" r="5.5"/><path d="M12 12l5 5M8 6v4m-2-2h4"/></svg></button>`).join('')}</div>`
 }
 function paintPreview(cv){
- const tier=Number(cv.dataset.tier??1),length=cv.width*(cv.dataset.tier==null ? .91 : [.52,.73,.94][tier]);
- drawFish(cv.getContext('2d'),Number(cv.dataset.fish),cv.width/2,cv.height/2,length,0,false,false,tier)
+ const id=Number(cv.dataset.fish),tier=Number(cv.dataset.tier??1);
+ // 有实际重量（拆解预览）就用它；图鉴按档位预览没有重量，取该档重量区间的中点；都没有则用默认大小。
+ let kg=cv.dataset.kg!=null?Number(cv.dataset.kg):null;
+ if(kg==null&&cv.dataset.tier!=null){const r=sizeTierRange(id,tier);if(r)kg=(r[0]+r[1])/2}
+ const f=kg==null?null:{id,kg},length=cv.width*(f?bodyLength(f)*.8:.91),shape=f?bodyShape(f):tier;
+ drawFish(cv.getContext('2d'),id,cv.width/2,cv.height/2,length,0,false,false,shape)
 }
 const grade=r=>`<span class="grade" role="img" aria-label="${rarity[r]}">${icon('star').repeat(1+r)}</span>`;
 function perkSymbol(i){return icon(['waves','fish','line','star','reel','clock','coin','weight'][i])}
@@ -99,7 +103,7 @@ function pageView(kind,arg,state){
  title='鱼篮';
  html='<div id="trays"></div>';break;
  case 'split':{
- let f=State.P.basket[arg],sp=species[f.id];title=bodyLabel(f)+sp.name;back='basket';html=`<div class="menu-line">${smallFish(f.id,bodyTier(f))}${icon('arrow')} ${material(sp.mat,2)} ${material(sp.gear,1)} ${material(sp.tool,1)}</div><div class="menu-line">${icon('spice')} 香料 20%</div>`+button('salvage',icon('split')+'确认拆解','wide',arg);break}
+ let f=State.P.basket[arg],sp=species[f.id];title=bodyLabel(f)+sp.name;back='basket';html=`<div class="menu-line">${smallFish(f.id,bodyTier(f),f.kg)}${icon('arrow')} ${material(sp.mat,2)} ${material(sp.gear,1)} ${material(sp.tool,1)}</div><div class="menu-line">${icon('spice')} 香料 20%</div>`+button('salvage',icon('split')+'确认拆解','wide',arg);break}
  case 'craft':
  title='制作台';back='bag';html=craftHTML(state.mix);break;
  case 'notice':title='钓场';coins=false;html='<p>'+arg+'</p>'+button('close',icon('check'),'wide','',false,'确认');break;

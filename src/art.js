@@ -331,7 +331,7 @@ function drawPole(w,h,z,tx,ty,load,side,pose,s,hand){
 function fightingWater(s,x,y,w,h,t,persp){
  const active=s.stamina>0&&!s.follow,run=active&&s.rushing,charge=active&&s.swim==='warn';
  const returning=active&&s.swim==='return',dive=active?clamp(s.dive||0):0,z=(w/396)*persp;
- const size=w*(.19+.10*s.load+.025*s.tier)*persp,heading=s.facing<0?-1:1;
+ const size=w*(.19+.15*s.load)*persp,heading=s.facing<0?-1:1;
  const u=charge?clamp(s.paceAge/s.runWarning):0;
  // 画面透视：flat 就是统一的 lakeScale（y=.56h 时为 1），越远越扁；size 里的 persp 同源，
  // 所以横半径 ∝ k、竖半径 ∝ k²。横向按到湖面左右边缘的余量收拢，不越过湖面。
@@ -723,7 +723,7 @@ function paint(ctx,w,h,ratio,s,t,env){
     oval(hx+Math.sin(i*7.3+jump*11)*width*.05,hy+Math.cos(i*5.1+jump*7)*height*.05,width*(.011+.006*i),width*(.007+.004*i),'#eafff6',null,.8)
    }
   }
-  drawTrophy(c,s.fish.id,w*.5,height,width,t,bodyTier(s.fish),w,jump,h,flop)
+  drawTrophy(c,s.fish.id,w*.5,height,width,t,bodyShape(s.fish),w,jump,h,flop)
  }
  else rings(w*.5,h*.51,w,h,t,2)
  }else{pier(w,h,ratio);rod(w,h,s,t,hit)}

@@ -798,7 +798,11 @@ window.bodyTier=function bodyTier(fish){
  return grams>=Math.round(SIZE_CUTS[1]*1000)?2:grams>=Math.round(SIZE_CUTS[0]*1000)?1:0
 };
 function bodyLabel(f){return bodyLabels[bodyTier(f)]}
-function bodyLength(f){return [.66,.90,1.20][bodyTier(f)]}
+// 外观的体型大小与肥瘦不再分三档，而是按重量连续变化：load 0–1（log1p(kg)/log(19)，18 kg 封顶），
+// bodyLength 为画布宽度占比 .62–1.22；bodyShape 0–2 是体态模板的插值位置（0 瘦、1 标准、2 宽厚）。
+function bodyLoad(f){return Math.min(1,Math.max(0,Math.log1p(f.kg)/Math.log(19)))}
+function bodyShape(f){return bodyLoad(f)*2}
+function bodyLength(f){return .62+.60*bodyLoad(f)}
 // 某鱼种在某一档实际能抽到的重量区间（kg）；达不到该档时返回 null。
 function sizeTierRange(id,tier){
  const sp=species[id];
@@ -1412,8 +1416,13 @@ window.drawLake.invalidate=function(){cached=null}
     {shoulders:0, belly:0, tail:0, eye:1, tempo:1, bend:1, grip:[186,360]},
     {shoulders:.125, belly:.182, tail:.08, eye:.91, tempo:.82, bend:.84, grip:[187,352]}
   ];
+  // 体态支持 0–2 的连续值：在 瘦(0)–标准(1)–宽厚(2) 三套模板之间线性插值，随重量平滑过渡。
+  function shapeAt(b){
+    const u=max(0,min(2,isFinite(b)?b:1)),i=min(1,Math.floor(u)),k=u-i,a=shapes[i],c=shapes[i+1];
+    return {shoulders:a.shoulders+(c.shoulders-a.shoulders)*k,belly:a.belly+(c.belly-a.belly)*k,tail:a.tail+(c.tail-a.tail)*k,eye:a.eye+(c.eye-a.eye)*k,tempo:a.tempo+(c.tempo-a.tempo)*k,bend:a.bend+(c.bend-a.bend)*k,grip:[a.grip[0]+(c.grip[0]-a.grip[0])*k,a.grip[1]+(c.grip[1]-a.grip[1])*k]};
+  }
   function pose(id,t,body,leap){
-    const def=shapes[body]||shapes[1];
+    const def=shapeAt(body),broad=max(0,min(1,(isFinite(body)?body:1)-1));
     const phase=t*5.65*def.tempo+id*.87;
     const wave=(sin(phase)*(.6+.3*cos(phase*.4))+leap*.85)*def.bend;
     const flex=(sin(phase+.93)+leap*.42)*def.bend;
@@ -1421,10 +1430,10 @@ window.drawLake.invalidate=function(){cached=null}
     // Broad-shouldered adult fish keep a long tail; the eye remains inside
     // the frame even when the tip of the snout and tail are outside.
     function px(x){
-      if(body!==2)return x;
-      if(x<145)return x+.15*x*(1-x/145);
-      if(x<441)return x-19*(x-145)/296;
-      return x-19*(500-x)/59;
+      if(broad<=0)return x;
+      if(x<145)return x+.15*broad*x*(1-x/145);
+      if(x<441)return x-19*broad*(x-145)/296;
+      return x-19*broad*(500-x)/59;
     }
     function py(x,y){
       if(body===1)return y;
@@ -1727,8 +1736,8 @@ window.drawLake.invalidate=function(){cached=null}
     ctx.restore();
     ctx.restore();
   }
-  window.drawTrophy=function(ctx,id,cx,cy,length,t=0,body=1,width=length/[.66,.90,1.2][body],slip=0,height=0,flop=0){
-    const p=(models[id]||models[0]).p,def=shapes[body];
+  window.drawTrophy=function(ctx,id,cx,cy,length,t=0,body=1,width=length/(.62+.30*(isFinite(body)?body:1)),slip=0,height=0,flop=0){
+    const p=(models[id]||models[0]).p,def=shapeAt(body);
     const speed=def.tempo,tt=t*(1+.9*flop),thrash=sin(tt*19)*flop;
     const burst=pow(.5+.5*cos(2.72*tt*speed+.57),7);
     const leap=sin(tt*24*speed)*burst,form=pose(id,tt,body,leap);
@@ -2207,7 +2216,7 @@ function drawPole(w,h,z,tx,ty,load,side,pose,s,hand){
 function fightingWater(s,x,y,w,h,t,persp){
  const active=s.stamina>0&&!s.follow,run=active&&s.rushing,charge=active&&s.swim==='warn';
  const returning=active&&s.swim==='return',dive=active?clamp(s.dive||0):0,z=(w/396)*persp;
- const size=w*(.19+.10*s.load+.025*s.tier)*persp,heading=s.facing<0?-1:1;
+ const size=w*(.19+.15*s.load)*persp,heading=s.facing<0?-1:1;
  const u=charge?clamp(s.paceAge/s.runWarning):0;
  // 画面透视：flat 就是统一的 lakeScale（y=.56h 时为 1），越远越扁；size 里的 persp 同源，
  // 所以横半径 ∝ k、竖半径 ∝ k²。横向按到湖面左右边缘的余量收拢，不越过湖面。
@@ -2599,7 +2608,7 @@ function paint(ctx,w,h,ratio,s,t,env){
     oval(hx+Math.sin(i*7.3+jump*11)*width*.05,hy+Math.cos(i*5.1+jump*7)*height*.05,width*(.011+.006*i),width*(.007+.004*i),'#eafff6',null,.8)
    }
   }
-  drawTrophy(c,s.fish.id,w*.5,height,width,t,bodyTier(s.fish),w,jump,h,flop)
+  drawTrophy(c,s.fish.id,w*.5,height,width,t,bodyShape(s.fish),w,jump,h,flop)
  }
  else rings(w*.5,h*.51,w,h,t,2)
  }else{pier(w,h,ratio);rod(w,h,s,t,hit)}
@@ -3468,9 +3477,9 @@ function tile(act,ico,title){return button(act,icon(ico)+`<b>${title}</b>`,'tile
 const matIcon=m=>icon({'麦粉':'flour','玉米粉':'corn','虾粉':'shrimp','秘制香料':'spice','韧线纤维':'line','润滑油':'oil','鱼骨':'bone','羽毛':'feather','软木':'cork'}[m]||'gear');
 const matShort=m=>({'秘制香料':'香料','韧线纤维':'韧线'}[m]||m);
 function material(m,n){return `<span class="item-pill" aria-label="${m} × ${n}">${matIcon(m)}${matShort(m)} <b>${n}</b></span>`}
-function smallFish(id,tier){
+function smallFish(id,tier,kg){
  const label=(bodyLabels[tier]||'')+species[id].name;
- return `<canvas width="180" height="110" data-fish="${id}" ${tier==null?'':'data-tier="'+tier+'"'} role="img" aria-label="${label}"></canvas>`
+ return `<canvas width="180" height="110" data-fish="${id}" ${tier==null?'':'data-tier="'+tier+'"'} ${kg==null?'':'data-kg="'+kg+'"'} role="img" aria-label="${label}"></canvas>`
 }
 function sizeGuide(id){
  const f=species[id],tiers=sizeTiers(id);
@@ -3478,8 +3487,12 @@ function sizeGuide(id){
  `<button data-act="study" data-v="${id*3+tier}" aria-label="全屏预览${bodyLabels[tier]}${f.name}">${smallFish(id,tier)}<b>${bodyLabels[tier]}</b><small>${low.toFixed(2)}–${high.toFixed(2)}</small><svg class="inspect" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="8" cy="8" r="5.5"/><path d="M12 12l5 5M8 6v4m-2-2h4"/></svg></button>`).join('')}</div>`
 }
 function paintPreview(cv){
- const tier=Number(cv.dataset.tier??1),length=cv.width*(cv.dataset.tier==null ? .91 : [.52,.73,.94][tier]);
- drawFish(cv.getContext('2d'),Number(cv.dataset.fish),cv.width/2,cv.height/2,length,0,false,false,tier)
+ const id=Number(cv.dataset.fish),tier=Number(cv.dataset.tier??1);
+ // 有实际重量（拆解预览）就用它；图鉴按档位预览没有重量，取该档重量区间的中点；都没有则用默认大小。
+ let kg=cv.dataset.kg!=null?Number(cv.dataset.kg):null;
+ if(kg==null&&cv.dataset.tier!=null){const r=sizeTierRange(id,tier);if(r)kg=(r[0]+r[1])/2}
+ const f=kg==null?null:{id,kg},length=cv.width*(f?bodyLength(f)*.8:.91),shape=f?bodyShape(f):tier;
+ drawFish(cv.getContext('2d'),id,cv.width/2,cv.height/2,length,0,false,false,shape)
 }
 const grade=r=>`<span class="grade" role="img" aria-label="${rarity[r]}">${icon('star').repeat(1+r)}</span>`;
 function perkSymbol(i){return icon(['waves','fish','line','star','reel','clock','coin','weight'][i])}
@@ -3543,7 +3556,7 @@ function pageView(kind,arg,state){
  title='鱼篮';
  html='<div id="trays"></div>';break;
  case 'split':{
- let f=State.P.basket[arg],sp=species[f.id];title=bodyLabel(f)+sp.name;back='basket';html=`<div class="menu-line">${smallFish(f.id,bodyTier(f))}${icon('arrow')} ${material(sp.mat,2)} ${material(sp.gear,1)} ${material(sp.tool,1)}</div><div class="menu-line">${icon('spice')} 香料 20%</div>`+button('salvage',icon('split')+'确认拆解','wide',arg);break}
+ let f=State.P.basket[arg],sp=species[f.id];title=bodyLabel(f)+sp.name;back='basket';html=`<div class="menu-line">${smallFish(f.id,bodyTier(f),f.kg)}${icon('arrow')} ${material(sp.mat,2)} ${material(sp.gear,1)} ${material(sp.tool,1)}</div><div class="menu-line">${icon('spice')} 香料 20%</div>`+button('salvage',icon('split')+'确认拆解','wide',arg);break}
  case 'craft':
  title='制作台';back='bag';html=craftHTML(state.mix);break;
  case 'notice':title='钓场';coins=false;html='<p>'+arg+'</p>'+button('close',icon('check'),'wide','',false,'确认');break;
@@ -3611,7 +3624,7 @@ function previewBody(value){
  if(page!=='book')return;
  const id=Math.floor(value/3),tier=value%3,sp=species[id],range=sizeTierRange(id,tier);
  if(!sp||!bodyLabels[tier]||!range)return;
- bookPreview={phase:'landed',age:1,fish:{id,kg:range[0]}};
+ bookPreview={phase:'landed',age:1,fish:{id,kg:(range[0]+range[1])/2}};
  $('overlay').style.visibility='hidden';$('hud').hidden=true;
  const shown=$('study');shown.hidden=false;
  if(shown.dataset.id!==String(id)){
@@ -3836,8 +3849,9 @@ function paintStoredFish(a){
  // Leave room above the back for tall dorsal fins, even in a vertical slot.
  const tier=bodyTier(f),slim=[2,5,6].includes(f.id);
  const aspect=slim?(f.id===6?2.7:2.08):[1.84,1.58,1.48][tier];
- const length=Math.min(Math.max(cv.width,cv.height)*.91,Math.min(cv.width,cv.height)*aspect);
- drawFish(c,f.id,0,slim||tier===0?0:length*.02,length,0,false,false,tier)
+ // 占格仍按档位（整数网格），格内的鱼按重量连续缩放与肥瘦渐变：轻的略小、重的顶满。
+ const length=Math.min(Math.max(cv.width,cv.height)*.91,Math.min(cv.width,cv.height)*aspect)*(.70+.30*bodyLoad(f));
+ drawFish(c,f.id,0,slim||tier===0?0:length*.02,length,0,false,false,bodyShape(f))
 }
 
 // Show the rod's reach directly, even when stored upright.

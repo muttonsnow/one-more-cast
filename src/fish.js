@@ -31,8 +31,13 @@
     {shoulders:0, belly:0, tail:0, eye:1, tempo:1, bend:1, grip:[186,360]},
     {shoulders:.125, belly:.182, tail:.08, eye:.91, tempo:.82, bend:.84, grip:[187,352]}
   ];
+  // 体态支持 0–2 的连续值：在 瘦(0)–标准(1)–宽厚(2) 三套模板之间线性插值，随重量平滑过渡。
+  function shapeAt(b){
+    const u=max(0,min(2,isFinite(b)?b:1)),i=min(1,Math.floor(u)),k=u-i,a=shapes[i],c=shapes[i+1];
+    return {shoulders:a.shoulders+(c.shoulders-a.shoulders)*k,belly:a.belly+(c.belly-a.belly)*k,tail:a.tail+(c.tail-a.tail)*k,eye:a.eye+(c.eye-a.eye)*k,tempo:a.tempo+(c.tempo-a.tempo)*k,bend:a.bend+(c.bend-a.bend)*k,grip:[a.grip[0]+(c.grip[0]-a.grip[0])*k,a.grip[1]+(c.grip[1]-a.grip[1])*k]};
+  }
   function pose(id,t,body,leap){
-    const def=shapes[body]||shapes[1];
+    const def=shapeAt(body),broad=max(0,min(1,(isFinite(body)?body:1)-1));
     const phase=t*5.65*def.tempo+id*.87;
     const wave=(sin(phase)*(.6+.3*cos(phase*.4))+leap*.85)*def.bend;
     const flex=(sin(phase+.93)+leap*.42)*def.bend;
@@ -40,10 +45,10 @@
     // Broad-shouldered adult fish keep a long tail; the eye remains inside
     // the frame even when the tip of the snout and tail are outside.
     function px(x){
-      if(body!==2)return x;
-      if(x<145)return x+.15*x*(1-x/145);
-      if(x<441)return x-19*(x-145)/296;
-      return x-19*(500-x)/59;
+      if(broad<=0)return x;
+      if(x<145)return x+.15*broad*x*(1-x/145);
+      if(x<441)return x-19*broad*(x-145)/296;
+      return x-19*broad*(500-x)/59;
     }
     function py(x,y){
       if(body===1)return y;
@@ -346,8 +351,8 @@
     ctx.restore();
     ctx.restore();
   }
-  window.drawTrophy=function(ctx,id,cx,cy,length,t=0,body=1,width=length/[.66,.90,1.2][body],slip=0,height=0,flop=0){
-    const p=(models[id]||models[0]).p,def=shapes[body];
+  window.drawTrophy=function(ctx,id,cx,cy,length,t=0,body=1,width=length/(.62+.30*(isFinite(body)?body:1)),slip=0,height=0,flop=0){
+    const p=(models[id]||models[0]).p,def=shapeAt(body);
     const speed=def.tempo,tt=t*(1+.9*flop),thrash=sin(tt*19)*flop;
     const burst=pow(.5+.5*cos(2.72*tt*speed+.57),7);
     const leap=sin(tt*24*speed)*burst,form=pose(id,tt,body,leap);

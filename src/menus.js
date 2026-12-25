@@ -6,7 +6,7 @@ function previewBody(value){
  if(page!=='book')return;
  const id=Math.floor(value/3),tier=value%3,sp=species[id],range=sizeTierRange(id,tier);
  if(!sp||!bodyLabels[tier]||!range)return;
- bookPreview={phase:'landed',age:1,fish:{id,kg:range[0]}};
+ bookPreview={phase:'landed',age:1,fish:{id,kg:(range[0]+range[1])/2}};
  $('overlay').style.visibility='hidden';$('hud').hidden=true;
  const shown=$('study');shown.hidden=false;
  if(shown.dataset.id!==String(id)){
