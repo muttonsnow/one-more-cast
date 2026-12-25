@@ -1770,7 +1770,7 @@ const MUSIC=[
  {src:'assets/audio/idle-meditation-impromptu-01.mp3',name:'Meditation Impromptu 01'},
  {src:'assets/audio/idle-meditation-impromptu-02.mp3',name:'Meditation Impromptu 02'}
 ];
-const LAKE_VOL=.03,MUSIC_VOL=.2,IDLE_DELAY=2.5,FADE_IN=7,FADE_OUT=2.2;
+const LAKE_VOL=.02,MUSIC_VOL=.2,IDLE_DELAY=2.5,FADE_IN=7,FADE_OUT=2.2;
 let musicEls=[],musicIdx=0,musicEnv=0,musicVol=0,idleFor=0,musicRetry=0,musicBroken=false,musicFailed={};
 function volume(node,v,time=.07){if(node)node.gain.setTargetAtTime(v,ac.currentTime,time)}
 function mediaVol(el,v,prev){v=Math.round(Math.max(0,Math.min(1,v))*1000)/1000;if(el&&v!==prev)el.volume=v;return v}

@@ -59,7 +59,7 @@ function scenario() {
     ok(els.lake && els.lake.readyState >= 2 && !els.lake.error, 'lake audio decoded from local file (readyState=' + (els.lake && els.lake.readyState) + ')');
     ok(!els.lake.paused && els.lake.currentTime > 0, 'lake loop is actually playing');
     ok(initial.musicPaused === null && els.music.length === 0, 'idle music lazy-loaded: not fetched before idle');
-    ok(initial.lakeVol > 0 && initial.lakeVol < 0.03, 'lake fades in gradually');
+    ok(initial.lakeVol > 0 && initial.lakeVol < 0.02, 'lake fades in gradually');
 
     // Phase 1: ready (idle) -> music should start after ~2.5s and fade in over ~7s.
     phase('ready');
@@ -77,7 +77,7 @@ function scenario() {
     await sleep(8200);
     const settled = audio.debug();
     ok(settled.musicVol >= 0.18 && settled.musicVol <= 0.21, 'music reaches gentle target volume ~0.2 (got ' + settled.musicVol.toFixed(3) + ')');
-    ok(settled.lakeVol >= 0.026 && settled.lakeVol <= 0.031 && Math.abs(els.lake.volume - 0.03) < 0.002, 'lake ambience caps at gentle target ~0.03 instead of ramping to full volume (got lakeVol=' + settled.lakeVol.toFixed(3) + ', el.volume=' + els.lake.volume + ')');
+    ok(settled.lakeVol >= 0.017 && settled.lakeVol <= 0.021 && Math.abs(els.lake.volume - 0.02) < 0.002, 'lake ambience caps at gentle target ~0.02 instead of ramping to full volume (got lakeVol=' + settled.lakeVol.toFixed(3) + ', el.volume=' + els.lake.volume + ')');
 
     // Track rotation: finishing track 01 advances to track 02 and keeps playing.
     m0.dispatchEvent(new Event('ended'));
