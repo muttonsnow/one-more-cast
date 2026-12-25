@@ -1835,8 +1835,8 @@ function init(){
  if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=.66;master.connect(ac.destination);
  noise=ac.createBuffer(1,ac.sampleRate*3,ac.sampleRate);let a=noise.getChannelData(0);
  for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;
- wind=stream(255,.42,'lowpass',.0001);
- const now=ac.currentTime;wind.gain.setTargetAtTime(.02,now,1.1)}
+ wind=stream(220,.42,'lowpass',.0001);
+ const now=ac.currentTime;wind.gain.setTargetAtTime(.004,now,1.1)}
  if(ac.state==='suspended')ac.resume().catch(()=>{})
  mediaSleep=false;
  const lk=makeLake();if(lk&&lk.paused)startLake();
@@ -1871,7 +1871,7 @@ function update(t,rain,idle=false){
  if(!enabled)return;
  const dt=lastT<0?0:Math.max(0,Math.min(.25,t-lastT));lastT=t;elapsed+=dt;
  if(ac&&ac.state==='running'){
-  if(t>=nextAmb){nextAmb=t+.4;volume(wind,.016+.004*Math.sin(t*.31)+rain*.02,1.1)}
+  if(t>=nextAmb){nextAmb=t+.4;volume(wind,.0035+.0012*Math.sin(t*.31)+rain*.0045,1.1)}
   if(t>=nextBird){nextBird=t+5+Math.random()*11;if(rain<.55){let f=1800+Math.random()*1000;for(let j=0;j<3;j++){tone(f*.89,f*1.33,.14,.018,.24*j);tone(f*1.33,f,.15,.013,.24*j+.095)}}}
  }
  if(mediaSleep)return;
