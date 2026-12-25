@@ -77,6 +77,7 @@ function scenario() {
     await sleep(8200);
     const settled = audio.debug();
     ok(settled.musicVol >= 0.18 && settled.musicVol <= 0.21, 'music reaches gentle target volume ~0.2 (got ' + settled.musicVol.toFixed(3) + ')');
+    ok(settled.lakeVol >= 0.21 && settled.lakeVol <= 0.221 && Math.abs(els.lake.volume - 0.22) < 0.002, 'lake ambience caps at gentle target ~0.22 instead of ramping to full volume (got lakeVol=' + settled.lakeVol.toFixed(3) + ', el.volume=' + els.lake.volume + ')');
 
     // Track rotation: finishing track 01 advances to track 02 and keeps playing.
     m0.dispatchEvent(new Event('ended'));

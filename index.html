@@ -1878,7 +1878,7 @@ function update(t,rain,idle=false){
  // 湖畔水声：开启声音后缓慢淡入，循环播放轻柔拍岸。
  const lk=makeLake();
  if(lk){
-  lakeVol=mediaVol(lk,lakeVol+dt*(LAKE_VOL/2.5),lakeVol);
+  lakeVol=mediaVol(lk,Math.min(LAKE_VOL,lakeVol+dt*(LAKE_VOL/2.5)),lakeVol);
   if(lk.paused&&elapsed>=lakeRetry){lakeRetry=elapsed+1.5;tryPlay(lk,()=>{lakeRetry=0},()=>{lakeRetry=elapsed+1.5})}
  }
  // 闲置纯音乐：连续空置 IDLE_DELAY 秒后开始 7 秒慢淡入；非空置阶段平滑淡出后暂停。
