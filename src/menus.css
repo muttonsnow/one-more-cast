@@ -69,6 +69,8 @@
 
 /* 托盘：木框铜角保留作为游戏的实体感；浮窗改成扁平深色面板。 */
 #overlay:has(#trays){align-items:center}
+/* 保留格子尺寸，并让滚动区域完整覆盖木框、铜角和配件浮窗。 */
+#menuBody:has(#trays){padding-inline:6%;margin-inline:-6%}
 .trayWrap{position:relative;margin:0 -4%}
 .trayCase{position:relative;padding:clamp(10px,3cqw,14px);border-radius:10px;
  background:linear-gradient(138deg,#4d3825 0,#2b1d13 28%,#1a120c 54%,#34231a 78%,#130d09 100%);
@@ -155,6 +157,11 @@
 @keyframes rigWant{50%{border-color:rgba(230,200,142,.35)}}
 .rigSlot.drop{border-color:#e6c88e;border-style:solid;background:rgba(216,184,120,.16);animation:none}
 .rigSlot:disabled{opacity:.5}
+@media(max-width:360px){
+ .rigSlot .rigIco{display:none}
+ .rigSlot .rigTxt{margin-right:0}
+ .rigSlot b{white-space:normal;overflow-wrap:anywhere}
+}
 @media(max-width:400px){.rigSlot{gap:5px;padding:5px}.rigSlot .rigSw{width:17px;height:17px}.rigSlot small{letter-spacing:.06em}}
 .rigIco{display:grid;place-items:center;flex:none;width:22px;height:22px;border-radius:2px;background:rgba(255,255,255,.045);color:var(--pc,#d8b878);font-size:13px}
 .rigIco svg{width:13px;height:13px}

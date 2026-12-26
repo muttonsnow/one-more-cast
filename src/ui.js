@@ -144,7 +144,7 @@ function showLanded(f,record,flee){
  $('landed').removeAttribute('data-struggle');
  $('landed').innerHTML=`<div class="title"><div class="stars" role="img" aria-label="${rarity[sp.rarity]}">${icon('star').repeat(sp.rarity+1)}</div>
  <h1>${sp.name}${record&&!flee?badge('trophy','个人纪录'):''}</h1></div>
- <div class="stats"><p class="holdWarn" aria-live="polite">鱼在拼命挣扎，快放进鱼篮！</p><div class="values" data-size="${bodyTier(f)}"><b>${bodyLabel(f)}</b><span aria-label="重量 ${f.kg} 千克">${icon('weight')}${f.kg.toFixed(2)} <small>kg</small></span><span aria-label="预计售价 ${f.price} 币">${cash(f.price)}</span></div>
+ <div class="stats"><p class="holdWarn" aria-live="polite">${flee?'':'鱼在拼命挣扎，快放进鱼篮！'}</p><div class="values" data-size="${bodyTier(f)}"><b>${bodyLabel(f)}</b><span aria-label="重量 ${f.kg} 千克">${icon('weight')}${f.kg.toFixed(2)} <small>kg</small></span><span aria-label="预计售价 ${f.price} 币">${cash(f.price)}</span></div>
  <button class="primary" data-act="keep" aria-label="放入鱼篮" ${flee?'disabled':''}>${icon(flee?'waves':'stash')}</button></div>`
 }
 function showEscape(){
@@ -153,8 +153,8 @@ function showEscape(){
 }
 function qteHUD(){
  const q=State.S.q;if(!q)return;
- const need=q.need||1,win=Math.abs(q.point-q.center)<=q.half;
- const miss=State.S.age<q.until,caught=q.hits>0,power=clamp(q.power||0,0,1);
+ const need=q.need||1,win=Fight.inZone();
+ const miss=State.S.age<q.blocked,power=clamp(q.power||0,0,1);
  const steps=$('qSteps');
  if(+steps.dataset.need!==need){
   steps.dataset.need=need;
@@ -163,14 +163,14 @@ function qteHUD(){
   for(let i=0;i<need;i++)bar.before(document.createElement('i'));
  }
  $('qClock').style.setProperty('--left',clamp(1-State.S.age/State.S.limit));
- $('qte').dataset.state=miss?'miss':(win||caught)?'in':'seek';
+ $('qte').dataset.state=miss?'miss':win?'in':'seek';
  $('qte').removeAttribute('data-swipe');
  $('cursor').style.top=(100*q.point)+'%';
  $('catchZone').style.height=(200*q.half)+'%';$('catchZone').style.top=(100*q.center)+'%';
  const between=q.hits>0&&q.hits<need;
- const txt=miss?q.feedback:between?(q.feedback||'再点一下屏幕补一竿！'):'滑块经过绿区时点击屏幕提竿';
+ const txt=miss?q.feedback:between?'刺中了！等滑块再过绿区，再点一下':'滑块经过绿区时点击屏幕提竿';
  if($('qCaption').textContent!==txt)$('qCaption').textContent=txt;
- const lit=Math.min(need,q.hits+(win?1:0));
+ const lit=q.hits;
  [...steps.children].forEach((el,i)=>el.tagName==='I'&&el.classList.toggle('hit',i<lit));
  $('qPower').firstElementChild.style.transform='scaleX('+power.toFixed(2)+')';
 }
@@ -205,7 +205,7 @@ function drawFrame(now){
    if($('tip').className==='distance'&&State.S.cueUntil<T)$('tip').hidden=true;
   }
   if(current()==='landed'){
-   const el=$('landed'),st=State.S.struggleAt!=null&&State.S.age>=State.S.struggleAt?'1':'';
+   const el=$('landed'),st=!State.S.slip&&State.S.struggleAt!=null&&State.S.age>=State.S.struggleAt?'1':'';
    if(el.dataset.struggle!==st)el.dataset.struggle=st;
   }
 }

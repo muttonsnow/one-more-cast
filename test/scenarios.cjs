@@ -918,5 +918,64 @@ function tapfull(seed) {
   return { normal, opened, afterGhost, afterTap };
 }
 
-module.exports = { play, menus, miss, sites, boot, gauge, resume, qte, bigfish, settings, trend, drag, rig, ripple, tapfull };
+// 真口快滑、提竿锁定、双次刺鱼、双手调卸力与装配台槽位回归。
+function controls() {
+  audio.init = audio.play = () => {};
+  const state = State.S, root = $('game');
+  // 浏览器不为脚本合成的触摸分配系统指针。
+  root.setPointerCapture = () => {};
+  const send = (type, x, y) => root.dispatchEvent(new PointerEvent(type, {
+    bubbles: true, pointerType: 'touch', pointerId: 19, button: 0, clientX: x, clientY: y
+  }));
+  const check = (ok, message) => { if (!ok) throw new Error(message) };
+  for (const kind of ['dun','hei','song','xie']) {
+    enter(0, 4242);
+    Object.assign(state, {biteKind:kind, fish:{id:1,kg:8,price:64}, willBite:true});
+    takeFloat();
+    $('hudDrag').click();
+    check(!$('tip').hidden && $('tip').textContent.includes(biteKinds[kind].name), '切卸力丢漂相');
+    send('pointerdown', 130, 430); send('pointercancel', 130, 220);
+    check(current()==='submerged','取消手势不应提竿');
+    send('pointerdown', 130, 430); send('pointermove', 130, 425); send('pointerup', 130, 220);
+    check(current()==='hook' && state.hookFish, '快滑漏判 ' + kind);
+    openPage('bag');
+    check(!page,'提竿中不应打开背包');
+    tick(.47);
+    check(current()==='bite','未进入判定');
+    const q=state.q;
+    state.age=.2; q.point=q.center; tapQTE();
+    check(q.hits===1 && $('qte').dataset.state==='seek', '补竿区外误亮');
+    state.age+=.2; q.point=q.center+q.half+.01; qteHUD();
+    check($('qte').dataset.state==='in','高亮与实际判定不同步');
+    tapQTE();
+    check(current()==='fight','补竿失败');
+    send('pointerdown', 100, 350); send('pointermove', 155, 350);
+    const oldAim=state.aim;
+    $('hudDrag').click();
+    send('pointermove', 55, 350);
+    check(state.aim<oldAim, '换卸力中断另一指控竿');
+    send('pointerup', 55, 350);
+  }
+  enter(0,4242);
+  State.P.parts=['padC'];openPage('bag');
+  document.querySelector('.piece.tool').click();
+  const pad = document.querySelector('.piece.pad');
+  const slot = () => document.querySelector('.rigSlot.p-pad').getBoundingClientRect();
+  const fire = (type,x,y) => pad.dispatchEvent(new PointerEvent(type, {bubbles:true, pointerId:23, button:0, clientX:x,clientY:y}));
+  const t = slot(), r=pad.getBoundingClientRect();
+  fire('pointerdown', r.x+8,r.y+8); fire('pointermove',r.x+30,r.y+30);
+  check(Math.abs(slot().y-t.y)<1, '拖动导致槽位跳动');
+  fire('pointerup',t.x+t.width/2,t.y+t.height/2);
+  check(State.P.gear.pad==='padC','装配失败');
+  State.P.drag=4;
+  const original=createBoard;
+  try {
+    createBoard=o=>o.pack?{overflow:true}:original(o);
+    document.querySelector('.rigUnload').click();
+    check(State.P.gear.pad==='padC' && State.P.drag===4, '卸下失败应恢复原装配和卸力');
+  } finally { createBoard=original }
+  return true;
+}
+
+module.exports = { controls, play, menus, miss, sites, boot, gauge, resume, qte, bigfish, settings, trend, drag, rig, ripple, tapfull };
 

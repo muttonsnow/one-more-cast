@@ -154,8 +154,8 @@ function startFight(engine, state, fish) {
       const g = setup(), sg = g.state.S;
       Object.assign(sg, { phase: 'hook', hookFish: true, age: .5, limit: .46, fish: { id: 1, kg: 3 }, distance: 10, initial: 10, fx: .5, target: .2, tries: 1 });
       g.engine.beginBite();
-      for (let i = 0; i < 600 && Math.abs(sg.q.point - sg.q.center) > sg.q.half * frac; i++) { sg.age += DT; g.engine.moveQTE(DT); }
-      assert.ok(Math.abs(sg.q.point - sg.q.center) <= sg.q.half * frac);
+      // 固定点击位置，避免帧步长随机跨过阈值。滑块运动由上一段单独覆盖。
+      sg.q.point = sg.q.center + sg.q.half * frac;
       sg.age += .2; // 过了 armed / blocked
       g.engine.tapQTE();
       assert.equal(sg.phase, 'fight');

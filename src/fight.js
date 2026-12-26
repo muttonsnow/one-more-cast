@@ -14,7 +14,7 @@ function beginBite(){
  const q=S.q={
   hits:0,need,damage:0,miss:0,dir:Math.random()<.5?-1:1,timer:0,center:.5,
   // 钩位配件加宽绿区（中号韧钩 +12%）；滑块速度与路程仍按鱼重。
-  half:clamp((starter?.175:.145)-.021*load+gearNow().hook.qte,.07,.28),pass:(starter?.63:.55)-.046*load,point:.5,until:0,feedback:'',
+  half:clamp((starter?.175:.145)-.021*load+gearNow().hook.qte,.07,.28),pass:(starter?.63:.55)-.046*load,point:.5,feedback:'',
   power:0,armed:0,blocked:0,kickAt:-9,kickPower:0
  };
  fx.hideToast();
@@ -26,7 +26,7 @@ function newPass(q){
  q.center=.34+.32*Math.random();
  q.timer=0;q.start=q.dir<0?.98:.02;q.point=q.start;
  q.armed=(q.hits?S.age:0)+.10;
- q.until=0;q.feedback='';q.power=0;
+ q.feedback='';q.power=0;
 }
 function moveQTE(dt){
  const q=S.q;
@@ -43,7 +43,7 @@ function missBite(reason){
 }
 function inZone(){
  const q=S.q;
- return !!q&&Math.abs(q.point-q.center)<=q.half+.015
+ return !!q&&S.age>=q.armed&&S.age>=q.blocked&&Math.abs(q.point-q.center)<=q.half+.015
 }
 // 起手优势由点击时机决定：点在绿区正中最有力（14），贴边最轻（4）；界面只给定性反馈。
 // 钩位配件的 dmg 直接加在每次刺鱼的起手优势上（中号韧钩 +1，粗条大钩 +2）。
@@ -67,7 +67,7 @@ function tapQTE(){
   q.miss++;q.blocked=S.age+.24;q.power=0;
   if(q.miss>=3){missBite('提竿没抓准');return}
   q.feedback='没点在绿区，等滑块再过绿区再点';
-  q.until=S.age+.6;fx.audio('tap');fx.buzz(22);fx.qteHUD();return
+  fx.audio('tap');fx.buzz(22);fx.qteHUD();return
  }
  const p=precision();
  q.hits++;q.power=p;q.damage=(q.damage||0)+hookDamage(p);
@@ -402,5 +402,5 @@ function tickFight(dt){
  }
  waterMotion(dt);fx.battleHUD()
 }
-return {beginBite,moveQTE,tapQTE,hookDamage,strike,moveRod,pushLine,beginLift,tickFight,fishLoad,setFish,waterRead,advanceFish,pullFish,checkLine,missBite,dragCap};
+return {beginBite,moveQTE,inZone,tapQTE,hookDamage,strike,moveRod,pushLine,beginLift,tickFight,fishLoad,setFish,waterRead,advanceFish,pullFish,checkLine,missBite,dragCap};
 }

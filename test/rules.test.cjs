@@ -84,6 +84,26 @@ function startGame(opts) {
   return g;
 }
 
+// 同一尾鲫鱼、同一次随机抽样，核对四款漂和鱼钩叠加后的入口率。
+{
+  const bite = (float, roll, hook = '') => {
+    const P = blankP();
+    P.total = 2; P.gear.float = float; P.gear.hook = hook;
+    const g = startGame({P});
+    g.state.S.castingBait = 1;
+    setRandom(0, roll, .4); useQueue();
+    g.rules.approach();
+    assert.equal(g.state.S.fish.id, 0);
+    return g.state.S.willBite;
+  };
+  assert.equal(bite('', .925), true);
+  assert.equal(bite('floatA', .90), false);
+  assert.equal(bite('floatB', .925), false);
+  assert.equal(bite('floatC', .97), true);
+  assert.equal(bite('floatA', .97, 'hookA'), true);
+  restoreRandom();
+}
+
 // --- 1. enter / resetState keep State.S identity and fill the new site -----------------
 {
   const { state, log, rules } = setup();
@@ -332,7 +352,7 @@ function startGame(opts) {
   for (let i = 0; i < 90; i++) ge.rules.tick(1 / 60);
   assert.equal(ge.state.S.phase, 'escaped');
   assert.ok(ge.log.includes('audio:splash') && ge.log.includes('showEscape'));
-  // hold timeout: a fish kept in hand too long struggles, leaps away and escapes;
+  // hold timeout: a fish kept in hand too long struggles and escapes;
   // putting it in the basket before the timeout still works.
   {
     const gh = startGame({ P: Object.assign(blankP(), { total: 2 }) });
@@ -342,20 +362,20 @@ function startGame(opts) {
     const S = gh.state.S;
     assert.equal(S.slip, false, 'normal landing should not start as a random slip');
     assert.equal(S.escapeAt, 60, 'a fish kept in hand escapes exactly after 1 minute');
-    assert.ok(S.jumpAt < S.escapeAt && S.struggleAt < S.jumpAt, 'hold timeout timeline');
+    assert.ok(S.struggleAt === S.escapeAt - 1.5, 'hold timeout timeline');
     const dt = 1 / 60;
-    // still held right before the jump, and the struggle cue has fired
-    while (S.age < S.jumpAt - 0.05) gh.rules.tick(dt);
+    // still held after the warning, and the struggle cue has fired
+    while (S.age < S.struggleAt + 0.1) gh.rules.tick(dt);
     assert.equal(S.phase, 'landed');
-    assert.ok(S.struggled && gh.log.includes('audio:flop'), 'struggle cue should fire before the fish leaps');
-    // jump window begins, fish is still in hand until escapeAt
+    assert.ok(S.struggled && gh.log.includes('audio:flop'), 'struggle cue should fire before the fish escapes');
+    // the catch remains available until escapeAt
     while (S.age < S.escapeAt - 0.02) gh.rules.tick(dt);
     assert.equal(S.phase, 'landed');
     while (S.age < S.escapeAt + 0.05) gh.rules.tick(dt);
     assert.equal(S.phase, 'escaped');
     assert.ok(gh.log.includes('audio:splash') && gh.log.includes('showEscape'));
     assert.ok(!gh.log.some(x => x.startsWith('showLanded') && x.endsWith(':true')), 'hold timeout is not a random slip at landing');
-    // keeping during the struggle (before the jump completes) still saves the fish
+    // keeping during the struggle (before the timeout) still saves the fish
     const gk2 = startGame({ P: Object.assign(blankP(), { total: 2 }) });
     Object.assign(gk2.state.S, { phase: 'fight', age: 1, stamina: 0, finished: true, finishTime: 0.7, fish: { id: 1, kg: 3.2, price: 26 } });
     setRandom(0.9); useQueue();

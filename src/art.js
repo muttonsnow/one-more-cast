@@ -763,23 +763,9 @@ function paint(ctx,w,h,ratio,s,t,env){
  if(over){
  let g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#082b40ab');g.addColorStop(.5,'#12364432');g.addColorStop(1,'#051f2b99');c.fillStyle=g;c.fillRect(0,0,w,h);
  if(s.phase==='landed'){
-  const k=clamp(s.age/.45);
-  // 提在手里太久：鱼先越挣越凶，最后从手上蹦起、划一道弧线跳出画面。
-  const escapeAt=s.escapeAt??1e9,jumpAt=s.jumpAt??1e9,struggleAt=s.struggleAt??1e9;
-  const jump=clamp((s.age-jumpAt)/Math.max(.05,escapeAt-jumpAt));
-  const flop=clamp((s.age-struggleAt)/.9);
-  const height=h*(.41+Math.max(0,w/h-.49)*.16+.3*(1-k)**3);
-  const width=w*bodyLength(s.fish);
-  if(jump>0&&jump<1){
-   // 跃起时甩出的水珠，沿鱼跳走的弧线往后散开。
-   for(let i=0;i<6;i++){
-    const u=jump-.07*(i+1);
-    if(u<=0)continue;
-    const hx=w*.5+width*(.34*u+.72*u*u),hy=height-height*.62*Math.sin(Math.PI*u)+.30*height*u*u*u;
-    oval(hx+Math.sin(i*7.3+jump*11)*width*.05,hy+Math.cos(i*5.1+jump*7)*height*.05,width*(.011+.006*i),width*(.007+.004*i),'#eafff6',null,.8)
-   }
-  }
-  drawTrophy(c,s.fish.id,w*.5,height,width,t,bodyShape(s.fish),w,jump,h,flop)
+  const flop=clamp((s.age-(s.struggleAt??Infinity))/.9);
+  const height=h*(.41+Math.max(0,w/h-.49)*.16);
+  drawTrophy(c,s.fish.id,w*.5,height,w*bodyLength(s.fish),t,bodyShape(s.fish),w,flop)
  }
  else rings(w*.5,h*.51,w,h,t,2)
  }else{

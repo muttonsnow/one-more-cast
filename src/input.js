@@ -71,7 +71,7 @@ function lakeTap(){
  }
 }
 // 上滑拉杆：等鱼/试探/浮漂沉没时，向上滑（键盘回车）就是提竿。
-// 只有浮漂完全沉没时才有鱼；其它时候只是空竿，把竿拉起来再收回来。
+// 四种漂相进入提竿窗口才有鱼；其它时候只是空竿，把竿拉起来再收回来。
 const LIFT_PHASES=['waiting','approach','submerged'];
 function keyLift(){
  if(LIFT_PHASES.includes(current()))liftRod()
@@ -123,7 +123,8 @@ function endPointer(e){
   return
  }
  const p=finger;if(!p||p.id!==e.pointerId)return;
- if(p!==finger)return;
+ // 快滑可能合并中间的移动事件，松手坐标也要参与提竿判定。
+ if(e.type==='pointerup'&&LIFT_PHASES.includes(p.phase))drag(e);
  finger=null;
  if(e.type!=='pointerup'||page)return;
  if(p.lift){swallowClick=true;liftRod();return}
@@ -138,8 +139,9 @@ game.addEventListener('click',e=>{
  if(e.target===$('overlay')||e.target===$('study'))return closePage();
  let btn=e.target.closest('[data-act]');if(!btn||btn.disabled)return;
  let a=btn.dataset.act;
- if(!page&&['fight','bite','approach','submerged'].includes(current())&&a!=='drag')return;
- clearControls();audio.init();audio.play('tap');act(a,btn.dataset.v)
+ if(!page&&['fight','bite','hook','approach','submerged'].includes(current())&&a!=='drag')return;
+ if(a!=='drag')clearControls();
+ audio.init();audio.play('tap');act(a,btn.dataset.v)
 });
 const keyset=['Space','Enter','ArrowLeft','ArrowRight','ArrowDown','ArrowUp','KeyA','KeyD'];
 window.addEventListener('keydown',e=>{

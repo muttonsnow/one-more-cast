@@ -79,13 +79,13 @@ function waitFish(){
  State.S.resurface=Motion.floatDip(State.S);
  if(!(State.S.biteLeft>0))State.S.biteLeft=biteDelay();
  phase('waiting',Math.max(.12,State.S.biteLeft-APPROACH_LEAD));
- if(!State.P.total&&!State.S.tries)fx.showCue('watch','浮漂轻顿后完全沉没，再向上滑拉杆','浮漂完全沉没后向上滑拉杆')
+ if(!State.P.total&&!State.S.tries)fx.showCue('watch','先看浮漂，出现鱼钩提示时上滑','出现鱼钩提示时上滑提竿')
 }
 function approach(){
  let id=chooseFish(State.S.castingBait),f=species[id],b=State.S.castingBait;
  const {dark,twilight}=nightMood();
- // 钩位配件决定入口：细刃小钩 +9%，粗条大钩 −6%；夜晚口轻 −20%，清晨黄昏好口 +14%。
- let chance=(f.chance+(b===f.bait?13:0)+(b===3?20:0)+(has(0)?9:0)+gearNow().hook.chance)/100*(1-.20*dark)*(1+.14*twilight);
+ const gear=gearNow();
+ const chance=(f.chance+(b===f.bait?13:0)+(b===3?20:0)+(has(0)?9:0)+gear.hook.chance+gear.float.chance)/100*(1-.20*dark)*(1+.14*twilight);
  State.S.tries++;State.S.willBite=(!State.P.total&&State.S.tries===1)||State.S.tries>=3||Math.random()<chance;
  State.S.fish=makeFish(id);
  // 每次试探/咬钩随机一种漂相：真口 4 种（顿口/黑漂/送漂/走漂），假口 3 种（试饵轻顿/蹭线/杂鱼急点）。
@@ -103,7 +103,7 @@ function takeFloat(){
  fx.showCue('lift',icon('hook')+kind.cue,kind.cue)
 }
 // 真实钓鱼的提竿：观察浮漂后自己决定何时向上滑拉杆。
-// 只有浮漂完全沉没（submerged，鱼已吞钩）才算真口；在等鱼/试探阶段就拉杆只会空竿。
+// 四种真口共用 submerged 的提竿窗口；在等鱼/试探阶段就拉杆只会空竿。
 function liftRod(){
  if(fx.inPage())return;
  const p=current();
@@ -120,17 +120,15 @@ function releaseLine(msg){
  if(State.P.bait&&!State.P.stock[State.P.bait])State.P.bait=0;State.save();fx.sync();if(msg)fx.toast(msg)
 }
 // 鱼提在手里：1 分钟内不放入鱼篮，只有约千分之一的概率提前脱手；提满 1 分钟必定挣脱。
-// 最后半秒多是从手上蹦起跳走的动画，之前约 1 秒鱼会越挣越凶并甩出水声作为提醒。
-// 随机脱手（slip）走同一条时间轴，1.4 秒后滑走。
-const HOLD_TIME=60,JUMP_TIME=.55,SLIP_ESCAPE=1.4,STRUGGLE_LEAD=.95;
+// 正常鱼获提前 1.5 秒提示，随机挣脱时只表现鱼的挣扎。
+const HOLD_TIME=60,SLIP_ESCAPE=1.4,STRUGGLE_LEAD=1.5;
 function land(){
  if(current()!=='fight'||State.S.stamina!==0||!State.S.finished||State.S.finishTime<.66)return;
  let f=State.S.fish;State.S.distance=0;
  let flee=Math.random()<.001;
  State.S.slip=flee;
  State.S.escapeAt=flee?SLIP_ESCAPE:HOLD_TIME;
- State.S.jumpAt=State.S.escapeAt-JUMP_TIME;
- State.S.struggleAt=Math.max(flee?.25:0,State.S.jumpAt-STRUGGLE_LEAD);
+ State.S.struggleAt=Math.max(flee?.25:0,State.S.escapeAt-STRUGGLE_LEAD);
  State.S.struggled=false;
  phase('landed');fx.audio('land');fx.buzz([34,48,60]);
  let record=!State.P.records[f.id]||State.P.records[f.id]<f.kg;

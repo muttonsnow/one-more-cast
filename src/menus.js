@@ -34,7 +34,7 @@ function offerTraits(){
  openPage('offer')
 }
 function openPage(kind,arg){
- if((current()==='fight'||current()==='bite'||current()==='approach'||current()==='submerged'||current()==='casting')&&kind!=='help')return;
+ if(current()==='hook'||(kind!=='help'&&['fight','bite','approach','submerged','casting'].includes(current())))return;
  if(current()==='waiting'&&['bag','bait','shop','map','craft','book','traits'].includes(kind))return toast(badge('recall','先收竿'));
  let prev=page,panel=$('panel'),old=$('menuBody')?.scrollTop||0;page=kind;pageArg=arg;
  $('toast').hidden=true;

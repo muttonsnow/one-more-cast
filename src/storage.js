@@ -38,7 +38,7 @@ function storageGrid(fish,pack=false){
  }
  const cols=fish?BASKET_COLS:BAG_COLS,rows=fish?BASKET_ROWS:BAG_ROWS,slots=State.P.slots??={};
  const board=createBoard({cols,rows,items:storageItems(fish,slots),fish,pack});
- if(board.overflow)return storageGrid(false,true);
+ if(board.overflow&&!pack)return storageGrid(fish,true);
  State.save();
  return board;
 }
@@ -322,11 +322,11 @@ function setDrag(i){
   return !b.overflow&&items.every(a=>a.z!=null)
  }
  function withGear(fn){
-  const snap=JSON.stringify([State.P.gear,State.P.parts,State.P.slots]);
+  const snap=JSON.stringify([State.P.gear,State.P.parts,State.P.slots,State.P.drag]);
   fn();
   State.P.drag=dragIndex();
   if(!bagFits()){
-   const [g,p,sl]=JSON.parse(snap);State.P.gear=g;State.P.parts=p;State.P.slots=sl;State.P.drag=dragIndex();
+   [State.P.gear,State.P.parts,State.P.slots,State.P.drag]=JSON.parse(snap);
    toast('背包没空位，先腾出格子',1300);return false
   }
   State.save();return true
@@ -409,7 +409,10 @@ function begin(e,a){
   if(!d.moved&&Math.hypot(dx,dy)<5)return;
   if(!d.moved){
    d.moved=true;
-   if(d.bench){clearPending();pending=a;rig.part=a.key;rig.slot=parts[a.key].slot;a.el.setAttribute('aria-pressed','true');renderPop()}
+   if(d.bench){
+    // 拖动期间保持装配台高度，避免卡片展开后槽位离开手指。
+    for(const slot of pop.querySelectorAll('.rigSlot'))slot.classList.toggle('want',slot.dataset.v===parts[a.key].slot);
+   }
    else markSelected(a);
    markCells()
   }

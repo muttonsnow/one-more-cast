@@ -219,11 +219,10 @@
     ctx.save();ctx.translate(x,y);ctx.scale((flip?-1:1)*length/500,length/500);ctx.translate(-250,0);
     fish(ctx,id,length,t,shadow,0,pose(id,t,shadow?1:body,0));ctx.restore();
   };
-  // Local x points inward, y points down. The hand opens toward the
-  // viewer, with the thumb at the outside and curled fingers behind the fish.
-  function cradle(ctx,side,x,y,unit,slope,roll,open=0){
-    const spread=open*open*(3-2*open);
-    ctx.save();ctx.translate(x-side*unit*10*spread,y);ctx.scale(side*unit,unit);
+  // 固定托鱼手势：手指藏在鱼腹后，掌心和袖口共用静止的锚点。
+  function cradle(ctx,side,x,y,unit,slope){
+    const roll=side*.035;
+    ctx.save();ctx.translate(x,y);ctx.scale(side*unit,unit);
     ctx.transform(1,0,-.23,1,0,0);
     const pg=(...a)=>poly(ctx,...a);
     const rim='#93462e',warm='#d57946',skin='#ed985b',sun='#ffb776',lit='#ffd79d';
@@ -237,56 +236,8 @@
     pg('#2c696c',-36,108,5,127,25,256,-53,192);
     pg('#143745',-27,35,29,29,31,49,-12,68,8,46);
     ctx.restore();
-    // MCP → PIP → DIP → 指腹。每个关节的朝向和屈伸量独立，
-    // 指尖向掌内收，近节先伸出，避免整根指头等比拉长。
-    function digit(x0,y0,r,ax,ay,bx,by,tx,ty,lag){
-      const u=clamp((open-lag)/(1-lag)),curl=1-u;
-      if(u<=0)return;
-      const a=1-curl**2,b=u,c=1-curl**1.5;
-      const x1=x0+ax*a,y1=y0-ay*a;
-      const x2=x1+bx*b,y2=y1-by*b;
-      const x3=x2+tx*c,y3=y2-ty*c;
-      const l=r*.95,m=r*.84,n=r*.76;
-      const cap=min(5,ty*c*.73);
-      // 指侧在关节处稍宽，指尖收圆。根部埋入掌垫，指蹼不描横线。
-      ctx.beginPath();
-      ctx.moveTo(x0-r,y0+6);ctx.lineTo(x0-r,y0);
-      ctx.lineTo(x1-l,y1+3*a);ctx.lineTo(x1-l*.95,y1-3*b);
-      ctx.lineTo(x2-m,y2);ctx.lineTo(x3-n,y3+cap);
-      ctx.quadraticCurveTo(x3-n,y3-1,x3,y3-1);
-      ctx.quadraticCurveTo(x3+n,y3-1,x3+n,y3+cap);
-      ctx.lineTo(x2+m,y2);
-      ctx.lineTo(x1+l,y1-2*b);ctx.lineTo(x1+l,y1+2*a);
-      ctx.lineTo(x0+r,y0);ctx.lineTo(x0+r,y0+6);
-      ctx.lineJoin='round';ctx.lineWidth=3.3;ctx.strokeStyle=rim;ctx.stroke();
-      ctx.fillStyle=skin;ctx.fill();
-      pg(warm,x0+r,y0+4,x1+l,y1+2*a,x2+m,y2,x3+n,y3+cap,
-        x3+n*.55,y3+4*c,x2+m*.36,y2+2*b,x1+l*.53,y1+4*a,x0+r*.47,y0+3);
-      pg(sun,x0-r*.91,y0+2,x1-l*.86,y1+3*a,x1+l*.44,y1+5*a,x0+r*.29,y0+3);
-      pg('#ffc67e',x1-l*.87,y1-a,x2-m*.96,y2+1.7*b,x2+m*.35,y2+3*b,x1+l*.45,y1-3*b);
-      pg('#ffba77',x2-m,y2,x3-n,y3+cap,x3-n*.62,y3+2*c,x3+n*.22,y3+.5*c,
-        x3+n*.72,y3+4*c,x2+m*.5,y2-1.5*c);
-      pg(lit,x3-n*.93,y3+7*c,x3-n*.61,y3+2.3*c,x3+n*.18,y3+.6*c,
-        x3+n*.52,y3+2.7*c,x3-n*.1,y3+3.6*c);
-      if(b>.26){
-        pg('#ba633d',x1-l*.79,y1,x1-l*.3,y1+.6*b,x1+l*.43,y1+.3*b,x1-l*.22,y1+2*b);
-        pg('#d27a48',x2-m*.75,y2,x2+.64*m,y2-.85*c,x2+.1*m,y2+1.1*c);
-      }
-    }
-    // 掌弓向小指侧下斜，四指长度、关节转向和张开时间各不相同。
-    digit(26,0,6.6, 5,18, 1,12, -2,10+side,.12);
-    digit(10,-7,7.8, 3,23, 1,17, -2.7,12+side,.08);
-    digit(-8,-11,8.5, 0,27, 1.5,19, 0,13,.04);
-    digit(-26,-9,8.1, -6,24, -1,16, 1+side*.7,12-side,0);
-
-    // 食指虎口、掌缘、腕口和拇指外缘是一条连续轮廓。
-    // 拇指掌指关节从掌根外展，指间关节略向食指回弯。
-    const turn=1-(1-open)**3;
-    const mx=-43-9*turn,my=28-6*turn;
-    const ix=-49-19*turn,iy=7-6*turn;
-    const tipX=-42-(32+side)*turn,tipY=-11-(7-side)*turn;
-    const webX=-35-7*turn,webY=14+4*turn;
-    const aRoot=.75+.25*spread;
+    // 手指弯在鱼身后，仅绘制托住鱼腹的指根、虎口、拇指和掌缘。
+    const mx=-43,my=28,ix=-49,iy=7,tipX=-42,tipY=-11,webX=-35,webY=14;
     ctx.beginPath();
     ctx.moveTo(-34,-8);ctx.lineTo(-34,6);ctx.quadraticCurveTo(-35,webY,webX,webY);
     ctx.quadraticCurveTo(mx+5,my-5,ix+8,iy-1);
@@ -313,10 +264,10 @@
     pg(lit,9,30,26,19,17,30,3,38);
     ctx.restore();
     // 指根从关节过渡到掌垫，指缝随掌弓错开。
-    pg(sun,-34,-8,-29,-12*aRoot,-22,-9,-18,-6,-22,5,-33,9);
-    pg(sun,-17,-8,-10,-14*aRoot,-1,-10,1,-6,-7,3,-22,6);
-    pg(sun,2,-6,9,-10*aRoot,17,-6,19,0,12,5,-5,6);
-    pg('#ffbd77',19,0,25,-4*aRoot,32,0,33,3,18,7,9,7);
+    pg(sun,-34,-8,-29,-9,-22,-9,-18,-6,-22,5,-33,9);
+    pg(sun,-17,-8,-10,-10.5,-1,-10,1,-6,-7,3,-22,6);
+    pg(sun,2,-6,9,-7.5,17,-6,19,0,12,5,-5,6);
+    pg('#ffbd77',19,0,25,-3,32,0,33,3,18,7,9,7);
     pg('#c47045',-18,-10,-15,-7,-17,-3);
     pg('#c47045',1,-9,4,-6,1,-2);
     pg('#c47045',18,-4,21,0,18,3);
@@ -336,11 +287,7 @@
     pg(lit,tipX-5,tipY+4,tipX,tipY,tipX+4,tipY+1,tipX+5,tipY+5,tipX-2,tipY+4,tipX-5,tipY+10);
     pg('#bc6037',ix-6,iy+4,ix,iy+1,ix+6,iy+2,ix,iy+2.5);
     pg('#cd7444',mx-6,my+4,mx-2,my-1,mx+3,my-3,mx,my-1);
-    if(open<.35){
-      ctx.save();ctx.globalAlpha*=(1-open/.35)**2;
-      pg('#ad5734',-33,-6,-20,-7,-8,-10,10,-7,31,0,14,4+9*slope,-4,6,-20,3-8*slope);
-      ctx.restore();
-    }
+    pg('#ad5734',-33,-6,-20,-7,-8,-10,10,-7,31,0,14,4+9*slope,-4,6,-20,3-8*slope);
     ctx.save();ctx.translate(-16,64);ctx.rotate(.36+roll);
     pg('#0d2934',-30,0,-25,-6,23,-6,29,-1,32,28,24,34,-25,34,-32,29);
     pg('#22575a',-29,1,23,-3,26,26,-22,30,-30,26);
@@ -351,32 +298,25 @@
     ctx.restore();
     ctx.restore();
   }
-  window.drawTrophy=function(ctx,id,cx,cy,length,t=0,body=1,width=length/(.62+.30*(isFinite(body)?body:1)),slip=0,height=0,flop=0){
+  window.drawTrophy=function(ctx,id,cx,cy,length,t=0,body=1,width=length/(.62+.30*(isFinite(body)?body:1)),flop=0){
     const p=(models[id]||models[0]).p,def=shapeAt(body);
     const speed=def.tempo,tt=t*(1+.9*flop),thrash=sin(tt*19)*flop;
     const burst=pow(.5+.5*cos(2.72*tt*speed+.57),7);
     const leap=sin(tt*24*speed)*burst,form=pose(id,tt,body,leap);
-    const {px,py,bend}=form,z=length/500;
-    const belly=x=>py(x,interp(p,x,2))+bend(x);
-    const lift=sin(t*2.4)*.006*width;
-    const angle=-.042+sin(t*2.45)*.016+leap*.033+thrash*.09;
-    const y=cy+lift+leap*.011*length-abs(sin(tt*13))*height*.03*flop;
-    // Project the contact points to screen space. Hands stay human-sized
-    // instead of growing with a trophy fish.
+    const {px,py}=form,z=length/500;
+    const belly=x=>py(x,interp(p,x,2));
+    // 掌托只用鱼种和体型计算，鱼尾摆动与挣扎不再带动双手。
+    const wrist=-.042,unit=width/402;
     for(const x of def.grip){
       const side=x<250?1:-1,dx=(px(x)-250)*z,dy=belly(x)*z;
       const tilt=Math.atan2(belly(x+18)-belly(x-18),px(x+18)-px(x-18));
-      const unit=width/402;
-      const wrist=angle-leap*.027+thrash*.03;
       cradle(ctx,side,cx+dx*cos(wrist)-dy*sin(wrist),
-        cy+lift+dx*sin(wrist)+dy*cos(wrist)-unit*10,unit,
-        side*max(-.42,min(.42,tilt+angle)),side*(.035+.022*sin(t*1.4)),max(0,min(1,slip*4)));
+        cy+dx*sin(wrist)+dy*cos(wrist)-unit*10,unit,
+        side*max(-.42,min(.42,tilt+wrist)));
     }
-    // 鱼脱手跳走：先向上蹦起，再沿弧线甩出画面；双手留在原处抓空。
-    const hop=sin(PI*clamp(slip));
-    const jx=cx+width*(.34*slip+.72*slip*slip),jy=y-height*.62*hop+height*.30*slip*slip*slip;
-    ctx.save();ctx.translate(jx,jy);ctx.rotate(angle+.9*slip+.55*slip*slip);
-    const sc=z*(1-.1*slip);ctx.scale(sc,sc);ctx.translate(-250,0);
+    const angle=wrist+sin(t*2.45)*.016+leap*.033+thrash*.055;
+    ctx.save();ctx.translate(cx,cy+leap*.011*length);ctx.rotate(angle);
+    ctx.scale(z,z);ctx.translate(-250,0);
     fish(ctx,id,length,tt,false,leap,form);
     ctx.restore();
   };

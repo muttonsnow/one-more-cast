@@ -134,9 +134,9 @@ p{line-height:1.65;color:#a9c0b8;font-size:14px;margin:6px 0 12px}
 
 
 /* Shared visual language for striking and playing a fish */
-#hud:is([data-phase=bite],[data-phase=fight],[data-phase=approach],[data-phase=submerged]) :is(#deck button:not(#hudDrag),#coins,#location,#settings){pointer-events:none}
+#hud:is([data-phase=bite],[data-phase=hook],[data-phase=fight],[data-phase=approach],[data-phase=submerged]) :is(#deck button:not(#hudDrag),#coins,#location,#settings){pointer-events:none}
 #hud[data-phase=bite] #deck #hudDrag{opacity:.45;pointer-events:none}
-#hud:is([data-phase=bite],[data-phase=fight],[data-phase=approach],[data-phase=submerged]) #top{display:none}
+#hud:is([data-phase=bite],[data-phase=hook],[data-phase=fight],[data-phase=approach],[data-phase=submerged]) #top{display:none}
 #qte,#advice{position:absolute;left:50%;font-weight:700;transform:translateX(-50%);white-space:nowrap}
 #qte{top:40%;height:25%;width:clamp(23px,6.4cqw,29px)}
 .q-lane{position:absolute;inset:0 23%;background:linear-gradient(transparent,#092e3ed9 7%,#092e3ed9 93%,transparent)}

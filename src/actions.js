@@ -11,7 +11,7 @@ function act(a,v){
  case 'drag':{
  // 钓鱼界面底部正中的摩擦片图标：只在当前摩擦片能覆盖的档位里换下一档，立即存档并刷新图标。
  const i=nextDragIndex();
- State.P.drag=i;State.save();audio.play('tick',gearSound());dragHUD();sync();
+ State.P.drag=i;State.save();audio.play('tick',gearSound());dragHUD();
  const dl=dragLevels[i];toast(padDisc(gearNow().pad.look.color||'#b98a4e')+' 卸力 '+dl.name+' '+dl.cap+'%');return}
 
  case 'keep':return keep();

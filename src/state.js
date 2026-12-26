@@ -13,13 +13,32 @@ const State = (() => {
  try {
   const p = JSON.parse(localStorage.getItem('lake-v3'));
   if (p && Array.isArray(p.basket) && p.bag && p.stock) {
-   const merged = { ...store.P, ...p, bag: { ...store.P.bag, ...p.bag }, gear: { ...store.P.gear, ...(p.gear || {}) }, parts: Array.isArray(p.parts) ? p.parts.filter(id => parts[id] && parts[id].tier > 0) : [] };
+   const merged = { ...store.P, ...p, bag: { ...store.P.bag }, gear: { ...store.P.gear }, parts: [] };
+   // 只恢复现有材料与对应槽位的配件，避免旧存档里的重复物品挤满网格。
+   for (const key of Object.keys(merged.bag)) {
+    const n = p.bag[key];
+    if (Number.isSafeInteger(n) && n >= 0) merged.bag[key] = n;
+   }
+   for (const {key} of partSlots) {
+    const id = p.gear?.[key], part = parts[id];
+    if (typeof id === 'string' && part?.slot === key && part.tier > 0) merged.gear[key] = id;
+   }
    // 旧存档迁移：竹节竿→韧线中杯、细刃钩→细刃小钩（只搬一次，之后不再保留旧字段）。
    if (!p.gear) {
     if (p.rod && !merged.gear.spool) merged.gear.spool = 'spoolB';
     if (p.hook && !merged.gear.hook) merged.gear.hook = 'hookA';
    }
    delete merged.rod; delete merged.hook;
+   const equipped = Object.values(merged.gear);
+   if (Array.isArray(p.parts)) merged.parts = [...new Set(p.parts)].filter(id =>
+    typeof id === 'string' && parts[id]?.tier > 0 && !equipped.includes(id));
+   if (!merged.slots || typeof merged.slots !== 'object' || Array.isArray(merged.slots)) merged.slots = {};
+   merged.basket = p.basket.filter(f => f && Number.isInteger(f.id) && species[f.id] &&
+    Number.isFinite(f.kg) && f.kg > 0 && Number.isFinite(f.price) && f.price >= 0);
+   merged.stock = store.P.stock.map((n,i) => Number.isSafeInteger(p.stock?.[i]) && p.stock[i]>=0 ? p.stock[i] : n);
+   if (!Number.isInteger(merged.bait) || !merged.stock[merged.bait]) merged.bait = 0;
+   merged.records = Object.fromEntries(Object.entries(p.records || {}).filter(([id,kg]) =>
+    Number.isInteger(+id) && species[id] && Number.isFinite(kg) && kg > 0));
    store.P = merged;
   }
  } catch { store.saveOK = false }
