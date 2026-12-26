@@ -55,6 +55,25 @@ function ensureMusic(){
   return a
  })
 }
+// 在手机首次操作内预先解锁媒体播放，静置后再按原来的音量曲线淡入。
+let primed=false;
+function primeMusic(){
+ if(!enabled||primed||!ac)return;
+ ensureMusic();
+ if(!musicEls.length)return;
+ primed=true;
+ for(const m of musicEls){
+  if(!m.paused)continue;
+  m.volume=0;
+  tryPlay(m);
+  m.pause()
+ }
+}
+// 触屏设备在抬指时才授予播放权限。
+if(typeof window!=='undefined'&&window.addEventListener){
+ window.addEventListener('pointerup',primeMusic,{passive:true});
+ window.addEventListener('keydown',primeMusic);
+}
 function pauseMedia(){
  for(const m of musicEls)m.pause();
  if(lakeEl)lakeEl.pause()

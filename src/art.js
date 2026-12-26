@@ -552,9 +552,7 @@ function rodGuide(s,tx,ty,z,t){
  }
  c.restore()
 }
-function stillWater(w,h,s,t,alpha){
- // Minnows below the surface, with only a small wake where a cast will land.
- const x=w*(.46+s.aim*.28),y=h*.49;
+function stillWater(w,h,t,alpha){
  c.save();
  for(let i=0;i<3;i++){
   let k=(t*.04+i*.064)%1,flip=Math.floor(t*.04+i*.064)%2===1;
@@ -562,11 +560,6 @@ function stillWater(w,h,s,t,alpha){
   let ay=h*(.65+.027*Math.sin(k*7)+.022*Math.cos(i*2.76));
   c.globalAlpha=alpha*.15*Math.min(1,Math.sin(Math.PI*k)*2);
   drawFish(c,0,ax,ay,w*(.088+.02*i),t*1.1+i,flip,true)
- }
- c.globalAlpha=.7*alpha;
- for(let i=0;i<2;i++){
-  const k=(t*.48+i*.18)%1;
-  if(k<.73)ripple(x,y,w*(.009+k*.14),w*(.003+k*.033),(.73-k)*1.17,w/396,t*.28+i*2.4)
  }
  c.restore()
 }
@@ -639,7 +632,7 @@ function floatDepth(s){
 function waterContact(h,s,t){
  const age=s.age,point=s.liftPoint;
  if(s.phase==='ready'||s.phase==='casting'){
-  const power=s.phase==='ready' ? .21 : .21*(1-ease(age/.25));
+  const power=0;
   return {x:.46+s.aim*.28,y:.49,power,phase:t*8,depth:floatDepth(s)}
  }
  if(s.phase==='fight'){
@@ -674,7 +667,9 @@ function waterContact(h,s,t){
  }
  const splash=s.phase==='submerged'||(s.phase==='waiting'&&s.landing);
  const dip=contact.dip;
- const power=.32+.5*dip+(splash?1.6*clamp(1-age/.53):0);
+ // 静水和假口不产生持续波纹。落水只保留短促的冲击波。
+ const power=(s.phase==='submerged'?.32+.5*Math.abs(dip):
+  s.phase==='approach'&&s.willBite?.5*Math.abs(dip):0)+(splash?1.6*clamp(1-age/.53):0);
  return {x,y,power,dip,phase:t*10,depth:floatDepth(s)}
 }
 // 湖面涟漪与水花：在湖面层绘制（前景岸线/水草/木台在它们之上），全部走同一套湖面透视——
@@ -682,7 +677,7 @@ function waterContact(h,s,t){
 function waterFx(w,h,s,t,hit){
  const fx=w*hit.x,fy=h*hit.y,fight=s.phase==='fight',age=s.age,scale=w/396,depth=hit.depth||1,dive=clamp(s.dive||0),squash=surfaceSquash(fy/h);
  if(s.finished){c.save();c.globalAlpha*=hit.fade}
- if(!(s.phase==='ready'||s.phase==='casting'))
+ if(fight||s.phase==='submerged'||s.phase==='hook'||s.phase==='bite')
   rings(fx,fy,w,h,t,fight?(.95+.55*clamp(s.tension/100))*(1-.14*dive):1+.55*(hit.dip||0),scale*depth,depth);
  if(s.phase==='submerged'&&age<.52)splashAt(fx,fy,scale*depth*.63,age/.52,squash);
  if(s.phase==='hook'&&age<.34)splashAt(fx,fy,scale*depth*.5,age/.34,squash);
@@ -707,7 +702,7 @@ function rod(w,h,s,t,hit){
  if(ready||cast){
   pose=ready?restPose(w,h,t):castingPose(w,h,s,t,k);
   if(stow<1)stowPose(pose,w,h,s,t,stow);
-  if(k<.35)stillWater(w,h,s,t,stow*(1-ease(k/.35)));
+  if(k<.35)stillWater(w,h,t,stow*(1-ease(k/.35)));
   if(k<.16){
    c.save();c.globalAlpha=(1-ease(k/.16))*ease((stow-.78)/.22);
    line('#45231561',18*scale,w*.466,h*.851,w*.67,h*1.02);

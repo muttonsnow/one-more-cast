@@ -942,6 +942,9 @@ function ripple(seed) {
   };
  };
  return {
+  quietRings: ['ready','casting','waiting','approach'].map(phase => read(6, 0, {
+   phase, age: .6, limit: 1, willBite: false, falseKind: 'scratch',
+  }).nRing),
   hookCenters: [0, .16, .44].map(age => read(6, 0, {
    phase: 'hook', hookFish: true, limit: .46, age, biteKind: 'xie',
    liftPoint: { x: .57, y: .52, bob: 1, dip: .85 },

@@ -11,6 +11,7 @@ const out = execFileSync(process.execPath, [
 const res = JSON.parse(out);
 assert.equal(res.ok, true, 'runtime errors: ' + res.errors.join(' | '));
 const r = res.result;
+assert.deepEqual(r.quietRings, [0,0,0,0], 'no idle, aiming or false-bite ripple rings');
 // 走漂后提竿和最后收鱼均只抬线，不移动水纹；取 Canvas 实际绘制中心。
 for (const [x, y] of r.hookCenters) {
  assert.ok(Math.abs(x - .57 * 390) < .01 && Math.abs(y - (.52 * 844 + 1)) < .01, 'hook wake stays at strike point');
