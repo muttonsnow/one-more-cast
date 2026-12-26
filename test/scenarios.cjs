@@ -442,46 +442,54 @@ function qte(seed) {
   sync();
   tapAt();
   const waitTap = { phase: S.phase, hookFish: !!S.hookFish, qteHidden: qteEl.hidden };
-  // 2) 浮漂完全沉没（submerged）时点水面 → 抬竿动画（hook）→ 动画结束自动进入环形提竿 QTE
-  Object.assign(S, { phase: 'submerged', age: .1, limit: 1, fish: { id: 1, kg: 3 }, distance: 10, initial: 10, fx: .5, target: .2, tries: 1 });
+  // 2) 浮漂完全沉没（submerged）时点水面 → 直接进环形提竿 QTE（bite），浮漂不再先上浮一截
+  Object.assign(S, { phase: 'submerged', age: .1, limit: 1, fish: { id: 1, kg: 3 }, biteKind: 'hei', distance: 10, initial: 10, fx: .5, target: .2, tries: 1 });
   sync();
+  const preDip = Motion.floatDip(S);
   tapAt();
-  const hookLift = { phase: S.phase, hookFish: S.hookFish, qteHidden: qteEl.hidden };
+  const hookLift = { phase: S.phase, hookFish: S.hookFish, qteHidden: qteEl.hidden, sameDip: Math.abs(Motion.floatDip(S) - preDip) < 1e-9, hasLiftPoint: !!S.liftPoint };
   tickN(40);
   const info = { hasArrow: !!$('qArrow'), qteHidden: qteEl.hidden, caption: cap.textContent, aria: qteEl.getAttribute('aria-label'), phase: S.phase,
     count: S.q.count, zones: S.q.zones.length, els: document.querySelectorAll('#qZones .q-zone').length, half: S.q.half,
     ring: !!qteEl.querySelector('.q-ring'), needle: !!$('qNeedle') };
+  const finishLiftByTick = () => { tickN(Math.ceil(S.limit / dt) + 3); };
   // 3) 点在绿区外：记一次失误，不改变阶段
   step(8);
   for (let i = 0; i < 900 && zDist(S.q, S.q.turn) <= S.q.half + .08; i++) step();
   tapAt();
   const off = { hits: S.q.hits, miss: S.q.miss, phase: S.phase, caption: cap.textContent, state: qteEl.dataset.state };
-  // 4) 点在绿区边缘：刺中，但起手优势小
+  // 4) 点在绿区边缘：刺中后先播双手用力提竿动画（hook，圆环收起），动画结束再进遛鱼（fight）
   S.age = Math.max(S.age, S.q.armed, S.q.blocked) + .01;
   S.q.turn = (((S.q.zones[0] + S.q.half * .85) % 1) + 1) % 1;
   qteHUD();
   const weakEdge = zDist(S.q, S.q.turn) / S.q.half, weakState = qteEl.dataset.state;
   tapAt();
-  const weak = { ok: weakState === 'in', edge: weakEdge, state: weakState, phase: S.phase, stamina: S.stamina, notice: S.notice, kick: S.q ? S.q.kickPower : null };
+  const weakLiftPhase = S.phase, weakLiftQteHidden = qteEl.hidden;
+  finishLiftByTick();
+  const weak = { ok: weakState === 'in', edge: weakEdge, state: weakState, liftPhase: weakLiftPhase, liftQteHidden: weakLiftQteHidden, phase: S.phase, stamina: S.stamina, notice: S.notice, kick: S.q ? S.q.kickPower : null };
   // 5) 点在绿区正中：完美提竿，起手优势最大
-  Object.assign(S, { phase: 'hook', hookFish: true, age: .5, limit: .46, fish: { id: 1, kg: 3 }, distance: 10, initial: 10, fx: .5, target: .2, tries: 1 });
+  Object.assign(S, { phase: 'submerged', hookFish: true, age: .5, limit: 1.2, fish: { id: 1, kg: 3 }, distance: 10, initial: 10, fx: .5, target: .2, tries: 1 });
   beginBite();
   S.age = S.q.armed + .01;
   S.q.turn = S.q.zones[0];
   qteHUD();
   const strongState = qteEl.dataset.state;
   tapAt();
-  const strong = { ok: strongState === 'in', state: strongState, phase: S.phase, stamina: S.stamina, notice: S.notice, kick: S.q ? S.q.kickPower : null };
-  const qteHiddenAfter = qteEl.hidden;
-  // 6) 大型鱼（≥5 kg）要连续点中两次；两次伤害累计
-  Object.assign(S, { phase: 'hook', hookFish: true, age: .5, limit: .46, fish: { id: 2, kg: 8 }, distance: 10, initial: 10, fx: .5, target: .2, tries: 1 });
+  const strongLiftPhase = S.phase, qteHiddenDuringLift = qteEl.hidden;
+  finishLiftByTick();
+  const strong = { ok: strongState === 'in', state: strongState, liftPhase: strongLiftPhase, phase: S.phase, stamina: S.stamina, notice: S.notice, kick: S.q ? S.q.kickPower : null };
+  const qteHiddenAfter = qteHiddenDuringLift && qteEl.hidden;
+  // 6) 大型鱼（≥5 kg）要连续点中两次；两次伤害累计；第二次点中后也是先提竿动画再进线轮遛鱼
+  Object.assign(S, { phase: 'submerged', hookFish: true, age: .5, limit: 1.2, fish: { id: 2, kg: 8 }, distance: 10, initial: 10, fx: .5, target: .2, tries: 1 });
   beginBite();
   const pips = () => [...document.querySelectorAll('#qSteps>i')];
   const bigInfo = { need: S.q.need, count: S.q.count, zones: S.q.zones.length, els: document.querySelectorAll('#qZones .q-zone').length, pips: pips().length, caption: cap.textContent, half: S.q.half };
   S.age = Math.max(S.age, S.q.armed, S.q.blocked) + .01; S.q.turn = S.q.zones[0]; qteHUD(); tapAt();
   const bigFirst = { phase: S.phase, hits: S.q.hits, damage: S.q.damage, caption: cap.textContent, lit: pips().filter(p => p.classList.contains('hit')).length, zones: S.q.zones.length };
   S.age = Math.max(S.age, S.q.armed, S.q.blocked) + .01; S.q.turn = S.q.zones[0]; qteHUD(); tapAt();
-  const bigSecond = { phase: S.phase, hits: S.q.hits, damage: S.q.damage, stamina: S.stamina, notice: S.notice, lit: pips().filter(p => p.classList.contains('hit')).length };
+  const bigLiftPhase = S.phase;
+  finishLiftByTick();
+  const bigSecond = { liftPhase: bigLiftPhase, phase: S.phase, hits: S.q.hits, damage: S.q.damage, stamina: S.stamina, notice: S.notice, wheelShown: !$('wheel').hidden, lit: pips().filter(p => p.classList.contains('hit')).length };
   // 7) 绿区数量只由体重决定：小型（<1 kg）1 个、中型（1–5 kg）2 个、大型（≥5 kg）3 个
   const zonesFor = kg => {
     Object.assign(S, { phase: 'hook', hookFish: true, age: .5, limit: .46, fish: { id: 0, kg }, distance: 10, initial: 10, fx: .5, target: .2, tries: 1 });
@@ -495,9 +503,9 @@ function qte(seed) {
   const bambooWait = { wheelHidden: $('wheel').hidden, dragHidden: $('hudDrag').hidden, rod: $('hud').dataset.rod, hudHidden: $('hud').hidden };
   cur().P.rod = 'hand'; State.save(); sync();
   const handWait = { wheelHidden: $('wheel').hidden, dragHidden: $('hudDrag').hidden, rod: $('hud').dataset.rod };
-  // 9) 姜太公之杆：环形 QTE 点偏记失误；命中一次直接钓到，不进遛鱼
+  // 9) 姜太公之杆：环形 QTE 点偏记失误；命中一次经双手提竿动画后直接钓到，不进遛鱼
   cur().P.rod = 'bamboo'; State.save(); sync();
-  Object.assign(S, { phase: 'hook', hookFish: true, age: .5, limit: .46, fish: { id: 2, kg: 8, price: 120 }, distance: 10, initial: 10, fx: .5, target: .2, tries: 1 });
+  Object.assign(S, { phase: 'submerged', hookFish: true, age: .5, limit: 2.4, fish: { id: 2, kg: 8, price: 120 }, distance: 10, initial: 10, fx: .5, target: .2, tries: 1 });
   beginBite();
   const bambooQ = { need: S.q.need, count: S.q.count, zones: S.q.zones.length, els: document.querySelectorAll('#qZones .q-zone').length, half: S.q.half };
   S.age = Math.max(S.age, S.q.armed, S.q.blocked) + .01;
@@ -511,7 +519,9 @@ function qte(seed) {
   qteHUD();
   const bambooIn = qteEl.dataset.state;
   tapAt();
-  const bamboo = { phase: S.phase, qGone: S.q === null, landedHidden: $('landed').hidden, hudHidden: $('hud').hidden,
+  const bambooLiftPhase = S.phase, bambooLiftQteHidden = qteEl.hidden;
+  finishLiftByTick();
+  const bamboo = { liftPhase: bambooLiftPhase, liftQteHidden: bambooLiftQteHidden, phase: S.phase, qGone: S.q === null, landedHidden: $('landed').hidden, hudHidden: $('hud').hidden,
     wheelHidden: $('wheel').hidden, dragHidden: $('hudDrag').hidden, landedName: species[S.fish.id].name,
     landedText: $('landed').textContent.replace(/\s+/g, ' ').trim() };
   return { waitTap, hookLift, info, off, weak, strong, qteHiddenAfter, big: { info: bigInfo, first: bigFirst, second: bigSecond },
@@ -574,10 +584,19 @@ function settings(seed) {
  cur().P.showStamina = false; sync(); battleHUD();
  // Off hides the top steer rail only; tension now lives on the rod line (canvas).
  const off = { pressureHidden: pressure.hidden, controlHidden: ctl.hidden };
+ // 鱼体力耗尽或提鱼出水时，外层 #pressure 圆角框也一起隐藏，不残留空框在屏幕上。
+ cur().P.showStamina = true;
+ cur().S.stamina = 0; cur().S.tension = 34; sync(); battleHUD();
+ const tired = { pressureHidden: pressure.hidden, pressureDisplay: getComputedStyle(pressure).display, controlHidden: ctl.hidden, mode: pressure.dataset.mode };
+ cur().S.finished = true; battleHUD();
+ const finished = { pressureHidden: pressure.hidden, controlHidden: ctl.hidden };
+ cur().S.stamina = 62; cur().S.finished = false;
+ cur().P.showStamina = false;
  cur().S.phase = 'ready'; // leave fight so the settings page can re-render on the next click
+ sync();
  sw().click();
  const afterOn = { checked: sw() && sw().getAttribute('aria-checked'), value: cur().P.showStamina };
- return { hasBtn, opened, initial, afterOff, afterOn, on, danger, off };
+ return { hasBtn, opened, initial, afterOff, afterOn, on, danger, off, tired, finished };
 }
 
 // Trend cues: Motion.guideTrend predictions and charge water/rod-tip pre-swing.
@@ -1019,13 +1038,13 @@ function controls() {
     // 滑动/取消手势不是点水面：不应提竿
     send('pointerdown', 130, 430); send('pointercancel', 130, 220);
     check(current()==='submerged','取消手势不应提竿');
-    // 浮漂完全沉没：点水面（原地按下抬起）→ 抬竿动画
+    // 浮漂完全沉没：点水面（原地按下抬起）→ 直接进环形提竿 QTE（不先播浮漂上浮段）
     send('pointerdown', 130, 430); send('pointermove', 130, 426); send('pointerup', 130, 430);
-    check(current()==='hook' && state.hookFish, '点水面提竿漏判 ' + kind);
+    check(current()==='bite' && state.hookFish && !$('qte').hidden, '点水面提竿漏判 ' + kind);
     openPage('bag');
-    check(!page,'提竿中不应打开背包');
-    tick(.47);
-    check(current()==='bite','未进入判定');
+    check(!page,'提竿判定中不应打开背包');
+    tick(.2);
+    check(current()==='bite','提竿 QTE 不应自动跳走');
     const q=state.q;
     check(q && q.zones.length===3 && q.need===2, '8 kg 大鱼应 3 个绿区并需补竿一次');
     // 指针在绿区外点：记一次失误，不改变阶段
@@ -1048,7 +1067,11 @@ function controls() {
     qteHUD();
     check($('qte').dataset.state==='in','第二轮高亮不同步');
     tap();
-    check(current()==='fight','补竿失败');
+    check(current()==='hook' && $('qte').hidden, '补竿命中后应先播双手用力提竿动画并收起圆环');
+    openPage('bag');
+    check(!page,'双手提竿动画中不应打开背包');
+    tick(.8);
+    check(current()==='fight' && !$('wheel').hidden, '补竿提竿动画结束未进入线轮遛鱼');
     send('pointerdown', 100, 350); send('pointermove', 155, 350);
     const oldAim=state.aim;
     $('hudDrag').click();

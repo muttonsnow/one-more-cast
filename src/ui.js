@@ -121,8 +121,9 @@ function battleHUD(){
  wheel.hidden=!rodNow().reel||S.finished;
  spoolHUD();
  // 关闭「显示顶部仪表」时隐藏顶部控竿轨道（鱼线变色仍在），靠竿尖金色箭头与蓄力前摇判断。
- pressure.hidden=!hudOn;
- box.hidden=!hudOn||tired||!!S.follow;
+ // 鱼力竭或收鱼出水后整条控竿轨道（含外层 #pressure 圆角框）一起隐藏，不留空框在屏幕上。
+ pressure.hidden=!hudOn||tired||!!S.follow||!!S.finished;
+ box.hidden=pressure.hidden;
  box.dataset.dir=held?'ok':S.aim>S.aimCenter?'left':'right';
  $('zone').style.left=(S.aimCenter+1-S.band)*50+'%';
  $('zone').style.width=S.band*100+'%';

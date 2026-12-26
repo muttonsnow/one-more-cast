@@ -137,13 +137,13 @@ function takeFloat(){
  fx.showCue('lift',icon('hook')+cue,cue)
 }
 // 点水面提竿：只有浮漂完全沉没（submerged）时点水面才是提竿；等鱼/试探阶段点水面只是收竿。
-// 四种真口共用 submerged 的提竿窗口，随后进入抬竿动画（hook），有鱼才进环形提竿判定。
+// 点中后不再先播浮漂上浮段，直接进环形提竿判定（bite）；QTE 命中后才播双手用力提竿动画（hook）。
 function liftRod(){
  if(fx.inPage()||current()!=='submerged')return;
  State.S.liftPoint=Motion.lineContact(State.S,fx.now());
  State.S.hookFish=true;
- fx.hideToast();fx.audio('cast');fx.buzz(28);
- phase('hook',.46)
+ fx.hideToast();
+ fx.fight().beginBite();
 }
 function releaseLine(msg){
  const stow=current()==='waiting'||current()==='approach'||current()==='hook'?
@@ -169,9 +169,9 @@ function land(){
  if(current()!=='fight'||State.S.stamina!==0||!State.S.finished||State.S.finishTime<.66)return;
  presentFish(Math.random()<.001);
 }
-// 姜太公之杆：环形 QTE 命中后直接把鱼提上岸（不经过遛鱼/线轮）。
+// 姜太公之杆：环形 QTE 命中并完成双手提竿动画后直接把鱼提上岸（不经过遛鱼/线轮）。
 function landDirect(){
- if(current()!=='bite'||!State.S.fish)return;
+ if((current()!=='bite'&&current()!=='hook')||!State.S.fish)return;
  State.S.q=null;
  presentFish(Math.random()<.001);
 }
@@ -244,8 +244,8 @@ function tick(dt){
  }
  if(current()==='bite')fx.fight().moveQTE(dt);
  if(current()==='hook'&&State.S.age>=State.S.limit){
-  // 抬竿动画结束：有鱼进入环形提竿判定，没鱼只是把竿收回来。
-  if(State.S.hookFish)fx.fight().beginBite();
+  // 双手用力提竿动画结束：有鱼由 finishLift 进遛鱼/直接上岸，没鱼只是把竿收回来。
+  if(State.S.hookFish)fx.fight().finishLift();
   else{releaseLine();fx.toast(icon('hook')+'空竿，没鱼',1500)}
   return
  }

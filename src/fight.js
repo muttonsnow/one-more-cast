@@ -3,18 +3,23 @@
 // 所有表现与跨模块动作（清理输入、音效、震动、HUD、阶段切换、上岸）都经由 fx 回调。
 function createFight(fx){
 const S=State.S;
-// 提竿 QTE：点水面提竿（抬竿动画）结束后，若确实有鱼才进入这里。环形判定（黎明杀机式）：
+// 提竿 QTE：浮漂沉没时点水面提竿直接进这里（不再先播浮漂上浮段），环形判定（黎明杀机式）：
 // 圆环上一根金色指针绕圈，环上的绿色区段是指针要停住的位置——指针转进绿区时点击屏幕即可刺鱼，
 // 点在绿区里越靠中心，起手越有力（内部仍换算成 4–14 的初始优势，界面只用震动、水花与
 // 「完美/有力/提竿成功」这类定性反馈，不显示任何数值）。
+// QTE 最后一次命中后先播双手用力向上提竿动画（hook，0.72 秒），动画结束再进遛鱼（手竿）或直接上岸（竹竿）。
 // 绿区数量只由体重决定：小型（<1 kg）1 个、中型（1–5 kg）2 个、大型（≥5 kg）3 个。
 // 带线轮的手竿：小型/中型成功一次即可刺鱼；大型鱼要连续成功两次，优势累计。
-// 姜太公之杆（竹竿）：无论大小鱼，命中一次就直接钓到，不进入遛鱼。
+// 姜太公之杆（竹竿）：无论大小鱼，提竿动画后直接钓到，不进入遛鱼。
+const LIFT_TIME=.72;
 function zoneCount(fish){
  return bodyTier(fish)+1
 }
 function beginBite(){
- if(fx.inPage()||current()!=='hook'||!S.hookFish||S.age<S.limit)return;
+ const p=current();
+ if(fx.inPage()||!S.hookFish||!S.fish)return;
+ // 正常流程由 liftRod 在 submerged 直接调用；同时兼容旧的 hook 动画结束入口。
+ if(p!=='submerged'&&!(p==='hook'&&S.age>=S.limit))return;
  fx.clearControls();
  const starter=!State.P.total,load=fishLoad(S.fish),rod=rodNow();
  const need=rod.reel&&bodyTier(S.fish)===2?2:1;
@@ -107,9 +112,24 @@ function tapQTE(){
   q.feedback='刺中了！等指针再进绿区，再点一下';
   fx.audio('dip');fx.buzz(24);fx.qteHUD();return
  }
- // 竹竿没有线轮：命中即直接钓到，不进入遛鱼。
+ // QTE 最后一次命中：圆环收起，进入双手用力向上提竿动画；动画结束由 finishLift 接手。
+ startLift(p)
+}
+// 双手用力提竿阶段（复用 hook 阶段，S.q 保留给遛鱼起手优势与提竿力度读取）。
+function startLift(p){
+ S.liftPower=clamp(p,0,1);
+ if(!S.liftPoint)S.liftPoint={x:.46+(S.target||0)*.28,y:.49,bob:0,dip:1};
+ S.crankUntil=0; // 提竿时左手从摇把回到竿尾握把，双手一起发力
+ if(S.q){S.q.kickAt=0;S.q.kickPower=S.liftPower}
+ fx.hideToast();
+ fx.phase('hook',LIFT_TIME);
+ fx.audio('cast');fx.buzz(S.liftPower>=.8?[46,28,66]:[34,24,46])
+}
+function finishLift(){
+ if(fx.inPage()||current()!=='hook'||!S.hookFish||S.age<S.limit)return;
+ // 竹竿没有线轮：双手提竿后直接把鱼提上岸；手竿则刺鱼进遛鱼（线轮转盘）。
  if(!rodNow().reel){fx.landDirect();return}
- strike(p)
+ strike(S.liftPower??(S.q&&S.q.kickPower)??0)
 }
 
 // Quick fish change direction frequently. Heavy fish pull for longer.
@@ -151,14 +171,15 @@ function setFish(f,bonus=0){
  S.maxDistance=Math.max(18,S.initial+10)+tier*1.25+gearNow().spool.cap
 }
 function strike(power=0){
- if(fx.inPage()||current()!=='bite'||!S.q||S.q.hits<S.q.need)return;
- const p=clamp(power,0,1),bonus=clamp(S.q.damage||hookDamage(p),0,100);
+ if(fx.inPage()||(current()!=='bite'&&current()!=='hook'))return;
+ if(current()==='bite'&&(!S.q||S.q.hits<S.q.need))return;
+ const p=clamp(power,0,1),bonus=clamp((S.q&&S.q.damage)||hookDamage(p),0,100);
  // 起手反馈不报数值：按力度分档给震感、水纹与定性提示（越用力水花越大、震动越重）。
  fx.audio('strike');fx.buzz(p>=.8?[54,34,72]:p>=.5?[42,30,52]:[32,24,36]);
  S.initial=S.distance=clamp(S.distance,5.5,15);
  S.fx=clamp(.5+S.target*.27,.24,.76);S.age=0;setFish(S.fish,bonus);
  const grade=p>=.8?'完美':p>=.5?'有力':'';
- const lead=S.q.need>1?(grade?grade+'补竿！':'补竿成功！'):(grade?grade+'提竿！':'提竿成功');
+ const lead=S.q&&S.q.need>1?(grade?grade+'补竿！':'补竿成功！'):(grade?grade+'提竿！':'提竿成功');
  S.notice=lead;
  S.noticeUntil=S.age+1.35;
  S.pulse=clamp(.45+.55*p,0,1);S.spark=clamp(.4+.6*p,0,1);
@@ -437,5 +458,5 @@ function tickFight(dt){
  if(!S.finished)waterMotion(dt);
  fx.battleHUD()
 }
-return {beginBite,moveQTE,inZone,tapQTE,hookDamage,strike,moveRod,pushLine,beginLift,tickFight,fishLoad,setFish,waterRead,advanceFish,pullFish,checkLine,missBite,dragCap,zoneCount};
+return {beginBite,moveQTE,inZone,tapQTE,hookDamage,strike,finishLift,moveRod,pushLine,beginLift,tickFight,fishLoad,setFish,waterRead,advanceFish,pullFish,checkLine,missBite,dragCap,zoneCount};
 }

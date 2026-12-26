@@ -46,7 +46,8 @@ function beginBite(){return Fight.beginBite()}
 function moveQTE(dt){return Fight.moveQTE(dt)}
 function tapQTE(){return Fight.tapQTE()}
 function hookDamage(power){return Fight.hookDamage(power)}
-function strike(){return Fight.strike()}
+function strike(){return Fight.strike(...arguments)}
+function finishLift(){return Fight.finishLift()}
 function moveRod(x){return Fight.moveRod(x)}
 function pushLine(power){return Fight.pushLine(power)}
 function beginLift(){return Fight.beginLift()}

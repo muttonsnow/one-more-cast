@@ -137,11 +137,14 @@ function startFight(engine, state, fish) {
 {
   const { engine, state, log } = setup();
   const S = state.S;
-  Object.assign(S, { phase: 'hook', hookFish: true, age: .1, limit: .46, fish: { id: 1, kg: 3 }, distance: 10, initial: 10, fx: .5, target: .2, tries: 1 });
-  // 抬竿动画没结束（仍是 hook 且未到 limit）时不进入 QTE
+  // 新流程：浮漂沉没（submerged）直接调 beginBite 立即进 QTE，不再等浮漂上浮动画
+  Object.assign(S, { phase: 'submerged', hookFish: true, age: .1, limit: 1.2, fish: { id: 1, kg: 3 }, distance: 10, initial: 10, fx: .5, target: .2, tries: 1 });
   engine.beginBite();
-  assert.equal(S.phase, 'hook', 'QTE must wait until the lift animation ends');
-  // 抬竿是空竿（hookFish=false）时也不会进入 QTE
+  assert.equal(S.phase, 'bite', 'lifting from submerged enters QTE immediately');
+  // 兼容旧的 hook 抬竿入口：hook 未结束时不进入 QTE；空竿也不会进入 QTE
+  Object.assign(S, { phase: 'hook', hookFish: true, age: .1, limit: .46, fish: { id: 1, kg: 3 }, distance: 10, initial: 10, fx: .5, target: .2, tries: 1 });
+  engine.beginBite();
+  assert.equal(S.phase, 'hook', 'legacy hook beginBite still waits until age >= limit');
   Object.assign(S, { phase: 'hook', hookFish: false, age: .5 });
   engine.beginBite();
   assert.equal(S.phase, 'hook', 'an empty lift never enters the QTE');
@@ -159,6 +162,14 @@ function startFight(engine, state, fish) {
     const q = S.q;
     if (S.age >= q.armed && S.age >= q.blocked && zoneDist(q, q.turn) <= q.half * .55) { engine.tapQTE(); taps++; }
   }
+  // QTE 命中后先进双手用力提竿动画（hook），动画结束前不进遛鱼
+  assert.equal(S.phase, 'hook', 'QTE final hit plays the two-handed power lift before fight');
+  assert.ok(S.limit > .4, 'power lift has a visible duration: ' + S.limit);
+  engine.finishLift();
+  assert.equal(S.phase, 'hook', 'finishLift does nothing before the lift animation finishes');
+  assert.ok(!log.includes('audio:strike'), 'strike sound waits for the lift animation');
+  S.age = S.limit;
+  engine.finishLift();
   assert.equal(S.phase, 'fight');
   assert.equal(taps, 1);
   assert.ok(S.stamina > 0 && S.stamina < 100);
@@ -169,13 +180,17 @@ function startFight(engine, state, fish) {
   {
     const strikeWith = frac => {
       const g = setup(), sg = g.state.S;
-      Object.assign(sg, { phase: 'hook', hookFish: true, age: .5, limit: .46, fish: { id: 1, kg: 3 }, distance: 10, initial: 10, fx: .5, target: .2, tries: 1 });
+      Object.assign(sg, { phase: 'submerged', hookFish: true, age: .2, limit: 1, fish: { id: 1, kg: 3 }, distance: 10, initial: 10, fx: .5, target: .2, tries: 1 });
       g.engine.beginBite();
+      assert.equal(sg.phase, 'bite');
       assert.ok(1/sg.q.speed >= .96 && 1/sg.q.speed <= 1.21, 'QTE revolution time in seconds');
       // 直接把指针摆到绿区中心 ± frac 的位置，避免帧步长随机跨过阈值。
       sg.q.turn = ((sg.q.zones[0] + sg.q.half * frac) % 1 + 1) % 1;
       sg.age += .2; // 过了 armed / blocked
       g.engine.tapQTE();
+      assert.equal(sg.phase, 'hook', 'in-zone QTE hit starts power lift');
+      sg.age = sg.limit;
+      g.engine.finishLift();
       assert.equal(sg.phase, 'fight');
       return { stamina: sg.stamina, notice: sg.notice, engine: g.engine, pulse: sg.pulse, spark: sg.spark, kick: sg.q ? sg.q.kickPower : null };
     };
@@ -276,6 +291,10 @@ function startFight(engine, state, fish) {
   assert.ok(!log.includes('phase:fight'), 'fight should not start after the first hit');
   waitZone();
   engine.tapQTE();
+  assert.equal(S.phase, 'hook', 'second QTE hit starts the power lift animation');
+  assert.ok(!log.includes('audio:strike'), 'strike sound not played before the power lift finishes');
+  S.age = S.limit;
+  engine.finishLift();
   assert.equal(S.phase, 'fight');
   assert.equal(S.q.hits, 2);
   assert.ok(S.q.damage > firstDamage, 'second hit adds damage');
@@ -283,15 +302,18 @@ function startFight(engine, state, fish) {
   assert.ok(S.notice.includes('补竿') && !/\d/.test(S.notice) && !S.notice.includes('暴击'), S.notice);
   assert.equal(log.filter(x => x === 'audio:strike').length, 1, 'strike sound only on the final hit');
 
-  // 竹竿（姜太公之杆）：命中一次直接钓到，不进入遛鱼；吃不到钩位配件加成
+  // 竹竿（姜太公之杆）：命中一次经双手提竿动画后直接钓到，不进入遛鱼；吃不到钩位配件加成
   {
+    // zonesFor 内部会另起 setup() 并改写沙箱全局 State，必须先算好参照半宽再创建本组引擎。
+    const refHalf = zonesFor(8, 'bamboo').half;
     const g = setup({ rod: 'bamboo', gear: { hook: 'hookB' } });
     const B = g.state.S;
-    Object.assign(B, { phase: 'hook', hookFish: true, age: .5, limit: .46, fish: { id: 2, kg: 8 }, distance: 10, initial: 10, fx: .5, target: .2, tries: 1 });
+    Object.assign(B, { phase: 'submerged', hookFish: true, age: .2, limit: 2.4, fish: { id: 2, kg: 8 }, distance: 10, initial: 10, fx: .5, target: .2, tries: 1 });
     g.engine.beginBite();
+    assert.equal(B.phase, 'bite');
     assert.equal(B.q.need, 1, 'bamboo rod lands any fish with one hit');
     assert.equal(B.q.count, 3, 'big fish still shows three green zones on the bamboo rod');
-    assert.ok(Math.abs(B.q.half - zonesFor(8, 'bamboo').half) < 1e-12, 'bamboo rod ignores hook upgrades');
+    assert.ok(Math.abs(B.q.half - refHalf) < 1e-12, 'bamboo rod ignores hook upgrades');
     let hit = false;
     for (let i = 0; i < 600 && !hit; i++) {
       const q = B.q;
@@ -299,7 +321,11 @@ function startFight(engine, state, fish) {
       else { B.age += DT; g.engine.moveQTE(DT); }
     }
     assert.ok(hit, 'pointer should reach a green zone');
-    assert.ok(g.log.includes('landDirect'), 'bamboo hit should land the fish directly');
+    assert.equal(B.phase, 'hook', 'bamboo hit also shows the two-handed power lift before landing');
+    assert.ok(!g.log.includes('landDirect'), 'bamboo lands only after the power lift animation');
+    B.age = B.limit;
+    g.engine.finishLift();
+    assert.ok(g.log.includes('landDirect'), 'bamboo hit lands the fish after power lift');
     assert.ok(!g.log.includes('phase:fight'), 'bamboo never enters the reel fight');
     assert.equal(B.phase, 'landed');
     assert.equal(B.q, null);

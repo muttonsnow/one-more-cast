@@ -70,8 +70,8 @@ function lakeTap(){
  case 'escaped':releaseLine();break;
  }
 }
-// 点水面提竿：等鱼/试探时点水面只是收竿；浮漂完全沉没（submerged）时点水面（键盘空格/回车）才是提竿，
-// 抬竿动画（hook）结束后有鱼才进入环形提竿判定（bite）。
+// 点水面提竿：等鱼/试探时点水面只是收竿；浮漂完全沉没（submerged）时点水面（键盘空格/回车）直接进环形提竿判定（bite），
+// QTE 命中后播双手用力提竿动画（hook），动画结束再进遛鱼或上岸。
 game.addEventListener('pointerdown',e=>{
  swallowClick=false;
  if(e.button!==0)return;

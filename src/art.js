@@ -658,15 +658,17 @@ function waterContact(h,s,t){
   return {x,y,power,phase:t*10,depth,dive,fade}
  }
  const lifting=s.phase==='hook'||s.phase==='bite';
- const contact=lifting&&point?point:Motion.lineContact(s,t);
- const x=contact.x,y=contact.y+contact.bob/h;
  if(lifting){
-  const u=s.phase==='hook'?ease(age/.46):1;
-  const dip=s.phase==='hook'?contact.dip*(1-ease(age/.12)):0;
-  return {x,y,power:.35+1.05*(1-u),dip,phase:t*10,depth:floatDepth(s)}
+  // QTE（bite）期间浮漂保持点提竿那一帧的位置与沉没深度，绝不再先上浮一截；
+  // 双手用力提竿（hook）时水面接触点仍留在原处（水纹不跟人跑），只让浸没的漂尾随起竿逐渐回位。
+  const base=point||Motion.lineContact(s,t),bob=point?point.bob||0:base.bob||0;
+  const x=base.x,y=base.y+bob/h;
+  const dip=s.phase==='bite'?Motion.floatDip(s):(point?point.dip||0:base.dip||0)*(1-ease(clamp(age/.22)));
+  const u=s.phase==='hook'?ease(clamp(age/Math.max(.2,s.limit||.72))):0;
+  return {x,y,power:.32+.5*Math.abs(dip)+.9*u,dip,phase:t*10,depth:floatDepth(s)}
  }
+ const contact=Motion.lineContact(s,t),x=contact.x,y=contact.y+contact.bob/h,dip=contact.dip;
  const splash=s.phase==='submerged'||(s.phase==='waiting'&&s.landing);
- const dip=contact.dip;
  // 静水和假口不产生持续波纹。落水只保留短促的冲击波。
  const power=(s.phase==='submerged'?.32+.5*Math.abs(dip):
   s.phase==='approach'&&s.willBite?.5*Math.abs(dip):0)+(splash?1.6*clamp(1-age/.53):0);
@@ -680,7 +682,9 @@ function waterFx(w,h,s,t,hit){
  if(fight||s.phase==='submerged'||s.phase==='hook'||s.phase==='bite')
   rings(fx,fy,w,h,t,fight?(.95+.55*clamp(s.tension/100))*(1-.14*dive):1+.55*(hit.dip||0),scale*depth,depth);
  if(s.phase==='submerged'&&age<.52)splashAt(fx,fy,scale*depth*.63,age/.52,squash);
- if(s.phase==='hook'&&age<.34)splashAt(fx,fy,scale*depth*.5,age/.34,squash);
+ // 双手用力提竿把线拽紧、鱼被拉离水面时炸开一团水花（跟着起竿发力点稍滞后半拍）。
+ const sk=(age-.06)/.44;
+ if(s.phase==='hook'&&sk>0&&sk<1)splashAt(fx,fy,scale*depth*.88,sk,squash);
  if(s.phase==='approach'&&s.willBite){
   for(const at of Motion.dipBeats){
    const k=(age/s.limit-at)/.29;
@@ -754,28 +758,47 @@ function rod(w,h,s,t,hit){
  // 真口漂相由 dip 决定浮漂露多少：顿口半沉、送漂上浮、走漂斜沉横移、黑漂 dip=1 整支没入（不画）。
  const depth=hit.depth,tip=bamboo?0:gearNow().float.look.tip||27,z=scale*depth;
  // The two dips are fractions of the projected tip, even at maximum line-out.
- const tug=s.phase==='hook'?1-ease(age/.10):s.phase==='submerged'?1:
+ const liftU=s.phase==='hook'?clamp(age/Math.max(.2,s.limit||.72),0,1):0;
+ const tug=s.phase==='hook'?1-ease(clamp((liftU-.52)/.48)):s.phase==='submerged'||s.phase==='bite'?1:
   s.phase==='approach'?Math.min(.55,Math.abs(dip)):0;
  if(bamboo){
   tx+=(fx-tx)*.15*tug;
-  ty+=scale*tug*(16+2.8*Math.sin(age*34))
+  ty+=scale*tug*(16+2.8*Math.sin(t*34))
  }else fy+=z*(tip+2)*dip;
  if(s.phase==='hook'){
-  // 点击提竿：竿梢猛地抬起后仰；有鱼时线绷住、竿身被压弯一点，空竿只是把竿拎起来再收回。
-  const lift=ease(age/.16),fish=s.hookFish,settle=ease(clamp((age-.14)/Math.max(.12,s.limit-.14),0,1));
-  const pull=fish?.28*(1-settle):0,shake=lift*(1-settle);
-  tx+=w*(.5-tx/w)*(lift*.52+pull*.3);
-  ty-=h*(.046*lift+.05*pull+.012*shake*Math.sin(age*44));
-  tension=.29*lift+.2*pull;
-  pose={bx:w*.5,by:h*(.858-.02*pull),cx:tx*.5+w*.25+w*.08*tension,cy:h*(.60-.07*lift-.05*pull)};
+  // QTE 命中后的双手用力提竿（约 0.72 秒）：
+  //   0~.12 沉肩压腕蓄力（竿柄微沉、手腕压紧）→ .12~.37 双臂猛力把竿柄举到胸前、竿梢高挑、竿身大弯绷紧
+  //   → .37~.55 在高点绷住发力（带肌肉细颤）→ 后半程用 smoothstep 平滑收敛到 fight 的 enter=1 起始姿态。
+  // 末帧的 tx/ty/tension/pose 与 fight 第 0 帧完全一致，且两端导数都为 0，进入遛鱼不跳帧。
+  const u=liftU,p0=clamp(s.liftPower??((s.q&&s.q.kickPower)||0),0,1);
+  const side=s.bendSide||1,baseTx=w*(.65+s.aim*.29+.016*Math.sin(t*1.2)),baseTy=h*.364+Math.sin(t*2)*2;
+  const endTx=baseTx+(w*.5-baseTx)*(.52+.3*p0),endTy=h*(.318-.095*p0)+Math.sin(t*2)*2,endLoad=.29+.2*p0;
+  const mk=(byF,tx0,ty0,load)=>{
+   const bx=w*(.5+(.858-byF)*.16),by=h*byF,hb=by-42*scale,bend=load*(.34+.66*load);
+   return [bx,by,clamp((bx+tx0)*.5-side*w*.34*bend,.07*w,.93*w),(hb+ty0)*.5-h*.171*bend,tx0,ty0,load];
+  };
+  const keys=[
+   [0,mk(.858,baseTx,baseTy,.14)],
+   [.12,mk(.878,baseTx+w*.016,baseTy+h*.018,.28)],
+   [.37,mk(.700,baseTx-w*.11,h*.192,.74)],
+   [.55,mk(.708,baseTx-w*.10,h*.202,.69)],
+   [1,mk(.858,endTx,endTy,endLoad)]
+  ];
+  let i=0;while(i<keys.length-2&&keys[i+1][0]<u)i++;
+  const a=keys[i],b=keys[i+1],f=ease((u-a[0])/(b[0]-a[0])),v=a[1].map((x,k)=>lerp(x,b[1][k],f));
+  const kick=clamp((s.q&&s.q.kickPower)||0,0,1)*(1-ease(clamp(age/.28)));
+  const effort=Math.sin(Math.PI*clamp((u-.2)/.65));
+  tx=v[4]+scale*Math.sin(t*53)*2.2*effort;
+  ty=v[5]-h*.022*kick+scale*Math.cos(t*47)*2.4*effort;
+  tension=v[6]+.08*kick;
+  pose={bx:v[0],by:v[1],cx:v[2],cy:v[3]};
  }
  if(s.phase==='bite'){
-  // 拉杆后保持抬竿姿态；每次点击屏幕竿梢小颤一下（点得越正越有力）。
+  // QTE 圆环阶段：保持平时的持竿姿态，不再把竿和浮漂提前抬起来；每次点击只让竿梢轻颤一下。
   const q=s.q||{},kick=clamp(q.kickPower||0,0,1)*(1-ease(clamp((age-(q.kickAt??-9))/.3,0,1)));
-  tx+=w*(.5-tx/w)*.52;
-  ty-=h*(.046+.06*kick);
-  tension=.29+.2*kick;
-  pose={bx:w*.5,by:h*(.858-.02*kick),cx:tx*.5+w*.25+w*.08*tension,cy:h*(.60-.07-.05*kick)};
+  ty-=h*.014*kick;
+  tension=.10*kick;
+  pose=null;
  }
  const afloat=!ready&&!cast;
  const slack=fight?clamp((40-s.tension)/26):0;
@@ -788,13 +811,13 @@ function rod(w,h,s,t,hit){
  const sink=dive*(tip+20);
  // 仅抬起漂身，水面裁剪、波纹与反光始终使用原来的 waterline。
  const raised=s.finished?.10*clamp(s.finishTime/.66)**2:
-  s.phase==='hook'?.045*ease(age/.28):s.phase==='bite'?.045:fight?.045*(1-ease(age/.42)):0;
+  s.phase==='hook'?.045*ease(clamp((liftU-.5)/.5)):fight?.045*(1-ease(age/.42)):0;
  const floatY=fy+(drag+sink)*z-raised*h;
  // 无漂竿的唯一一根线止于钩眼或入水点。抛投时将钩眼偏移逐渐收敛到落点。
  const hang=bamboo&&!afloat?62*z*ease(stow)*(1-ease((k-.38)/.62)):0;
  const endX=bamboo?fx-hang*Math.sin(tilt):fx+tip*z*Math.sin(tilt);
  const endY=bamboo?fy+hang*Math.cos(tilt):Math.min(waterline,floatY-tip*z*Math.cos(tilt));
- const taut=bamboo&&afloat?(s.phase==='hook'||s.phase==='bite'?1:tug):0;
+ const taut=bamboo&&afloat?tug:0;
  const bendX=fight?scale*slack*32:lerp(-10-fly*w*.13,8*scale,rest)*(1-taut);
  const bendY=fight?scale*(4+slack*124):lerp(9-fly*h*.157,-7*scale,rest)*(1-taut);
  c.beginPath();c.moveTo(tx,ty);

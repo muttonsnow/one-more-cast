@@ -53,7 +53,8 @@ function setup(opts = {}) {
     fishLoad: () => opts.load === undefined ? 0.5 : opts.load,
     tickFight: dt => log.push('tickFight:' + dt.toFixed(3)),
     moveQTE: dt => log.push('moveQTE:' + dt.toFixed(3)),
-    beginBite: () => log.push('beginBite'),
+    beginBite: () => { log.push('beginBite'); if (store.S.hookFish) { store.S.phase = 'bite'; store.S.age = 0; } },
+    finishLift: () => log.push('finishLift'),
     missBite: r => log.push('missBite:' + r),
   };
   const ui = { page: false, now: 0 };
@@ -921,33 +922,37 @@ function startGame(opts) {
     }
     Object.assign(g.state.S, { phase: 'submerged', age: .1, limit: 1, fish: { id: 1, kg: 3 } });
     g.rules.liftRod();
-    assert.equal(g.state.S.phase, 'hook');
+    assert.equal(g.state.S.phase, 'bite', 'liftRod goes straight to the ring QTE without a pre-QTE float-lift animation');
     assert.equal(g.state.S.hookFish, true);
-    assert.equal(g.state.S.limit, .46);
+    assert.ok(g.state.S.liftPoint && typeof g.state.S.liftPoint.x === 'number', 'liftRod records the water contact point');
+    assert.ok(g.log.includes('beginBite'), 'liftRod triggers beginBite directly');
   }
-  // 抬竿动画结束：有鱼进环形提竿判定；空竿只是把竿收回来
+  // 双手提竿动画结束：有鱼交给 finishLift（手竿进遛鱼、竹竿上岸由 fight 层决定）；空竿只是把竿收回来
   {
     const g = startGame();
-    Object.assign(g.state.S, { phase: 'hook', age: .1, limit: .46, hookFish: true });
-    g.rules.tick(.5);
-    assert.ok(g.log.includes('beginBite'), 'hook animation with a fish enters the QTE');
+    Object.assign(g.state.S, { phase: 'hook', age: .1, limit: .72, hookFish: true });
+    g.rules.tick(.8);
+    assert.ok(g.log.includes('finishLift'), 'power-lift animation with a fish calls finishLift');
+    assert.ok(!g.log.includes('beginBite'), 'power lift does not re-open the QTE');
     const g2 = startGame();
     Object.assign(g2.state.S, { phase: 'hook', age: .1, limit: .46, hookFish: false });
     g2.rules.tick(.5);
     assert.equal(g2.state.S.phase, 'ready');
     assert.ok(g2.log.some(x => x.includes('空竿')));
   }
-  // 竹竿命中直接钓到：landDirect 只在 bite 且有鱼时展示鱼获，不走遛鱼
+  // 竹竿命中并提竿后直接钓到：landDirect 在 bite 或 hook 且有鱼时展示鱼获，不走遛鱼
   {
-    const g = startGame();
-    Object.assign(g.state.S, { phase: 'bite', age: .3, fish: { id: 1, kg: 2.5, price: 20 }, q: { hits: 1 } });
-    g.log.length = 0;
-    g.rules.landDirect();
-    assert.equal(g.state.S.phase, 'landed');
-    assert.equal(g.state.S.q, null);
-    assert.ok(g.log.some(x => x.startsWith('showLanded:1:')), 'landDirect shows the landed panel');
-    assert.ok(g.log.includes('audio:land'));
-    assert.ok(!g.log.includes('tickFight:0.050'));
+    for (const fromPhase of ['bite', 'hook']) {
+      const g = startGame();
+      Object.assign(g.state.S, { phase: fromPhase, age: .3, fish: { id: 1, kg: 2.5, price: 20 }, q: { hits: 1 } });
+      g.log.length = 0;
+      g.rules.landDirect();
+      assert.equal(g.state.S.phase, 'landed');
+      assert.equal(g.state.S.q, null);
+      assert.ok(g.log.some(x => x.startsWith('showLanded:1:')), 'landDirect shows the landed panel from ' + fromPhase);
+      assert.ok(g.log.includes('audio:land'));
+      assert.ok(!g.log.includes('tickFight:0.050'));
+    }
     const g2 = startGame();
     Object.assign(g2.state.S, { phase: 'waiting', age: .3, fish: { id: 1, kg: 2.5, price: 20 } });
     g2.log.length = 0;
