@@ -2999,8 +2999,11 @@ let didCast=false;
 const BITE_DELAY=7,APPROACH_LEAD=1.75;
 // 姜太公之杆“愿者上钩”：下竿后按指数分布采样这一竿的咬钩等待时长——默认平均 every=720 秒（12 分钟）一口，
 // 即 12 分钟内咬钩概率 1-e^-1≈63%，偶尔也会等更久；没有保底也不吃配件加成。biteWait 累计下竿后的
-// 等待时间，达到 biteAt 时下一轮试探才真咬钩。
+// 等待时间，没等到 biteAt 之前安静等鱼、绝不出现假口；到了 biteAt 才有唯一一次真口，超时没提竿
+// 或没钩稳错过这次口时鱼会跑掉，重新按指数分布采样下一次等待时长，不会一直连续咬钩。
+const BAMBOO_WINDOW=2.4;
 function bambooRate(rod){ return 1/rod.bite.every }
+function sampleBiteAt(rod){const rate=rod.bite!=null?bambooRate(rod):0;return rate>0?-Math.log(Math.max(Math.random(),1e-12))/rate:0}
 // 白天/黑夜影响鱼口：夜晚等口更久、口更轻，但大鱼/稀有鱼更敢靠岸；清晨黄昏（twilight）鱼口最好。
 function nightMood(){
  const n=DayNight.night(),twilight=Math.sin(Math.PI*n);
@@ -3063,20 +3066,31 @@ function cast(){
  if(State.P.basket.length>=32){fx.openPage('basket');fx.toast(icon('basket')+'32 / 32 '+icon('warn'));return}
  if(State.P.bait&&State.P.stock[State.P.bait]<=0)State.P.bait=0;
  fx.hideToast();didCast=true;State.S.castingBait=State.P.bait;if(State.P.bait)State.P.stock[State.P.bait]--;
- const rod=rodNow(),rate=rod.bite!=null?bambooRate(rod):0;
+ const rod=rodNow();
  State.S.target=State.S.aim;State.S.fx=.5+State.S.target*.28;State.S.distance=7+Number(State.E.depth)*.54;State.S.initial=State.S.distance;State.S.tries=0;State.S.biteLeft=biteDelay();
  // 竹竿每一竿独立采样愿者上钩的等待时长（指数分布逆变换）；手竿不消耗随机数。
- State.S.biteWait=0;State.S.biteAt=rate>0?-Math.log(Math.max(Math.random(),1e-12))/rate:0;
+ State.S.biteWait=0;State.S.biteAt=sampleBiteAt(rod);
  if(State.S.stow)State.S.stow.start=State.S.age;
  State.save();fx.audio('pickup');phase('casting',.82)
 }
 function waitFish(){
- State.S.landing=current()==='casting';
+ const rod=rodNow(),cur=current(),missed=cur==='submerged'||cur==='bite';
+ State.S.landing=cur==='casting';
  State.S.resurface=Motion.floatDip(State.S);
- if(!(State.S.biteLeft>0))State.S.biteLeft=biteDelay();
- phase('waiting',Math.max(.12,State.S.biteLeft-APPROACH_LEAD));
+ if(rod.bite!=null){
+  // 竹竿不出假口：安静等到 biteAt 才进入唯一一次真口（approach）。
+  // 若这一口已经错过（超时未提竿或提竿 QTE 没钩稳），跑掉的鱼不会马上再咬，
+  // 而是重新从 0 累计并重新采样下一次咬钩时刻（仍平均约 12 分钟、纯概率）。
+  if(missed||!(State.S.biteAt>0)){State.S.biteWait=0;State.S.biteAt=sampleBiteAt(rod)}
+  State.S.willBite=false;
+  State.S.biteLeft=biteDelay();
+  phase('waiting',Math.max(.12,State.S.biteAt-State.S.biteWait))
+ }else{
+  if(!(State.S.biteLeft>0))State.S.biteLeft=biteDelay();
+  phase('waiting',Math.max(.12,State.S.biteLeft-APPROACH_LEAD))
+ }
  if(!State.P.total&&!State.S.tries){
-  if(!rodNow().reel)fx.showCue('watch','看竿尖，等线绷紧再提竿','鱼线绷紧时点水面提竿')
+  if(!rod.reel)fx.showCue('watch','看竿尖，等线绷紧再提竿','鱼线绷紧时点水面提竿')
   else fx.showCue('watch','先看浮漂，浮漂完全沉没时点水面','浮漂完全沉没时点击屏幕提竿')
  }
 }
@@ -3084,11 +3098,13 @@ function approach(){
  let id=chooseFish(State.S.castingBait),f=species[id],b=State.S.castingBait;
  const {dark,twilight}=nightMood();
  const gear=gearNow(),rod=rodNow();
- State.S.tries++;
  if(rod.bite!=null){
-  // 姜太公之杆：愿者上钩。下竿后累计等待到了这一竿采样的咬钩时刻才真咬钩；没有保底也不吃配件加成。
-  State.S.willBite=State.S.biteAt>0&&State.S.biteWait>=State.S.biteAt
+  // 姜太公之杆：愿者上钩，且只有真口。没到 biteAt 时直接回 waiting 安静等鱼，不播放任何假口漂相。
+  State.S.willBite=State.S.biteAt>0&&State.S.biteWait>=State.S.biteAt;
+  if(!State.S.willBite){waitFish();return}
+  State.S.tries++;
  }else{
+  State.S.tries++;
   const chance=(f.chance+(b===f.bait?13:0)+(b===3?20:0)+(has(0)?9:0)+gear.hook.chance+gear.float.chance)/100*(1-.20*dark)*(1+.14*twilight);
   State.S.willBite=(!State.P.total&&State.S.tries===1)||State.S.tries>=3||Math.random()<chance;
  }
@@ -3100,9 +3116,10 @@ function approach(){
 function takeFloat(){
  // 漂座配件决定读口窗口：细尾漂 +0.35 秒，粗尾夜光漂 −0.18 秒（保底 0.4 秒）。
  // 不同漂相窗口不同：顿口短（要快），黑漂最长，送漂/走漂居中。
+ // 竹竿没有浮漂，咬钩时统一给固定提竿窗口（BAMBOO_WINDOW），不吃漂相倍率与漂座配件。
  const kind=biteKinds[State.S.biteKind]||biteKinds.hei;
  const base=Math.max(.4,(State.P.total?1.07-.36*fishLoad(State.S.fish):1.4)+gearNow().float.window);
- const windowTime=Math.max(.28,base*kind.window)+(has(5)?1.2:0);
+ const windowTime=(rodNow().bite!=null?BAMBOO_WINDOW:Math.max(.28,base*kind.window))+(has(5)?1.2:0);
  phase('submerged',windowTime);
  fx.audio('plop');fx.buzz(24);
  const cue=rodNow().reel?kind.cue:'线绷紧了，点水面提竿！'
@@ -3186,8 +3203,8 @@ function encounter(){
 function tick(dt){
  if(fx.inPage())return;
  State.S.age+=dt;State.S.feedAge+=dt;
- // 竹竿：累计下竿后的等待时间；等到了咬钩时刻就把这一轮等鱼压到 0.05 秒内结束，好让下一轮试探判定真咬钩。
- if(rodNow().bite!=null&&['casting','waiting','approach'].includes(current())){
+ // 竹竿：安静等鱼期间累计下竿后的等待时间；等到了咬钩时刻就触发这一次真口（错过后的新一轮已重置 biteWait）。
+ if(rodNow().bite!=null&&['casting','waiting'].includes(current())){
   State.S.biteWait=(State.S.biteWait||0)+dt;
   if(current()==='waiting'&&State.S.biteAt>0&&State.S.biteWait>=State.S.biteAt)State.S.limit=Math.min(State.S.limit,State.S.age+.05);
  }
@@ -3229,8 +3246,8 @@ function tick(dt){
   if(!State.S.willBite){waitFish();break}
   takeFloat();break;
  case 'submerged':
-  // 漂太钝时窗口短，超时直接点明是漂的问题；基础/中尾漂仍是普通的提竿晚了。
-  fx.fight().missBite(gearNow().float.window<0?'漂太钝，错过一口 · 换灵敏漂':'提竿晚了，等下一口');break;
+  // 漂太钝时窗口短，超时直接点明是漂的问题；竹竿无浮漂，超时说明鱼已跑掉、重新等下一口。
+  fx.fight().missBite(rodNow().bite!=null?'提竿晚了，鱼跑了，继续等下一口':gearNow().float.window<0?'漂太钝，错过一口 · 换灵敏漂':'提竿晚了，等下一口');break;
  case 'bite':fx.fight().missBite('没钩稳，等下一口');break;
  }
 }
@@ -3899,9 +3916,8 @@ function drawFrame(now){
  if(!page)advanceKeys(dt);
  tick(dt);idleReel(dt);
  // 收竿待机或抛竿等鱼、且手/线轮/方向键都没在操作时才算空置，交给音频层慢放纯音乐。
- // 竹竿长时间等鱼时假口频繁，只有真口才中断音乐。
- const ph=current(),quietProbe=ph==='approach'&&!State.S.willBite&&!rodNow().reel;
- const musicIdle=(ph==='ready'||ph==='waiting'||quietProbe)&&!finger&&!reelFinger&&!heldKeys.size;
+ // 竹竿没有假口，等鱼全程处于 waiting，只有真口（approach/submerged）才中断闲置音乐。
+ const ph=current(),musicIdle=(ph==='ready'||ph==='waiting')&&!finger&&!reelFinger&&!heldKeys.size;
  audio.update(T,State.E.rain,musicIdle);
  // 白天/黑夜按中国时间实时走：跨过时段边界时刷新左上角的气候标签。
  if(T-lastClimate>2){lastClimate=T;if(!$('hud').hidden&&!page)showClimate()}
@@ -4482,8 +4498,8 @@ function bambooHTML(a){
  return `<div class="pop-head"><strong>姜太公之杆</strong><span class="rodTag">竹竿</span></div>
   <div class="rodCard"><div class="rodFig" aria-hidden="true">${storedBamboo(true)}</div>
    <div class="rodTxt"><small class="pop-meta">默认钓竿 · 不能装配件 · 没有线轮和浮漂</small>
-    <p>愿者上钩：平均约 12 分钟才有一口，全看运气，不是到点必咬。</p>
-    <p>环形提竿命中一次就直接钓到，不用遛鱼；想正常钓鱼请换上手竿。</p></div></div>
+    <p>愿者上钩：平均约 12 分钟才有一口，全看运气，不是到点必咬；平时竿线安静不动，没有假口。</p>
+    <p>线绷紧时及时提竿，错过这一口鱼会跑掉，重新等下一口。环形提竿命中一次就直接钓到，不用遛鱼；想正常钓鱼请换上手竿。</p></div></div>
   <div class="pop-acts">${on?`<button class="popAct" disabled>${icon('check')}当前使用</button>`:button('rod',icon('bamboo')+'设为默认','popAct hot','bamboo',false,'换上姜太公之杆')}</div>
   ${bagLinks(true)}`
  }

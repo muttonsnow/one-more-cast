@@ -1163,5 +1163,50 @@ function rod(seed) {
   return out;
 }
 
-module.exports = { controls, play, menus, miss, sites, boot, gauge, resume, qte, bigfish, settings, trend, drag, rig, ripple, tapfull, rod };
+// 姜太公之杆（竹竿）：真实 rules + fight 集成——等鱼无假口；到点才有唯一真口（固定提竿窗口）；
+// submerged 不提竿超时或 QTE 错过之后，鱼跑掉并重新按指数分布等下一口，绝不连续咬钩。
+function bamboo() {
+  const P = State.P, S = State.S;
+  enter(0, 1234);
+  P.rod = 'bamboo'; State.save(); closePage(); sync();
+  if (S.phase !== 'ready') releaseLine();
+  const origRandom = Math.random;
+  const stepUntil = (pred, maxSteps = 20000) => {
+    for (let i = 0; i < maxSteps && !pred(); i++) tick(.05);
+    return pred();
+  };
+  try {
+    Math.random = () => .5; // 第一次采样 biteAt = -ln(.5)*720 ≈ 499.07s
+    cast();
+    const firstBiteAt = S.biteAt;
+    const phases = new Set();
+    let maxDip = 0;
+    for (let i = 0; i < 600; i++) { tick(.5); phases.add(S.phase); maxDip = Math.max(maxDip, Math.abs(Motion.floatDip(S))); }
+    const quiet = { phases: [...phases].sort(), maxDip, phase: S.phase, willBite: !!S.willBite, firstBiteAt: +firstBiteAt.toFixed(2) };
+    // 让咬钩时刻就在 0.5 秒后：应当进入 willBite=true 的真口 approach，再进入固定窗口的 submerged
+    S.biteAt = S.biteWait + .5;
+    const reachedApproach = stepUntil(() => S.phase === 'approach');
+    const approachPhase = S.phase, realBite = S.willBite;
+    const reachedSub = stepUntil(() => S.phase === 'submerged');
+    const sub = { reached: reachedSub, phase: S.phase, limit: +S.limit.toFixed(3) };
+    // 不提竿直到超时：真实 Fight.missBite 会调 waitFish()，重采样下一次 biteAt（用 roll=.25 ≈ 998.13s）
+    Math.random = () => .25;
+    const returnedToWait = stepUntil(() => S.phase === 'waiting');
+    const afterMiss = { returned: returnedToWait, phase: S.phase, biteWait: +S.biteWait.toFixed(2), biteAt: +S.biteAt.toFixed(2), toast: $('toast').textContent };
+    for (let i = 0; i < 120; i++) tick(.5);
+    const after60s = { phase: S.phase, biteWait: +S.biteWait.toFixed(2), willBite: !!S.willBite };
+    // 走一次提竿到 bite QTE 然后超时不点：同样应回 waiting 并重新等待，而不是继续咬
+    S.phase = 'submerged'; S.age = 0; S.limit = 2.4;
+    liftRod();
+    const reachedBite = stepUntil(() => S.phase === 'bite');
+    const returnedFromQte = stepUntil(() => S.phase === 'waiting');
+    const afterQteMiss = { reached: reachedBite, returned: returnedFromQte, phase: S.phase, biteWait: +S.biteWait.toFixed(2), biteAt: +S.biteAt.toFixed(2) };
+    releaseLine(); P.rod = 'bamboo'; State.save(); sync();
+    return { reachedApproach, quiet, approachPhase, realBite, sub, afterMiss, after60s, afterQteMiss };
+  } finally {
+    Math.random = origRandom;
+  }
+}
+
+module.exports = { controls, play, menus, miss, sites, boot, gauge, resume, qte, bigfish, settings, trend, drag, rig, ripple, tapfull, rod, bamboo };
 

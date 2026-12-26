@@ -955,6 +955,69 @@ function startGame(opts) {
     assert.equal(g2.state.S.phase, 'waiting');
     assert.ok(!g2.log.some(x => x.startsWith('showLanded')));
   }
+  // 竹竿没有假口：biteAt 之前即使模拟等待 10 分钟，也只停留在 casting/waiting，不进入任何 approach 假口。
+  {
+    const P = Object.assign(blankP(), { rod: 'bamboo', total: 5 });
+    const g = startGame({ P });
+    setRandom(.5, .2, .8, .4, .6); useQueue();
+    g.rules.cast();
+    g.state.S.biteAt = 900; // 这一竿 15 分钟后才咬
+    const seen = new Set();
+    for (let t = 0; t < 600; t += .5) {
+      g.rules.tick(.5);
+      seen.add(g.state.S.phase);
+    }
+    assert.deepEqual([...seen].sort(), ['casting', 'waiting'], 'bamboo stays in casting/waiting with zero fake-bite approaches: ' + [...seen]);
+    assert.ok(g.state.S.biteWait > 590 && g.state.S.biteWait < 601, 'biteWait keeps accumulating: ' + g.state.S.biteWait);
+  }
+  // 提前调用 approach 也不产生假口阶段：直接回 waiting 安静等鱼，保留原 biteAt 与已累计的 biteWait。
+  {
+    const P = Object.assign(blankP(), { rod: 'bamboo', total: 5 });
+    const g = startGame({ P });
+    setRandom(.5); useQueue();
+    g.rules.cast();
+    g.state.S.biteAt = 700; g.state.S.biteWait = 120;
+    Object.assign(g.state.S, { phase: 'approach', age: 0, limit: .73 });
+    g.rules.approach();
+    assert.equal(g.state.S.phase, 'waiting', 'premature bamboo approach returns straight to waiting');
+    assert.equal(g.state.S.willBite, false);
+    assert.equal(g.state.S.biteAt, 700, 'premature approach does not resample biteAt');
+    assert.equal(g.state.S.biteWait, 120, 'already waited time is kept');
+    assert.ok(Math.abs(g.state.S.limit - 580) < 1e-6, 'waiting limit targets the remaining time to biteAt');
+  }
+  // 到点只有真口：submerged 固定窗口 2.4s；超时没提竿（missBite 调 waitFish）后重新采样 biteAt，
+  // 不再出现“十二分钟之后不拉杆就一直有鱼上钩”的连环咬钩循环。
+  {
+    const P = Object.assign(blankP(), { rod: 'bamboo', total: 5 });
+    const g = startGame({ P });
+    setRandom(.5); useQueue();
+    g.rules.cast();
+    Object.assign(g.state.S, { phase: 'waiting', age: 0, limit: 100, biteAt: 20, biteWait: 20 });
+    g.rules.tick(.05); // 到点压缩 waiting
+    g.rules.tick(.06); // waiting 结束进入真口 approach
+    assert.equal(g.state.S.phase, 'approach');
+    assert.equal(g.state.S.willBite, true, 'only a real bite enters bamboo approach');
+    g.rules.tick(g.state.S.limit + .01);
+    assert.equal(g.state.S.phase, 'submerged', 'real bamboo bite pulls line taut into submerged');
+    assert.ok(Math.abs(g.state.S.limit - 2.4) < 1e-9, 'bamboo submerged uses the fixed 2.4s window: ' + g.state.S.limit);
+    setRandom(.5); useQueue(); // 重采样 roll=.5 -> 新 biteAt ≈ 499.1s
+    g.rules.tick(g.state.S.limit + .01);
+    assert.ok(g.log.includes('missBite:提竿晚了，鱼跑了，继续等下一口'), 'bamboo timeout names the escaped fish');
+    g.rules.waitFish(); // 真实 Fight.missBite 内部会调用 fx.waitFish()
+    assert.equal(g.state.S.phase, 'waiting');
+    assert.equal(g.state.S.biteWait, 0, 'biteWait resets to 0 after missing a bite');
+    assert.ok(g.state.S.biteAt > 490 && g.state.S.biteAt < 510, 'next bite time is freshly sampled: ' + g.state.S.biteAt);
+    for (let i = 0; i < 60; i++) g.rules.tick(.5);
+    assert.equal(g.state.S.phase, 'waiting', 'after missing a bite, bamboo quietly waits instead of biting repeatedly');
+    assert.ok(Math.abs(g.state.S.biteWait - 30) < 1e-6, 'biteWait accumulates from zero toward the next bite');
+    // QTE 阶段错过（bite 调 waitFish）同样重采样，不原地立刻再咬
+    Object.assign(g.state.S, { phase: 'bite', biteAt: 499, biteWait: 500 });
+    setRandom(.25); useQueue();
+    g.rules.waitFish();
+    assert.equal(g.state.S.phase, 'waiting');
+    assert.equal(g.state.S.biteWait, 0, 'QTE miss on bamboo also resets biteWait');
+    assert.ok(Math.abs(g.state.S.biteAt - (-Math.log(.25) * 720)) < 1e-6, 'QTE miss resamples a fresh exponential wait');
+  }
   restoreRandom();
 }
 

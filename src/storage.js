@@ -208,8 +208,8 @@ function bambooHTML(a){
  return `<div class="pop-head"><strong>姜太公之杆</strong><span class="rodTag">竹竿</span></div>
   <div class="rodCard"><div class="rodFig" aria-hidden="true">${storedBamboo(true)}</div>
    <div class="rodTxt"><small class="pop-meta">默认钓竿 · 不能装配件 · 没有线轮和浮漂</small>
-    <p>愿者上钩：平均约 12 分钟才有一口，全看运气，不是到点必咬。</p>
-    <p>环形提竿命中一次就直接钓到，不用遛鱼；想正常钓鱼请换上手竿。</p></div></div>
+    <p>愿者上钩：平均约 12 分钟才有一口，全看运气，不是到点必咬；平时竿线安静不动，没有假口。</p>
+    <p>线绷紧时及时提竿，错过这一口鱼会跑掉，重新等下一口。环形提竿命中一次就直接钓到，不用遛鱼；想正常钓鱼请换上手竿。</p></div></div>
   <div class="pop-acts">${on?`<button class="popAct" disabled>${icon('check')}当前使用</button>`:button('rod',icon('bamboo')+'设为默认','popAct hot','bamboo',false,'换上姜太公之杆')}</div>
   ${bagLinks(true)}`
  }
