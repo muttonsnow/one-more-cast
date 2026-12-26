@@ -8,6 +8,10 @@ let didCast=false;
 // 上钩前等待：从抛竿到浮漂完全沉没平均约 7 秒。先按剩余时间等鱼，给最后一次试探留约 1.75 秒；
 // 活饵、聚鱼窝、空塘沿用原倍率，并限制在 2–35 秒内。
 const BITE_DELAY=7,APPROACH_LEAD=1.75;
+// 姜太公之杆“愿者上钩”：下竿后按指数分布采样这一竿的咬钩等待时长——默认每 window=1800 秒（半小时）内约有
+// chance=千分之一的概率有鱼咬钩（平均要等约 500 小时才有一口）；没有保底也不吃配件加成。biteWait 累计下竿后的
+// 等待时间，达到 biteAt 时下一轮试探才真咬钩。
+function bambooRate(rod){ return -Math.log(1-rod.bite.chance)/rod.bite.window }
 // 白天/黑夜影响鱼口：夜晚等口更久、口更轻，但大鱼/稀有鱼更敢靠岸；清晨黄昏（twilight）鱼口最好。
 function nightMood(){
  const n=DayNight.night(),twilight=Math.sin(Math.PI*n);
@@ -23,7 +27,7 @@ function biteDelay(){
 function resetState(aim=0){
  fx.clearControls();
  for(const k of Object.keys(State.S))delete State.S[k];
- Object.assign(State.S,{phase:'ready',age:0,aim,target:aim,fx:.5,dir:1,fish:null,distance:9,initial:9,tension:0,tries:0,limit:0,biteLeft:0,castingBait:0,feedAge:1,feedForce:0,follow:0,chased:false,hookFish:false});
+ Object.assign(State.S,{phase:'ready',age:0,aim,target:aim,fx:.5,dir:1,fish:null,distance:9,initial:9,tension:0,tries:0,limit:0,biteLeft:0,biteWait:0,biteAt:0,castingBait:0,feedAge:1,feedForce:0,follow:0,chased:false,hookFish:false});
 }
 function enter(kind,seed=randomSeed()){
  let season=cnSeason();
@@ -70,7 +74,10 @@ function cast(){
  if(State.P.basket.length>=32){fx.openPage('basket');fx.toast(icon('basket')+'32 / 32 '+icon('warn'));return}
  if(State.P.bait&&State.P.stock[State.P.bait]<=0)State.P.bait=0;
  fx.hideToast();didCast=true;State.S.castingBait=State.P.bait;if(State.P.bait)State.P.stock[State.P.bait]--;
+ const rod=rodNow(),rate=rod.bite!=null?bambooRate(rod):0;
  State.S.target=State.S.aim;State.S.fx=.5+State.S.target*.28;State.S.distance=7+Number(State.E.depth)*.54;State.S.initial=State.S.distance;State.S.tries=0;State.S.biteLeft=biteDelay();
+ // 竹竿每一竿独立采样愿者上钩的等待时长（指数分布逆变换）；手竿不消耗随机数。
+ State.S.biteWait=0;State.S.biteAt=rate>0?-Math.log(Math.max(Math.random(),1e-12))/rate:0;
  if(State.S.stow)State.S.stow.start=State.S.age;
  State.save();fx.audio('pickup');phase('casting',.82)
 }
@@ -87,8 +94,8 @@ function approach(){
  const gear=gearNow(),rod=rodNow();
  State.S.tries++;
  if(rod.bite!=null){
-  // 姜太公之杆：愿者上钩，每次试探只有约 1% 的概率真有鱼咬钩，没有保底也不吃配件加成。
-  State.S.willBite=Math.random()<rod.bite
+  // 姜太公之杆：愿者上钩。下竿后累计等待到了这一竿采样的咬钩时刻才真咬钩；没有保底也不吃配件加成。
+  State.S.willBite=State.S.biteAt>0&&State.S.biteWait>=State.S.biteAt
  }else{
   const chance=(f.chance+(b===f.bait?13:0)+(b===3?20:0)+(has(0)?9:0)+gear.hook.chance+gear.float.chance)/100*(1-.20*dark)*(1+.14*twilight);
   State.S.willBite=(!State.P.total&&State.S.tries===1)||State.S.tries>=3||Math.random()<chance;
@@ -185,6 +192,11 @@ function encounter(){
 function tick(dt){
  if(fx.inPage())return;
  State.S.age+=dt;State.S.feedAge+=dt;
+ // 竹竿：累计下竿后的等待时间；等到了咬钩时刻就把这一轮等鱼压到 0.05 秒内结束，好让下一轮试探判定真咬钩。
+ if(rodNow().bite!=null&&['casting','waiting','approach'].includes(current())){
+  State.S.biteWait=(State.S.biteWait||0)+dt;
+  if(current()==='waiting'&&State.S.biteAt>0&&State.S.biteWait>=State.S.biteAt)State.S.limit=Math.min(State.S.limit,State.S.age+.05);
+ }
  if(State.S.biteLeft>0&&['casting','waiting','approach'].includes(current()))State.S.biteLeft=Math.max(0,State.S.biteLeft-dt);
  State.S.crankGrip=clamp((State.S.crankGrip||0)+dt*(fx.now()<State.S.crankUntil?8:-5));
  if(current()==='casting'&&State.S.age>=.34&&State.S.age-dt<.34)fx.audio('cast');
@@ -228,6 +240,6 @@ function tick(dt){
  case 'bite':fx.fight().missBite('没钩稳，等下一口');break;
  }
 }
-return {resetState,enter,phase,weather,fishPool,chooseFish,makeFish,cast,waitFish,approach,takeFloat,liftRod,releaseLine,land,landDirect,keep,encounter,tick,biteDelay,
+return {resetState,enter,phase,weather,fishPool,chooseFish,makeFish,cast,waitFish,approach,takeFloat,liftRod,releaseLine,land,landDirect,keep,encounter,tick,biteDelay,bambooRate,
  get didCast(){return didCast}};
 }

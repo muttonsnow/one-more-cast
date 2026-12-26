@@ -21,14 +21,14 @@ assert.ok(r.initial.bambooArt.includes('stored-rod') && r.initial.bambooArt.incl
 assert.ok(r.initial.handArt.includes('#e79d3c'), 'hand rod keeps its golden rod drawing');
 assert.notEqual(r.initial.bambooArt, r.initial.handArt);
 
-// 2) bamboo popup: bamboo tag, bamboo illustration, 1% description, no workbench slots, disabled current button
+// 2) bamboo popup: bamboo tag, bamboo illustration, half-an-hour/0.1% description, no workbench slots, disabled current button
 assert.equal(r.bambooPop.hidden, false);
 assert.equal(r.bambooPop.rig, false, 'bamboo popup is not a workbench');
 assert.equal(r.bambooPop.title, '姜太公之杆');
 assert.equal(r.bambooPop.tag, '竹竿');
 assert.equal(r.bambooPop.slots, 0, 'bamboo has no part slots');
 assert.ok(r.bambooPop.text.includes('不能装配件') && r.bambooPop.text.includes('没有线轮'), r.bambooPop.text);
-assert.ok(r.bambooPop.text.includes('1%') && r.bambooPop.text.includes('愿者上钩'), r.bambooPop.text);
+assert.ok(r.bambooPop.text.includes('半小时') && r.bambooPop.text.includes('千分之一') && r.bambooPop.text.includes('愿者上钩'), r.bambooPop.text);
 assert.ok(r.bambooPop.text.includes('直接钓到') && r.bambooPop.text.includes('不用遛鱼'), r.bambooPop.text);
 assert.ok(r.bambooPop.fig.includes('#1d4f34') && r.bambooPop.fig.includes('#a6d874'), 'popup shows the bamboo drawing');
 assert.equal(r.bambooPop.btn, null, 'current bamboo has no switch button');

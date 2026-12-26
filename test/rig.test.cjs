@@ -125,7 +125,7 @@ function boot(save) {
     out.sndBase = gearSound();
     return out;
   })()`);
-  assert.deepEqual(res.rod0, { key: 'bamboo', name: '姜太公之杆', reel: false, rig: false, bite: .01 });
+  assert.deepEqual(res.rod0, { key: 'bamboo', name: '姜太公之杆', reel: false, rig: false, bite: { window: 1800, chance: .001 } });
   assert.deepEqual(res.handRod, { key: 'hand', name: '手竿', reel: true, rig: true });
   assert.deepEqual(res.bambooGear, ['基础漂', '普通钩', '基础线杯', '基础摩擦片']);
   assert.equal(res.unknownRod, 'bamboo', 'unknown rod ids fall back to the default bamboo rod');

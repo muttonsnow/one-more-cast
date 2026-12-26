@@ -814,22 +814,71 @@ function startGame(opts) {
   setHour(12);
 }
 
-// --- 17. 姜太公之杆（默认竹竿）：约 1% 咬钩、无保底、不吃配件；点击提竿只在浮漂沉没时生效 ---
+// --- 17. 姜太公之杆（默认竹竿）：每等待半小时约千分之一概率咬钩、无保底、不吃配件；点击提竿只在浮漂沉没时生效 ---
 {
-  // 1% 咬钩：roll < .01 才咬；首竿与第 3 次试探都没有保底，也不吃配件加成
-  const bite = (roll, tries = 1, total = 5) => {
+  // 概率模型：bamboo.bite = { window: 1800, chance: .001 }，按指数分布采样等待时长：
+  // rate = -ln(1 - chance) / window，于是 P(等待 ≤ 半小时) = 千分之一；不是每次试探 roll 1%。
+  {
+    const cfg = JSON.parse(JSON.stringify(vm.runInContext('rods.bamboo.bite', sandbox)));
+    assert.deepEqual(cfg, { window: 1800, chance: .001 });
+    const rate = -Math.log(1 - cfg.chance) / cfg.window;
+    assert.ok(Math.abs((1 - Math.exp(-rate * cfg.window)) - cfg.chance) < 1e-12, 'half an hour carries a 0.1% bite probability');
+    assert.ok(Math.abs(rate - cfg.chance / cfg.window) / rate < 1e-3, 'rate is about 0.1% per half hour');
+  }
+  // 每一竿独立采样咬钩时刻：roll .999 落在半小时左右，roll .5 约 14.5 天，极小 roll 更久
+  const sampleAt = roll => {
+    const P = Object.assign(blankP(), { rod: 'bamboo' });
+    const g = startGame({ P });
+    setRandom(roll); useQueue();
+    g.rules.cast();
+    return { at: g.state.S.biteAt, wait: g.state.S.biteWait, phase: g.state.S.phase };
+  };
+  const late = sampleAt(.999), mid = sampleAt(.5), early = sampleAt(1e-9);
+  assert.equal(late.phase, 'casting');
+  assert.ok(Math.abs(late.at - 1800) < 1, 'roll .999 lands at about half an hour: ' + late.at);
+  assert.ok(mid.at > 1e6, 'a typical wait is far longer than half an hour: ' + mid.at);
+  assert.ok(early.at > 1e7, 'an unlucky roll means an enormous wait: ' + early.at);
+  assert.equal(late.wait, 0, 'a fresh cast starts the wait at zero');
+  // 咬钩判定：等待累计没到 biteAt 之前试探永不咬钩；首竿与第 3 次都没有保底，也不吃配件加成
+  const bite = (waitFrac, tries = 1, total = 5) => {
     const P = Object.assign(blankP(), { rod: 'bamboo', total });
     P.gear = { float: 'floatA', hook: 'hookB', spool: 'spoolC', pad: 'padC' };
     const g = startGame({ P });
     g.state.S.castingBait = 1; g.state.S.tries = tries - 1;
-    setRandom(0, roll, .4, .3, .2, .1, .5); useQueue();
+    g.state.S.biteAt = 1800; g.state.S.biteWait = 1800 * waitFrac;
+    setRandom(0, .4, .3, .2, .1, .5); useQueue();
     g.rules.approach();
     return g.state.S.willBite;
   };
-  assert.equal(bite(.009), true, 'roll below 1% hooks a fish on the bamboo rod');
-  assert.equal(bite(.011), false, 'roll above 1% is an empty bite');
-  assert.equal(bite(.011, 1, 0), false, 'even the first cast has no pity bite on the bamboo rod');
-  assert.equal(bite(.011, 5, 5), false, 'third and later attempts still have no pity bite');
+  assert.equal(bite(0), false, 'no bite before the sampled wait has elapsed');
+  assert.equal(bite(.9999), false, 'still no bite just before the sampled time');
+  assert.equal(bite(1), true, 'a bite lands once the wait reaches the sampled time');
+  assert.equal(bite(0, 1, 0), false, 'even the first cast has no pity bite on the bamboo rod');
+  assert.equal(bite(0, 5, 5), false, 'third and later attempts still have no pity bite');
+  // 等待计时：竹竿 tick 在 casting/waiting/approach 里累计 biteWait；到点后把 waiting 压到 0.05 秒内结束
+  {
+    const P = Object.assign(blankP(), { rod: 'bamboo', total: 5 });
+    const g = startGame({ P });
+    setRandom(.5); useQueue();
+    g.rules.cast();
+    g.state.S.biteAt = 10;
+    g.rules.tick(1);
+    assert.ok(Math.abs(g.state.S.biteWait - 1) < 1e-9, 'tick accumulates biteWait: ' + g.state.S.biteWait);
+    Object.assign(g.state.S, { phase: 'waiting', age: 0, limit: 5, biteWait: 9.99 });
+    g.rules.tick(.02);
+    assert.ok(g.state.S.biteWait >= 10, 'wait reaches the bite time');
+    assert.ok(g.state.S.limit <= .07, 'waiting is cut short once the bite time arrives: ' + g.state.S.limit);
+    g.rules.tick(.06);
+    assert.equal(g.state.S.phase, 'approach');
+    assert.equal(g.state.S.willBite, true, 'the next approach after the bite time is a real bite');
+  }
+  // 手竿不采样竹竿的等待时长，也不受 biteAt 影响
+  {
+    const g = startGame({ P: Object.assign(blankP(), { total: 5 }) });
+    g.rules.cast();
+    assert.equal(g.state.S.biteAt, 0);
+    assert.equal(g.state.S.biteWait, 0);
+  }
   {
     const g = startGame({ P: Object.assign(blankP(), { total: 0 }) });
     g.state.S.castingBait = 1; setRandom(0, .011, .4, .3, .2, .1, .5); useQueue();

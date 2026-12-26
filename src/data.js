@@ -86,10 +86,10 @@ const traits = [
  ['丰收', '本钓点新钓到的鱼估价提高 30%。'],
  ['深水钓法', '更容易遇到体型大的鱼。']
 ];
-// —— 钓竿：姜太公之杆是默认竹竿（愿者上钩，约 1% 有鱼上钩，命中直接钓到；不能装配件、没有线轮）；
+// —— 钓竿：姜太公之杆是默认竹竿（愿者上钩：每等待半小时约有千分之一的概率有鱼咬钩，命中直接钓到；不能装配件、没有线轮）；
 // 手竿带线轮与摩擦片，可装配件并进入遛鱼。rodNow() 在调用时读 State.P.rod ——
 const rods = {
- bamboo: { key: 'bamboo', name: '姜太公之杆', reel: false, rig: false, bite: .01 },
+ bamboo: { key: 'bamboo', name: '姜太公之杆', reel: false, rig: false, bite: { window: 1800, chance: .001 } },
  hand: { key: 'hand', name: '手竿', reel: true, rig: true, bite: null }
 };
 const rodDefault = 'bamboo';
