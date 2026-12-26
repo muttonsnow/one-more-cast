@@ -694,10 +694,10 @@ const traits = [
  ['丰收', '本钓点新钓到的鱼估价提高 30%。'],
  ['深水钓法', '更容易遇到体型大的鱼。']
 ];
-// —— 钓竿：姜太公之杆是默认竹竿（愿者上钩：每等待半小时约有千分之一的概率有鱼咬钩，命中直接钓到；不能装配件、没有线轮）；
+// —— 钓竿：姜太公之杆是默认竹竿（愿者上钩：平均约 12 分钟一口，命中直接钓到；不能装配件、没有线轮）；
 // 手竿带线轮与摩擦片，可装配件并进入遛鱼。rodNow() 在调用时读 State.P.rod ——
 const rods = {
- bamboo: { key: 'bamboo', name: '姜太公之杆', reel: false, rig: false, bite: { window: 1800, chance: .001 } },
+ bamboo: { key: 'bamboo', name: '姜太公之杆', reel: false, rig: false, bite: { every: 720 } },
  hand: { key: 'hand', name: '手竿', reel: true, rig: true, bite: null }
 };
 const rodDefault = 'bamboo';
@@ -2954,10 +2954,10 @@ let didCast=false;
 // 上钩前等待：从抛竿到浮漂完全沉没平均约 7 秒。先按剩余时间等鱼，给最后一次试探留约 1.75 秒；
 // 活饵、聚鱼窝、空塘沿用原倍率，并限制在 2–35 秒内。
 const BITE_DELAY=7,APPROACH_LEAD=1.75;
-// 姜太公之杆“愿者上钩”：下竿后按指数分布采样这一竿的咬钩等待时长——默认每 window=1800 秒（半小时）内约有
-// chance=千分之一的概率有鱼咬钩（平均要等约 500 小时才有一口）；没有保底也不吃配件加成。biteWait 累计下竿后的
+// 姜太公之杆“愿者上钩”：下竿后按指数分布采样这一竿的咬钩等待时长——默认平均 every=720 秒（12 分钟）一口，
+// 即 12 分钟内咬钩概率 1-e^-1≈63%，偶尔也会等更久；没有保底也不吃配件加成。biteWait 累计下竿后的
 // 等待时间，达到 biteAt 时下一轮试探才真咬钩。
-function bambooRate(rod){ return -Math.log(1-rod.bite.chance)/rod.bite.window }
+function bambooRate(rod){ return 1/rod.bite.every }
 // 白天/黑夜影响鱼口：夜晚等口更久、口更轻，但大鱼/稀有鱼更敢靠岸；清晨黄昏（twilight）鱼口最好。
 function nightMood(){
  const n=DayNight.night(),twilight=Math.sin(Math.PI*n);
@@ -3991,7 +3991,7 @@ function pageView(kind,arg,state){
  ['tap','点水面抛竿、收竿','空格'],
  ['bobber','看漂相，浮漂完全沉没时点击屏幕提竿','点击','顿口、黑漂、送漂、走漂都能中鱼。试探时没有提示，提前点只会空竿。键盘按空格/回车提竿。'],
  ['hook','看圆环，指针转进绿区时点屏幕提竿','点击','金色指针绕圆环顺时针转，转进绿色弧段时点一下屏幕（空格/回车也行）；点在绿区里越靠中心，鱼越容易被刺牢。小鱼 1 个绿区、中型鱼 2 个、大型鱼 3 个；手竿大型鱼（≥5 kg）要点中两次，点偏三次鱼跑掉'],
- ['rod','姜太公之杆是默认竹竿，愿者上钩','','不能装配件、没有线轮；每等待半小时约千分之一的概率有鱼咬钩，环形提竿命中一次就直接钓到。想正常钓鱼，在背包里点手竿换竿'],
+ ['rod','姜太公之杆是默认竹竿，愿者上钩','','不能装配件、没有线轮；平均约 12 分钟才有一口（概率触发，不是到点必咬），环形提竿命中一次就直接钓到。想正常钓鱼，在背包里点手竿换竿'],
  ['leftRight','顺竿尖箭头横拖，亮绿即稳','← →','顶部轨道（可在设置里隐藏）显示左右控竿方向；鱼的体力不显示，力竭后鱼停止挣扎，持续收线即可上岸'],
  ['reel','顺时针收线，逆时针放线','D / A','只有手竿有带线轮与摩擦片。右手沿圆盘转动；点背包里的手竿打开四槽装配台换配件；点摩擦片槽位，在卡片上选 松 / 偏松 / 适中 / 偏紧 / 紧 调卸力'],
  ['warn','摆尾蓄力时先停转','','猛冲时放线并稳住竿尖，回游时换边压竿、收线'],
@@ -4431,7 +4431,7 @@ function bambooHTML(a){
  return `<div class="pop-head"><strong>姜太公之杆</strong><span class="rodTag">竹竿</span></div>
   <div class="rodCard"><div class="rodFig" aria-hidden="true">${storedBamboo(true)}</div>
    <div class="rodTxt"><small class="pop-meta">默认钓竿 · 不能装配件 · 没有线轮</small>
-    <p>愿者上钩：每等待半小时，只有约千分之一的概率有鱼咬钩。</p>
+    <p>愿者上钩：平均约 12 分钟才有一口，全看运气，不是到点必咬。</p>
     <p>环形提竿命中一次就直接钓到，不用遛鱼；想正常钓鱼请换上手竿。</p></div></div>
   <div class="pop-acts">${on?`<button class="popAct" disabled>${icon('check')}当前使用</button>`:button('rod',icon('bamboo')+'设为默认','popAct hot','bamboo',false,'换上姜太公之杆')}</div>
   ${bagLinks(true)}`

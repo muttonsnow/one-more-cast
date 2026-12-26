@@ -8,10 +8,10 @@ let didCast=false;
 // 上钩前等待：从抛竿到浮漂完全沉没平均约 7 秒。先按剩余时间等鱼，给最后一次试探留约 1.75 秒；
 // 活饵、聚鱼窝、空塘沿用原倍率，并限制在 2–35 秒内。
 const BITE_DELAY=7,APPROACH_LEAD=1.75;
-// 姜太公之杆“愿者上钩”：下竿后按指数分布采样这一竿的咬钩等待时长——默认每 window=1800 秒（半小时）内约有
-// chance=千分之一的概率有鱼咬钩（平均要等约 500 小时才有一口）；没有保底也不吃配件加成。biteWait 累计下竿后的
+// 姜太公之杆“愿者上钩”：下竿后按指数分布采样这一竿的咬钩等待时长——默认平均 every=720 秒（12 分钟）一口，
+// 即 12 分钟内咬钩概率 1-e^-1≈63%，偶尔也会等更久；没有保底也不吃配件加成。biteWait 累计下竿后的
 // 等待时间，达到 biteAt 时下一轮试探才真咬钩。
-function bambooRate(rod){ return -Math.log(1-rod.bite.chance)/rod.bite.window }
+function bambooRate(rod){ return 1/rod.bite.every }
 // 白天/黑夜影响鱼口：夜晚等口更久、口更轻，但大鱼/稀有鱼更敢靠岸；清晨黄昏（twilight）鱼口最好。
 function nightMood(){
  const n=DayNight.night(),twilight=Math.sin(Math.PI*n);

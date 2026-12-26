@@ -14,7 +14,7 @@ function play(seed, seconds, sampleEvery, dumpFrom, dumpTo) {
   function fnv(str) { let h = 0x811c9dc5; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); } return h >>> 0; }
   T = 0;
   enter(0, 4242);
-  // 新版本的默认竿是姜太公之杆（竹竿，每等待半小时约千分之一咬钩、命中即钓到、不遛鱼）：自动钓鱼回归改用手竿。
+  // 新版本的默认竿是姜太公之杆（竹竿，平均约 12 分钟一口、概率触发、命中即钓到、不遛鱼）：自动钓鱼回归改用手竿。
   if (typeof rods !== 'undefined') { cur().P.rod = 'hand'; if (typeof State !== 'undefined') State.save(); sync(); }
   T = 0;
   const trace = [], dumps = [], renders = {}, seen = {};
@@ -1091,7 +1091,7 @@ function rod(seed) {
     bambooArt: bPiece ? bPiece.innerHTML : '',
     handArt: hPiece ? hPiece.innerHTML : '',
   };
-  // 2) 点姜太公之杆：竹竿说明浮窗（竹节小图 + 竹竿标签 + 半小时千分之一说明），没有装配台/槽位，当前使用不可再点
+  // 2) 点姜太公之杆：竹竿说明浮窗（竹节小图 + 竹竿标签 + 平均 12 分钟一口的概率说明），没有装配台/槽位，当前使用不可再点
   bPiece.click();
   const bp = pop();
   const bBtn = bp.querySelector('button[data-act="rod"]');

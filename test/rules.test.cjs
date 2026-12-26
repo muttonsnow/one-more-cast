@@ -814,18 +814,18 @@ function startGame(opts) {
   setHour(12);
 }
 
-// --- 17. 姜太公之杆（默认竹竿）：每等待半小时约千分之一概率咬钩、无保底、不吃配件；点击提竿只在浮漂沉没时生效 ---
+// --- 17. 姜太公之杆（默认竹竿）：平均约 12 分钟一口（概率触发、非到点必咬）、无保底、不吃配件；点击提竿只在浮漂沉没时生效 ---
 {
-  // 概率模型：bamboo.bite = { window: 1800, chance: .001 }，按指数分布采样等待时长：
-  // rate = -ln(1 - chance) / window，于是 P(等待 ≤ 半小时) = 千分之一；不是每次试探 roll 1%。
+  // 概率模型：bamboo.bite = { every: 720 }，按指数分布采样等待时长：rate = 1 / every，
+  // 平均等待 12 分钟一口（12 分钟内咬钩概率 1 - e^-1 ≈ 63%）；不是每次试探 roll 1%，也不是到点必咬。
   {
     const cfg = JSON.parse(JSON.stringify(vm.runInContext('rods.bamboo.bite', sandbox)));
-    assert.deepEqual(cfg, { window: 1800, chance: .001 });
-    const rate = -Math.log(1 - cfg.chance) / cfg.window;
-    assert.ok(Math.abs((1 - Math.exp(-rate * cfg.window)) - cfg.chance) < 1e-12, 'half an hour carries a 0.1% bite probability');
-    assert.ok(Math.abs(rate - cfg.chance / cfg.window) / rate < 1e-3, 'rate is about 0.1% per half hour');
+    assert.deepEqual(cfg, { every: 720 });
+    const rate = 1 / cfg.every;
+    assert.ok(Math.abs(1 / rate - 720) < 1e-9, 'average wait should be 12 minutes (720 s)');
+    assert.ok(Math.abs((1 - Math.exp(-rate * 720)) - (1 - Math.exp(-1))) < 1e-12, '12 minutes carries a 1 - e^-1 bite probability');
   }
-  // 每一竿独立采样咬钩时刻：roll .999 落在半小时左右，roll .5 约 14.5 天，极小 roll 更久
+  // 每一竿独立采样咬钩时刻：roll .999 几乎立刻咬，roll .5 约 8.3 分钟，roll .001 约 83 分钟，极小 roll 更久
   const sampleAt = roll => {
     const P = Object.assign(blankP(), { rod: 'bamboo' });
     const g = startGame({ P });
@@ -833,19 +833,43 @@ function startGame(opts) {
     g.rules.cast();
     return { at: g.state.S.biteAt, wait: g.state.S.biteWait, phase: g.state.S.phase };
   };
-  const late = sampleAt(.999), mid = sampleAt(.5), early = sampleAt(1e-9);
-  assert.equal(late.phase, 'casting');
-  assert.ok(Math.abs(late.at - 1800) < 1, 'roll .999 lands at about half an hour: ' + late.at);
-  assert.ok(mid.at > 1e6, 'a typical wait is far longer than half an hour: ' + mid.at);
-  assert.ok(early.at > 1e7, 'an unlucky roll means an enormous wait: ' + early.at);
-  assert.equal(late.wait, 0, 'a fresh cast starts the wait at zero');
+  const quick = sampleAt(.999), mid = sampleAt(.5), slow = sampleAt(.001), early = sampleAt(1e-9);
+  assert.equal(quick.phase, 'casting');
+  assert.ok(quick.at > 0 && quick.at < 1, 'roll .999 bites almost at once (lucky 0.1%): ' + quick.at);
+  assert.ok(mid.at > 480 && mid.at < 520, 'roll .5 waits about 8.3 minutes: ' + mid.at);
+  assert.ok(Math.abs(slow.at - (-Math.log(.001) * 720)) < 1e-6, 'roll .001 waits about 83 minutes: ' + slow.at);
+  assert.ok(early.at > 4 * 3600, 'an unlucky roll waits over 4 hours: ' + early.at);
+  assert.equal(quick.wait, 0, 'a fresh cast starts the wait at zero');
+  // 概率触发而非固定 12 分钟：大量采样下等待时长有长有短，12 分钟内咬钩约占 1-e^-1≈63%
+  {
+    const P = Object.assign(blankP(), { rod: 'bamboo' });
+    const g = startGame({ P });
+    let s = 987654321;
+    const saved = vmMath.random;
+    vmMath.random = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296 };
+    let within = 0, fastest = Infinity, slowest = 0;
+    const N = 4000;
+    for (let i = 0; i < N; i++) {
+      g.state.S.phase = 'ready';
+      g.rules.cast();
+      const at = g.state.S.biteAt;
+      if (at <= 720) within++;
+      if (at < fastest) fastest = at;
+      if (at > slowest) slowest = at;
+    }
+    vmMath.random = saved;
+    const frac = within / N, expect = 1 - Math.exp(-1);
+    assert.ok(Math.abs(frac - expect) < .04, `about 63% should bite within 12 minutes, got ${(frac * 100).toFixed(1)}%`);
+    assert.ok(fastest < 120, 'some casts bite within a couple of minutes: ' + fastest.toFixed(1));
+    assert.ok(slowest > 1800, 'some casts wait well past 12 minutes: ' + slowest.toFixed(1));
+  }
   // 咬钩判定：等待累计没到 biteAt 之前试探永不咬钩；首竿与第 3 次都没有保底，也不吃配件加成
   const bite = (waitFrac, tries = 1, total = 5) => {
     const P = Object.assign(blankP(), { rod: 'bamboo', total });
     P.gear = { float: 'floatA', hook: 'hookB', spool: 'spoolC', pad: 'padC' };
     const g = startGame({ P });
     g.state.S.castingBait = 1; g.state.S.tries = tries - 1;
-    g.state.S.biteAt = 1800; g.state.S.biteWait = 1800 * waitFrac;
+    g.state.S.biteAt = 720; g.state.S.biteWait = 720 * waitFrac;
     setRandom(0, .4, .3, .2, .1, .5); useQueue();
     g.rules.approach();
     return g.state.S.willBite;
