@@ -20,9 +20,10 @@ function makeScene(H,pixel,env,token,N){
   const nc=s=>{
     if(N<=.001)return s
     const p=parseHex(s);if(!p)return s
-    // 直接按 RGB 压暗并向冷蓝偏移：白/灰变冷灰蓝，彩色变暗沉，不会因 HSL 色相偏移把云染绿。
-    const k=1-.68*N
-    const r=Math.round(p[0]*k*(1-.10*N)),g=Math.round(p[1]*k*(1-.04*N)),b=Math.min(255,Math.round(p[2]*k*(1+.06*N)+18*N))
+    // 月光下的夜色：不再压成死黑，而是保留约六成明度并叠一层冷银蓝月光底亮，
+    // 让山、雪、树、岸和水面在夜里依然清晰透亮，同时偏冷蓝有夜晚氛围。
+    const k=1-.40*N
+    const r=Math.min(255,Math.round(p[0]*k*(1-.05*N)+14*N)),g=Math.min(255,Math.round(p[1]*k*(1-.01*N)+19*N)),b=Math.min(255,Math.round(p[2]*k*(1+.08*N)+30*N))
     return 'rgba('+r+','+g+','+b+','+p[3]+')'
   }
   // 夜晚发光的暖色（窗灯、灯笼）：保留原色并略提亮，不参与压暗
@@ -78,13 +79,18 @@ function makeScene(H,pixel,env,token,N){
   const night=N>=.5
   a.save();a.scale(1,sy)
   if(night){
-    // 夜空：深蓝渐变，不用白天的天空色
+    // 月光夜空：明亮的蓝调渐变（深蓝天顶到银蓝地平线），不用死黑，也不直接用白天的艳蓝天
     const skyG=a.createLinearGradient(0,-35,0,317)
-    skyG.addColorStop(0,'#050b1c');skyG.addColorStop(.42,'#0c1b3a');skyG.addColorStop(.76,'#1a335c');skyG.addColorStop(1,'#2a4a74')
+    skyG.addColorStop(0,'#12264b');skyG.addColorStop(.42,'#1e3d6e');skyG.addColorStop(.76,'#355d8d');skyG.addColorStop(1,'#527da6')
     rect(skyG,0,0,W,328)
-    const gl=a.createRadialGradient(sunX,sunY/sy,0,sunX,sunY/sy,132)
-    gl.addColorStop(0,'rgba(214,228,255,.40)');gl.addColorStop(.36,'rgba(160,190,255,.15)');gl.addColorStop(1,'rgba(140,170,255,0)')
-    rect(gl,0,0,W,324)
+    // 月亮周围的整片大气柔光：椭圆径向渐变＋圆形边界填充，外沿在画布边缘之前就降到 0 透明度，
+    // 不会在天顶或地平线处裁出硬边/方框，光是自然散开的。
+    const my=sunY/sy,rx=210,ry=Math.max(36,Math.min(my-6,314-my))
+    a.save();a.translate(sunX,my);a.scale(rx/ry,1)
+    const gl=a.createRadialGradient(0,0,8,0,0,ry)
+    gl.addColorStop(0,'rgba(198,224,255,.34)');gl.addColorStop(.26,'rgba(158,198,248,.18)');gl.addColorStop(.58,'rgba(128,176,236,.06)');gl.addColorStop(1,'rgba(110,155,230,0)')
+    a.fillStyle=gl;a.beginPath();a.arc(0,0,ry,0,TAU);a.fill()
+    a.restore()
     // 晨昏：地平线附近留一条暖色余晖，夜色越深越淡
     const tw=sin(Math.PI*N)
     if(tw>.03){
@@ -100,10 +106,12 @@ function makeScene(H,pixel,env,token,N){
   }
   a.restore()
   if(night){
-    // 月亮（带环形山）+ 星星，太阳不画
-    raw('rgba(208,224,255,.16)',sunX,sunY,31)
-    raw('#f3f1da',sunX,sunY,16.5)
-    raw('#dcd8bc',sunX-5,sunY-3.4,3.6);raw('#e0dcc0',sunX+5.2,sunY+4.6,2.5);raw('#e6e2c8',sunX+3,sunY-7,1.8);raw('#e3dfc4',sunX-2.4,sunY+6.8,1.4)
+    // 月亮（明亮月面＋柔和环形山）与贴身自然光晕：径向渐变向外淡到 0，替代原先硬边灰圆
+    const halo=a.createRadialGradient(sunX,sunY,11,sunX,sunY,60)
+    halo.addColorStop(0,'rgba(236,245,255,.56)');halo.addColorStop(.32,'rgba(210,230,255,.27)');halo.addColorStop(.65,'rgba(184,214,255,.08)');halo.addColorStop(1,'rgba(170,205,255,0)')
+    a.fillStyle=halo;a.beginPath();a.arc(sunX,sunY,60,0,TAU);a.fill()
+    raw('#fbf8e8',sunX,sunY,16.5)
+    raw('#e4e0c7',sunX-5,sunY-3.4,3.6);raw('#e7e3cc',sunX+5.2,sunY+4.6,2.5);raw('#ebe7d3',sunX+3,sunY-7,1.8);raw('#e8e4ce',sunX-2.4,sunY+6.8,1.4)
     const skyBot=sunY>0?Math.min(326,sunY*3.4):230
     for(let i=0;i<78;i++){
       const x=range(2,W-2),y=range(3,Math.min(Z*.9,skyBot)),r=range(.4,1.35)
@@ -198,6 +206,14 @@ function makeScene(H,pixel,env,token,N){
   c=water
   rect(jade?grad(Z,Z+H*.6,'#afdccc','#65c8b9','#29a7a0','#168a84','#096767','#124953','#123543'):grad(Z,Z+H*.6,'#b1dbdc','#59b7ca','#299db5','#097896','#095e76','#0c4359','#102e45'),0,0,W,H)
   merge(Z,.68,.8)
+  if(N>.05){
+    // 月光洒在水面上的大片银色漫射光：扁椭圆径向渐变从月亮下方水面散开，两条渲染路径共用
+    const mg=water.createRadialGradient(0,0,6,0,0,175)
+    mg.addColorStop(0,'rgba(214,234,255,'+(.24*N).toFixed(3)+')');mg.addColorStop(.32,'rgba(176,212,250,'+(.13*N).toFixed(3)+')');mg.addColorStop(.68,'rgba(150,196,240,'+(.05*N).toFixed(3)+')');mg.addColorStop(1,'rgba(140,186,235,0)')
+    water.save();water.translate(sunX,Z+26);water.scale(.55,1)
+    water.fillStyle=mg;water.fillRect(-180,-70,360,H*.95)
+    water.restore()
+  }
   for(let i=0;i<380;i++){
     let v=rand(),x=range(-130,480),y=Z+v*(H-Z),w=range(22,230),h=range(3,34)*(v+.1)
     shape(pick(['#c4fff00c','#cef9f506','#0067980b','#06366108','#ffffe80b']),x,y,x+w,y+h*.1,x+w*range(.1,1.1),y+h)
@@ -363,17 +379,17 @@ window.drawLake=function(c,w,h,t,e,hit,mid){
   c.scale(scale,scale)
   if(flip){c.translate(W,0);c.scale(-1,1)}
   const gpu=WaterSurface.draw(c,cached,t,sky,r,hit)
-  c.fillStyle=night>=.5?'#aec4e4':'#ddffff';c.beginPath()
+  c.fillStyle=night>=.5?'#cfe3ff':'#ddffff';c.beginPath()
   for(let [x,y,l,k] of waves){
     x+=sin(k+t*.85)*7;y+=sin(k+t*1.8)*1.5;l*=.64+.35*sin(k+t*1.5)
     c.moveTo(x-l,y);c.lineTo(x+l,y-.4);c.lineTo(x+3,y+.89);c.closePath()
   }
-  c.globalAlpha=(gpu ? .09:.19)*(1-.55*night);c.fill()
-  c.fillStyle=night>=.5?'#e4ecff':'#ffffe8'
+  c.globalAlpha=(gpu ? .09:.19)*(1+.25*night);c.fill()
+  c.fillStyle=night>=.5?'#eef5ff':'#ffffe8'
   for(let [x,y,l,k] of spark){
     let glow=sin(k+t*2.3)
     if(glow<0)continue
-    c.globalAlpha=glow*(1-sky*.85)*(gpu ? .53:.88)*(1-.28*night)
+    c.globalAlpha=glow*(1-sky*.85)*(gpu ? .53:.88)*(1+.3*night)
     x+=sin(t+k)*6;y+=sin(t*2+k)*1.5
     c.fillRect(x-l*2*glow,y,l*4*glow,1.4)
     if(glow>.94&&l>1.7)c.fillRect(x-.8,y-l*1.45,1.6,l*3.2)

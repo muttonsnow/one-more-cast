@@ -51,10 +51,10 @@ const WaterSurface=(()=>{
    // on top, so roofs, piers and reeds never stretch with their reflections.
    vec2 shift=slope*vec2(.115,.113)*smoothstep(0.,.105,v);
    vec3 base=texture2D(lake,uv+shift).rgb;
-   vec3 sky=mix(vec3(.55,.87,.94),vec3(.075,.115,.215),night);
-   vec3 color=mix(base,sky,fresnel*(.22+.30*depth)*(1.-.45*night));
+   vec3 sky=mix(vec3(.55,.87,.94),vec3(.16,.24,.38),night);
+   vec3 color=mix(base,sky,fresnel*(.22+.30*depth)*(1.-.35*night));
    float shade=dot(slope,vec2(.28,1.));
-   color+=shade*mix(vec3(.29,.49,.51),vec3(.15,.24,.34),night)*(.67+depth*.53);
+   color+=shade*mix(vec3(.29,.49,.51),vec3(.23,.35,.49),night)*(.67+depth*.53);
    // Bright broken streaks on the sun/moon path, subdued at the float.
    vec3 L=normalize(vec3((sun-.5)*.78,.25,1.));
    float h=clamp(dot(normalize(V+L),N),0.,1.);
@@ -63,8 +63,8 @@ const WaterSurface=(()=>{
    float beam=1.-smoothstep(.012,.18+v*.23,abs(uv.x-sun+.13*slope.x));
    float light=(1.-cloud*.90)*(1.-smoothstep(.28,.78,v));
    float calm=mix(.22,1.,smoothstep(.02,.14,radius));
-   // 夜里水面的反光变成清冷的月光，亮度也收一收
-   vec3 gleam=mix(vec3(1.,.83,.52),vec3(.72,.82,1.),night)*(1.-.42*night);
+   // 夜里水面的反光变成清亮月色，月光光路保留高光不被压暗
+   vec3 gleam=mix(vec3(1.,.83,.52),vec3(.80,.90,1.),night)*(1.-.12*night);
    color+=gleam*light*beam*(.045+gloss*.135+glint*.68)*calm;
    color+=mix(vec3(.65,.95,1.),vec3(.34,.50,.74),night)*(.115*max(0.,pulse)+.18*smoothstep(.105,.21,shade))*(1.-.35*night);
    gl_FragColor=vec4(color,1.);

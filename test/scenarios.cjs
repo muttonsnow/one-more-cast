@@ -71,7 +71,7 @@ function play(seed, seconds, sampleEvery, dumpFrom, dumpTo) {
     const dom = [page, $('tip').innerHTML, $('tip').className, $('tip').hidden, $('advice').textContent, $('advice').hidden,
       $('qCaption').textContent, $('qte').dataset.state || '', $('landed').innerHTML, $('toast').innerHTML, $('toast').hidden,
       $('hud').dataset.phase, $('hud').hidden, $('wheel').hidden, $('wheel').dataset.input || '', $('overlay').hidden,
-      $('conditions').innerHTML, $('coins').innerHTML, $('basketLabel').textContent, $('climate').innerHTML];
+      $('conditions').innerHTML, $('coins').innerHTML, $('climate').innerHTML];
     const rec = JSON.stringify([now.S, now.P, now.E, page, audioLog, dom]);
     if (i >= dumpFrom && i < dumpTo) dumps.push(i + ' ' + rec);
     trace.push(i % sampleEvery === 0 ? fnv(rec) : 0);
@@ -99,7 +99,7 @@ function menus(seed) {
     const panel = $('panel');
     const canv = [...document.querySelectorAll('#panel canvas')].map(c => { try { return fnv(c.toDataURL()); } catch (e) { return -1; } });
     const rec = JSON.stringify([tag, page, pageArg, $('overlay').hidden, panel.innerHTML, $('toast').innerHTML, $('toast').hidden,
-      $('hud').hidden, $('hud').dataset.phase, $('study').hidden, $('study').innerHTML, $('coins').innerHTML, $('basketLabel').textContent,
+      $('hud').hidden, $('hud').dataset.phase, $('study').hidden, $('study').innerHTML, $('coins').innerHTML,
       now.P, now.E, now.S, audioLog, canv]);
     out.push([tag, rec.length, fnv(rec)]);
   }
@@ -1202,7 +1202,11 @@ function bamboo() {
     const returnedFromQte = stepUntil(() => S.phase === 'waiting');
     const afterQteMiss = { reached: reachedBite, returned: returnedFromQte, phase: S.phase, biteWait: +S.biteWait.toFixed(2), biteAt: +S.biteAt.toFixed(2) };
     releaseLine(); P.rod = 'bamboo'; State.save(); sync();
-    return { reachedApproach, quiet, approachPhase, realBite, sub, afterMiss, after60s, afterQteMiss };
+    // 顺手验证鱼篮图标上方不显示数量角标（aria-label 无障碍读数仍保留）
+    P.basket = [{ id: 1, kg: 2, price: 20 }, { id: 2, kg: 1.5, price: 12 }]; sync();
+    const badgeEl = document.getElementById('basketLabel');
+    const basketBadge = { hidden: badgeEl ? badgeEl.hidden : null, text: badgeEl ? badgeEl.textContent : '', display: badgeEl ? getComputedStyle(badgeEl).display : 'missing', aria: document.getElementById('basketBtn').getAttribute('aria-label') };
+    return { reachedApproach, quiet, approachPhase, realBite, sub, afterMiss, after60s, afterQteMiss, basketBadge };
   } finally {
     Math.random = origRandom;
   }

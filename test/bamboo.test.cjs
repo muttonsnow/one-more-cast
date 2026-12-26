@@ -46,4 +46,10 @@ assert.equal(r.afterQteMiss.phase, 'waiting');
 assert.equal(r.afterQteMiss.biteWait, 0, 'QTE timeout resets biteWait');
 assert.ok(Math.abs(r.afterQteMiss.biteAt - 998.13) < .1, 'QTE timeout also resamples biteAt');
 
+// 5) 鱼篮上方的数量角标不再显示（DOM 隐藏且无内容），无障碍 aria-label 仍报数量
+assert.equal(r.basketBadge.text, '', 'basket badge text is empty');
+assert.equal(r.basketBadge.hidden, true, 'basket badge element stays hidden');
+assert.equal(r.basketBadge.display, 'none', 'basket badge computed display is none');
+assert.equal(r.basketBadge.aria, '鱼篮，2 条鱼', 'basket button aria-label still announces fish count');
+
 console.log('bamboo.test.cjs: no fake bites before biteAt; real bite gets a 2.4s window; missed submerged/QTE bite releases the fish and waits for a freshly sampled biteAt ok');

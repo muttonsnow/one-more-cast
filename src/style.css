@@ -52,7 +52,6 @@ button:active{transform:scale(.965);filter:brightness(.91)}button:disabled{opaci
 #deck #hudDrag:active svg{transform:translateY(-9%) rotate(38deg)}
 #deck #hudDrag[data-heat=warm]{border-color:#e0b25e;box-shadow:0 0 10px #e0b25e66}
 #deck #hudDrag[data-heat=hot]{border-color:#e2704a;box-shadow:0 0 12px #e2704a99}
-#basketLabel{position:absolute;left:50%;top:0;transform:translate(-50%,-44%);display:grid;place-items:center;min-width:25px;height:25px;color:#fff1b8;font-weight:850;text-shadow:0 2px 3px #261a0a,0 0 7px #301607;font-size:17px}
 .primary{color:#ffda88;filter:drop-shadow(0 2px 4px #112925)}
 #landed .primary{width:clamp(55px,min(18.8cqw,10.6cqh),84px);aspect-ratio:1;position:relative}
 #toast{position:absolute;left:50%;bottom:30%;transform:translateX(-50%);z-index:9;max-width:93%;width:max-content;display:flex;align-items:center;gap:7px;padding:11px 18px;font-size:16px;font-weight:600;line-height:1.5;text-align:center;pointer-events:none}

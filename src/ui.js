@@ -37,7 +37,7 @@ function sync(){
  $('coins').innerHTML=icon('coin')+State.P.coins;
  $('coins').setAttribute('aria-label','渔具店，余额 '+State.P.coins);
  $('settings').innerHTML=icon('cog');
- $('basketLabel').textContent=State.P.basket.length||'';$('basketLabel').hidden=!State.P.basket.length;
+ // 鱼篮图标上方不再显示数量数字；数量只保留在屏幕阅读器的 aria-label 里。
  $('basketBtn').setAttribute('aria-label','鱼篮，'+State.P.basket.length+' 条鱼');
  // 抛竿前的一句话提醒：只在搭配有冲突或取舍时贴着湖面上沿显示，均衡搭配不出现。
  const hintEl=$('rigHint');

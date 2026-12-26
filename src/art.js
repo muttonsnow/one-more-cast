@@ -64,7 +64,7 @@ function pier(w,h,ratio,n){
  let s=Math.min(w/396,h*.00144);c.translate(w/2,-h*.093);c.scale(s,s);c.translate(-198,0);bag();basket();c=prev;
  if(n>.02){
   const tmp=document.createElement('canvas');tmp.width=cv.width;tmp.height=cv.height;
-  const t=tmp.getContext('2d');t.filter='brightness('+(1-.55*n).toFixed(3)+') saturate('+(1-.32*n).toFixed(3)+')';
+  const t=tmp.getContext('2d');t.filter='brightness('+(1-.26*n).toFixed(3)+') saturate('+(1-.20*n).toFixed(3)+')';
   t.drawImage(cv,0,0);
   tmp.addEventListener('contextlost',()=>{if(deck===tmp){deck=null;deckKey=''}});
   deck=tmp;
@@ -80,8 +80,8 @@ function nightColor(s,n){
  if(h.length===3||h.length===4)h=h.split('').map(x=>x+x).join('')
  if(h.length!==6&&h.length!==8)return s
  const a=h.length===8?parseInt(h.slice(6,8),16)/255:1,v=parseInt(h.slice(0,6),16)
- const k=1-.55*n,r=v>>16&255,g=v>>8&255,b=v&255
- return 'rgba('+Math.round(r*k*(1-.10*n))+','+Math.round(g*k*(1-.04*n))+','+Math.round(Math.min(255,b*k*(1+.06*n)+14*n))+','+a+')'
+ const k=1-.30*n,r=v>>16&255,g=v>>8&255,b=v&255
+ return 'rgba('+Math.min(255,Math.round(r*k*(1-.06*n)+10*n))+','+Math.min(255,Math.round(g*k*(1-.02*n)+14*n))+','+Math.min(255,Math.round(b*k*(1+.06*n)+22*n))+','+a+')'
 }
 function nightCtx(ctx,n){
  return new Proxy(ctx,{
