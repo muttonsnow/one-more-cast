@@ -30,7 +30,7 @@ assert.equal(r.hookLift.hasLiftPoint, true, 'water contact point is recorded for
 assert.equal(r.info.phase, 'bite', 'still in QTE while pointer is running');
 assert.equal(r.info.hasArrow, false, '#qArrow should be removed from the QTE UI');
 assert.equal(r.info.qteHidden, false, 'QTE should be visible during bite');
-assert.equal(r.info.caption, '指针转进绿区时点击屏幕提竿');
+assert.equal(r.info.caption, '指针入绿，轻点');
 assert.ok(r.info.aria.includes('点击屏幕') && r.info.aria.includes('绿区'), 'QTE aria-label should describe the ring tap: ' + r.info.aria);
 assert.equal(r.info.ring, true, 'ring QTE should render its ring svg');
 assert.equal(r.info.needle, true, 'ring QTE should render the golden needle');
@@ -42,7 +42,7 @@ assert.equal(r.info.els, 2, 'two green arcs should be drawn on the ring');
 assert.equal(r.off.hits, 0);
 assert.equal(r.off.miss, 1);
 assert.equal(r.off.phase, 'bite');
-assert.equal(r.off.caption, '没点在绿区，等指针再进绿区再点');
+assert.equal(r.off.caption, '错过了，再找绿区');
 assert.equal(r.off.state, 'miss');
 
 // 4) tapping near the edge still hooks the fish, but with less opening damage than a centre tap
@@ -71,7 +71,7 @@ assert.equal(r.big.info.count, 3, 'an 8 kg fish should have three green zones');
 assert.equal(r.big.info.zones, 3);
 assert.equal(r.big.info.els, 3);
 assert.equal(r.big.info.pips, 2, 'big fish QTE should show two strike pips');
-assert.equal(r.big.info.caption, '指针转进绿区时点击屏幕提竿');
+assert.equal(r.big.info.caption, '指针入绿，轻点');
 assert.equal(r.big.first.phase, 'bite', 'one strike must not hook a big fish yet');
 assert.equal(r.big.first.hits, 1);
 assert.ok(r.big.first.damage > 0, 'first strike should deal damage: ' + r.big.first.damage);

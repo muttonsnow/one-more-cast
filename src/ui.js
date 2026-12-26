@@ -4,18 +4,29 @@ const scene=$('scene'),ctx=scene.getContext('2d',{alpha:false});
 if(State.P.muted)audio.set(false);
 let W=0,H=0,R=1,T=0,mainTimer=0,refreshBack=true,toastTimer=0,lastFrame=-1,lastClimate=-9;
 const has=State.has,current=State.current;
-function toast(text,ms=1850){clearTimeout(toastTimer);$('toast').innerHTML=text;$('toast').hidden=false;toastTimer=setTimeout(()=>$('toast').hidden=true,ms)}
+function toast(text,ms=1850){
+ const el=$('toast');
+ clearTimeout(toastTimer);
+ // 失败时只报原因，换装备的建议留给装配台。
+ const lost=/断线了|钩被拉直|脱钩了|线杯见底|摩擦片过热/.test(text);
+ el.dataset.tone=lost?'warn':'';
+ el.innerHTML=lost?text.split(' · ')[0]:text.replace('提竿晚了，鱼跑了，继续等下一口','提竿晚了，等下一口');
+ el.hidden=false;toastTimer=setTimeout(()=>el.hidden=true,ms)
+}
 function buzz(n){try{if(navigator.vibrate)navigator.vibrate(n)}catch{}}
 function showClimate(){
  let sym=State.E.weather==='晴'?'sun':State.E.weather==='多云'?'cloud':State.E.season==='冬'?'snow':'rain';
  const part=DayNight.phase();
- $('climate').innerHTML=icon(sym)+'<span>'+State.E.weather+' · '+State.E.season+' · '+part+'</span>';
+ const moon=part==='夜晚'&&sym==='sun';
+ const sky=moon?'<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M18 17A11 11 0 0 1 7 2a10.5 10.5 0 1 0 14 14z"/></svg>':icon(sym);
+ $('climate').innerHTML=sky+'<span>'+State.E.season+' · '+part+'</span>';
  $('location').setAttribute('aria-label',State.E.site+' · '+State.E.season+'季 · '+State.E.weather+' · '+part+'（中国时间 '+DayNight.clock()+'）· '+State.E.depth+' 米，切换钓场');
 }
 function showCue(key,value,label){
  let el=$('tip');
  if(key==='distance')State.S.cueUntil=T+1.35;
  if(el.className!==key||key==='distance'){
+ if(key==='watch')value=rodNow().reel?'看漂，等咬钩':'看竿尖，等线绷紧';
  el.className=key;el.innerHTML=value;el.setAttribute('aria-label',label)
  }
  el.hidden=!key;
@@ -39,16 +50,17 @@ function sync(){
  $('settings').innerHTML=icon('cog');
  // 鱼篮图标上方不再显示数量数字；数量只保留在屏幕阅读器的 aria-label 里。
  $('basketBtn').setAttribute('aria-label','鱼篮，'+State.P.basket.length+' 条鱼');
- // 抛竿前的一句话提醒：只在搭配有冲突或取舍时贴着湖面上沿显示，均衡搭配不出现。
+ // 首次使用竹竿提醒长等待。装备提示只在抛竿前短暂出现。
  const hintEl=$('rigHint');
- if(ready){const h=rigHint();if(hintEl.textContent!==h)hintEl.textContent=h;hintEl.hidden=!h}
- else hintEl.hidden=true;
+ const hint=ready?(reel?rigHint():!Rules.didCast?'约 12 分钟一口 · 背包可换竿':''):'';
+ if(hintEl.textContent!==hint)hintEl.textContent=hint;
+ hintEl.hidden=!hint;
  let b=ready?State.P.bait:State.S.castingBait;
  $('pressure').hidden=!fight;
  $('advice').hidden=!fight;
  $('conditions').hidden=!ready;
  if(p==='bite')qteHUD();
- if(ready&&!State.P.total&&!Rules.didCast)showCue('intro',icon('tap'),'轻点水面抛竿');
+ if(ready&&!State.P.total&&!Rules.didCast)showCue('intro','轻点抛竿','轻点水面抛竿');
  else showCue('','','');
  if(fight)battleHUD();
  const tags=[];
@@ -135,10 +147,12 @@ function battleHUD(){
  const dragBtn=$('hudDrag');if(dragBtn.dataset.heat!==heatState)dragBtn.dataset.heat=heatState;
  // Only exceptional events interrupt the water view. Normal cues live on the rod.
  let msg='';
- if(S.follow)msg='大鱼追来 · 松手 1 秒换钓';
+ if(S.follow)msg='大鱼抢钩 · 松手 1 秒';
  else if(S.age<S.noticeUntil&&S.notice)msg=S.notice;
- else if(S.stamina>0&&S.maxDistance-S.distance<3)msg='线快放完了 · 快收线';
- else if(S.stamina>0&&heat>=.62)msg='摩擦片发烫 · 再打滑就要过热跑鱼';
+ else if(S.stamina>0&&S.maxDistance-S.distance<3)msg='余线不足 · 收线';
+ else if(S.stamina>0&&heat>=.62)msg='摩擦片发烫';
+ const tone=heat>=.62||S.maxDistance-S.distance<3?'amber':'';
+ if(advice.dataset.tone!==tone)advice.dataset.tone=tone;
  if(advice.textContent!==msg)advice.textContent=msg;
  advice.hidden=!msg
 }
@@ -148,9 +162,9 @@ function showLanded(f,record,flee){
  const sp=species[f.id];
  $('landed').removeAttribute('data-struggle');
  $('landed').innerHTML=`<div class="title"><div class="stars" role="img" aria-label="${rarity[sp.rarity]}">${icon('star').repeat(sp.rarity+1)}</div>
- <h1>${sp.name}${record&&!flee?badge('trophy','个人纪录'):''}</h1></div>
- <div class="stats"><p class="holdWarn" aria-live="polite">${flee?'':'鱼在拼命挣扎，快放进鱼篮！'}</p><div class="values" data-size="${bodyTier(f)}"><b>${bodyLabel(f)}</b><span aria-label="重量 ${f.kg} 千克">${icon('weight')}${f.kg.toFixed(2)} <small>kg</small></span><span aria-label="预计售价 ${f.price} 币">${cash(f.price)}</span></div>
- <button class="primary" data-act="keep" aria-label="放入鱼篮" ${flee?'disabled':''}>${icon(flee?'waves':'stash')}</button></div>`
+ <h1>${sp.name}</h1>${record&&!flee?'<div class="record">'+icon('trophy')+'新纪录</div>':''}</div>
+ <div class="stats"><p class="holdWarn" aria-live="polite">${flee?'':'快入篮，鱼要跑了！'}</p><div class="values" data-size="${bodyTier(f)}"><b>${bodyLabel(f)}</b><span aria-label="重量 ${f.kg} 千克">${f.kg.toFixed(2)} <small>kg</small></span><span aria-label="预计售价 ${f.price} 币">${cash(f.price)}</span></div>
+ <button class="primary hot" data-act="keep" aria-label="放入鱼篮" ${flee?'disabled':''}>${flee?icon('waves'):icon('stash')+'放入鱼篮'}</button></div>`
 }
 function showEscape(){
  $('landed').removeAttribute('data-struggle');
@@ -189,7 +203,7 @@ function qteHUD(){
  $('qClock').style.setProperty('--left',clamp(1-State.S.age/State.S.limit));
  $('qte').dataset.state=miss?'miss':win?'in':'seek';
  const between=q.hits>0&&q.hits<need;
- const txt=miss?q.feedback:between?'刺中了！等指针再进绿区，再点一下':'指针转进绿区时点击屏幕提竿';
+ const txt=miss?'错过了，再找绿区':between?'入绿再点一下':'指针入绿，轻点';
  if($('qCaption').textContent!==txt)$('qCaption').textContent=txt;
  const lit=q.hits;
  [...steps.children].forEach((el,i)=>el.tagName==='I'&&el.classList.toggle('hit',i<lit));

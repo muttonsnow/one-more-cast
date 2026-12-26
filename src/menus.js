@@ -1,6 +1,29 @@
+// 弹窗共用的湖畔剪影，绘制在标题之上。
+function shoreMark(){
+ const pines=(flip)=>'<g fill="#0a2530" transform="'+(flip?'translate(360 0) scale(-1 1)':'')+'">'+
+ [51,39,31,44,22,28,14,19,10].map((h,j)=>'<path transform="translate('+(j*11+4)+' 85) scale('+h/40+')" d="M0-40 -8-23 -4-24 -11-12 -7-13 -14 1H13L6-13 10-11 4-24 8-23Z"/>').join('')+'</g>';
+ return `<svg class="shoreMark" viewBox="0 0 360 114" aria-hidden="true">
+ <defs><linearGradient id="dusk" x2="0" y2="1"><stop stop-color="#143541"/><stop offset=".67" stop-color="#598583"/><stop offset="1" stop-color="#0a2530"/></linearGradient></defs>
+ <path fill="url(#dusk)" d="M0 0H360V114H0Z"/>
+ <circle cx="180" cy="49" r="27" fill="#f7d795" opacity=".09"/><circle cx="180" cy="49" r="22" fill="#ffe0a1"/>
+ <path fill="#f7e2ae" opacity=".55" d="M96 42h80l-56-2zm105 9h66l-32-3zm-20-21h37l-16-1z"/>
+ <path fill="#436b71" d="M0 83V46l33-11 37 21 39-19 59 32 47-14 46-26 60 32 39-9v31Z"/>
+ <path fill="#a6c1af" d="m69 57 40-20 21 11-19-5-6 6 1-6zm152-5 40-23 26 14-27-8-8 9 1-6z"/>
+ <path fill="#234953" d="M0 80V45l40 18 20-7 54 11 23-5 37 15 49-9 28-12 39 5 23-15 47 12v24Z"/>
+ <path fill="#ebce8a" d="M154 80h52l-20 2 10 2-27 1-8-2 17-1zm16 8 24 1-19 1zm7 5h8l-7 1z"/>
+ <path fill="#0a2530" d="M0 70l126 14-61 4 91 6-34 4 103 1 67-9-61-5 129-17v46H0Z"/>
+ <path fill="none" stroke="#142f36" stroke-width="1.6" d="M124 22q6 0 8 4 3-5 9-6m-2 10q4 0 6 3 3-4 6-4m64-16q4 0 5 3 3-4 7-4"/>
+ ${pines(false)+pines(true)}</svg>`
+}
+function stationTabs(kind){
+ return '<nav class="pageTabs" role="tablist" aria-label="背包、图鉴、商店">'+
+  [['bag','pack','背包'],['book','book','图鉴'],['shop','store','商店']].map(([k,p,n])=>
+   `<button role="tab" class="${k===kind?'on':''}" aria-selected="${k===kind}" aria-label="${n}" data-act="${k}">${icon(p)}<span>${n}</span></button>`).join('')+'</nav>'
+}
+
 // menus.js — 覆盖层菜单的路由与临时状态：打开/关闭页面、图鉴体态预览、强化二选一、揉饵进度。
 // 视图模板在 views.js，业务动作在 actions.js；page/pageArg 由这里持有，game.js 只读取。
-let page='',pageArg,mix,offers=[],bookPreview=null;
+let page='',pageArg,mix,offers=[],bookPreview=null,selected=7,workshop=0;
 // Use the same renderer as a landed fish, with no catch, price, or save operation.
 function previewBody(value){
  if(page!=='book')return;
@@ -39,20 +62,36 @@ function openPage(kind,arg){
  let prev=page,panel=$('panel'),old=$('menuBody')?.scrollTop||0;page=kind;pageArg=arg;
  $('toast').hidden=true;
  if(kind==='craft'&&prev!=='craft')mix={id:1,step:0,spice:false,amount:0};
- const view=pageView(kind,arg,{mix,offers});
+ if(kind==='shop'&&prev!=='shop'){
+  // 通过“补货”进店时，直接选中缺少的原料或正在使用的饵料。
+  selected=shopOrder[0];
+  if(prev==='craft')selected=!State.P.bag['麦粉']?3:mix.id===1?4:5;
+  if(prev==='bait')selected=Math.max(0,State.P.bait-1);
+ }
+ if(kind==='craft'&&prev!=='craft')workshop=arg===1?1:0;
+ const view=pageView(kind,arg,{mix,offers,selected,workshop});
  if(!view)return closePage();
  const {title,html,coins,back}=view;
- $('overlay').hidden=false;$('overlay').classList.remove('bench');
- // 背包 / 图鉴 / 商店共用同一页头：三个页签并排切换，不再互相跳转返回。
- const tabs=kind==='bag'||kind==='book'||kind==='shop'
-  ?`<div class="pageTabs" role="tablist" aria-label="背包、图鉴、商店">${[['bag','背包'],['book','图鉴'],['shop','商店']].map(([k,n])=>`<button role="tab" class="${k===kind?'on':''}" aria-selected="${k===kind}" data-act="${k}" data-v="">${n}</button>`).join('')}</div>`
-  :`<h2>${title}</h2>`;
- panel.innerHTML=`<div class="bar">${back?button(back,icon('back'),'back','',false,'返回'):''}${tabs}<span class="space"></span>${coins?cash(State.P.coins):''}${kind!=='offer'?'<button aria-label="关闭" data-act="close" class="x">'+icon('x')+'</button>':''}</div><div id="menuBody">${html}</div>`;
+ const overlay=$('overlay'),modal=['settings','notice','offer','split','traits','bait'].includes(kind);
+ overlay.hidden=false;overlay.classList.remove('bench');
+ overlay.classList.toggle('compact',modal);
+ overlay.dataset.view=kind;panel.setAttribute('aria-label',title);
+ const tabs=['bag','shop','book'].includes(kind);
+ const prevKey=panel.dataset.view;panel.dataset.view=kind;
+ const heading=tabs?stationTabs(kind):'<h2>'+title+'</h2>';
+ const backBtn=back?button(back,icon('back'),'back','',false,'返回'):'';
+ const exitBtn=kind==='offer'?'':button('close',icon('x'),'x','',false,'关闭');
+ const head=modal?shoreMark()+'<div class="bar">'+backBtn+heading+exitBtn+'</div>':
+  '<div class="bar">'+backBtn+heading+'<span class="space"></span>'+(coins?cash(State.P.coins):'')+exitBtn+'</div>';
+ panel.innerHTML=head+'<div id="menuBody">'+html+'</div>';
+ if(prevKey!==kind||prev!==kind)panel.animate?.([{opacity:.3,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:175,easing:'ease-out'});
  panel.querySelectorAll('[data-fish]').forEach(paintPreview);
+ panel.querySelectorAll('canvas[data-chart]').forEach(paintChart);
  if(kind==='basket'||kind==='bag')mountStorage(kind==='basket');
- if(kind==='craft')bindBowl();
+ if(kind==='craft'&&$('bowl'))bindBowl();
  $('menuBody').scrollTop=prev===kind?old:0
 }
+
 function stir(v){
  if(!mix||mix.step!==4||page!=='craft')return;
  mix.amount+=v;paintBowl(mix);

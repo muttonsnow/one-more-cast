@@ -76,7 +76,7 @@ assert.equal(r.lakeHand.wheelHidden, false);
 assert.equal(r.lakeHand.dragHidden, false);
 assert.notEqual(r.lakeBamboo.shot, r.lakeHand.shot, 'bamboo and hand rod paint different lake scenes');
 assert.equal(r.hintBamboo.hidden, false);
-assert.ok(r.hintBamboo.text.includes('姜太公之杆愿者上钩'), r.hintBamboo.text);
+assert.ok(r.hintBamboo.text.includes('背包可换竿'), r.hintBamboo.text);
 assert.equal(r.hintHand.hidden, true, 'balanced base hand rig shows no hint: ' + r.hintHand.text);
 
 console.log('rod.test.cjs: 姜太公之杆 is the default held bamboo rod, has no slots/reel/pad UI, switches with 手竿 and persists, lake scenes differ ok');

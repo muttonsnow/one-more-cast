@@ -30,6 +30,9 @@ function act(a,v){
  if(i===2)State.P.coins-=15;
  if(i!==3)State.P.region=region;
  State.save();closePage();enter(i,undefined,region);toast(icon('pin')+' '+State.E.site);return}
+ case 'craft':return openPage('craft',i);
+ case 'inspect':if(page==='shop'&&shopGoods[i]){selected=i;openPage('shop')}return;
+ case 'workshop':if(page==='craft'){workshop=i;openPage('craft');$('menuBody').scrollTop=0}return;
  case 'buy':{
  let [name,,price,kind,key,amount]=shopGoods[i];if(State.P.coins<price)return;
  if(kind==='part'){

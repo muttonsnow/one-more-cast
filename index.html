@@ -65,48 +65,85 @@ button:active{transform:scale(.965);filter:brightness(.91)}button:disabled{opaci
 #toast svg{color:#ffdb8e}
 #toast:before,#qCaption:before,#advice:before{content:"";position:absolute;inset:-50% -18%;background:radial-gradient(ellipse,#042634c9 5%,transparent 70%);z-index:-1;pointer-events:none}
 
-/* 菜单：整屏压暗成一张深色底片，衬线标题、发丝分隔线，按钮以文字与细描边为主。 */
+/* 共用色板和舞台。整页菜单直接叠在湖面上，短对话框留出上下风景。 */
+:root{--ink:#0b2630;--ivory:#fff4da;--mist:#acc8c4;--gold:#f4cf8b;--foam:#94d7bd;--song:"Songti SC","STSong","SimSun",serif;--cut:polygon(9px 0,calc(100% - 9px) 0,100% 9px,100% calc(100% - 9px),calc(100% - 9px) 100%,9px 100%,0 calc(100% - 9px),0 9px)}
 #game:has(#overlay:not([hidden])) #hud{visibility:hidden}
-#overlay{z-index:6;display:flex;align-items:flex-end;justify-content:center;background:linear-gradient(180deg,#02131a99 0,#03161fe6 24%,#03151bf5 64%,#020e13fa 100%);touch-action:pan-y;--ink:#f1ead8;--muted:#9db5ae;--action:#d8b878}
-#panel{color:var(--ink);position:relative;display:flex;flex-direction:column;width:100%;max-height:calc(94% - var(--safe));padding:0 6% calc(var(--foot) + 4.4cqh);font-variant-numeric:tabular-nums;animation:rise .22s ease-out}
-#menuBody{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none;padding:0 1.5%;margin:0 -1.5%}
+#overlay{z-index:6;display:flex;align-items:center;justify-content:center;touch-action:pan-y;--muted:var(--mist);--action:var(--gold);background:linear-gradient(180deg,#051822a8,#09232df2 29%,#06212bf5 67%,#04171ef7);color:var(--ivory)}
+#panel{position:relative;isolation:isolate;display:flex;flex-direction:column;width:100%;padding:0 5%;max-height:calc(100% - var(--safe) - var(--foot) - 4cqh);margin:var(--safe) 0 var(--foot);font-variant-numeric:tabular-nums}
+#menuBody{min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none;padding:0 1.5% 4px;margin:0 -1.5%}
 #menuBody::-webkit-scrollbar{display:none}
-@keyframes rise{from{transform:translateY(10px);opacity:.4}}
-#panel .bar{flex:none;gap:10px;padding:calc(var(--safe) * .5 + 10px) 0 11px;margin-bottom:1.4cqh;border-bottom:1px solid rgba(233,222,196,.16);align-items:center}
+#panel .bar{position:relative;flex:none;gap:8px;align-items:center;height:clamp(50px,7.5cqh,64px);margin:0 0 1.6cqh}
+#panel .bar:after,.rack h3:after,.option:after,.buildSlot:after{content:"";height:1px;background:linear-gradient(90deg,transparent,#ccdeca52 18%,#ccdeca30 82%,transparent);position:absolute;inset:auto 0 0;pointer-events:none}
 h2,h3,p{margin:0}
-h2{font-family:"Songti SC","STSong","SimSun",serif;letter-spacing:.2em;font-size:clamp(21px,6.1cqw,29px);font-weight:700;color:#f4eedd;line-height:1.2}
-h3{font-size:12.5px;font-weight:600;letter-spacing:.2em;color:#a9c0b8;margin:24px 0 8px;display:flex;align-items:center;gap:8px}
-h3:after{content:"";flex:1;height:1px;background:rgba(233,222,196,.12)}
-p{line-height:1.65;color:#a9c0b8;font-size:14px;margin:6px 0 12px}
-.bar .x,.back{width:38px;height:38px;flex-shrink:0;font-size:18px;color:#cdbc9a;opacity:.86}
-.bar .x{margin-right:-6px}.bar .back{margin-left:-6px}
-#panel .cash{font-weight:600;font-size:15px;letter-spacing:.04em;color:#e7d5ab}
-/* 背包 / 图鉴 / 商店：三个页签并排，当前页签下一条细金线。 */
-.pageTabs{display:flex;align-items:baseline;gap:clamp(16px,5cqw,26px)}
-.pageTabs button{position:relative;padding:2px 0 7px;font-family:"Songti SC","STSong","SimSun",serif;font-size:clamp(19px,5.6cqw,25px);font-weight:700;letter-spacing:.16em;color:#7f9993;line-height:1.2;transition:color .15s}
-.pageTabs button.on{color:#f4eedd}
-.pageTabs button.on:after{content:"";position:absolute;left:0;right:.16em;bottom:0;height:2px;background:#d8b878}
-.pageTabs button:active{transform:none;filter:none}
-.row{display:flex;gap:12px;align-items:center;padding:13px 0;line-height:1.5;border-bottom:1px solid rgba(233,222,196,.1)}
-.row:last-of-type{border-bottom:0}
-.row>div{min-width:0;flex:1}
-.row strong{font-size:15.5px;font-weight:600;letter-spacing:.03em;color:#f1ead8}
-.muted,.row small,.tile small{font-size:13px;color:#93aaa4;font-weight:400;display:block;margin-top:3px;line-height:1.55}
-.tag{display:inline-block;vertical-align:middle;font-size:12px;color:#d8b878;margin:0 5px;letter-spacing:.04em}
-.btn,.sub,.tile,.wide,.choice{padding:8px 14px;min-height:36px;font-size:14px;color:#e3c68e;font-weight:600;letter-spacing:.08em}
-.btn{border:1px solid rgba(216,184,120,.42);border-radius:2px;background:rgba(216,184,120,.05)}
-.sub{color:#b9cdc6;border:1px solid transparent}
-.btn .cash,.sub .cash{color:inherit;font-size:inherit;font-weight:inherit}
-.row button{flex-shrink:0}
-.wide{width:100%;margin-top:14px;gap:9px;font-size:15px;border:1px solid rgba(216,184,120,.42);border-radius:2px;background:rgba(216,184,120,.06);min-height:46px;letter-spacing:.14em}
-.btn:disabled,.wide:disabled{opacity:.32}
-.tiles,.columns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
-.tile,.choice{color:#f1ead8;flex-direction:column;align-items:flex-start;text-align:left;line-height:1.4;gap:4px;min-height:80px;border:1px solid rgba(233,222,196,.14);border-radius:3px;background:rgba(255,255,255,.025)}
-.tile svg{color:#d8b878;font-size:20px}.tile b{font-size:16px;letter-spacing:.06em}.tile small{margin:0}
-#bowl{display:block;width:100%;margin:10px 0;touch-action:none;cursor:grab}
-.shade{padding:6px 0 6px 12px;margin:12px 0;font-size:13px;line-height:1.6;color:#d9b98a;border-left:2px solid rgba(216,184,120,.55)}
-.choice{width:100%;margin:10px 0;min-height:72px;padding:14px 14px;border-radius:3px}
-.choice strong{font-size:17px;letter-spacing:.04em}.choice small{font-size:13px;font-weight:400;color:#9db5ae}
+h2{font:700 clamp(22px,6.2cqw,31px)/1.25 var(--song);letter-spacing:.17em;color:var(--ivory)}
+h3{font-size:13px;font-weight:550;letter-spacing:.24em;color:var(--mist);margin:14px 0 6px}
+p{line-height:1.65;color:var(--mist);font-size:14px}
+.bar .x,.bar .back{width:44px;height:44px;flex-shrink:0;font-size:17px;color:#eee4cd}
+.bar .x{margin-right:-8px}.bar .back{margin-left:-8px}
+.bar .cash{font-size:15px;font-weight:660;letter-spacing:.025em;color:var(--ivory)}
+/* 切换标签、制作配件或选取背包物品时，固定菜单顶部。 */
+#overlay:not(.compact) #panel:is([data-view=bag],[data-view=shop],[data-view=book],[data-view=craft],[data-view=basket]){height:min(170cqw,calc(100% - var(--safe) - var(--foot) - 4cqh))}
+.pageTabs{display:flex;align-items:stretch;gap:clamp(7px,2.6cqw,18px);height:100%}
+.pageTabs button{position:relative;width:17cqw;min-width:38px;gap:5px;font-family:var(--song);font-size:clamp(15px,4.2cqw,20px);font-weight:600;letter-spacing:.08em;color:#c2d2c8}
+.pageTabs button.on{color:var(--ivory);font-size:clamp(17px,4.85cqw,23px);text-shadow:0 1px 6px #0b1a1a}
+.pageTabs button svg{width:1.02em;height:1.02em;stroke-width:1.6}
+.pageTabs .on svg{color:var(--gold)}
+.pageTabs .on:after,.benchPick [aria-pressed=true]:after{content:"";position:absolute;left:0;right:0;bottom:-3px;height:7px;clip-path:polygon(0 46%,43% 36%,50% 0,57% 36%,100% 46%,100% 54%,57% 64%,50% 100%,43% 64%,0 54%);background:var(--gold)}
+#panel button:active:not(:disabled){transform:scale(.95);filter:brightness(1.17)}
+#panel button:focus-visible,#panel summary:focus-visible{filter:brightness(1.3) drop-shadow(0 0 5px #ffc558);text-decoration:none}
+#panel button:is(.btn,.wide,.popAct.hot){background:linear-gradient(113deg,#e0ae6b,#ffdf9f 42%,#f4cf8b 85%,#d9aa63);box-shadow:inset 0 2px #fff1c65e,inset 0 -3px #96582654;clip-path:var(--cut);color:#18363a;font-weight:700;border:0;border-radius:0;text-shadow:none}
+.btn,.sub,.wide,.choice{padding:8px 14px;min-height:44px;font-size:14px;font-weight:600;letter-spacing:.05em}
+#panel .btn .cash{color:inherit;font-size:inherit}
+.btn:disabled,.wide:disabled{opacity:.48;filter:saturate(.5)}
+.sub{color:var(--mist);border:0}
+.wide{align-self:center;display:flex;width:84%;margin:18px auto 0;gap:9px;font-size:16px;letter-spacing:.14em;min-height:48px}
+.columns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.shade{color:#ffc693;margin:14px 0;text-align:center;font-size:13px}
+#overlay.compact{background:radial-gradient(ellipse at 50% 30%,#051e2b44,#051827a3 58%,#02151ccd)}
+#overlay.compact #panel{width:90%;max-width:440px;padding:0 5.5% clamp(22px,3.8cqh,36px);background:#0a2530;clip-path:polygon(16px 0,calc(100% - 16px) 0,100% 16px,100% calc(100% - 16px),calc(100% - 16px) 100%,16px 100%,0 calc(100% - 16px),0 16px)}
+.shoreMark{width:114%;height:auto;flex:none;align-self:center;margin:0 0 -5%;pointer-events:none}
+.compact #panel .bar{height:48px;position:static;justify-content:center;margin:0 0 9px}
+.compact #panel .bar:after{display:none}
+.compact .bar .x,.compact .bar .back{margin:0;position:absolute;top:6px;color:var(--ivory);filter:drop-shadow(0 1px 3px #001920)}
+.compact .bar .x{right:6px}.compact .bar .back{left:6px}
+.compact .bar h2{display:flex;align-items:center;gap:15px;text-indent:.18em}
+.compact h2:before,.compact h2:after{content:'';width:6px;height:6px;transform:rotate(45deg);background:var(--gold)}
+.compact .wide{width:min(94%,268px)}
+.option,.logbook summary{width:100%;display:flex;gap:14px;justify-content:flex-start;align-items:center;font-size:16px;letter-spacing:.085em;min-height:clamp(50px,7.5cqh,68px);color:var(--ivory);position:relative;font-weight:550;padding:0 3%}
+.option>svg:first-child,.logbook summary>svg:first-child{width:23px;height:23px;color:var(--gold);stroke-width:1.65}
+.option>svg:last-child,.lever,.logbook summary>svg:last-child{margin-left:auto;color:var(--mist)}
+.lever{width:45px;position:relative;height:4px;background:#5a7579}
+.lever i{position:absolute;top:-6px;left:1px;width:16px;height:16px;transform:rotate(45deg);background:#99afae;box-shadow:0 0 0 3px #0a2530;transition:transform .2s ease}
+[aria-checked=true] .lever{background:#caad74}
+[aria-checked=true] .lever i{transform:translateX(27px) rotate(45deg);background:var(--gold)}
+[aria-checked=true] .lever i:before{content:'';position:absolute;inset:5px;background:#976d3b}
+.logbook summary{min-height:clamp(45px,6.8cqh,65px);list-style:none;cursor:pointer;padding:0 2%}
+.logbook summary::-webkit-details-marker{display:none}
+.logbook kbd{font:12px sans-serif;opacity:.7}
+@media(pointer:coarse){.logbook kbd{display:none}}
+.logbook details[open] summary{color:var(--gold)}
+.logbook details[open] summary svg:last-child{transform:rotate(180deg)}
+.logbook p{padding:0 6% 12px 13%;font-size:14px;line-height:1.8}
+.logbook details:last-child p{font-size:12px}
+.baitPick{gap:8px;font-size:14px;padding:0}
+.baitPick:disabled{opacity:.62}
+.baitPick small{font-size:12px}
+#panel .baitPick .bait-fans canvas{width:10cqw}
+.quiet,.news{text-align:center;margin:12px 0;font-size:13px}
+.news{line-height:2.4;font-size:16px;color:var(--ivory)}
+.loot,.splitCatch{display:flex;align-items:center;justify-content:center;gap:12px}
+.splitCatch{padding:3px 0 12px}
+#panel .splitCatch canvas[data-fish]{width:32%}
+.splitCatch small{color:var(--mist)}
+.choice.perk{position:relative;width:100%;padding:15px 5%;display:flex;justify-content:flex-start;text-align:left;align-items:center;gap:13px;min-height:70px}
+button.choice.perk{clip-path:var(--cut);background:linear-gradient(100deg,#29605f,#173d45);margin:10px 0}
+.perk .menu-pic{color:var(--gold)}
+.perk strong{font:700 18px var(--song);color:var(--ivory)}
+.perk small{display:block;color:#cae4d6;font-size:13px;margin-top:5px}
+.perk>svg{margin-left:auto;color:var(--gold)}
+@media(max-width:360px){.pageTabs button svg{display:none}.pageTabs button{width:14cqw}.pageTabs{gap:8px}.bar .cash{font-size:13px}.loot{gap:4px}}
+
+
 #landed{z-index:3;text-align:center;text-shadow:0 2px 9px #123540a1;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(var(--safe) + 7cqh) 0 calc(var(--foot) + 4cqh)}
 #landed .title{display:flex;flex-direction:column;gap:7px;align-items:center}
 #landed h1{font-size:min(9.4cqw,5.1cqh);letter-spacing:.09em;margin:0;line-height:1.2;position:relative}
@@ -225,19 +262,101 @@ p{line-height:1.65;color:#a9c0b8;font-size:14px;margin:6px 0 12px}
 #wheel[data-heat=warm] #padWasher{stroke:#ffbe63;filter:drop-shadow(0 0 2px #ffb055aa)}
 #wheel[data-heat=hot] #padWasher{stroke:#ff5a38;filter:drop-shadow(0 0 4px #ff5a38cc)}
 
-/* 菜单内页细节：衬线标题、发丝分隔线、文本优先的按钮，尽量少用网页感的卡片与荧光描边。 */
-#panel .tiles{grid-template-columns:repeat(4,minmax(0,1fr));margin:0 0 1.6cqh}
+/* 湖面 · 只在天际线和落竿区域留出操作提示 */
+#hud[data-phase=ready]{background:linear-gradient(#061b29a6 0%,#071d302f 9%,transparent 16%)}
+#top{inset:calc(var(--safe) + 1.3cqh) 4.3% auto;align-items:center;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+#top button{min-height:44px;height:auto;letter-spacing:.04em}
+#top #settings{width:44px;opacity:.95;margin-right:-7px}
+#top #settings svg{width:21px;height:21px;stroke-width:1.8}
+#top #coins{font-size:clamp(12px,3.7cqw,16px);font-weight:550;letter-spacing:.015em;padding-inline:0;gap:4px}
+#top #coins svg{width:18px;height:18px}
+#location{position:relative;gap:4px}
+#place{font-size:clamp(19px,5.7cqw,26px);color:var(--ivory);letter-spacing:.2em;text-indent:.2em;gap:9px}
+#place:before,#place:after{content:"";height:6px;width:23px;opacity:.8;background:linear-gradient(90deg,transparent,#ffdfa4);clip-path:polygon(0 42%,75% 42%,87% 0,100% 50%,87% 100%,75% 58%,0 58%)}
+#place:after{transform:scaleX(-1)}
+#top #climate{color:#ffe8b0;letter-spacing:.12em;font-weight:500;opacity:1;font-size:11px;gap:4px}
+#top #climate svg{width:13px;height:13px}
+#top button:active{filter:brightness(1.2);transform:translateY(1px)}
+#conditions{left:4%;gap:6px;top:calc(var(--safe) + 1.3cqh + 41px)}
+#conditions button{min-height:38px;min-width:38px;padding:2px 4px}
+#conditions .pips i{border-radius:0;transform:rotate(45deg);height:4px;width:4px}
+#conditions .pips i.on{background:var(--gold)}
+#hud:not([data-phase=ready]) #top{opacity:1}
+#hud:not([data-phase=ready]) #location{pointer-events:none}
+#hud[data-phase=casting] #top{visibility:hidden}
+#hud[data-phase=waiting] #location{animation:lakeSkyFade 2.3s ease 1s both}
+@keyframes lakeSkyFade{to{opacity:.36}}
+@keyframes lakeHint{0%,100%{opacity:0}12%,76%{opacity:1}}
+@keyframes lakePulse{from{transform:translate(-50%,-50%) scale(.55);opacity:1}to{transform:translate(-50%,-50%) scale(1.42);opacity:0}}
+#rigHint{top:73%;left:50%;transform:translate(-50%,-50%);width:max-content;max-width:94%;font-size:clamp(12px,3.3cqw,15px);color:#f6edd9;text-shadow:0 1px 5px #031829,0 1px 2px #061d26;background:none;justify-content:center;text-align:center;border:0;letter-spacing:.045em;padding:6px 8px;animation:lakeHint 5s ease .1s both;isolation:isolate}
+#tip,#toast,#advice,#qCaption{isolation:isolate;color:var(--ivory);font-weight:600;letter-spacing:.06em}
+#tip.intro{display:flex;align-items:center;flex-direction:column;top:51%;gap:13px;color:#fff7dc;font-size:clamp(13px,3.7cqw,16px);letter-spacing:.14em;animation:lakeHint 6s ease .3s both}
+#tip.intro:before,#tip.intro:after{content:"";display:block;border-radius:50%;background:none;box-shadow:0 1px 4px #082a3066;box-sizing:border-box}
+#tip.intro:before{width:17px;height:17px;background:radial-gradient(circle,#fff8d8 0 32%,transparent 38%);border:1px solid #fff8d8cc}
+#tip.intro:after{position:absolute;top:8.5px;left:50%;height:34px;width:34px;border:1.4px solid #fff5da;animation:lakePulse 1.5s ease-out infinite}
+#tip.watch{animation:lakeHint 4.5s ease both;font-size:clamp(13px,3.6cqw,16px)}
+#tip.lift{top:57.5%;font-size:clamp(18px,5.6cqw,24px);color:#ffe4a1;gap:8px}
+#tip.lift svg{height:1.12em;width:1.12em;stroke-width:2.4}
+#tip.distance{font-variant-numeric:tabular-nums;font-weight:550;color:var(--gold)}
+#rigHint:before,#tip:is(.watch,.distance,.lift):before,#toast:before,#qCaption:before,#advice:before{
+ content:"";position:absolute;inset:-7px -35px;background:radial-gradient(ellipse,#041f2adc,#062631a8 38%,transparent 72%);z-index:-1;pointer-events:none
+}
+#toast{font-size:clamp(13px,3.7cqw,16px);width:max-content;max-width:94%;padding:10px 15px;letter-spacing:.025em;bottom:32%;flex-wrap:wrap;justify-content:center}
+#toast[data-tone=warn]{font:700 clamp(19px,5.9cqw,26px) "Songti SC","SimSun",serif;letter-spacing:.12em;color:#ffdcaa;bottom:42%}
+#toast[data-tone=warn] svg{color:#ffb388;width:1em;height:1em}
+#game:has(#overlay:not([hidden])) #toast{bottom:calc(var(--foot) + 4cqh)}
+#deck #hudDrag{border-radius:50%;border:1px solid #ffe4ac9c;width:clamp(44px,11.2cqw,50px);height:clamp(44px,11.2cqw,50px);background:radial-gradient(circle at 50% 30%,#143b40,#03212bdd 72%);box-shadow:0 3px 8px #01252961,inset 0 0 0 3px #08202a}
+#deck #hudDrag .padPips i{border-radius:0;transform:rotate(45deg)}
+/* 指针、方向和命中数 */
+#pressure{padding:2px 0;background:none;border:none;border-radius:0;box-shadow:none;opacity:1}
+#aimTrack,#zone{border-radius:1px}
+#aimTrack{height:6px;background:#072631db;box-shadow:0 0 0 1px #fff2cdc2,0 2px 5px #10242577}
+#aimTrack:before{inset:0;background:repeating-linear-gradient(90deg,#fff3 0 1px,transparent 1px 10px)}
+#zone{inset-block:-1px;background:#50c59b}
+#control[data-dir=ok] #zone{background:#72f2c0}
+#rodPin{width:12px;height:20px;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);border:0;background:#4c3820}
+#rodPin:before{content:"";position:absolute;inset:2px;clip-path:inherit;background:linear-gradient(90deg,#fff1bc 50%,#eeb951 50%)}
+#pressure[data-mode=danger] #rodPin:before{background:#ff875e}
+#qClock{height:2px;background:var(--gold)}
+#qSteps{gap:7px;top:calc(100% + 1.9cqh)}
+#qSteps>i{width:9px;height:9px;transform:rotate(45deg);box-shadow:0 0 0 1px #ffedc892}
+#qSteps[data-need="1"]>i{display:none}
+#qPower{width:57px;height:3px;border-radius:0}
+#qCaption{top:calc(100% + 4.25cqh);font-size:clamp(14px,4cqw,17px)}
+#advice{top:21%;font-weight:650;font-size:clamp(13px,3.6cqw,16px)}
+/* 上岸时，奖杯和名字同轴，留出完整鱼身的位置 */
+#landed{padding:calc(var(--safe) + 5.6cqh) 0 calc(var(--foot) + 4.8cqh);background:linear-gradient(#031c2980,transparent 30%,transparent 55%,#011722db)}
+#landed .title{width:100%;gap:clamp(5px,1.1cqh,12px)}
+#landed .stars{font-size:clamp(13px,4cqw,19px);gap:4px;color:#ffdb86}
+#landed .stars:before,#landed .stars:after{content:"";height:1px;width:14cqw;margin-inline:5px;background:linear-gradient(90deg,transparent,#ffda84b3)}
+#landed .stars:after{transform:scaleX(-1)}
+#landed h1{color:var(--ivory);font:700 min(8.5cqw,4.95cqh)/1.15 "Songti SC","STSong","SimSun",serif;letter-spacing:.11em;text-indent:.11em;white-space:nowrap}
+#landed .record{color:#ffe1a0;font-size:clamp(12px,3.6cqw,16px);font-weight:650;letter-spacing:.12em;display:flex;gap:5px;align-items:center}
+#landed .record svg{width:1.15em;height:1.15em}
+#landed .stats{gap:clamp(13px,2.6cqh,27px)}
+#landed .values{gap:4.3cqw;font-size:clamp(16px,5.25cqw,25px);padding:0;color:#fff9e6;letter-spacing:.015em;font-weight:650;align-items:baseline}
+#landed .values b{font-size:.73em;letter-spacing:.12em}
+#landed .values span{gap:5px;align-items:baseline}
+#landed .values .cash{align-items:center;color:var(--gold)}
+#landed .values .cash svg{width:.94em;height:.94em}
+#landed .values small{font-size:.66em}
+#landed .values>span:last-child:before{content:"";height:.7em;width:1px;background:#fff2d47d;margin-right:2.7cqw}
+#landed .primary{width:min(56cqw,220px);height:clamp(46px,6.4cqh,56px);min-height:46px;aspect-ratio:auto;gap:9px;font-size:clamp(15px,4.3cqw,19px);font-weight:700;letter-spacing:.13em;color:#12333a;text-shadow:none;background:linear-gradient(110deg,#f2cb87,#ffe5ae 52%,#ebc47e);border-radius:0;border:0;clip-path:var(--cut);filter:none}
+#landed .primary:active{transform:scale(.96);filter:brightness(1.1)}
+#landed .primary:disabled{opacity:.65}
+#landed .primary svg{width:1.35em;height:1.35em}
+#tipFree{color:#ffdf96;filter:drop-shadow(0 1px 4px #08232a)}
+@media(max-height:660px){
+ #landed{padding:calc(var(--safe) + 3cqh) 0 calc(var(--foot) + 3cqh)}
+ #landed .stats{gap:12px}
+ #qCaption{top:calc(100% + 26px)}
+}
+@media(prefers-reduced-motion:reduce){
+ #tip.intro:after,#tipFree{animation:none;transform:translate(-50%,-50%)}
+ #rigHint,#tip.intro,#tip.watch,#hud[data-phase=waiting] #location{animation-timing-function:steps(1,end)}
+}
+
 .supply-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
-#panel .tile{align-items:center;justify-content:center;padding:10px 3px;gap:7px;min-height:74px}
-#panel .tile svg{width:28px;height:28px}
-#panel .tile b{font-size:13px;letter-spacing:.06em}
-#panel .row{gap:12px;padding:13px 0}
-#panel .row strong{font-size:15.5px}
-#panel .row small{font-size:13px}
-#panel .row .btn,#panel .row .sub{min-width:44px;padding:8px 12px}
-#panel .row .btn .cash{min-width:40px}
-#panel .row button:last-child{margin-right:0}
-#panel .bar .back,#panel .bar .x{width:38px;height:38px}
 .menu-line,.item-pill,.menu-pic,.grade,.bait-fans,.guide>div,.species-row summary{display:flex;align-items:center;gap:6px}
 .menu-line{justify-content:center;flex-wrap:wrap;font-size:13px;font-weight:500;letter-spacing:.03em;margin:12px 0;line-height:1.6;color:#a9c0b8}
 .menu-line small{font-size:12px;color:#7f9993}
@@ -252,35 +371,12 @@ p{line-height:1.65;color:#a9c0b8;font-size:14px;margin:6px 0 12px}
 #panel .bait-fans canvas{width:clamp(34px,10.8cqw,48px)}
 .bait-fans{gap:3px}
 #panel .menu-pic canvas[data-fish]{width:100%}
-.species-row{border-bottom:1px solid rgba(233,222,196,.1)}
-.species-row .size-heading{margin:3px 0 7px;color:#8fa8a2}
 .size-guide{display:grid;grid-template-columns:repeat(var(--sizes,3),minmax(0,1fr));gap:5px}
 .size-guide>button{position:relative;display:grid;justify-items:center;gap:2px;padding:3px 0 8px;font-size:12.5px;letter-spacing:.04em}
 #panel .size-guide canvas[data-fish]{width:96%;max-width:130px}
 #panel .size-guide.unseen canvas{filter:brightness(0) drop-shadow(0 0 6px #cfdcd080);opacity:.5}
 .size-guide small{font-size:clamp(11.5px,3.3cqw,13.5px);color:#8fa8a2;white-space:nowrap}
 .species-row summary{cursor:pointer;list-style:none;padding:13px 0;gap:9px;line-height:1.26;font-weight:600;font-size:15px;letter-spacing:.03em}
-.species-row summary::-webkit-details-marker{display:none}
-.species-row summary small{margin-left:auto;white-space:nowrap;font-size:12.5px;color:#a9c0b8}
-.species-row summary>span>svg{color:#c9b07e;font-size:12px}
-.species-row summary>svg{color:#8fa8a2}
-.species-row[open] summary>svg{transform:rotate(180deg)}
-.species-row[open] summary{color:#e6c88e}
-.species-row[open] .menu-line{font-size:12.5px}
-#panel .choice.perk{display:flex;flex-direction:row;align-items:center;justify-content:start;gap:14px;padding:13px 14px}
-#panel .perk .menu-pic{color:#d8b878}
-#panel .perk>svg,.guide kbd{margin-left:auto}
-.perk small{display:block;margin-top:4px;color:#9db5ae}
-.guide>div{display:grid;grid-template-columns:20px 1fr auto;padding:12px 2px;gap:4px 12px;font-size:clamp(13.5px,3.8cqw,15px);line-height:1.5;font-weight:500;border-bottom:1px solid rgba(233,222,196,.08);letter-spacing:.02em}
-.guide small{grid-column:2/-1;font-size:12.5px;color:#8fa8a2;font-weight:400;line-height:1.6}
-.guide svg{font-size:18px;color:#d8b878}
-.guide kbd{min-width:42px;text-align:center;white-space:nowrap;color:#c9b07e;padding:3px 0;font:600 13px/1.2 system-ui;letter-spacing:.04em}
-@media(max-width:350px){#panel .row{gap:6px}.guide small{font-size:12px}#panel .supply-grid{gap:4px}#panel .menu-pic{width:36px;height:36px}#panel .grade svg{width:1em}#panel .item-pill{font-size:12px;gap:3px}#panel .species-row summary{gap:5px;font-size:14px}#panel .row strong{font-size:14px}}
-#panel [data-act="recipe"] svg,#panel [data-act="add"] svg:last-child,#panel [data-act="stir"] svg{width:30px;height:30px}
-#panel [data-act="recipe"].sub{opacity:.6}
-#panel [data-act="recipe"].btn{border-color:#d8b878;background:rgba(216,184,120,.14);transform:none;filter:none}
-#knead{appearance:none;width:44%;height:5px;border:0;background:#f0e5d055;overflow:hidden}
-#knead::-webkit-progress-bar{background:transparent}#knead::-webkit-progress-value{background:#d8b878}#knead::-moz-progress-bar{background:#d8b878}
 .inspect{position:absolute;right:5%;top:6%;width:15px;height:15px;opacity:.6}
 #study{position:absolute;inset:0;z-index:6;background:linear-gradient(#041a2277,transparent 25% 60%,#020e14cc)}
 .study-top{position:absolute;inset:calc(var(--safe) + 1.4%) 5% auto;display:flex;justify-content:space-between}
@@ -293,7 +389,6 @@ p{line-height:1.65;color:#a9c0b8;font-size:14px;margin:6px 0 12px}
 .study-size[aria-pressed=true]{color:#e6c88e;filter:none}
 .study-size small{font-size:clamp(11px,3.15cqw,14px);font-weight:400;font-variant-numeric:tabular-nums;white-space:nowrap;color:#9db5ae}
 @media(pointer:coarse){.guide kbd{display:none}}
-
 /* 托盘：木框铜角保留作为游戏的实体感；浮窗改成扁平深色面板。 */
 #overlay:has(#trays){align-items:center}
 /* 保留格子尺寸，并让滚动区域完整覆盖木框、铜角和配件浮窗。 */
@@ -354,14 +449,6 @@ p{line-height:1.65;color:#a9c0b8;font-size:14px;margin:6px 0 12px}
 #slotPages button:disabled{opacity:.18}
 @media(max-width:360px){.trayWrap{margin:0 -5%}.popAct{padding:0 9px;font-size:12px}#slotPages button{width:34px}}
 @media(max-height:680px){#slotPages{margin-top:2px;min-height:30px}.trayCase{padding:9px}}
-
-/* 设置：直角拨动开关与细线分隔的条目。 */
-.switch{position:relative;flex-shrink:0;width:44px;height:24px;padding:0;border-radius:2px;background:transparent;border:1px solid rgba(233,222,196,.3);transition:background .16s,border-color .16s}
-.switch i{position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:1px;background:#8ea6a0;transition:transform .16s,background .16s}
-.switch[aria-checked="true"]{background:rgba(216,184,120,.14);border-color:#d8b878}
-.switch[aria-checked="true"] i{transform:translateX(20px);background:#e6c88e}
-.chev{width:36px;height:36px;flex:none;color:#b9c8c1;opacity:.8;border-radius:2px}
-.chev svg{width:16px;height:16px}
 
 /* 手竿四槽装配台：左侧立竿小图，右侧漂座/钩位/线杯/摩擦片四槽（槽内带小样）；
    下方是部件卡（来源徽章＋格条；摩擦片卡的档位条可直接点选卸力档位），只留图标与刻度。 */
@@ -426,11 +513,6 @@ p{line-height:1.65;color:#a9c0b8;font-size:14px;margin:6px 0 12px}
 .rigHintInline{display:flex;align-items:center;gap:6px;margin-top:8px;padding:3px 0 3px 9px;border-left:2px solid rgba(216,184,120,.6);font-size:11px;line-height:1.45;font-weight:500;letter-spacing:.03em;color:#d9c8a4}
 .rigHintInline svg{flex:none;width:12px;height:12px;color:#d8b878}
 #trayPop.rig .pop-links{margin-top:8px;padding-top:6px}
-#panel .row small .rigGain,#panel .row small .rigCost{font-size:12.5px;margin-top:2px;letter-spacing:.02em}
-#panel .row small .rigGain{color:#d9c08e}
-#panel .row small .rigCost{color:#c49277}
-.rigRow .btn{max-width:132px;padding:8px 9px;gap:2px 5px;flex-wrap:wrap}
-.rigRow .btn .item-pill{padding:2px 4px;font-size:11.5px;gap:2px;color:#cbbd9d}
 /* 装配台打开时背包面板向上展开：托盘与四槽装配台同屏，面板高度随浮窗内容过渡 */
 #trays{transition:padding-bottom .16s ease-out}
 #overlay.bench #panel{max-height:calc(100% - var(--safe))}
@@ -450,23 +532,239 @@ p{line-height:1.65;color:#a9c0b8;font-size:14px;margin:6px 0 12px}
 .rodOn svg{width:13px;height:13px;color:#9fce8a}
 
 
-#panel .bait-fans{flex-wrap:wrap}
-.ports{display:grid;gap:7px;padding:4px 0 12px}
-.coast{display:grid;grid-template-columns:18px repeat(3,minmax(0,1fr));gap:5px}
-.coast>b{grid-row:span 2;writing-mode:vertical-rl;align-self:center;letter-spacing:.35em;font-size:11px;color:#afd4c9}
-#panel .port{min-width:0;min-height:42px;padding:0 3px;background:linear-gradient(160deg,color-mix(in srgb,var(--sea) 37%,#19363a),#0e272e);display:flex;align-items:center;justify-content:center;gap:4px;color:#e1eee2;font-size:14px;font-weight:600;position:relative;clip-path:polygon(5px 0,100% 0,100% calc(100% - 5px),calc(100% - 5px) 100%,0 100%,0 5px)}
-#panel .port small{font-size:10px;opacity:.8;font-variant-numeric:tabular-nums}
-#panel .port svg{width:10px;position:absolute;left:2px;top:2px}
-#panel .chosen{background:#edcd90;color:#123136}
-.zoneName{display:flex;align-items:center;gap:9px;font:700 21px serif;color:#ffebbd}
-.zoneName small{font:12px sans-serif;color:#bad4ca}
-#panel .oldLake{margin-left:auto;font-size:12px;color:#efcd8b;padding:8px 4px}
-.fieldNote{color:#bbd3c8;font-size:13px;line-height:1.65;margin:4px 0 9px;white-space:normal}
-.fieldNote b{color:#ebcd95}
-.school{display:flex;align-items:center;gap:2px;padding:6px 0 10px;border-bottom:1px solid #b0dfd32b}
-.school canvas{width:0;flex:1;min-width:0;height:auto;max-width:70px}
-#panel .species-row summary>span{min-width:0;overflow-wrap:anywhere}
-@media(max-width:365px){#panel .port{font-size:12px;gap:2px}#panel .species-row summary{font-size:13px;gap:5px}}
+.rack h3{position:relative;display:flex;align-items:center;gap:12px;margin:0 0 .8cqh}
+.rack h3:after{position:static;flex:1;background:linear-gradient(90deg,#a5d6c238,transparent)}
+.rack{margin-bottom:1.8cqh}
+.rack>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.stock{position:relative;flex-direction:column;padding:1.15cqh 0;gap:.65cqh;clip-path:var(--cut)}
+.stock i{display:grid;place-items:center;width:100%}
+.stock i svg{width:clamp(36px,min(7cqh,14cqw),79px);height:clamp(36px,min(7cqh,14cqw),79px);filter:drop-shadow(0 4px 3px #0007)}
+.stock i svg:not(.ware){transform:scale(.83)}
+.stock sup{position:absolute;right:4px;top:4px;font-size:11px;font-weight:600;text-shadow:0 1px 3px #000}
+.stock small{min-height:18px;font-weight:600;font-size:13px;letter-spacing:.04em}
+.stock small>svg{color:var(--foam)}
+.stock .cash svg{width:15px;height:15px}
+.stock[aria-pressed=true]{background:radial-gradient(ellipse at 50% 56%,#e7bd5861,#ffdf8912 82%),linear-gradient(180deg,transparent,#e5c76917);color:#ffe6aa}
+.stock[aria-pressed=true]:after{content:"";position:absolute;inset:auto 0 0;height:2px;background:linear-gradient(90deg,transparent,#ffdd99,transparent)}
+.trade,.buildSlot{display:flex;gap:10px;align-items:center}
+.trade{min-height:112px;margin-top:4px;padding:15px 0 4px;position:sticky;bottom:-5px;background:linear-gradient(#09252df7,#061d26);border-top:1px solid #d9bf8244;z-index:1}
+.trade strong{font:700 clamp(17px,4.7cqw,23px) var(--song);display:block}
+.trade small{display:block;color:var(--mist);font-size:12px;margin:4px 0}
+.trade div .warning,.needs .missing{color:#f1a580}
+.trade p,.buildSlot p{font-size:13px;color:var(--foam)}
+.trade .btn,.buildSlot .btn{margin-left:auto;flex-shrink:0;font-size:15px}
+.trade .btn .cash svg{width:18px;height:18px}
+.buildSlot{position:relative;padding:clamp(12px,2.3cqh,24px) 0;gap:6px}
+.buildSlot p{font-size:12px;margin:4px 0}
+.buildSlot .ware{width:13%;height:auto}
+.buildSlot .btn{padding:7px 10px}
+.needs{display:flex;flex-wrap:wrap;gap:6px;font-size:11.5px;color:var(--mist)}
+.needs svg{margin-right:3px}
+.benchPick,.flavors{display:flex;align-items:center;justify-content:center;gap:10%;margin-bottom:2cqh}
+.benchPick button,.flavors button{min-height:46px;font-size:15px;position:relative;padding:0 10px;color:var(--mist)}
+.benchPick [aria-pressed=true],.flavors [aria-pressed=true]{color:var(--gold)}
+.flavors{margin-top:4cqh}
+.flavors svg{width:28px;height:28px}
+.flavors [aria-pressed=false]{opacity:.62}
+.flavors [aria-pressed=true]{background:#d2a65d1f;clip-path:var(--cut)}
+#bowl{width:100%;height:auto;touch-action:none;cursor:grab;filter:drop-shadow(0 7px 10px #0004);margin:2cqh 0}
+#panel .supply-grid .item-pill{flex-wrap:wrap}
+#knead{appearance:none;width:34%;height:5px;background:#08282f45;border:0}
+#knead::-webkit-progress-bar{background:transparent}#knead::-webkit-progress-value{background:#0f4848}
+@media(max-height:690px){.rack{margin-bottom:8px}.stock{padding:6px 0}.stock i svg{height:38px;width:38px}.trade{min-height:88px;padding-top:8px}.trade .btn{font-size:13px;padding-inline:10px}}
+
+/* 钓具与渔获 · 刻线格与下方详情 */
+#menuBody:has(#trays){padding-inline:5%;margin-inline:-5%;overflow-anchor:none}
+#trays{--foam:#a6dac7;--stitch:#94c2ba40;transition:none;color:var(--ivory)}
+.caseTools,.caseTools>span,#trayRest,.caseWeight{display:flex;align-items:center;gap:7px}
+.caseTools{min-height:46px;gap:clamp(4px,2.7cqw,15px);color:var(--mist);font-size:13px;font-weight:550}
+.caseTools>span{margin-right:auto;white-space:nowrap;font-variant-numeric:tabular-nums}
+.caseTools>span svg{font-size:17px}
+.caseTools>button,#trayRest>button:not(.hot){min-height:44px;gap:5px;font-size:14px;background:none;color:var(--gold);padding-inline:3px}
+.caseTools>button svg{font-size:16px}
+#trays #slotPages{margin:0;gap:0}
+#trays #slotPages button{width:36px;height:42px;color:var(--ivory);background:none}
+#trays #slotPages b{min-width:28px;font-size:13px;letter-spacing:.03em}
+#trays .trayWrap{margin:3px 0 0}
+#trays .trayCase{padding:0;border-radius:0;box-shadow:none;background:none}
+#trays .trayCase:before{inset:-3px;background:
+ linear-gradient(var(--gold) 0 0) left top / 13px 1px,
+ linear-gradient(var(--gold) 0 0) left top / 1px 13px,
+ linear-gradient(var(--gold) 0 0) right top / 13px 1px,
+ linear-gradient(var(--gold) 0 0) right top / 1px 13px,
+ linear-gradient(var(--gold) 0 0) left bottom / 13px 1px,
+ linear-gradient(var(--gold) 0 0) left bottom / 1px 13px,
+ linear-gradient(var(--gold) 0 0) right bottom / 13px 1px,
+ linear-gradient(var(--gold) 0 0) right bottom / 1px 13px;
+ background-repeat:no-repeat;opacity:.86;border-radius:0}
+#trays #gridTray{--seam:#a7cfc533;border-radius:0;box-shadow:inset 1px 1px #a7cfc52e,inset 0 0 44px #010c1266;
+ background:linear-gradient(152deg,#10313aab,#071b23ce),repeating-linear-gradient(135deg,#cffff50a 0 1px,transparent 1px 6px)}
+#gridTray i.occupied{box-shadow:none}
+#gridTray .piece{--base:#19505b;background:linear-gradient(150deg,#ffffff09,#0000001f),color-mix(in srgb,var(--base) 49%,#0d2129);box-shadow:inset -1px -1px #02171c,inset 1px 1px #b1d7ca2e}
+#gridTray .piece.supply{--base:#434b42;color:#e9d1a5}
+#gridTray .piece.tool{--base:#394c48}
+#gridTray .piece.lure{--base:#225150}
+#gridTray .piece.r1{--base:#186456}
+#gridTray .piece.r2{--base:#365687}
+#gridTray .piece.r3{--base:#8a5b25}
+#gridTray .piece:hover{background-color:#315550}
+#gridTray .piece[aria-pressed=true]{background:linear-gradient(145deg,#62583a,#3c4335);box-shadow:inset 0 0 0 1.5px var(--gold),inset 0 0 12px #ffdc823b}
+#gridTray .piece[aria-pressed=true]>:is(canvas,svg){filter:drop-shadow(0 3px 3px #0b141988)}
+#gridTray .piece[data-qty]:before{content:attr(data-qty);position:absolute;bottom:2px;right:4px;color:#f4ebda;z-index:1;text-shadow:0 1px 2px #011821,1px 0 2px #011821;font:600 clamp(10px,2.9cqw,13px)/1.2 system-ui;pointer-events:none}
+#gridTray .piece.held:after,#gridTray .piece.baitOn:after{content:"";position:absolute;left:5px;top:5px;transform:rotate(45deg);width:6px;height:6px;border-radius:0;background:#ffe29c;box-shadow:0 0 0 2px #182723,0 0 0 3px #f6d99587;pointer-events:none}
+#gridTray .piece.dragging{background:none;box-shadow:none;z-index:10}
+#gridTray .piece .stored-rod{width:100%;height:100%}
+#gridTray .piece .stored-rod,#gridTray .piece>svg{filter:drop-shadow(0 3px 2px #05171ecc)}
+#trays #trayEmpty{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;background:radial-gradient(ellipse 42% 25% at center,#081d26 39%,transparent)}
+#trayEmpty svg{font-size:31px;color:#91b9b0}
+.caseInfo{padding:12px 0 0;min-height:136px}
+#trays:has(.aquatic) .caseInfo{min-height:119px}
+#trays:has(#trayEmpty:not([hidden])) .caseInfo{display:none}
+#trayRest{justify-content:space-between;min-height:67px;color:var(--ivory);font-size:15px;letter-spacing:.02em}
+#trayRest>button:not(.hot){gap:7px;color:var(--ivory)}
+#trayRest>button:not(.hot) svg,#trayRest .caseWeight svg{font-size:21px;color:var(--gold)}
+#trayRest>button[data-act=bait] svg:last-child{font-size:13px}
+#trays #trayPop,#trays #trayPop.rig{position:relative;z-index:auto;padding:3px 0 0;margin:0;width:100%;max-width:none;border:0;border-radius:0;background:none;box-shadow:none;animation:none;color:var(--ivory)}
+#trayPop .pop-head{gap:8px;color:var(--ivory);font-size:clamp(17px,5cqw,22px);font-family:"Songti SC","STSong","SimSun",serif}
+#trayPop .pop-head>svg{width:26px;height:26px;color:var(--gold)}
+#trayPop .pop-n{font:600 14px system-ui;color:var(--gold)}
+#trayPop .pop-meta{font-size:13px;color:var(--mist);margin-top:4px}
+#trayPop .pop-meta b{color:#ffb083}
+#trayPop .pop-acts{align-items:center;gap:5px;margin-top:9px}
+#trayPop .popAct,#trayRest .popAct{min-height:43px;font-size:14px;gap:6px;padding:0 clamp(8px,3cqw,15px)}
+#trayPop .popAct:not(.hot){border:0;background:none;color:var(--mist);padding:0 7px}
+#trayPop .popAct svg{width:17px;height:17px}
+#trayPop .popAct.hot,#trayPop .worn{margin-left:auto}
+#trayPop .popAct.worn{color:var(--foam);opacity:1}
+#trayPop .rodCard,#trayPop .rodFig,#trayPop .rigRod,#trayPop .rigTip,#trayPop .rigCard,#trayPop .rigIco,#trayPop .rigSrc,#trayPop .rodTag{border:0;border-radius:0;background:none;padding:0}
+#trayPop .rodCard{margin:0;align-items:center;gap:11px}
+#trayPop .rodTag{color:var(--foam);font:500 12px system-ui}
+#trayPop .rodFig{width:39px;height:65px;background:radial-gradient(ellipse,#5d946437,transparent 70%)}
+#trayPop .rodFig .stored-rod{transform:rotate(27deg);height:72px}
+#trayPop .rodTxt{flex:1}
+#trayPop summary{display:flex;gap:6px;align-items:center;min-height:37px;cursor:pointer;list-style:none;color:var(--mist)}
+#trayPop summary::-webkit-details-marker{display:none}
+#trayPop details[open] summary svg:last-child{transform:rotate(180deg)}
+#trayPop .rodTxt p{font-size:13px;color:var(--mist)}
+#trayPop .rigArt{height:106px;width:57px}
+#trayPop .rigRod{background:radial-gradient(ellipse,#488c842c,transparent 74%)}
+#trayPop .rigSlot{min-height:49px;border:0;padding:6px 7px;border-radius:0;gap:4px;background:linear-gradient(105deg,#2b524f9c,#20414366);box-shadow:inset 2px 0 #8bc9b58c}
+#trayPop .rigSlot.base{background:#81c7b70d;box-shadow:inset 2px 0 #7bb4ac42}
+#trayPop .rigSlot.on,#trayPop .rigSlot.want,#trayPop .rigSlot.drop{background:linear-gradient(105deg,#76644299,#3c43359c);box-shadow:inset 2px 0 var(--gold);animation:none}
+#trayPop .rigSlot.want,#trayPop .rigSlot.drop{outline:1px solid var(--gold);outline-offset:-1px}
+#trayPop .rigSlot.drop{background:#6c784e}
+#trayPop .rigSlot .rigIco{display:none}
+#trayPop .rigSlot .rigSw{order:-1;width:24px;height:24px}
+#trayPop .rigSlot small{font-size:10px;color:var(--mist)}
+#trayPop .rigSlot b{font-size:12px;color:var(--ivory);white-space:normal;line-height:1.35}
+#trayPop .rigTip{font-size:12px;color:var(--mist);min-height:25px}
+#trayPop .rigCard{margin-top:6px}
+#trayPop .rigCardHead b{font-size:15px}
+#trayPop .rigUnload{min-height:36px;border:0;color:var(--gold);font-size:13px}
+#trayPop .rigStat i{width:auto;font-size:12px}
+#trayPop .rigStat s{height:5px;border-radius:0}
+#trayPop .rigStat.up s.on{background:var(--foam)}
+#trayPop .rigStat.up i{color:var(--foam)}
+#trayPop .rigRange button,#trayPop .rigRange i{border:0;border-radius:0;font-size:13px}
+#trayPop .rigRange button{height:39px}
+#trayPop .rigRange .cur{background:var(--gold);color:var(--ink)}
+#trayPop .rigHeld{font-size:11.5px;color:var(--mist)}
+#trayPop .rodSwitch{border:0;padding:0;gap:5px;min-height:42px}
+#trayPop .rodOn{color:var(--foam);font-size:13px}
+@media(max-width:365px){
+ #trayPop .rigSlot b{font-size:11px}
+ #trayPop .rigSlot .rigSw{width:18px;height:18px}
+ #trayPop .popAct,#trayRest .popAct{font-size:13px;gap:4px}
+ #trayPop .rigHeld{max-width:65px}
+ #trayPop .rigRod{width:37px}
+ #trayPop .rigArt{width:42px}
+ #trays .caseTools{gap:5px;font-size:12px}
+ #trays .caseTools button{font-size:13px;padding:0}
+ #trays #slotPages button{width:29px}
+}
+@media(max-height:670px){#trays .caseInfo{padding-top:7px;min-height:104px}#trays .caseTools{min-height:39px}#trayPop .rigSlot{min-height:42px}#trayPop .rigArt{height:90px}}
+
+/* 航图与鱼谱 */
+.chartMap,.fieldBook{--chartMuted:#abc5bd;--hair:rgba(216,207,166,.16);color:var(--ivory);font-variant-numeric:tabular-nums}
+.chartView{width:100%;position:relative;isolation:isolate;display:flex;align-items:end;aspect-ratio:2.94;min-height:98px;overflow:hidden;clip-path:polygon(0 8px,8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%)}
+.chartView canvas,.chartView:before{position:absolute;inset:0;width:100%;height:100%;z-index:-2;object-fit:cover;object-position:50% 66%}
+.chartView:before{content:"";z-index:-1;background:linear-gradient(90deg,#06191fe8 0%,#071b2370 42%,transparent 74%),linear-gradient(0deg,#081c25ca,transparent 44%)}
+.chartView>div{padding:0 0 4.4% 5%;text-shadow:0 1px 4px #0c2029}
+.chartView strong,.chartView small{display:block}
+.chartView strong{font:700 clamp(23px,6.6cqw,32px)/1.2 "Songti SC","SimSun",serif;letter-spacing:.18em;color:#fff2d3}
+.chartView small{font-size:12px;color:#cce3d8;margin-top:6px;letter-spacing:.09em}
+.chartTale{color:#d6c8a6;font-size:clamp(12px,3.4cqw,14px);letter-spacing:.025em;text-align:center;line-height:1.45;padding:10px 0}
+.chartCoast{display:grid;grid-template-columns:24px repeat(3,minmax(0,1fr));align-items:center;gap:0 3px;border-top:1px solid var(--hair);padding:3px 0}
+.chartCoast b{display:grid;grid-row:span 2;place-items:center;justify-self:start;writing-mode:vertical-rl;letter-spacing:.25em;color:var(--mist);font-size:12px;font-weight:500;line-height:1}
+#panel .inlet{font-size:clamp(13px,3.85cqw,17px);font-weight:550;letter-spacing:.08em;min-height:41px;position:relative;gap:4px;padding:0;color:#d0e1d9;white-space:nowrap}
+#panel .inlet svg{position:absolute;left:4%;width:12px;height:12px;color:var(--gold)}
+#panel .inlet[aria-pressed=true]{color:var(--gold);background:linear-gradient(90deg,transparent,#c4aa6338,transparent)}
+#panel .inlet[aria-pressed=true]:after{position:absolute;content:"";bottom:2px;left:50%;width:5px;height:5px;transform:translateX(-50%) rotate(45deg);background:currentColor}
+.inlet small{font-size:10px;letter-spacing:0;opacity:.77}
+.chartHaul{display:flex;gap:7px;align-items:center;border-top:1px solid var(--hair);padding:4px 0}
+.chartHaul>span{flex:1;min-width:0;display:flex;flex-wrap:wrap;justify-content:center;align-items:center}
+#panel .chartHaul canvas[data-fish]{width:19.7%;height:auto;max-width:57px;margin:-1px 0}
+#panel .chartClassic{font-size:12px;color:var(--mist);min-height:42px;padding:0 4px;gap:4px;white-space:nowrap}
+#panel .chartClassic.active{color:var(--gold)}
+.chartClassic svg{width:15px}
+.chartRoutes{padding:1px 0}
+#panel .chartTrip{width:100%;padding:10px 0;min-height:59px;text-align:left;display:grid;grid-template-columns:30px 1fr minmax(65px,21%);gap:10px;border-top:1px solid var(--hair)}
+.chartTrip i{display:grid;place-items:center;color:var(--mist)}
+.chartTrip i svg{width:23px;height:23px;stroke-width:1.5}
+.chartTrip strong,.chartTrip small{display:block;line-height:1.4}
+.chartTrip strong{font-size:15px;letter-spacing:.06em}
+.chartTrip small{color:var(--chartMuted);font-size:12px;font-weight:450;letter-spacing:.01em;margin-top:1px}
+.chartTrip b{font-size:14px;color:var(--gold);display:flex;align-items:center;justify-content:center;gap:4px;min-height:36px;letter-spacing:.07em}
+.chartTrip.trip0 b{background:linear-gradient(115deg,#fff1c2,#e1b877);color:var(--ink);clip-path:var(--cut)}
+.chartTrip.trip1 b,.chartTrip.trip1 i{color:#f8b595}
+.chartTrip.trip1 b svg{width:14px}
+.chartTrip.trip1 small{color:#e4bba6}
+.chartReset{display:flex;align-items:center;justify-content:center;gap:6px;color:var(--chartMuted);font-size:12px;margin:6px 0 0}
+.fieldHead{position:relative}
+.fieldHead summary{display:block;position:relative;cursor:pointer;list-style:none}
+.fieldHead summary::-webkit-details-marker{display:none}
+.fieldHead .chartView{min-height:87px;justify-content:center;align-items:center;aspect-ratio:3.9}
+.fieldHead .chartView>div{text-align:center;padding:0 0 8px;text-shadow:0 1px 9px #03171d}
+.fieldHead .chartView:before{background:linear-gradient(95deg,#0719225a,#081b24aa,#0719225a)}
+.fieldHead .chartView strong{font-size:21px;letter-spacing:.14em}
+.fieldHead .chartView small{font-size:11px}
+.fieldHead summary>svg{position:absolute;bottom:3px;left:calc(50% - 8px);width:16px;color:var(--gold)}
+.fieldHead details[open] summary>svg{transform:rotate(180deg)}
+#panel .fieldHead .inlet{font-size:14px;letter-spacing:.01em}
+.fieldHead .inlet svg{display:none}
+#panel .fieldHead>button{width:46px;height:70px;position:absolute;top:clamp(0px,calc(11.5cqw - 35px),100px);color:var(--ivory);filter:drop-shadow(0 1px 3px #061c23)}
+.fieldHead>button svg{width:21px;height:21px;stroke-width:2}
+.chartPrev{left:0}.chartNext{right:0}
+.chartPrev svg{transform:rotate(90deg)}.chartNext svg{transform:rotate(-90deg)}
+.fieldStats,.fieldLine,.fieldSeason,.fieldMats{display:flex;align-items:center;justify-content:space-between;gap:5px;color:var(--chartMuted);font-size:13px;line-height:1.5;flex-wrap:wrap}
+.fieldStats{padding:13px 2px 12px;border-bottom:1px solid var(--hair)}
+.fieldStats span,.fieldLine>span,.fieldSeason span,.fieldMats span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.fieldStats span svg,.fieldLine svg,.fieldMats>svg,.fieldSeason>svg{color:var(--gold)}
+#panel .fieldBook .species-row summary{padding:4px 2px;min-height:67px;gap:7px;color:var(--ivory)}
+#panel .fieldBook .species-row[open] summary{color:var(--gold)}
+#panel .fieldBook .species-row summary canvas[data-fish]{width:27%;max-width:120px;height:auto;filter:drop-shadow(0 3px 2px #031721a6)}
+.fieldBook .species-row summary>span{flex:1;display:grid;justify-items:start;gap:5px}
+.fieldBook .species-row summary i{color:var(--mist);font-size:12px}
+.fieldBook .species-row summary small{display:flex;gap:3px;align-items:center;font-size:12px;color:#edd29a}
+.fieldBook .species-row section{padding:6px 4px 12px;background:linear-gradient(180deg,transparent,#52838019,transparent)}
+.fieldBook .species-row p{margin:4px 0 7px;color:var(--chartMuted);font-size:13px}
+.fieldSeason{justify-content:flex-start;color:#e4ce9e}
+.fieldSeason span{margin-left:auto;color:var(--mist)}
+.fieldLine{padding:6px 0}
+.fieldMats{font-size:12px;padding-top:8px}
+#panel .fieldBook .fieldMats span{font-size:12px;gap:2px;padding:0}
+#panel .fieldBook .size-guide button{min-width:0;font-size:12px;color:#ebe4d0}
+#panel .fieldBook .size-guide small{font-size:clamp(10px,3cqw,12px);letter-spacing:0}
+#panel .fieldBook .size-guide small:after{content:" kg"}
+#panel .fieldBook .size-guide.unseen canvas{filter:brightness(.52) saturate(.8);opacity:1}
+#panel .fieldBook .size-guide .inspect{color:var(--mist)}
+@media(max-width:360px){
+ #panel .fieldHead .inlet{font-size:12px}
+ .chartCoast{grid-template-columns:18px repeat(3,minmax(0,1fr))}
+ #panel .chartTrip{grid-template-columns:23px 1fr 61px;gap:7px}
+ #panel .fieldBook .species-row summary{font-size:13px;gap:5px}
+ #panel .fieldBook .size-guide small{font-size:10px}
+}
 </style>
 </head>
 <body>
@@ -4247,18 +4545,29 @@ const scene=$('scene'),ctx=scene.getContext('2d',{alpha:false});
 if(State.P.muted)audio.set(false);
 let W=0,H=0,R=1,T=0,mainTimer=0,refreshBack=true,toastTimer=0,lastFrame=-1,lastClimate=-9;
 const has=State.has,current=State.current;
-function toast(text,ms=1850){clearTimeout(toastTimer);$('toast').innerHTML=text;$('toast').hidden=false;toastTimer=setTimeout(()=>$('toast').hidden=true,ms)}
+function toast(text,ms=1850){
+ const el=$('toast');
+ clearTimeout(toastTimer);
+ // 失败时只报原因，换装备的建议留给装配台。
+ const lost=/断线了|钩被拉直|脱钩了|线杯见底|摩擦片过热/.test(text);
+ el.dataset.tone=lost?'warn':'';
+ el.innerHTML=lost?text.split(' · ')[0]:text.replace('提竿晚了，鱼跑了，继续等下一口','提竿晚了，等下一口');
+ el.hidden=false;toastTimer=setTimeout(()=>el.hidden=true,ms)
+}
 function buzz(n){try{if(navigator.vibrate)navigator.vibrate(n)}catch{}}
 function showClimate(){
  let sym=State.E.weather==='晴'?'sun':State.E.weather==='多云'?'cloud':State.E.season==='冬'?'snow':'rain';
  const part=DayNight.phase();
- $('climate').innerHTML=icon(sym)+'<span>'+State.E.weather+' · '+State.E.season+' · '+part+'</span>';
+ const moon=part==='夜晚'&&sym==='sun';
+ const sky=moon?'<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M18 17A11 11 0 0 1 7 2a10.5 10.5 0 1 0 14 14z"/></svg>':icon(sym);
+ $('climate').innerHTML=sky+'<span>'+State.E.season+' · '+part+'</span>';
  $('location').setAttribute('aria-label',State.E.site+' · '+State.E.season+'季 · '+State.E.weather+' · '+part+'（中国时间 '+DayNight.clock()+'）· '+State.E.depth+' 米，切换钓场');
 }
 function showCue(key,value,label){
  let el=$('tip');
  if(key==='distance')State.S.cueUntil=T+1.35;
  if(el.className!==key||key==='distance'){
+ if(key==='watch')value=rodNow().reel?'看漂，等咬钩':'看竿尖，等线绷紧';
  el.className=key;el.innerHTML=value;el.setAttribute('aria-label',label)
  }
  el.hidden=!key;
@@ -4282,16 +4591,17 @@ function sync(){
  $('settings').innerHTML=icon('cog');
  // 鱼篮图标上方不再显示数量数字；数量只保留在屏幕阅读器的 aria-label 里。
  $('basketBtn').setAttribute('aria-label','鱼篮，'+State.P.basket.length+' 条鱼');
- // 抛竿前的一句话提醒：只在搭配有冲突或取舍时贴着湖面上沿显示，均衡搭配不出现。
+ // 首次使用竹竿提醒长等待。装备提示只在抛竿前短暂出现。
  const hintEl=$('rigHint');
- if(ready){const h=rigHint();if(hintEl.textContent!==h)hintEl.textContent=h;hintEl.hidden=!h}
- else hintEl.hidden=true;
+ const hint=ready?(reel?rigHint():!Rules.didCast?'约 12 分钟一口 · 背包可换竿':''):'';
+ if(hintEl.textContent!==hint)hintEl.textContent=hint;
+ hintEl.hidden=!hint;
  let b=ready?State.P.bait:State.S.castingBait;
  $('pressure').hidden=!fight;
  $('advice').hidden=!fight;
  $('conditions').hidden=!ready;
  if(p==='bite')qteHUD();
- if(ready&&!State.P.total&&!Rules.didCast)showCue('intro',icon('tap'),'轻点水面抛竿');
+ if(ready&&!State.P.total&&!Rules.didCast)showCue('intro','轻点抛竿','轻点水面抛竿');
  else showCue('','','');
  if(fight)battleHUD();
  const tags=[];
@@ -4378,10 +4688,12 @@ function battleHUD(){
  const dragBtn=$('hudDrag');if(dragBtn.dataset.heat!==heatState)dragBtn.dataset.heat=heatState;
  // Only exceptional events interrupt the water view. Normal cues live on the rod.
  let msg='';
- if(S.follow)msg='大鱼追来 · 松手 1 秒换钓';
+ if(S.follow)msg='大鱼抢钩 · 松手 1 秒';
  else if(S.age<S.noticeUntil&&S.notice)msg=S.notice;
- else if(S.stamina>0&&S.maxDistance-S.distance<3)msg='线快放完了 · 快收线';
- else if(S.stamina>0&&heat>=.62)msg='摩擦片发烫 · 再打滑就要过热跑鱼';
+ else if(S.stamina>0&&S.maxDistance-S.distance<3)msg='余线不足 · 收线';
+ else if(S.stamina>0&&heat>=.62)msg='摩擦片发烫';
+ const tone=heat>=.62||S.maxDistance-S.distance<3?'amber':'';
+ if(advice.dataset.tone!==tone)advice.dataset.tone=tone;
  if(advice.textContent!==msg)advice.textContent=msg;
  advice.hidden=!msg
 }
@@ -4391,9 +4703,9 @@ function showLanded(f,record,flee){
  const sp=species[f.id];
  $('landed').removeAttribute('data-struggle');
  $('landed').innerHTML=`<div class="title"><div class="stars" role="img" aria-label="${rarity[sp.rarity]}">${icon('star').repeat(sp.rarity+1)}</div>
- <h1>${sp.name}${record&&!flee?badge('trophy','个人纪录'):''}</h1></div>
- <div class="stats"><p class="holdWarn" aria-live="polite">${flee?'':'鱼在拼命挣扎，快放进鱼篮！'}</p><div class="values" data-size="${bodyTier(f)}"><b>${bodyLabel(f)}</b><span aria-label="重量 ${f.kg} 千克">${icon('weight')}${f.kg.toFixed(2)} <small>kg</small></span><span aria-label="预计售价 ${f.price} 币">${cash(f.price)}</span></div>
- <button class="primary" data-act="keep" aria-label="放入鱼篮" ${flee?'disabled':''}>${icon(flee?'waves':'stash')}</button></div>`
+ <h1>${sp.name}</h1>${record&&!flee?'<div class="record">'+icon('trophy')+'新纪录</div>':''}</div>
+ <div class="stats"><p class="holdWarn" aria-live="polite">${flee?'':'快入篮，鱼要跑了！'}</p><div class="values" data-size="${bodyTier(f)}"><b>${bodyLabel(f)}</b><span aria-label="重量 ${f.kg} 千克">${f.kg.toFixed(2)} <small>kg</small></span><span aria-label="预计售价 ${f.price} 币">${cash(f.price)}</span></div>
+ <button class="primary hot" data-act="keep" aria-label="放入鱼篮" ${flee?'disabled':''}>${flee?icon('waves'):icon('stash')+'放入鱼篮'}</button></div>`
 }
 function showEscape(){
  $('landed').removeAttribute('data-struggle');
@@ -4432,7 +4744,7 @@ function qteHUD(){
  $('qClock').style.setProperty('--left',clamp(1-State.S.age/State.S.limit));
  $('qte').dataset.state=miss?'miss':win?'in':'seek';
  const between=q.hits>0&&q.hits<need;
- const txt=miss?q.feedback:between?'刺中了！等指针再进绿区，再点一下':'指针转进绿区时点击屏幕提竿';
+ const txt=miss?'错过了，再找绿区':between?'入绿再点一下':'指针入绿，轻点';
  if($('qCaption').textContent!==txt)$('qCaption').textContent=txt;
  const lit=q.hits;
  [...steps.children].forEach((el,i)=>el.tagName==='I'&&el.classList.toggle('hit',i<lit));
@@ -4532,123 +4844,204 @@ function shopSymbol(i){const g=shopGoods[i];return g[3]==='bait'?baitIcon(g[4]):
 
 // 每种页面返回 {title, html, coins?, back?}；未知页面返回 null，由路由层关闭菜单。
 // state 携带菜单层的临时数据：{mix: 制饵进度, offers: 强化候选}。
+// 航图与图鉴只绘制选中海域，复用游戏的低多边形场景。
+function paintChart(canvas){
+ const region=Number(canvas.dataset.chart),env=State.E;
+ const view={...env,region,kind:0,seed:region===env.region?env.seed:4242,rain:0,cloud:0};
+ const pen=canvas.getContext('2d');
+ pen.save();
+ pen.translate(0,-42);
+ drawLake(pen,canvas.width,720,17,view,null);
+ pen.restore()
+}
+function chartIds(region){
+ return waters[region]?.ids||[0,1,2,3,4,5,6,7]
+}
 function waterPicker(current,book){
- const z=waters[current],act=book?'browse':'zone';
+ const zone=waters[current],act=book?'browse':'zone';
  const cell=(v,i)=>{
-  const count=v.ids.filter(id=>State.P.records[id]).length;
-  const mark=!book&&State.E.region===i?icon('pin'):'';
-  return button(act,mark+v.site+'<small>'+(book?count+'/':'')+v.ids.length+'</small>',
-   'port'+(i===current?' chosen':''),i,false,v.site+' · '+v.name).replace('<button ', '<button style="--sea:'+v.water+'" ')
+  const count=v.ids.filter(id=>State.P.records[id]).length,active=i===current;
+  const pin=State.E.region===i?icon('pin'):'';
+  const tally=book?'<small>'+count+'/'+v.ids.length+'</small>':'';
+  return '<button class="inlet" data-act="'+act+'" data-v="'+i+'" aria-pressed="'+active+'" aria-label="'+v.site+'，'+v.name+(book?'，已收集 '+count+' 种':'')+'">'+pin+v.site+tally+'</button>'
  };
- const group=(k,label)=>'<div class="coast"><b>'+label+'</b>'+waters.slice(k,k+6).map((v,j)=>cell(v,k+j)).join('')+'</div>';
- const extra=button(act,'经典钓场','oldLake'+(!z?' chosen':''),-1);
- return '<div class="ports">'+group(0,'淡水')+group(6,'海洋')+'</div><div class="zoneName">'+
-  (z?z.site+'  <small>'+z.name+'</small>':'旧日钓点')+extra+'</div>'+
-  (book?'':'<div class="fieldNote">'+(z?z.tale:'老朋友还在。黑鱼和金色鲤鱼都认得你。')+'</div>')
+ const group=(k,label)=>'<div class="chartCoast"><b>'+label+'</b>'+waters.slice(k,k+6).map((v,j)=>cell(v,k+j)).join('')+'</div>';
+ const hero='<div class="chartView"><canvas width="640" height="248" data-chart="'+current+'" aria-hidden="true"></canvas><div>'+
+  '<strong>'+(zone?zone.site:'旧日湖')+'</strong><small>'+(zone?zone.name:'经典钓场')+'</small></div></div>';
+ const old=button(act,icon('rewind')+' 经典钓场','chartClassic'+(!zone?' active':''),-1);
+ const menu='<div class="chartList">'+group(0,'淡水')+group(6,'海洋')+'</div>';
+ if(book){
+  // 默认收起分区表，常用的相邻大区可直接翻页。
+  const prev=current===-1?waters.length-1:current-1,next=current>=waters.length-1?-1:current+1;
+  return '<div class="fieldHead"><details><summary>'+hero+icon('down')+'</summary>'+menu+old+'</details>'+
+   button('browse',icon('down'),'chartPrev',prev,false,'上个水域')+button('browse',icon('down'),'chartNext',next,false,'下个水域')+'</div>'
+ }
+ return hero+'<div class="chartTale">'+(zone?zone.tale:'老朋友还在。黑鱼和金色鲤鱼都认得你。')+'</div>'+menu+
+  '<div class="chartHaul"><span>'+chartIds(current).map(i=>smallFish(i)).join('')+'</span>'+old+'</div>'
+}
+function mapContent(region){
+ const zone=waters[region],modes=[
+  ['野钓区',zone?.range||'经典鱼种','出发'],
+  ['保护区','巡查没收钓具、鱼获 · 罚 35 币',icon('warn')+' 前往'],
+  ['收费钓场','每分钟 5 币 · 偶有空塘',cash(15)],
+  ['大鱼试钓场','全水域 · 仅大型鱼','试钓']
+ ];
+ const rows=modes.map(([name,sub,label],i)=>{
+  const price=i===2?'入场 15 币，':'';
+  return button('travel','<i>'+siteBadge(i)+'</i><span><strong>'+name+'</strong><small>'+sub+'</small></span><b>'+label+'</b>',
+   'chartTrip trip'+i,i,i===2&&State.P.coins<15,'进入'+name+'，'+price+sub)
+ }).join('');
+ return '<div class="chartMap">'+waterPicker(region,false)+'<div class="chartRoutes">'+rows+'</div>'+
+  (State.E.perks.length?'<div class="chartReset">'+icon('spark')+' 换点重置强化</div>':'')+'</div>'
+}
+function bookContent(region){
+ const ids=chartIds(region),pool=fishPool(),seen=species.filter((sp,i)=>sp.no&&State.P.records[i]).length;
+ const count=ids.filter(id=>State.P.records[id]).length;
+ const stats='<div class="fieldStats"><span>'+icon('book')+seen+' / '+catchList.length+'</span><span>'+icon('basket')+State.P.total+'</span><span>'+icon('fish')+count+' / '+ids.length+'</span></div>';
+ const rows=ids.map(i=>{
+  const f=species[i],record=State.P.records[i];
+  const time=f.no?f.period+' · '+f.seasonLabel:f.seasons;
+  const title='<span><strong>'+f.name+'</strong>'+grade(f.rarity)+'</span>';
+  const medal=record?'<small>'+icon('trophy')+record.toFixed(2)+' kg</small>':'';
+  const where=pool.includes(i)?'<i aria-label="当前钓场可见">'+icon('pin')+'</i>':'';
+  const stats='<div class="fieldLine"><span>'+baitIcon(f.bait)+baitNames[f.bait]+'</span><span>'+icon('hook')+f.chance+'%</span><span>'+cash(f.price)+'/kg</span></div>';
+  const materials='<div class="fieldMats">'+icon('split')+material(f.mat,2)+material(f.gear,1)+material(f.tool,1)+'<span>'+icon('spice')+' 20%</span></div>';
+  return '<details class="species-row"><summary>'+smallFish(i)+title+where+medal+icon('down')+'</summary>'+
+    '<section><div class="fieldSeason">'+icon('clock')+time+'<span>'+(waters[region]?[0,1,2]:f.sites).map(siteBadge).join('')+'</span></div>'+
+    (f.note?'<p>'+f.note+'</p>':'')+stats+sizeGuide(i)+materials+'</section></details>'
+ }).join('');
+ return '<div class="fieldBook">'+waterPicker(region,true)+stats+rows+'</div>'
 }
 
 function pageView(kind,arg,state){
- const region=Number.isInteger(arg)?arg:State.E.region, zone=waters[region], ids=zone?zone.ids:[0,1,2,3,4,5,6,7];
  let title='',html='',coins=true,back='';
+ const region=Number.isInteger(arg)?arg:State.E.region;
  switch(kind){
  case 'map':
- title='航图';
- html=waterPicker(region,false)+
- '<div class="school">'+ids.map(i=>smallFish(i)).join('')+'</div>'+
- row('野钓区',zone?zone.range:grade(0),button('travel',icon('pin'),'btn',0,false,'进入野钓区'),siteBadge(0))+
- row('保护区',`${icon('warn')} 巡查 · 没收钓具及鱼获<br>${cash('−35')}`,button('travel',icon('pin'),'btn',1,false,'进入保护区'),siteBadge(1))+
- row('收费钓场',`${cash(5)} / min · 偶有空塘`,button('travel',cash(15),'btn',2,State.P.coins<15,'15 币入场，每分钟 5 币'),siteBadge(2))+
- row('大鱼试钓场','全图混合 · 仅大型鱼 · 免费',button('travel',icon('pin'),'btn',3,false,'进入大鱼试钓场'),siteBadge(3))+
- `<div class="menu-line muted">${icon('spark')} 换点重置强化</div>`;break;
+ title='航图';html=mapContent(region);break;
  case 'bag':
  title='背包';
  html='<div id="trays"></div>';break;
  case 'shop':
- title='商店';
- for(const i of shopOrder){
-  let [name,note,price,kind,key]=shopGoods[i];
-  const part=kind==='part'?parts[key]:null,yes=part?ownsPart(key):false;
-  const desc=part?`<span class="rigGain">＋ ${part.gain}</span><br><span class="rigCost">－ ${part.cost}</span>`:['','','巡查 '+cash('−55')][i]||'';
-  html+=row(name,desc,button('buy',yes?icon('check'):cash(price),'btn',i,yes||State.P.coins<price,yes?'已拥有':'购买'+name+'，'+price+' 币。'+note),shopSymbol(i))
- }break;
+ title='商店';html=marketView(state.selected);break;
  case 'bait':
- title='鱼饵';back='bag';
+ title='挂饵';back='bag';
  baitNames.forEach((name,i)=>{
- let fans=fishPool().filter(id=>species[id].bait===i).slice(0,6).map(id=>smallFish(id)).join('');
- html+=row(name+` <span class="tag">${i?'× '+State.P.stock[i]:'∞'}</span>`,`<span class="bait-fans">${fans}</span>`,button('equip',icon(State.P.bait===i?'check':'hook'),State.P.bait===i?'sub':'btn',i,State.P.bait===i||i&&!State.P.stock[i],(State.P.bait===i?'已装备':'挂钩')+name),baitIcon(i))
+ const on=State.P.bait===i;
+ const fans=fishPool().filter(id=>species[id].bait===i).slice(0,3).map(id=>smallFish(id)).join('');
+ html+=button('equip',baitIcon(i)+'<b>'+name+'</b><small>'+(i?'×'+State.P.stock[i]:'∞')+'</small><span class="bait-fans">'+fans+'</span>'+icon(on?'check':'hook'),'option baitPick',i,on||i&&!State.P.stock[i],(on?'已装备':'挂钩')+name)
  });
- html+=`<div class="shade">${icon('warn')} 活饵巡查 · 没收钓具、活饵 ${cash('−55')}</div><div class="columns">`+button('craft',icon('bowl'),'sub','',false,'制饵')+button('shop',icon('store'),'btn','',false,'商店')+'</div>';break;
+ html+='<div class="shade">'+icon('warn')+' 活饵被查将没收钓具、活饵 '+cash('−55')+'</div><div class="columns">'+button('craft',icon('bowl')+' 制饵','sub')+button('shop',icon('store')+' 补货')+'</div>';break;
  case 'book':
- title='图鉴';coins=false;
- const pool=fishPool(),seen=species.filter((sp,i)=>sp.no&&State.P.records[i]).length;
- html=waterPicker(region,true)+'<div class="menu-line">'+icon('book')+' '+seen+'/'+catchList.length+'　'+icon('basket')+' '+State.P.total+'　'+icon('pin')+' '+State.E.site+'</div>';
- ids.forEach(i=>{const f=species[i];
- html+=`<details class="species-row"><summary>${smallFish(i)}<span>${f.name} ${pool.includes(i)?icon('pin'):''}<br>${grade(f.rarity)}</span><small>${State.P.records[i]?icon('trophy')+' '+State.P.records[i].toFixed(2)+' kg':'—'}</small>${icon('down')}</summary>
- <div class="menu-line size-heading">${icon('weight')} 体重（kg）<span class="space"></span>${cash(f.price)}/kg</div>
- ${sizeGuide(i)}
- ${f.no?`<div class="fieldNote"><b>${waters[f.zone].site} · ${f.period} · ${f.seasonLabel}</b><br>${f.note}</div>`:''}
- <div class="menu-line">${baitIcon(f.bait)} ${icon('hook')} ${f.chance}%　${f.no?'':f.seasons}　${(zone?[0,1,2]:f.sites).map(siteBadge).join('')}</div>
- <div class="menu-line">${icon('split')} ${material(f.mat,2)} ${material(f.gear,1)} ${material(f.tool,1)} ${icon('spice')} 20%</div></details>`
- });break;
+ title='图鉴';coins=false;html=bookContent(region);break;
  case 'traits':
  title='强化';coins=false;
- html=`<div class="menu-line">${icon('basket')} ${State.E.caught}　${icon('spark')} ${State.E.perks.length}/8</div>`+
- State.E.perks.map(i=>`<div class="choice perk">${perkBody(i)}</div>`).join('')+
- `<div class="menu-line muted">${icon('fish')} ×3 ${icon('arrow')} ${icon('spark')} +1　换点重置</div>`;break;
+ html=State.E.perks.map(i=>'<div class="choice perk">'+perkBody(i)+'</div>').join('')+
+ '<p class="quiet">每钓获 3 条可选一次，换点重置</p>';break;
  case 'offer':
- title='选一项强化';coins=false;html=state.offers.map(i=>button('pick',perkBody(i)+icon('plus'),'choice perk',i,false,i===3&&waters[State.E.region]?'黄金水色，稀有及以上鱼种权重乘六':traits[i].join('，'))).join('');break;
+ title='选择强化';coins=false;
+ html=state.offers.map(i=>button('pick',perkBody(i)+icon('plus'),'choice perk',i,false,i===3&&waters[State.E.region]?'黄金水色，稀有及以上鱼种权重乘六':traits[i].join('，'))).join('');break;
  case 'basket':
- title='鱼篮';
- html='<div id="trays"></div>';break;
+ title='鱼篮';html='<div id="trays"></div>';break;
  case 'split':{
- let f=State.P.basket[arg],sp=species[f.id];title=bodyLabel(f)+sp.name;back='basket';html=`<div class="menu-line">${smallFish(f.id,bodyTier(f),f.kg)}${icon('arrow')} ${material(sp.mat,2)} ${material(sp.gear,1)} ${material(sp.tool,1)}</div><div class="menu-line">${icon('spice')} 香料 20%</div>`+button('salvage',icon('split')+'确认拆解','wide',arg);break}
+ const f=State.P.basket[arg],sp=species[f.id];title='拆解';back='basket';coins=false;
+ html='<div class="splitCatch">'+smallFish(f.id,bodyTier(f),f.kg)+'<strong>'+sp.name+'</strong><small>'+f.kg.toFixed(2)+' kg</small></div>'+
+ '<div class="loot">'+material(sp.mat,2)+material(sp.gear,1)+material(sp.tool,1)+'</div><p class="quiet">'+icon('spice')+' 香料 20%</p>'+
+ button('salvage',icon('split')+'确认拆解','wide',arg);break}
  case 'craft':
- title='制作台';back='bag';html=craftHTML(state.mix);break;
- case 'notice':title='钓场';coins=false;html='<p>'+arg+'</p>'+button('close',icon('check'),'wide','',false,'确认');break;
+ title='制作台';coins=false;back='bag';html=craftHTML(state.mix,state.workshop);break;
+ case 'notice':title='钓场通知';coins=false;html='<p class="news">'+arg+'</p>'+button('close',icon('check')+'知道了','wide');break;
  case 'settings':
  title='设置';coins=false;
- html=row('显示顶部控竿轨道','遛鱼时在屏幕顶部显示左右控竿轨道；关闭后隐藏，改看竿尖金色箭头与鱼的蓄力前摇（鱼线张力始终画在线轮缠线上）',`<button class="switch" role="switch" aria-checked="${State.P.showStamina!==false}" aria-label="显示顶部控竿轨道" data-act="stamina"><i></i></button>`)+
- row('声音','湖畔轻拍水声、闲置时的静心纯音乐，以及鱼竿与线轮提示音',`<button class="switch" role="switch" aria-checked="${audio.on}" aria-label="声音" data-act="sound"><i></i></button>`)+
- row('玩法说明','操作方式与钓具规则',button('help',icon('arrow'),'chev','',false,'查看玩法说明'))+
- `<div class="menu-line muted">${icon('cog')} 设置会自动保存在本机</div>`+
- `<div class="menu-line muted audio-credit">配乐 Meditation Impromptu 01/02 · Kevin MacLeod（CC BY 3.0）｜湖畔水声 Slap Alert（CC0）</div>`;
- break;
+ html=toggleSetting('stamina','控竿轨道','leftRight',State.P.showStamina!==false,'显示顶部控竿轨道')+
+ toggleSetting('sound','声音',audio.on?'sound':'mute',audio.on,'声音')+
+ button('help',icon('book')+'玩法手册'+icon('arrow'),'option','',false,'查看玩法说明')+
+ button('close','继续钓鱼','wide');break;
  case 'help':
- title='玩法说明';back='settings';coins=false;
- html='<div class="guide">'+[
- ['tap','点水面抛竿、收竿','空格'],
- ['bobber','手竿看漂相，出现提示时点水面提竿','点击','顿口、黑漂、送漂、走漂都能中鱼。试探时没有提示，提前点只会空竿。键盘按空格/回车提竿。'],
- ['hook','看圆环，指针转进绿区时点屏幕提竿','点击','金色指针绕圆环顺时针转，转进绿色弧段时点一下屏幕（空格/回车也行）；点在绿区里越靠中心，鱼越容易被刺牢。小鱼 1 个绿区、中型鱼 2 个、大型鱼 3 个；手竿大型鱼（≥5 kg）要点中两次，点偏三次鱼跑掉。点中最后一击后双手用力提竿，随后进入摇轮遛鱼'],
- ['rod','姜太公之杆是默认竹竿，愿者上钩','','竿梢直接绑线，没有浮漂和线轮。等线绷紧再点水面提竿。不能装配件，平均约 12 分钟才有一口（概率触发，不是到点必咬），环形提竿命中一次就直接钓到。想正常钓鱼，在背包里点手竿换竿'],
- ['leftRight','顺竿尖箭头横拖，亮绿即稳','← →','顶部轨道（可在设置里隐藏）显示左右控竿方向；鱼的体力不显示，力竭后鱼停止挣扎，持续收线即可上岸'],
- ['reel','顺时针收线，逆时针放线','D / A','只有手竿有带线轮与摩擦片。右手沿圆盘转动；点背包里的手竿打开四槽装配台换配件；点摩擦片槽位，在卡片上选 松 / 偏松 / 适中 / 偏紧 / 紧 调卸力'],
- ['warn','摆尾蓄力时先停转','','猛冲时放线并稳住竿尖，回游时换边压竿、收线'],
- ['fish','力竭后持续收线即可上岸','空格','距岸 1.6 米内也可点水面收鱼'],
- ['gear','四件套：漂读口 · 钩刺鱼 · 杯存线 · 片泄力','','只有手竿能装：点背包里的配件再点槽位（或直接拖进槽位）装上；点已装槽位卸下放回背包。只有线与钩会磨损：断线断钩只损失线和钩，浮漂与摩擦片不会坏'],
- ['pack','背包换饵 · 换竿或给手竿换配件 · 每 3 条鱼选一次强化']
- ].map(([k,n,v,tip])=>`<div>${icon(k)}<span>${n}</span>${v?'<kbd>'+v+'</kbd>':''}${tip?'<small>'+tip+'</small>':''}</div>`).join('')+'</div>'+(State.saveOK?'':'<div class="shade">无法存档</div>')+button('close',icon('check'),'wide','',false,'继续钓鱼');break;
+ title='玩法手册';back='settings';coins=false;
+ html=gameGuide();break;
  default:return null
  }
  return {title,html,coins,back}
 }
-function partRecipeRow(id){
- const p=parts[id],r=partRecipes[id],own=ownsPart(id),ok=!own&&r.mats.every(([m,n])=>(State.P.bag[m]||0)>=n);
- const pills=r.mats.map(([m,n])=>material(m,n)).join('');
- return `<div class="row rigRow"><span class="menu-pic p-${p.slot}">${icon(slotMeta(p.slot).icon)}</span><div><strong>${p.name}</strong><small><span class="rigGain">＋ ${p.gain}</span><br><span class="rigCost">－ ${p.cost}</span></small></div>${button('build',own?icon('check'):pills,'btn',id,own||!ok,own?'已拥有':'制作'+p.name)}</div>`
+function toggleSetting(action,name,symbol,on,label){
+ return `<button class="option" role="switch" aria-checked="${on}" aria-label="${label}" data-act="${action}">${icon(symbol)}${name}<span class="lever"><i></i></span></button>`
 }
-function craftHTML(mix){
- let id=mix.id,mat=id===1?'玉米粉':'虾粉',step=mix.step;
- let html=`<h3>鱼饵</h3><div class="columns">${[1,2].map(i=>button('recipe',baitIcon(i),i===id?'btn':'sub',i,false,baitNames[i])).join('')}</div><canvas id="bowl" aria-label="大碗，加入配料后在碗里划圈揉饵"></canvas>
- <div class="supply-grid">${['麦粉',mat,'秘制香料'].map(m=>material(m,State.P.bag[m])).join('')}</div>`;
+function gameGuide(){
+ const rows=[
+ ['tap','抛竿与收竿','轻点水面。等鱼时再点一次即可收回。','空格'],
+ ['bamboo','姜太公之杆','无漂、无线轮。平均约 12 分钟一口，线绷紧时点水面，圆环命中一次就上岸。想快点上鱼，可在背包换手竿。'],
+ ['bobber','手竿看漂','等浮漂明显下顿、上送、横移或没入水里，出现提示再点水面。提前点会收竿。'],
+ ['hook','提竿','指针进入绿区时轻点，越靠中心越稳。手竿遇到大鱼要命中两次，错过三次鱼会跑。','空格'],
+ ['leftRight','控竿','跟着竿尖的箭头左右拖，亮绿时稳住。顶部轨道可在设置里关闭。','← →'],
+ ['reel','收放线','沿线轮顺时针收线，逆时针放线。鱼蓄力时先停，猛冲时放线。鱼不再挣扎后持续收线。','D / A'],
+ ['gear','装配','点背包里的手竿换配件。断线或断钩只损失对应配件。点摩擦片调卸力。'],
+ ['fish','鱼获','在鱼篮里出售或拆解。每收下 3 条鱼可选一次强化，换钓点后重置。']
+ ];
+ return '<div class="logbook">'+rows.map(([s,title,tip,key])=>'<details><summary>'+icon(s)+title+(key?'<kbd>'+key+'</kbd>':'')+icon('down')+'</summary><p>'+tip+'</p></details>').join('')+
+ '<details><summary>'+icon('sound')+'声音署名'+icon('down')+'</summary><p>配乐 Meditation Impromptu 01/02 · Kevin MacLeod（CC BY 3.0）<br>湖畔水声 Slap Alert（CC0）</p></details></div>'+
+ (State.saveOK?'':'<div class="shade">无法存档</div>')+button('close','继续钓鱼','wide')
+}
+
+// 货架实物。与背包相同的几种配色，单独画出线杯、垫片和原料。
+function wareArt(i){
+ const pic=(body,deg=0)=>'<svg class="ware" viewBox="0 0 80 80" aria-hidden="true"><g transform="rotate('+deg+' 40 40)">'+body+'</g></svg>';
+ if(i<=2)return shopSymbol(i);
+ if(i<=5){
+  const [light,main,dim]=[['#fff0bb','#dcc492','#93603e'],['#fff599','#efb337','#b95527'],['#ffc296','#e17a63','#a03e34']][i-3];
+  return pic(`<path fill="${dim}" d="M20 7h38l-6 19 16 30-6 15-35 4-16-11 6-23 11-15Z"/>
+  <path fill="${main}" d="M22 9h34l-9 16 12 23 3 15-34 6-13-6 13-36Z"/>
+  <path fill="${light}" d="M24 9h9l4 14h-7zm5 18h7L22 60l-4-4zM43 9h10l-9 13Z"/>
+  <path fill="#733f2a" d="M25 21h29v6H25Z"/><path fill="#ffc067" d="M26 22h28v2H26Z"/>
+  <path fill="#17363d" d="m40 32 15 16-15 15-15-15Z"/>
+  <path fill="${light}" d="M40 37q10 9 0 16-9-7 0-16M31 47l10 11-10-5zm18 0-10 11 10-5Z"/>`,i===4?7:-6)
+ }
+ if(i===6)return pic('<path fill="#d38442" d="M30 4h21v18H30Z"/><path fill="#fbda89" d="M31 4h17v6H31Z"/><path fill="#143438" stroke="#91cbb9" stroke-width="2" d="M24 15h32v8h-4v6l13 13v24l-9 7H23l-8-7V42l12-13v-6h-3Z"/><path fill="#b34a36" d="M18 47h44v16l-8 7H26l-8-7Z"/><path fill="#ee8243" d="m18 47 22-8 22 8-22 7Z"/><path fill="#fff6c4" d="m32 24-8 18v20l5 4V45l8-15Z"/><path fill="#ffda81" d="m44 43 4 8 10 3-10 3-4 8-4-8-9-3 9-3Z"/>',12)
+ if(i===7)return pic('<path stroke="#efe4bc" stroke-width="3" d="M40 6v68"/><path stroke="#f8753f" stroke-width="5" stroke-dasharray="6 5" d="M40 3v27"/><path fill="#113847" stroke="#122d35" stroke-width="3" d="M39 24Q13 43 40 60Q67 43 41 24Z"/><path fill="#fc6a32" d="M30 38q10-24 20 0Z"/><path fill="#fff5c9" d="M30 39h20q-1 13-10 17-10-8-10-17"/><path stroke="#ffc454" stroke-width="3" d="M31 46h18"/>',29)
+ if(i===8)return pic('<path d="M54 22v27C54 77 17 76 17 49V34" stroke="#718484" stroke-width="8" fill="none"/><path d="M52 22v27C52 70 19 73 19 48V33" fill="none" stroke="#ecf1d4" stroke-width="3"/><circle cx="54" cy="16" r="8" stroke="#efe5c2" stroke-width="4.5" fill="none"/><path fill="#b4d4d0" d="m13 44 4-22 12 20-9-5Z"/><path stroke="#f49045" stroke-width="10" d="M54 23v12"/><path stroke="#ffd870" stroke-width="10" d="M54 25v3"/>',20)
+ if(i===9)return pic('<path fill="#162e3c" stroke="#76a99c" stroke-width="2" d="M12 19h56v9h-6v24h6v9H12v-9h6V28h-6Z"/><ellipse cx="40" cy="60" rx="28" ry="7" fill="#497474"/><path fill="#db9d49" d="M16 27h48v28Q40 63 16 55Z"/><path fill="none" stroke="#ffdf8c" stroke-width="3" d="M16 32q24 9 48 0M16 38q24 9 48 0M16 44q24 9 48 0M16 50q24 9 48 0"/><ellipse cx="40" cy="19" rx="28" ry="10" fill="#8bb5a5" stroke="#d8d893" stroke-width="2"/><ellipse cx="40" cy="19" rx="16" ry="6" fill="#133340"/>',-24)
+ return pic('<circle cx="40" cy="43" r="21" fill="none" stroke="#0c1923" stroke-width="18"/><circle cx="40" cy="39" r="22" fill="none" stroke="#95adad" stroke-width="16"/><circle cx="40" cy="39" r="21" fill="none" stroke="#546777" stroke-width="11" stroke-dasharray="20 2"/><circle cx="40" cy="39" r="14" fill="none" stroke="#f7b85f" stroke-width="3"/>')
+}
+const shopNotes=['鲤鱼、草鱼偏爱','鲈鱼、翘嘴鲌偏爱','上钩更快','和饵用','制作玉米饵','制作鲜虾饵','每碗饵料多 4 份','提竿 +0.18 秒','绿区 +12%','余线 +2 米 · 强度 +10%','热衰减 −30%'];
+const tradeOff={2:'被查没收钓具和活饵，罚 55 币',7:'咬钩率 −1%',8:'咬钩率 −2%',9:'收线速度 −4%',10:'出线 −8% · 最高偏紧'};
+function marketView(selected){
+ const [title,note,cost,type,key]=shopGoods[selected],own=type==='part'&&ownsPart(key),short=State.P.coins<cost;
+ const held=type==='part'?'手竿专用':'持有 '+(type==='bait'?State.P.stock[key]:State.P.bag[key]);
+ function shelf(label,ids){
+  return '<section class="rack"><h3>'+label+'</h3><div>'+ids.map(i=>{
+   const [name,,price,kind,k,amount]=shopGoods[i],owned=kind==='part'&&ownsPart(k);
+   return `<button class="stock" data-act="inspect" data-v="${i}" aria-pressed="${selected===i}" aria-label="${name}，${owned?'已拥有':price+' 币'}"><i>${wareArt(i)}</i>${amount?'<sup>×'+amount+'</sup>':''}<small>${owned?icon('check'):cash(price)}</small></button>`
+  }).join('')+'</div></section>'
+ }
+ return '<div class="market">'+shelf('钓具',shopOrder.slice(0,4))+shelf('饵料',shopOrder.slice(4,7))+shelf('原料',shopOrder.slice(7))+'</div>'+
+ `<div class="trade"><div><strong>${title}</strong> <small>${held}</small><p>${shopNotes[selected]}</p>${tradeOff[selected]?'<small class="warning">'+tradeOff[selected]+'</small>':''}</div>`+
+ button('buy',own?icon('check')+'已拥有':short?'金币不足':'购买 '+cash(cost),'btn',selected,own||short,own?'已拥有':'购买'+title+'，'+cost+' 币。'+note)+'</div>'
+}
+function workbench(){
+ return Object.keys(partRecipes).map((id,i)=>{
+  const p=parts[id],r=partRecipes[id],own=ownsPart(id),ok=r.mats.every(([m,n])=>State.P.bag[m]>=n);
+  const supply=r.mats.map(([m,n])=>'<span class="'+(State.P.bag[m]<n?'missing':'')+'">'+matIcon(m)+matShort(m)+' '+State.P.bag[m]+'/'+n+'</span>').join('');
+  const hint=['提竿 +0.35 秒 · 咬钩率 −4%','咬钩率 +9% · 承重 3 kg','收线 +12% · 余线 −3 米 · 强度 −15%','出线 +15% · 易过热'][i];
+  return '<div class="buildSlot">'+wareArt(i+7)+'<div><strong>'+p.name+'</strong><p>'+hint+'</p><div class="needs">'+supply+'</div></div>'+button('build',own?icon('check'):'制作','btn',id,own||!ok,own?'已拥有':'制作'+p.name)+'</div>'
+ }).join('')
+}
+function craftHTML(mix,bench){
+ const select=(act,id,caption,on)=>`<button data-act="${act}" data-v="${id}" aria-pressed="${!!on}">${caption}</button>`;
+ const tabs='<div class="benchPick">'+select('workshop',0,icon('bowl')+'和饵',!bench)+select('workshop',1,icon('gear')+'配件',bench)+'</div>';
+ if(bench)return tabs+workbench();
+ const {id,step}=mix,mat=id===1?'玉米粉':'虾粉';
+ let html=tabs+'<div class="flavors">'+[1,2].map(i=>select('recipe',i,baitIcon(i)+baitNames[i],i===id)).join('')+'</div>'+
+ '<canvas id="bowl" aria-label="在碗里划圈揉饵"></canvas><div class="supply-grid">'+['麦粉',mat,'秘制香料'].map(m=>material(m,State.P.bag[m])).join('')+'</div>';
  if(!State.P.bag['麦粉']||!State.P.bag[mat])html+=button('shop',icon('store')+'补货','wide');
  else if(step<3){
-  let label=['麦粉','水',mat][step];
-  html+=button('add',icon('plus')+(step===1?icon('drop'):matIcon(label)),'wide','',false,'加入'+label)
- }else if(step===3)html+='<div class="columns">'+button('add',icon('mix'),'sub','',false,'揉饵')+button('spice',icon('spice')+' +4','btn','',!State.P.bag['秘制香料'],'加香料，多做 4 份')+'</div>';
- else if(step===4)html+=button('stir',icon('mix')+'<progress id="knead" value="0" max="100" aria-label="揉饵进度"></progress>','wide','',false,'在碗里划圈或点按揉饵');
- else html+=button('finish',icon('check')+baitIcon(id)+' × '+(mix.spice?10:6),'wide','',false,'装入背包');
- return html+`<h3>配件工坊</h3><div class="menu-line muted">${icon('gear')} 拆鱼得材料，做出四件进阶配件；通用款在商店，高级专用件由大鱼试钓场与稀有鱼掉落</div>`+Object.keys(partRecipes).map(partRecipeRow).join('')
+  const name=['麦粉','水',mat][step];
+  html+=button('add',icon('plus')+'加入'+name,'wide')
+ }else if(step===3)html+='<div class="columns">'+button('add',icon('mix')+'揉饵','sub')+button('spice',icon('spice')+'加香料 +4','btn','',!State.P.bag['秘制香料'])+'</div>';
+ else if(step===4)html+=button('stir',icon('mix')+'划圈揉饵 <progress id="knead" value="'+Math.min(100,mix.amount*10)+'" max="100" aria-label="揉饵进度"></progress>','wide');
+ else html+=button('finish',icon('check')+'装入背包 '+baitIcon(id)+' × '+(mix.spice?10:6),'wide');
+ return html
 }
+
 function paintBowl(mix){
  let cv=$('bowl');if(!cv)return;let c=cv.getContext('2d');c.clearRect(0,0,640,295);
  function ellipse(x,y,a,b,col){c.beginPath();c.ellipse(x,y,a,b,0,0,TAU);c.fillStyle=col;c.fill()}
@@ -4663,9 +5056,32 @@ function paintBowl(mix){
 
 ;
 // menus
+// 弹窗共用的湖畔剪影，绘制在标题之上。
+function shoreMark(){
+ const pines=(flip)=>'<g fill="#0a2530" transform="'+(flip?'translate(360 0) scale(-1 1)':'')+'">'+
+ [51,39,31,44,22,28,14,19,10].map((h,j)=>'<path transform="translate('+(j*11+4)+' 85) scale('+h/40+')" d="M0-40 -8-23 -4-24 -11-12 -7-13 -14 1H13L6-13 10-11 4-24 8-23Z"/>').join('')+'</g>';
+ return `<svg class="shoreMark" viewBox="0 0 360 114" aria-hidden="true">
+ <defs><linearGradient id="dusk" x2="0" y2="1"><stop stop-color="#143541"/><stop offset=".67" stop-color="#598583"/><stop offset="1" stop-color="#0a2530"/></linearGradient></defs>
+ <path fill="url(#dusk)" d="M0 0H360V114H0Z"/>
+ <circle cx="180" cy="49" r="27" fill="#f7d795" opacity=".09"/><circle cx="180" cy="49" r="22" fill="#ffe0a1"/>
+ <path fill="#f7e2ae" opacity=".55" d="M96 42h80l-56-2zm105 9h66l-32-3zm-20-21h37l-16-1z"/>
+ <path fill="#436b71" d="M0 83V46l33-11 37 21 39-19 59 32 47-14 46-26 60 32 39-9v31Z"/>
+ <path fill="#a6c1af" d="m69 57 40-20 21 11-19-5-6 6 1-6zm152-5 40-23 26 14-27-8-8 9 1-6z"/>
+ <path fill="#234953" d="M0 80V45l40 18 20-7 54 11 23-5 37 15 49-9 28-12 39 5 23-15 47 12v24Z"/>
+ <path fill="#ebce8a" d="M154 80h52l-20 2 10 2-27 1-8-2 17-1zm16 8 24 1-19 1zm7 5h8l-7 1z"/>
+ <path fill="#0a2530" d="M0 70l126 14-61 4 91 6-34 4 103 1 67-9-61-5 129-17v46H0Z"/>
+ <path fill="none" stroke="#142f36" stroke-width="1.6" d="M124 22q6 0 8 4 3-5 9-6m-2 10q4 0 6 3 3-4 6-4m64-16q4 0 5 3 3-4 7-4"/>
+ ${pines(false)+pines(true)}</svg>`
+}
+function stationTabs(kind){
+ return '<nav class="pageTabs" role="tablist" aria-label="背包、图鉴、商店">'+
+  [['bag','pack','背包'],['book','book','图鉴'],['shop','store','商店']].map(([k,p,n])=>
+   `<button role="tab" class="${k===kind?'on':''}" aria-selected="${k===kind}" aria-label="${n}" data-act="${k}">${icon(p)}<span>${n}</span></button>`).join('')+'</nav>'
+}
+
 // menus.js — 覆盖层菜单的路由与临时状态：打开/关闭页面、图鉴体态预览、强化二选一、揉饵进度。
 // 视图模板在 views.js，业务动作在 actions.js；page/pageArg 由这里持有，game.js 只读取。
-let page='',pageArg,mix,offers=[],bookPreview=null;
+let page='',pageArg,mix,offers=[],bookPreview=null,selected=7,workshop=0;
 // Use the same renderer as a landed fish, with no catch, price, or save operation.
 function previewBody(value){
  if(page!=='book')return;
@@ -4704,20 +5120,36 @@ function openPage(kind,arg){
  let prev=page,panel=$('panel'),old=$('menuBody')?.scrollTop||0;page=kind;pageArg=arg;
  $('toast').hidden=true;
  if(kind==='craft'&&prev!=='craft')mix={id:1,step:0,spice:false,amount:0};
- const view=pageView(kind,arg,{mix,offers});
+ if(kind==='shop'&&prev!=='shop'){
+  // 通过“补货”进店时，直接选中缺少的原料或正在使用的饵料。
+  selected=shopOrder[0];
+  if(prev==='craft')selected=!State.P.bag['麦粉']?3:mix.id===1?4:5;
+  if(prev==='bait')selected=Math.max(0,State.P.bait-1);
+ }
+ if(kind==='craft'&&prev!=='craft')workshop=arg===1?1:0;
+ const view=pageView(kind,arg,{mix,offers,selected,workshop});
  if(!view)return closePage();
  const {title,html,coins,back}=view;
- $('overlay').hidden=false;$('overlay').classList.remove('bench');
- // 背包 / 图鉴 / 商店共用同一页头：三个页签并排切换，不再互相跳转返回。
- const tabs=kind==='bag'||kind==='book'||kind==='shop'
-  ?`<div class="pageTabs" role="tablist" aria-label="背包、图鉴、商店">${[['bag','背包'],['book','图鉴'],['shop','商店']].map(([k,n])=>`<button role="tab" class="${k===kind?'on':''}" aria-selected="${k===kind}" data-act="${k}" data-v="">${n}</button>`).join('')}</div>`
-  :`<h2>${title}</h2>`;
- panel.innerHTML=`<div class="bar">${back?button(back,icon('back'),'back','',false,'返回'):''}${tabs}<span class="space"></span>${coins?cash(State.P.coins):''}${kind!=='offer'?'<button aria-label="关闭" data-act="close" class="x">'+icon('x')+'</button>':''}</div><div id="menuBody">${html}</div>`;
+ const overlay=$('overlay'),modal=['settings','notice','offer','split','traits','bait'].includes(kind);
+ overlay.hidden=false;overlay.classList.remove('bench');
+ overlay.classList.toggle('compact',modal);
+ overlay.dataset.view=kind;panel.setAttribute('aria-label',title);
+ const tabs=['bag','shop','book'].includes(kind);
+ const prevKey=panel.dataset.view;panel.dataset.view=kind;
+ const heading=tabs?stationTabs(kind):'<h2>'+title+'</h2>';
+ const backBtn=back?button(back,icon('back'),'back','',false,'返回'):'';
+ const exitBtn=kind==='offer'?'':button('close',icon('x'),'x','',false,'关闭');
+ const head=modal?shoreMark()+'<div class="bar">'+backBtn+heading+exitBtn+'</div>':
+  '<div class="bar">'+backBtn+heading+'<span class="space"></span>'+(coins?cash(State.P.coins):'')+exitBtn+'</div>';
+ panel.innerHTML=head+'<div id="menuBody">'+html+'</div>';
+ if(prevKey!==kind||prev!==kind)panel.animate?.([{opacity:.3,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:175,easing:'ease-out'});
  panel.querySelectorAll('[data-fish]').forEach(paintPreview);
+ panel.querySelectorAll('canvas[data-chart]').forEach(paintChart);
  if(kind==='basket'||kind==='bag')mountStorage(kind==='basket');
- if(kind==='craft')bindBowl();
+ if(kind==='craft'&&$('bowl'))bindBowl();
  $('menuBody').scrollTop=prev===kind?old:0
 }
+
 function stir(v){
  if(!mix||mix.step!==4||page!=='craft')return;
  mix.amount+=v;paintBowl(mix);
@@ -4765,6 +5197,9 @@ function act(a,v){
  if(i===2)State.P.coins-=15;
  if(i!==3)State.P.region=region;
  State.save();closePage();enter(i,undefined,region);toast(icon('pin')+' '+State.E.site);return}
+ case 'craft':return openPage('craft',i);
+ case 'inspect':if(page==='shop'&&shopGoods[i]){selected=i;openPage('shop')}return;
+ case 'workshop':if(page==='craft'){workshop=i;openPage('craft');$('menuBody').scrollTop=0}return;
  case 'buy':{
  let [name,,price,kind,key,amount]=shopGoods[i];if(State.P.coins<price)return;
  if(kind==='part'){
@@ -4855,9 +5290,9 @@ function createBoard({cols,rows,items,fish=false,pack=false}){
 // storage
 // storage.js — 背包与鱼篮的界面层：把 State.P 组装成网格物品，渲染、选中、拖拽、旋转与翻页。
 // 纯摆放算法在 grid.js（createBoard）；这里只负责物品外观、DOM 与交互，坐标变化后调用 State.save()。
-// 托盘默认只展示物品；点击物品才在附近弹出小浮窗，集中显示说明与操作按钮。
-// 点手竿时浮窗改成四槽装配台：漂座 / 钩位 / 线杯 / 摩擦片，点背包部件再点槽位或直接拖进槽位；
-// 点姜太公之杆（默认竹竿）只弹出说明与「设为默认」按钮——竹竿不能装配件，所以没有装配台。
+// 物品下方是详情区，选中后同屏操作，不遮挡物品与空位。
+// 点手竿时显示四槽装配台：漂座 / 钩位 / 线杯 / 摩擦片，点背包部件再点槽位或直接拖进槽位；
+// 点姜太公之杆（默认竹竿）只显示说明与切换按钮——竹竿不能装配件，所以没有装配台。
 const CELL=2,BAG_COLS=14,BAG_ROWS=10,BASKET_COLS=16,BASKET_ROWS=16;
 const partMats={'韧线纤维':'做线杯的材料','润滑油':'做摩擦片的材料','鱼骨':'做钓钩的材料','羽毛':'做钩与漂的绑扎材料','软木':'削浮漂的材料'};
 function storageItems(fish,slots){
@@ -4986,24 +5421,35 @@ function rigArt(){
 function mountStorage(fish){
  let board=storageGrid(fish),z=board.items[0]?.z||0,selected=null,drag=null,suppress=false;
  // 装配台临时状态：pending=背包里被选中的部件纸片；rig.part=待装部件 id；rig.slot=正在查看的槽位。
- let pending=null,rig={slot:null,part:null},benchOpen=false;
+ let pending=null,rig={slot:null,part:null};
  const host=$('trays');
  function area(x,y,w,h){return (y+1)+'/'+(x+1)+'/span '+h+'/span '+w}
  const {cols,rows}=board;
  const nav=(id,label,aria)=>'<button id="'+id+'" aria-label="'+aria+'">'+label+'</button>';
- host.innerHTML='<div id="trayWrap" class="trayWrap"><div class="trayCase">'+
-  '<i class="brass tl"></i><i class="brass tr"></i><i class="brass bl"></i><i class="brass br"></i>'+
-  '<div id="gridTray" class="'+(fish?'aquatic':'')+'" style="--cols:'+cols+';--rows:'+rows+'">'+
-  Array.from({length:rows*cols},(_,k)=>'<i style="grid-area:'+area(k%cols,Math.floor(k/cols),1,1)+'"></i>').join('')+
-  '<div id="dropSlot" hidden></div></div></div>'+
-  '<div id="trayEmpty" role="status"'+(board.items.length?' hidden':'')+'>'+(fish?'鱼篮里还没有鱼':'暂无物品')+'</div>'+
-  '<div id="trayPop" role="dialog" hidden></div></div>'+
-  '<div id="slotPages"'+(board.count<2?' hidden':'')+'>'+nav('prevSlot',icon('back'),'上一页')+'<b id="slotPage"></b>'+nav('nextSlot',icon('arrow'),'下一页')+'</div>';
+ const basket=fish?State.P.basket:[];
+ const total=basket.reduce((sum,f)=>sum+f.price,0);
+ const weight=basket.reduce((sum,f)=>sum+f.kg,0);
+ const loadout=fish?icon('fish')+basket.length+' / 32':icon('pack')+board.items.length+' 件';
+ const resting=fish?
+   (basket.length?`<span class="caseWeight">${icon('weight')}${weight.toFixed(2)} kg</span>
+    <button class="popAct hot" data-act="sellAll" aria-label="全部出售，共 ${total} 币">全部出售 ${cash(total)}</button>`:''):
+   `<button data-op="currentRod" aria-label="查看当前钓竿">${icon(rodNow().reel?'rod':'bamboo')}${rodNow().reel?'手竿':'姜太公之杆'}</button>
+    <button data-act="bait" data-v="" aria-label="更换鱼饵">${baitIcon(State.P.bait)}${baitNames[State.P.bait]}${icon('arrow')}</button>`;
+ host.innerHTML=`<div class="caseTools">
+    <span>${loadout}</span>
+    <div id="slotPages"${board.count<2?' hidden':''}>${nav('prevSlot',icon('back'),'上一页')}<b id="slotPage"></b>${nav('nextSlot',icon('arrow'),'下一页')}</div>
+    <button data-op="tidy" id="tidy"${board.items.length?'':' hidden'}>${icon('stash')}整理</button>
+    ${fish?'':'<button data-act="craft" data-v="">'+icon('bowl')+'制作</button>'}
+   </div>
+   <div id="trayWrap" class="trayWrap"><div class="trayCase">
+    <div id="gridTray" class="${fish?'aquatic':''}" style="--cols:${cols};--rows:${rows}">
+    ${Array.from({length:rows*cols},(_,k)=>'<i style="grid-area:'+area(k%cols,Math.floor(k/cols),1,1)+'"></i>').join('')}
+    <div id="dropSlot" hidden></div></div></div>
+    <div id="trayEmpty" role="status"${board.items.length?' hidden':''}>${icon('basket')}<span>${fish?'鱼篮空空':'暂无物品'}</span></div>
+   </div>
+   <div class="caseInfo">${resting?'<div id="trayRest">'+resting+'</div>':''}<div id="trayPop" role="group" hidden></div></div>`;
  const tray=$('gridTray'),preview=$('dropSlot'),wrap=$('trayWrap'),pop=$('trayPop'),empty=$('trayEmpty'),prev=$('prevSlot'),next=$('nextSlot');
-
- // —— 小浮窗内容：只展示被点击物品的说明与相关按钮；手竿浮窗是四槽装配台 ——
  const rotBtn=a=>a.w!==a.h?`<button class="popAct" data-op="rotate" id="turnSlot" aria-label="旋转${a.name}">${icon('turn')}旋转</button>`:'';
- const bagLinks=(withCraft=true,extra='')=>`<div class="pop-links">${extra}<button data-op="tidy" id="tidy">整理</button>${withCraft?'<button data-act="craft" data-v="">制作台</button>':''}</div>`;
  const srcIcon={'基础件':'shield','制作台':'bowl','商店':'store','大鱼掉落':'fish'};
  // 槽位右侧的小样：漂尾配色与长短、钩形大小、缠线厚薄与线色、垫片颜色都按外观参数画，换件一眼看得出。
  function slotSwatch(p){
@@ -5036,7 +5482,7 @@ function mountStorage(fish){
    const ok=p.levels.includes(i),cur=live&&dragIndex(handGear())===i,cls=`${ok?'on':''}${cur?' cur':''}`;
    return live?`<button class="${cls}" data-op="dragset" data-v="${i}" ${ok?'':'disabled'} aria-label="${d.name} ${d.cap}%" aria-pressed="${cur}">${d.name}</button>`:`<i class="${cls}">${d.name}</i>`
   }).join('')}</div>`:'';
-  const note=from==='spare'?`<div class="rigTip">${icon('rod')}<span>点手竿装配</span></div>`:'';
+  const note=from==='spare'?`<div class="pop-acts"><button data-op="fit" class="popAct hot">${icon('rod')}装到手竿</button></div>`:'';
   return `<div class="rigCard${p.tier===0?' base':''}" aria-label="${p.name}：${p.gain}；${p.cost}"><div class="rigCardHead"><span class="rigIco p-${p.slot}">${icon(slotMeta(p.slot).icon)}</span><b>${p.name}</b>${tierPips(p.tier)}<span class="rigSrc" role="img" aria-label="${p.source}" title="${p.source}">${icon(srcIcon[p.source]||'shield')}</span>${unload}</div>${range}${barsHTML(p)}${note}</div>`
  }
  function rigCard(){
@@ -5054,71 +5500,52 @@ function mountStorage(fish){
  return `<div class="rigTop"><div class="rigRod" aria-hidden="true">${rigArt()}</div><div class="rigSlots">${slots}</div></div>
    ${rigCard()}
    ${hint?`<div class="rigHintInline">${icon('warn')}<span>${hint}</span></div>`:''}
-   <div class="rodSwitch">${held?`<span class="rodOn">${icon('check')}当前使用手竿</span>`:`<span>当前拿着姜太公之杆</span>${button('rod',icon('rod')+'换上手竿','popAct hot','hand',false,'换上手竿')}`}</div>
-   ${bagLinks(true,rotBtn(a))}`
+   <div class="rodSwitch">${rotBtn(a)}${held?`<span class="rodOn">${icon('check')}当前使用手竿</span>`:`<span class="rigHeld">当前拿着姜太公之杆</span>${button('rod',icon('rod')+'换上手竿','popAct hot','hand',false,'换上手竿')}`}</div>`
  }
-// 姜太公之杆（竹竿）浮窗：竹竿小图 + 愿者上钩的说明 + 设为默认按钮；不能装配件，没有装配台。
-function bambooHTML(a){
- const on=rodNow().key==='bamboo';
- return `<div class="pop-head"><strong>姜太公之杆</strong><span class="rodTag">竹竿</span></div>
-  <div class="rodCard"><div class="rodFig" aria-hidden="true">${storedBamboo(true)}</div>
-   <div class="rodTxt"><small class="pop-meta">默认钓竿 · 不能装配件 · 没有线轮和浮漂</small>
-    <p>愿者上钩：平均约 12 分钟才有一口，全看运气，不是到点必咬；平时竿线安静不动，没有假口。</p>
-    <p>线绷紧时及时提竿，错过这一口鱼会跑掉，重新等下一口。环形提竿命中一次就直接钓到，不用遛鱼；想正常钓鱼请换上手竿。</p></div></div>
-  <div class="pop-acts">${on?`<button class="popAct" disabled>${icon('check')}当前使用</button>`:button('rod',icon('bamboo')+'设为默认','popAct hot','bamboo',false,'换上姜太公之杆')}</div>
-  ${bagLinks(true)}`
+ function bambooHTML(a){
+  const on=rodNow().key==='bamboo';
+  return `<div class="rodCard"><div class="rodFig" aria-hidden="true">${storedBamboo(true)}</div>
+   <div class="rodTxt">
+    <div class="pop-head"><strong>姜太公之杆</strong><span class="rodTag">竹竿</span></div>
+    <details><summary>${icon('clock')}平均 12 分钟一口 ${icon('down')}</summary>
+     <p>愿者上钩，随机咬饵，不是到点必咬。不能装配件，没有线轮和浮漂。</p>
+     <p>线绷紧时提竿，命中一次直接钓到，不用遛鱼。</p>
+    </details>
+   </div></div>
+   <div class="pop-acts">${rotBtn(a)}${on?`<button class="popAct worn" disabled>${icon('check')}当前使用</button>`:button('rod',icon('bamboo')+'换上竹竿','popAct hot','bamboo',false,'换上姜太公之杆')}</div>`
  }
-function popHTML(a){
+ function popHTML(a){
   if(fish){
-   const f=State.P.basket[a.i],sp=species[f.id];
-   const total=State.P.basket.reduce((s,v)=>s+v.price,0);
+   const f=basket[a.i],sp=species[f.id];
    return `<div class="pop-head"><strong>${sp.name}</strong>${grade(sp.rarity)}</div>
     <small class="pop-meta">${bodyLabel(f)} · ${f.kg.toFixed(2)} kg</small>
-    <div class="pop-acts">${rotBtn(a)}<button class="popAct" data-act="split" data-v="${a.i}" aria-label="拆解${a.name}">${icon('split')}拆解</button><button class="popAct hot" data-act="sell" data-v="${a.i}" aria-label="出售${a.name}，${f.price} 币">出售 ${cash(f.price)}</button></div>
-    <div class="pop-links"><button data-op="tidy" id="tidy">整理</button>${State.P.basket.length>1?`<button data-act="sellAll" aria-label="全部出售，共 ${total} 币">全卖 ${cash(total)}</button>`:''}</div>`
+    <div class="pop-acts">${rotBtn(a)}<button class="popAct" data-act="split" data-v="${a.i}" aria-label="拆解${a.name}">${icon('split')}拆解</button><button class="popAct hot" data-act="sell" data-v="${a.i}" aria-label="出售${a.name}，${f.price} 币">出售 ${cash(f.price)}</button></div>`
   }
   if(a.type==='tool')return a.key==='bamboo'?bambooHTML(a):rigHTML(a);
-  if(a.type.startsWith('part')&&parts[a.key]){
-   const p=parts[a.key];
-   return `<div class="pop-head"><strong>${p.name}</strong><span class="pop-n">× ${a.n}</span></div>${partCard(p,'spare',p.slot)}<div class="pop-links">${rotBtn(a)}<button data-op="tidy" id="tidy">整理</button><button data-act="craft" data-v="">制作台</button></div>`
-  }
+  if(a.type.startsWith('part')&&parts[a.key])return partCard(parts[a.key],'spare',parts[a.key].slot);
+  const prefix=`<div class="pop-head">${a.art}<strong>${a.name}</strong><span class="pop-n">× ${a.n}</span></div>`;
   if(a.type==='lure'){
-   const id=+a.key.slice(1),on=State.P.bait===id,name=baitNames[id];
-   const fans=species.filter(s=>s.bait===id).map(s=>s.name).join(' · ');
-   const equip=on?`<button class="popAct" disabled>${icon('check')}已挂</button>`:button('equip',icon('hook')+'挂钩','popAct hot',id,id&&!State.P.stock[id],'挂'+name);
-   return `<div class="pop-head"><strong>${name}</strong><span class="pop-n">× ${a.n}</span></div><small class="pop-meta">${id===3?'活饵 · 巡查风险 · ':''}${fans}</small><div class="pop-acts">${rotBtn(a)}${equip}<button class="popAct" data-act="bait" data-v="">${icon('bait')}换饵</button></div>${bagLinks()}`
+   const id=+a.key.slice(1),on=State.P.bait===id;
+   const fans=fishPool().filter(i=>species[i].bait===id).map(i=>species[i].name);
+   const active=fans.slice(0,3).join('、')+(fans.length>3?'等':'');
+   const equip=on?`<button class="popAct worn" disabled>${icon('check')}已挂</button>`:button('equip',icon('hook')+'挂钩','popAct hot',id,id&&!State.P.stock[id],'挂'+a.name);
+   return prefix+`<small class="pop-meta" title="${fans.join('、')}">${id===3?'<b>巡查风险</b> ':''}${active?'本地 · '+active:'本地无偏好鱼种'}</small>
+    <div class="pop-acts">${rotBtn(a)}<button class="popAct" data-act="bait" data-v="">${icon('bait')}换饵</button>${equip}</div>`
   }
   const pm=partMats[a.key];
-  const desc=pm?pm:'制饵材料';
-  const craft=pm?button('craft',icon('bowl')+'做配件','popAct hot','',false,'去制作台'):button('craft',icon('bowl')+'制饵','popAct hot','',false,'制饵');
-  return `<div class="pop-head"><strong>${a.name}</strong><span class="pop-n">× ${a.n}</span></div><small class="pop-meta">${desc}</small>${rotBtn(a)||craft?`<div class="pop-acts">${rotBtn(a)}${craft}</div>`:''}${bagLinks(!pm)}`
+  return prefix+`<small class="pop-meta">${pm||'制饵材料'}</small>
+   <div class="pop-acts">${button('craft',icon('bowl')+(pm?'做配件':'制饵'),'popAct hot',pm?1:0,false,'去制作台')}</div>`
  }
  function renderPop(){
-  if(!pop)return;
-  const bench=!!(selected&&selected.key==='rod'&&board.items.includes(selected));
-  // 装配台比普通浮窗高得多：打开时让背包面板向上展开，托盘与装配台同屏可见（小屏仍可整体滚动）。
-  if(!selected||selected.el.hidden){pop.hidden=true;pop.innerHTML='';pop.classList.remove('rig');benchOpen=false;$('overlay').classList.remove('bench');host.style.paddingBottom='';return}
-  pop.innerHTML=popHTML(selected);pop.hidden=false;
+  const show=!!selected&&!selected.el.hidden;
+  const bench=show&&selected.key==='rod';
+  pop.hidden=!show;
   pop.classList.toggle('rig',bench);
-  const w=wrap.getBoundingClientRect(),pw=pop.offsetWidth,ph=pop.offsetHeight;
-  if(bench){
-   // 装配台固定挂在托盘下方：托盘网格完整露出，方便点选或把部件拖进槽位。
-   const left=Math.max(4,Math.min(Math.round((w.width-pw)/2),w.width-pw-4));
-   pop.style.left=left+'px';pop.style.top=Math.round(wrap.offsetHeight+8)+'px';
-   $('overlay').classList.add('bench');host.style.paddingBottom=Math.round(pop.offsetHeight+12)+'px';
-   if(!benchOpen){benchOpen=true;try{pop.scrollIntoView({block:'nearest'})}catch{}}
-   return
-  }
-  $('overlay').classList.remove('bench');host.style.paddingBottom='';
-  benchOpen=false;
-  const r=selected.el.getBoundingClientRect();
-  const left=Math.max(4,Math.min(Math.round(r.left-w.left+r.width/2-pw/2),w.width-pw-4));
-  let top=Math.round(r.top-w.top-ph-8);
-  if(top<4)top=Math.round(r.bottom-w.top+8);
-  pop.style.left=left+'px';pop.style.top=top+'px';
-  // 浮窗翻到物品下方时会伸出托盘：给托盘底部补足留白，面板跟着长高，浮窗不被菜单滚动区截断。
-  const extra=Math.max(0,top+ph+8-Math.round(w.height));
-  host.style.paddingBottom=extra?extra+'px':'';
+  $('overlay').classList.toggle('bench',bench);
+  if($('trayRest'))$('trayRest').hidden=show;
+  if(!show){pop.innerHTML='';return}
+  pop.setAttribute('aria-label',selected.name);
+  pop.innerHTML=popHTML(selected);
  }
  function clearPending(){if(pending){pending.el.setAttribute('aria-pressed','false');pending=null}}
  function markSelected(a){
@@ -5139,11 +5566,13 @@ function popHTML(a){
   select(selected===a?null:a)
  }
 
- pop.onclick=e=>{
+ host.onclick=e=>{
   const b=e.target.closest('button[data-op]');
   if(!b||b.disabled)return;
   const op=b.dataset.op;
-  if(op==='rotate')rotate();
+  if(op==='currentRod'){const item=board.items.find(a=>a.key===(rodNow().reel?'rod':'bamboo'));if(item)show(item.z,item)}
+  else if(op==='fit'&&selected&&parts[selected.key]){const id=selected.key;select(board.items.find(a=>a.key==='rod'));install(id)}
+  else if(op==='rotate')rotate();
   else if(op==='tidy')tidy();
   else if(op==='slot')slotTap(b.dataset.v);
   else if(op==='unload')unload(b.dataset.v);
@@ -5158,7 +5587,7 @@ function popHTML(a){
   const el=a.el;
   el.style.gridArea=area(a.x,a.y,a.w,a.h);
   const held=(a.key==='bamboo'&&rodNow().key==='bamboo')||(a.key==='rod'&&rodNow().key==='hand');
-  el.setAttribute('aria-label',a.name+(held?'（当前使用）':'')+' '+a.w+'×'+a.h+' 格');
+  el.setAttribute('aria-label',a.name+(held||el.classList.contains('baitOn')?'（当前使用）':'')+(a.n?' × '+a.n:'')+' '+a.w+'×'+a.h+' 格');
   const vertical=a.h>a.w;
   if((a.key==='rod'||a.key==='bamboo')&&el.dataset.vertical!==String(vertical))el.innerHTML=a.key==='bamboo'?storedBamboo(vertical):storedRod(vertical);
   el.dataset.vertical=vertical;
@@ -5176,6 +5605,7 @@ function popHTML(a){
  function show(pageIndex,focus){
   z=pageIndex;
   $('slotPages').hidden=board.count<2;
+  if(!fish)host.querySelector('.caseTools>span').innerHTML=icon('pack')+board.items.length+' 件';
   $('slotPage').textContent=(z+1)+'/'+board.count;
   prev.disabled=z===0;next.disabled=z===board.count-1;
   for(const a of board.items){
@@ -5283,7 +5713,7 @@ function begin(e,a){
  if(drag||e.button!==0)return;
  const el=a.el,bench=!!(selected&&selected.key==='rod'&&a.type.startsWith('part'));
  try{el.setPointerCapture(e.pointerId)}catch{}
- if(!bench)pop.hidden=true;
+ // 属性始终排在网格下方，拖动时不改变网格位置。
   const cell=tray.children[0].getBoundingClientRect();
   drag={id:e.pointerId,a,startX:e.clientX,startY:e.clientY,bench,
    stepX:tray.children[1].getBoundingClientRect().left-cell.left,
@@ -5358,6 +5788,8 @@ function begin(e,a){
    const held=(a.key==='bamboo'&&rodNow().key==='bamboo')||(a.key==='rod'&&rodNow().key==='hand');
    el.className='piece '+a.type+(held?' held':'');
    el.innerHTML=a.art;
+   if(a.n)el.dataset.qty=a.n;
+   if(a.type==='lure'&&State.P.bait===Number(a.key.slice(1)))el.classList.add('baitOn');
    tray.append(el);
    el.onclick=()=>{if(drag||suppress)return;pick(a)};
    el.onkeydown=e=>{
