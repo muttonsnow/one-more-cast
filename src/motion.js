@@ -57,5 +57,12 @@ function fightLayout(s,h){
   if(until>0&&until<.45&&runIn>.45)return { kind:'turn', side:s.dir, urgency:clamp(1-until/.45) };
   return { kind:'drift', side:-s.dir, urgency:0 };
  }
- return { dipBeats, floatDip, fightLayout, guideTrend, lakeRow, lakeScale };
+ // 记录水面接触点。横向走漂只算到提竿那一帧，不能用重置后的阶段计时重播。
+ function lineContact(s,t){
+  const kind=biteKinds[s.biteKind];
+  const u=clamp(s.age/Math.max(.15,s.limit||1));
+  const drift=s.phase==='submerged'&&kind?.drift?kind.drift*u*u*(3-2*u):0;
+  return {x:.46+s.target*.28+drift,y:.49+clamp((s.initial-s.distance)*.011,-.072,.082),bob:2*Math.sin(t*2.6),dip:floatDip(s)}
+ }
+ return { lineContact, dipBeats, floatDip, fightLayout, guideTrend, lakeRow, lakeScale };
 })();

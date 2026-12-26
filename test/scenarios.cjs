@@ -914,7 +914,7 @@ function ripple(seed) {
   const dF = Object.getOwnPropertyDescriptor(P, 'fillStyle'), dS = Object.getOwnPropertyDescriptor(P, 'strokeStyle');
   Object.defineProperty(P, 'fillStyle', { configurable: true, get: dF.get, set(v) { this.__rawFill = v; dF.set.call(this, v); } });
   Object.defineProperty(P, 'strokeStyle', { configurable: true, get: dS.get, set(v) { this.__rawStroke = v; dS.set.call(this, v); } });
-  P.ellipse = function (x, y, rx, ry, rot, a0, a1) { pend.push({ x, y, rx, ry }); return oE.apply(this, arguments); };
+  P.ellipse = function (x, y, rx, ry, rot, a0, a1) { const m = this.getTransform(); pend.push({ x, y, rx, ry, center: [m.e, m.f] }); return oE.apply(this, arguments); };
   P.moveTo = function (x, y) { pl = [[x, y]]; return oM.apply(this, arguments); };
   P.lineTo = function (x, y) { pl.push([x, y]); return oL.apply(this, arguments); };
   P.fill = function () { for (const p of pend) rec.push(Object.assign({ kind: 'fill', col: String(this.__rawFill) }, p)); pend = []; return oF.apply(this, arguments); };
@@ -923,7 +923,7 @@ function ripple(seed) {
    if (pl.length > 1) rec.push({ kind: 'line', col: String(this.__rawStroke), lw: this.lineWidth, pts: pl });
    pend = []; pl = []; return oS.apply(this, arguments);
   };
-  try { art.paint(cx, w, h, 1, s, 1.3, env); }
+  try { art.paint(cx, w, h, 1, s, 1.3 + (s.finishTime || 0), env); }
   finally {
     P.ellipse = oE; P.fill = oF; P.stroke = oS; P.moveTo = oM; P.lineTo = oL;
     Object.defineProperty(P, 'fillStyle', dF); Object.defineProperty(P, 'strokeStyle', dS);
@@ -938,10 +938,17 @@ function ripple(seed) {
   return {
    swirlRx: +maxBy(swirl, 'rx').toFixed(2), swirlRy: +maxBy(swirl, 'ry').toFixed(2), nSwirl: swirl.length,
    ringRx: +maxBy(ring, 'rx').toFixed(2), ringRy: +maxBy(ring, 'ry').toFixed(2), ringLw: +maxBy(ring, 'lw').toFixed(3), nRing: ring.length,
-   inner, wakeN: wake.length, wakeDx,
+   inner, wakeN: wake.length, wakeDx, center: ring[0] && ring[0].center,
   };
  };
  return {
+  hookCenters: [0, .16, .44].map(age => read(6, 0, {
+   phase: 'hook', hookFish: true, limit: .46, age, biteKind: 'xie',
+   liftPoint: { x: .57, y: .52, bob: 1, dip: .85 },
+  }).center),
+  liftCenters: [0, .3, .6].map(finishTime => read(.6, 0, {
+   stamina: 0, home: .8, finished: true, finishTime, fx: .62, surge: .01,
+  }).center),
   near: read(1, 0), nearDive: read(1, 1), nearDiveTip: read(1, .03), mid: read(6.5, .5), far: read(18, 0), farDive: read(18, 1),
   swirl0: read(1, 1, { paceAge: 0 }), swirl1: read(1, 1, { paceAge: .14 }),
   calm: read(6, 1, { rushing: false, swim: 'pull', paceAge: .3 }),

@@ -127,10 +127,10 @@ function rings(x,y,w,h,t,strength=1,z=w/396,depth=1){
 }
 // 子线从漂脚连到钩眼。外沿压暗，银色内刃在浅色水面上也有轮廓。
 // 钩位配件改变钩门大小（scale）与钩条/线径（wire）。
-function leader(){
+function leader(bare=false){
  const lk=gearNow().hook.look,hs=lk.scale||1,hw=(lk.wire||1.5)/1.5;
  c.save();
- line('#d5eee6de',1+(hw-1)*.6,0,11,0,61);
+ if(!bare)line('#d5eee6de',1+(hw-1)*.6,0,11,0,61);
  line('#163843',2.5+(hw-1)*.8,0,57,0,61);
  line('#eab66b',2.6+(hw-1)*.8,0,58,0,59);
  c.translate(0,62);
@@ -182,14 +182,18 @@ function bobber(x,y,surface,z,t,afloat,tilt,tip){
  c.save();c.translate(x,surface);c.scale(z,z);
  const dip=(y-surface)/z;
  if(afloat){
-  c.save();c.globalAlpha=clamp(1-dip/tip);
+  c.save();c.globalAlpha=clamp(1-dip/tip)*clamp((dip+24)/12);
   oval(0,1,13,2.8,'#103d5169');
   for(let i=0;i<7;i++){
    const x=Math.sin(t*3.1+i*1.76)*(1+i*.36),y=4+i*3.3;
    const r=i<3?6-i:1.6+Math.sin(t*4+i)*.9;
    poly(i<2?'#fffae090':i===3?'#573e3260':'#ff632f99',x-r,y,x+r,y-.6,x+r*.45,y+1.25,x-r*.5,y+1.55)
   }
-  c.restore();c.beginPath();c.rect(-28,-70,56,72);c.clip()
+  c.restore();
+  // 出水的漂身与湖面分离，倒影留在接触点，子线从漂脚延续到水面。
+  const top=Math.min(-70,dip-tip-4);
+  c.beginPath();c.rect(-28,top,56,2-top);c.clip();
+  if(dip < -12)line('#e6fbebbf',1.2,-12*Math.sin(tilt),dip+12*Math.cos(tilt),0,0)
  }
  c.save();c.translate(0,dip);c.rotate(tilt);
  if(!afloat)leader();
@@ -197,7 +201,7 @@ function bobber(x,y,surface,z,t,afloat,tilt,tip){
  if(afloat&&F.glow){c.save();c.globalAlpha=.5+.22*Math.sin(t*3.4);oval(0,-tip*.62,11.5,12.5,'#b7f56a38');oval(0,-tip*.62,5.5,6.5,'#e2ffa84d');c.restore()}
  floatBody(afloat,tip);
  c.restore();
- if(afloat&&dip<tip){oval(0,1,10-dip*.25,.95,'#effff0cf');oval(-13,.4,2,.6,'#fffada')}
+ if(afloat&&dip<tip&&dip>-13){oval(0,1,10-dip*.25,.95,'#effff0cf');oval(-13,.4,2,.6,'#fffada')}
  c.restore()
 }
 // Hand in the handle's local frame. Draw palm behind the cork, then
@@ -244,7 +248,7 @@ function grip(front,angle,tight){
  line('#bc6845',1,6,17,11,15,14,12);c.restore()
 }
 // Build the blank as continuous tapered facets along a quadratic spine.
-// 手竿：墨绿竿身配黄铜/软木握把、导线环与渔轮；姜太公之杆（竹竿）：青绿竹身、节环与竹叶，没有导线环与线轮。
+// 手竿：墨绿竿身配黄铜/软木握把、导线环与渔轮；姜太公之杆（竹竿）：青竹、节环与梢头绑线，没有导线环与线轮。
 function drawPole(w,h,z,tx,ty,load,side,pose,s,hand){
  const fight=s.phase==='fight',tight=clamp(load+.18*Math.abs(s.power||0)),bamboo=!rodNow().reel;
  const bx=pose?.bx??w*.50,by=(pose?.by??h*.858)-hand*42*z;
@@ -269,7 +273,7 @@ function drawPole(w,h,z,tx,ty,load,side,pose,s,hand){
   c.closePath();c.fillStyle=color;c.fill()
  }
  if(bamboo){
-  facet('#0d2a1c',-1,1);facet('#1f5b39',-.85,.55);facet('#3f9152',-.78,-.08);facet('#a8d977',-.68,-.49)
+  facet('#3e371d',-1,1);facet('#647035',-.85,.55);facet('#a3ac50',-.78,-.08);facet('#f4dc88',-.68,-.49)
  }else{
   facet('#0b212d',-1,1);facet('#174950',-.85,.55);facet('#287775',-.78,-.08);facet('#90cdc0',-.68,-.49)
  }
@@ -280,25 +284,21 @@ function drawPole(w,h,z,tx,ty,load,side,pose,s,hand){
  }
  const spoolX=-22-9*hand,spoolY=42+14*hand;
  if(bamboo){
-  // 竹节：沿竿身等距画深色节环与浅色节唇；竿梢附近再斜挑出两片细长竹叶。
+  // 竹节：深色节环与浅色节唇，竿梢附近渐细。
   for(let j=3;j<=23;j+=3){
    const p=spine[j],ux=-p.ny,uy=p.nx,r=p.r*1.03;
    line('#0f2d1f',1.45*z,p.x+p.nx*r,p.y+p.ny*r,p.x-p.nx*r,p.y-p.ny*r);
    line('#d6ea9e',.95*z,p.x+p.nx*r*.9+ux*1.5*z,p.y+p.ny*r*.9+uy*1.5*z,p.x-p.nx*r*.6+ux*1.5*z,p.y-p.ny*r*.6+uy*1.5*z);
    line('#5d9f55',.8*z,p.x-p.nx*r*.18+ux*2.2*z,p.y-p.ny*r*.18+uy*2.2*z,p.x-p.nx*r*.6+ux*2.2*z,p.y-p.ny*r*.6+uy*2.2*z)
   }
-  const lp=spine[19];
-  c.save();c.translate(lp.x+lp.nx*lp.r,lp.y+lp.ny*lp.r);c.rotate(Math.atan2(lp.ny,lp.nx));c.scale(z,z);
-  poly('#1e5738',0,-1.6,4.2,-3.2,15.5,-4.4,9.5,-.6,2.8,1.2);
-  poly('#3d8f50',.6,-1.1,4.6,-2.4,12.6,-3.5,8.4,-.8,2.6,.6);
-  poly('#9ed26f',1.2,-.7,4.8,-1.9,10,-2.9,7.6,-1.1,2.8,.2);
-  poly('#1b5034',1.6,.9,6.4,1.9,16.8,5.4,9.6,3.6,3.2,1.8);
-  poly('#35834b',2,.8,6,1.6,13.6,4.4,8.6,3.1,3.4,1.4);
+  // 竿梢短缠线。局部 y 轴朝向竿柄，结点就是主线的起点 (tx,ty)。
+  const p=spine[24];
+  c.save();c.translate(tx,ty);c.rotate(Math.atan2(p.ny,p.nx));c.scale(z,z);
+  poly('#582a1c',-1.6,-.7,1.6,-.7,1.85,9,-1.85,9);
+  for(const y of [1,3,5,7])line('#d7582e',1.55,-1.65,y,1.65,y-.45);
+  line('#f6cf83',1.3,-1.85,9,1.85,9);
+  oval(0,0,1.6,1.45,'#ffe0a1','#803822',.7);
   c.restore();
-  // 竹竿没有导线环与线轮：鱼线从握把上方顺着竿身直达竿梢。
-  const p0=point(.12);
-  c.beginPath();c.moveTo(p0.x-p0.nx*p0.r*1.9,p0.y-p0.ny*p0.r*1.9);c.lineTo(tx,ty);
-  c.strokeStyle='#fffee299';c.lineWidth=.86*z;c.stroke();
  }else{
   // Thread the line through the eyes on the water side.
   const eyes=[.14,.41,.65,.84,.985].map(point);
@@ -352,7 +352,7 @@ function drawPole(w,h,z,tx,ty,load,side,pose,s,hand){
  const jade=['#101d2a','#1e4952','#3d807b','#1b5051','#0e303c'];
  if(bamboo){
   // 竹竿握把：青绿竹筒带节环，没有软木、黄铜轮座与渔轮。
-  const bam=['#102c1f','#266040','#8cc46a','#34794c','#153a28'];
+  const bam=['#28361c','#566832','#dfcf78','#8e9e48','#3a5228'];
   const bamR=y=>8.3+(11.6-8.3)*clamp((y+18)/(end+18),0,1);
   barrel(-18,end,8.3,11.6,bam);
   for(let y=14;y<end;y+=48){
@@ -635,19 +635,24 @@ function floatDepth(s){
  if(s.phase==='casting')return lerp(near,land,ease(clamp(clamp(age/s.limit)/.92)));
  return land;
 }
-// One projected point drives the wave normals, float, splashes and fishing line.
+// 水纹和水花共用湖面坐标。出水后，只在 rod() 里移动空中的线组。
 function waterContact(h,s,t){
- const bob=Math.sin(t*2.6)*2/h,age=s.age;
+ const age=s.age,point=s.liftPoint;
  if(s.phase==='ready'||s.phase==='casting'){
   const power=s.phase==='ready' ? .21 : .21*(1-ease(age/.25));
   return {x:.46+s.aim*.28,y:.49,power,phase:t*8,depth:floatDepth(s)}
  }
  if(s.phase==='fight'){
   const view=Motion.fightLayout(s,h),dive=clamp(s.dive||0);
+  const bob=2*Math.sin((t-(s.finished?s.finishTime:0))*2.6)/h;
   let x=s.fx,y=view.y/h+s.surge+bob,depth=view.scale;
   // 刚刺中时浮漂从提竿阶段的位置与大小平滑过渡到遛鱼视角（与竿梢过渡同一时长）。
   const enter=1-ease(clamp(age/.42,0,1));
-  if(enter>0){x=lerp(.46+s.target*.28,x,1-enter);y=lerp(.49+bob,y,1-enter);depth=lerp(floatDepth(s),depth,1-enter)}
+  if(enter>0){
+   x=lerp(point?point.x:.46+s.target*.28,x,1-enter);
+   y=lerp(point?point.y+point.bob/h:.49+bob,y,1-enter);
+   depth=lerp(floatDepth(s),depth,1-enter)
+  }
   if(s.stamina===0){
    x=lerp(x,.445,s.home||0);y=lerp(y,.60,s.home||0)
   }
@@ -655,24 +660,20 @@ function waterContact(h,s,t){
   // 涟漪仍留在湖面内：不能越过对岸水线（左右岸角比中间高）。
   const top=shoreTop(x)+.014;
   if(y<top)y=top;
-  if(s.finished){
-   const k=clamp(s.finishTime/.66);
-   x=lerp(x,.45,k);y-=.10*k*k
-  }
-  const power=(dive>.15?1.1+.8*dive:s.swim==='warn'?1.15:.55+.004*s.tension)*view.scale;
-  return {x,y,power,phase:t*10,depth,dive}
+  const fade=s.finished?1-ease(s.finishTime/.66):1;
+  const power=(dive>.15?1.1+.8*dive:s.swim==='warn'?1.15:.55+.004*s.tension)*view.scale*fade;
+  return {x,y,power,phase:t*10,depth,dive,fade}
  }
- if(s.phase==='hook'){
-  // 点击提竿：浮漂从水面被扯起，随提竿朝竿梢方向抬起；开头 .12 秒从水下冒出来。
-  const u=ease(clamp(age/Math.max(.12,s.limit),0,1));
-  const x0=.46+s.target*.28,y0=.49+bob+clamp((s.initial-s.distance)*.011,-.072,.082);
-  return {x:lerp(x0,.50,u*.5),y:lerp(y0,.49-.085*u,u),power:.45+.9*u,dip:clamp(1-age/.12),phase:t*10,depth:floatDepth(s)}
+ const lifting=s.phase==='hook'||s.phase==='bite';
+ const contact=lifting&&point?point:Motion.lineContact(s,t);
+ const x=contact.x,y=contact.y+contact.bob/h;
+ if(lifting){
+  const u=s.phase==='hook'?ease(age/.46):1;
+  const dip=s.phase==='hook'?contact.dip*(1-ease(age/.12)):0;
+  return {x,y,power:.35+1.05*(1-u),dip,phase:t*10,depth:floatDepth(s)}
  }
- // 走漂：真口时浮漂被横着拖走一小段（斜拉），水纹跟着移动。
- const kd=biteKinds[s.biteKind],drift=kd&&kd.drift&&(s.phase==='submerged'||s.phase==='bite')?kd.drift*ease(clamp(age/Math.max(.15,s.limit||1),0,1)):0;
- const x=.46+s.target*.28+drift,y=.49+bob+clamp((s.initial-s.distance)*.011,-.072,.082);
  const splash=s.phase==='submerged'||(s.phase==='waiting'&&s.landing);
- const dip=Motion.floatDip(s);
+ const dip=contact.dip;
  const power=.32+.5*dip+(splash?1.6*clamp(1-age/.53):0);
  return {x,y,power,dip,phase:t*10,depth:floatDepth(s)}
 }
@@ -680,6 +681,7 @@ function waterContact(h,s,t){
 // depth 是浮漂的纵深缩放（hit.depth），半径、线宽、水花、竖向压扁都由它和湖面高度算出。
 function waterFx(w,h,s,t,hit){
  const fx=w*hit.x,fy=h*hit.y,fight=s.phase==='fight',age=s.age,scale=w/396,depth=hit.depth||1,dive=clamp(s.dive||0),squash=surfaceSquash(fy/h);
+ if(s.finished){c.save();c.globalAlpha*=hit.fade}
  if(!(s.phase==='ready'||s.phase==='casting'))
   rings(fx,fy,w,h,t,fight?(.95+.55*clamp(s.tension/100))*(1-.14*dive):1+.55*(hit.dip||0),scale*depth,depth);
  if(s.phase==='submerged'&&age<.52)splashAt(fx,fy,scale*depth*.63,age/.52,squash);
@@ -690,7 +692,8 @@ function waterFx(w,h,s,t,hit){
    if(k>=0&&k<1){const rx=(9+38*k)*scale*depth;ripple(fx,fy,rx,rx*squash,1-k,1.25*scale*depth,k*1.5)}
   }
  }
- if(fight)fightingWater(s,fx,fy,w,h,t,depth);
+ if(s.finished)c.restore();
+ else if(fight)fightingWater(s,fx,fy,w,h,t,depth);
  if(s.phase==='waiting'&&s.landing&&age<.43)splashAt(fx,fy,scale*depth,age/.43,squash);
 }
 function rod(w,h,s,t,hit){
@@ -733,7 +736,10 @@ function rod(w,h,s,t,hit){
    if(tr){tx+=tr.side*w*.021*u*u;ty-=h*.007*u+Math.sin(t*23)*1.15*u}
   }
   if(s.counterFlash>0)ty-=h*.051*Math.sin(s.counterFlash*Math.PI)*s.heavy;
-  if(s.finished){let lift=clamp(s.finishTime/.66);ty-=h*.15*lift}
+  if(s.finished){
+   const lift=clamp(s.finishTime/.66);
+   ty-=h*.15*lift
+  }
   // 提竿命中到遛鱼开头：先接住提竿时的抬竿姿态（按该次点击的力度），约 0.42 秒内平滑落回遛鱼姿态。
   const enter=1-ease(clamp(age/.42,0,1));
   if(enter>0){
@@ -749,12 +755,16 @@ function rod(w,h,s,t,hit){
   ty+=whip*h*(fight?.038:.069);
   if(!fight)pose={bx:.50*w,by:h*(.858+.019*whip),cx:w*.5+(tx-.5*w)*.38+w*.085*whip,cy:h*(.60-.026*whip)}
  }
- const waterline=fy,dip=hit.dip||0;
+ const waterline=fy,dip=hit.dip||0,bamboo=!rodNow().reel;
  // 真口漂相由 dip 决定浮漂露多少：顿口半沉、送漂上浮、走漂斜沉横移、黑漂 dip=1 整支没入（不画）。
- const underwater=(s.phase==='hook'&&dip>.8);
- const depth=hit.depth,tip=gearNow().float.look.tip||27,z=scale*depth;
+ const depth=hit.depth,tip=bamboo?0:gearNow().float.look.tip||27,z=scale*depth;
  // The two dips are fractions of the projected tip, even at maximum line-out.
- fy+=z*(tip+2)*dip;
+ const tug=s.phase==='hook'?1-ease(age/.10):s.phase==='submerged'?1:
+  s.phase==='approach'?Math.min(.55,Math.abs(dip)):0;
+ if(bamboo){
+  tx+=(fx-tx)*.15*tug;
+  ty+=scale*tug*(16+2.8*Math.sin(age*34))
+ }else fy+=z*(tip+2)*dip;
  if(s.phase==='hook'){
   // 点击提竿：竿梢猛地抬起后仰；有鱼时线绷住、竿身被压弯一点，空竿只是把竿拎起来再收回。
   const lift=ease(age/.16),fish=s.hookFish,settle=ease(clamp((age-.14)/Math.max(.12,s.limit-.14),0,1));
@@ -781,11 +791,17 @@ function rod(w,h,s,t,hit){
  const drag=fight&&s.rushing&&s.stamina>0?7*Math.sin(Math.PI*clamp(s.paceAge/s.runLength)):0;
  // 猛冲下潜：浮漂被拖入水下，dip 超过漂身长度即被水面裁掉（看不见浮标），回游后再浮起。
  const sink=dive*(tip+20);
- const floatY=fy+(drag+sink)*z;
- const endX=fx+tip*z*Math.sin(tilt);
- const endY=Math.min(waterline,floatY-tip*z*Math.cos(tilt));
- const bendX=fight?scale*slack*32:lerp(-10-fly*w*.13,8*scale,rest);
- const bendY=fight?scale*(4+slack*124):lerp(9-fly*h*.157,-7*scale,rest);
+ // 仅抬起漂身，水面裁剪、波纹与反光始终使用原来的 waterline。
+ const raised=s.finished?.10*clamp(s.finishTime/.66)**2:
+  s.phase==='hook'?.045*ease(age/.28):s.phase==='bite'?.045:fight?.045*(1-ease(age/.42)):0;
+ const floatY=fy+(drag+sink)*z-raised*h;
+ // 无漂竿的唯一一根线止于钩眼或入水点。抛投时将钩眼偏移逐渐收敛到落点。
+ const hang=bamboo&&!afloat?62*z*ease(stow)*(1-ease((k-.38)/.62)):0;
+ const endX=bamboo?fx-hang*Math.sin(tilt):fx+tip*z*Math.sin(tilt);
+ const endY=bamboo?fy+hang*Math.cos(tilt):Math.min(waterline,floatY-tip*z*Math.cos(tilt));
+ const taut=bamboo&&afloat?(s.phase==='hook'||s.phase==='bite'?1:tug):0;
+ const bendX=fight?scale*slack*32:lerp(-10-fly*w*.13,8*scale,rest)*(1-taut);
+ const bendY=fight?scale*(4+slack*124):lerp(9-fly*h*.157,-7*scale,rest)*(1-taut);
  c.beginPath();c.moveTo(tx,ty);
  c.quadraticCurveTo((tx+endX)*.5+bendX,(ty+endY)*.5+bendY,endX,endY);
  if(fight){
@@ -793,7 +809,13 @@ function rod(w,h,s,t,hit){
  }
  c.strokeStyle=strain>=.875?'#ff6643':strain>.23?'#ffcb68':slack>.6?'#cbf6ff':'#fffde7f2';
  c.lineWidth=(fight?1.7+strain:1.2-.22*rest)*scale;c.stroke();
- if(!underwater&&dive<.98&&dip<.95)bobber(fx,floatY,waterline,z,t,afloat,tilt,tip);
+ if(bamboo){
+  if(afloat)oval(fx,fy,3.2*z,.8*z,'#effff0cc');
+  else{
+   c.save();c.translate(endX,endY);c.rotate(tilt);c.scale(z,z);
+   c.translate(0,-62);leader(true);c.restore()
+  }
+ }else if(dive<.98&&dip<.95)bobber(fx,floatY,waterline,z,t,afloat,tilt,tip);
  const hand=ready?1-ease((stow-.58)/.42):cast?Math.max(1-ease((stow-.58)/.42),ease(k/.12)):1;
  drawPole(w,h,scale,tx,ty,tension,fight?s.bendSide:0,pose,s,hand);
  if(fight)rodGuide(s,tx,ty,scale,t)

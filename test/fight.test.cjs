@@ -171,6 +171,7 @@ function startFight(engine, state, fish) {
       const g = setup(), sg = g.state.S;
       Object.assign(sg, { phase: 'hook', hookFish: true, age: .5, limit: .46, fish: { id: 1, kg: 3 }, distance: 10, initial: 10, fx: .5, target: .2, tries: 1 });
       g.engine.beginBite();
+      assert.ok(1/sg.q.speed >= .96 && 1/sg.q.speed <= 1.21, 'QTE revolution time in seconds');
       // 直接把指针摆到绿区中心 ± frac 的位置，避免帧步长随机跨过阈值。
       sg.q.turn = ((sg.q.zones[0] + sg.q.half * frac) % 1 + 1) % 1;
       sg.age += .2; // 过了 armed / blocked

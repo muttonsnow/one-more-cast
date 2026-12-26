@@ -18,6 +18,10 @@ assert.equal(r.initial.bambooHeld, true, 'bamboo piece is marked held');
 assert.equal(r.initial.handHeld, false, 'hand rod piece is not held');
 assert.ok(r.initial.bambooAria.includes('姜太公之杆') && r.initial.bambooAria.includes('当前使用'), r.initial.bambooAria);
 assert.ok(r.initial.bambooArt.includes('stored-rod') && r.initial.bambooArt.includes('#3f9151'), 'bamboo piece draws a green bamboo stalk');
+for (const svg of [r.initial.bambooArt, r.bambooPop.fig]) {
+  assert.doesNotMatch(svg, /<ellipse|#ff5a2a/, 'no float on a bamboo pole');
+  assert.match(svg, /class="bamboo-hook"/, 'a single hook hangs from the tip');
+}
 assert.ok(r.initial.handArt.includes('#e79d3c'), 'hand rod keeps its golden rod drawing');
 assert.notEqual(r.initial.bambooArt, r.initial.handArt);
 

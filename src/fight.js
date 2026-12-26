@@ -25,7 +25,7 @@ function beginBite(){
  // 钩位配件加宽绿区（中号韧钩约 +12%）；指针角速度仍按鱼重。竹竿不吃配件加成。
  // 绿区越多每个区段越窄（按 √数量 摊薄），总绿区随体重略增但不至于大鱼闭眼点都中。
  q.half=clamp(((starter?.095:.082)-.012*load+(gearNow().hook.qte||0)*.55)/Math.sqrt(q.count),.035,.16);
- q.speed=1/((starter?1.62:1.48)-.16*load);
+ q.speed=1.35/((starter?1.62:1.48)-.16*load);
  fx.hideToast();
  newPass(q);
  fx.phase('bite',(starter?4.3:3.45)-.32*load+(need>1?.9:0));
@@ -48,7 +48,7 @@ function newPass(q){
   q.zones=[];
   for(let i=0;i<n;i++)q.zones.push((((q.turn+(i+.5)*step)%1)+1)%1)
  }
- q.armed=(q.hits?S.age:0)+.10;
+ q.armed=(q.hits?S.age:0)+Math.min(.10,.06/q.speed);
  q.feedback='';q.power=0;
 }
 function moveQTE(dt){
@@ -415,7 +415,7 @@ function tickFight(dt){
  S.spark=Math.max(0,S.spark-dt*3.6);S.pulse=Math.max(0,S.pulse-dt*1.85);
  S.power=lerp(S.power,S.command,1-Math.exp(-17*dt));
  if(Math.abs(S.power)<.018)S.power=0;
- if(!S.stamina)S.home=lerp(S.home,S.finished?1:clamp((5-S.distance)/4.4),1-Math.exp(-8*dt));
+ if(!S.stamina&&!S.finished)S.home=lerp(S.home,clamp((5-S.distance)/4.4),1-Math.exp(-8*dt));
  if(S.finished){
   S.finishTime+=dt;let k=clamp(S.finishTime/.66);
   S.distance=S.liftFrom*(1-k)**2;
@@ -433,7 +433,9 @@ function tickFight(dt){
   advanceFish(dt);pullFish(dt);
   if(current()!=='fight')return
  }
- waterMotion(dt);fx.battleHUD()
+ // 出水以后停止推进水中的游动偏移，保留最后的接触位置。
+ if(!S.finished)waterMotion(dt);
+ fx.battleHUD()
 }
 return {beginBite,moveQTE,inZone,tapQTE,hookDamage,strike,moveRod,pushLine,beginLift,tickFight,fishLoad,setFish,waterRead,advanceFish,pullFish,checkLine,missBite,dragCap,zoneCount};
 }

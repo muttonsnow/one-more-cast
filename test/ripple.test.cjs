@@ -11,6 +11,13 @@ const out = execFileSync(process.execPath, [
 const res = JSON.parse(out);
 assert.equal(res.ok, true, 'runtime errors: ' + res.errors.join(' | '));
 const r = res.result;
+// 走漂后提竿和最后收鱼均只抬线，不移动水纹；取 Canvas 实际绘制中心。
+for (const [x, y] of r.hookCenters) {
+ assert.ok(Math.abs(x - .57 * 390) < .01 && Math.abs(y - (.52 * 844 + 1)) < .01, 'hook wake stays at strike point');
+}
+for (const [x, y] of r.liftCenters) {
+ assert.ok(Math.abs(x - r.liftCenters[0][0]) < .01 && Math.abs(y - r.liftCenters[0][1]) < .01, 'landing wake stays on the lake');
+}
 const q = 1 / 1.72; // 最远处的纵深缩放（distance 18 → far=1）
 const close = (a, b, eps = 0.03) => Math.abs(a - b) <= eps;
 const ratio = (a, b) => a / b;

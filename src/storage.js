@@ -81,7 +81,7 @@ function storedRod(vertical){
   <ellipse cx="143.4" cy="31" rx="3" ry="4.4" fill="#ff5a2a" stroke="#ffe4a4" stroke-width=".9"/></g></svg>`
 }
 
-// 姜太公之杆在背包里的样子：青绿竹节、竿梢两片竹叶，只挂一副基础浮漂（没有线轮与导线环）。
+// 姜太公之杆在背包里的样子：竹节、梢头绑线和单钩。
 function storedBamboo(vertical){
  const view=vertical?'0 0 50 150':'0 0 150 50';
  const angle=vertical?'translate(0 150) rotate(-90)':'';
@@ -91,10 +91,9 @@ function storedBamboo(vertical){
   <path d="M9 36Q72 26 143 15L143 12.8Q72 22 9 32Z" fill="#3f9151"/>
   <path d="M10 33.4Q72 23.4 142 13.2" fill="none" stroke="#a6d874" stroke-width="1.7" opacity=".9"/>
   ${nodes}
-  <path d="M125 19q7-7 16-5-5 6-16 5Zm-2-3q-1-7-6-9 1 7 6 9Z" fill="#2f7a4a" stroke="#a6d874" stroke-width=".45"/>
-  <path d="M143 15 144.2 26" stroke="#d5eee6" stroke-width="1" opacity=".8"/>
-  <ellipse cx="144.2" cy="30" rx="3" ry="4.4" fill="#ff5a2a" stroke="#ffe4a4" stroke-width=".9"/>
-  <path d="M141.2 29.2h6" stroke="#ffe4a4" stroke-width="1.3"/>
+  <path d="M134 13l.8 3.9m2.6-4.3.8 3.9m2.6-4.4.8 4" stroke="#bc4930" stroke-width="2.3"/>
+  <path d="M143 14Q146 22 143 32" fill="none" stroke="#fbf1d3" stroke-width="1.1"/>
+  <path class="bamboo-hook" d="M143 32v5a4 4 0 0 1-8 0v-2l2 1" fill="none" stroke="#d0e5df" stroke-width="1.6" stroke-linejoin="round"/>
  </g></svg>`
 }
 
@@ -208,7 +207,7 @@ function bambooHTML(a){
  const on=rodNow().key==='bamboo';
  return `<div class="pop-head"><strong>姜太公之杆</strong><span class="rodTag">竹竿</span></div>
   <div class="rodCard"><div class="rodFig" aria-hidden="true">${storedBamboo(true)}</div>
-   <div class="rodTxt"><small class="pop-meta">默认钓竿 · 不能装配件 · 没有线轮</small>
+   <div class="rodTxt"><small class="pop-meta">默认钓竿 · 不能装配件 · 没有线轮和浮漂</small>
     <p>愿者上钩：平均约 12 分钟才有一口，全看运气，不是到点必咬。</p>
     <p>环形提竿命中一次就直接钓到，不用遛鱼；想正常钓鱼请换上手竿。</p></div></div>
   <div class="pop-acts">${on?`<button class="popAct" disabled>${icon('check')}当前使用</button>`:button('rod',icon('bamboo')+'设为默认','popAct hot','bamboo',false,'换上姜太公之杆')}</div>

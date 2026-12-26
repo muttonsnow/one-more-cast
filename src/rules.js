@@ -86,7 +86,10 @@ function waitFish(){
  State.S.resurface=Motion.floatDip(State.S);
  if(!(State.S.biteLeft>0))State.S.biteLeft=biteDelay();
  phase('waiting',Math.max(.12,State.S.biteLeft-APPROACH_LEAD));
- if(!State.P.total&&!State.S.tries)fx.showCue('watch','先看浮漂，浮漂完全沉没时点水面','浮漂完全沉没时点击屏幕提竿')
+ if(!State.P.total&&!State.S.tries){
+  if(!rodNow().reel)fx.showCue('watch','看竿尖，等线绷紧再提竿','鱼线绷紧时点水面提竿')
+  else fx.showCue('watch','先看浮漂，浮漂完全沉没时点水面','浮漂完全沉没时点击屏幕提竿')
+ }
 }
 function approach(){
  let id=chooseFish(State.S.castingBait),f=species[id],b=State.S.castingBait;
@@ -113,12 +116,14 @@ function takeFloat(){
  const windowTime=Math.max(.28,base*kind.window)+(has(5)?1.2:0);
  phase('submerged',windowTime);
  fx.audio('plop');fx.buzz(24);
- fx.showCue('lift',icon('hook')+kind.cue,kind.cue)
+ const cue=rodNow().reel?kind.cue:'线绷紧了，点水面提竿！'
+ fx.showCue('lift',icon('hook')+cue,cue)
 }
 // 点水面提竿：只有浮漂完全沉没（submerged）时点水面才是提竿；等鱼/试探阶段点水面只是收竿。
 // 四种真口共用 submerged 的提竿窗口，随后进入抬竿动画（hook），有鱼才进环形提竿判定。
 function liftRod(){
  if(fx.inPage()||current()!=='submerged')return;
+ State.S.liftPoint=Motion.lineContact(State.S,fx.now());
  State.S.hookFish=true;
  fx.hideToast();fx.audio('cast');fx.buzz(28);
  phase('hook',.46)
