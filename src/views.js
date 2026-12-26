@@ -44,7 +44,7 @@ function paintPreview(cv){
 const grade=r=>`<span class="grade" role="img" aria-label="${rarity[r]}">${icon('star').repeat(1+r)}</span>`;
 function perkSymbol(i){return icon(['waves','fish','line','star','reel','clock','coin','weight'][i])}
 function perkBody(i){
- const effect=['等候 −35%','松手 1 秒换钓','收线张力增幅 −25%','金鲤 ×6','收线 +25%','提竿 +1.2 s','售价 +30%','大鱼 ↑'][i];
+ const effect=['等候 −35%','松手 1 秒换钓','收线张力增幅 −25%',waters[State.E.region]?'稀有及以上 ×6':'金鲤 ×6','收线 +25%','提竿 +1.2 s','售价 +30%','大鱼 ↑'][i];
  return `<span class="menu-pic">${perkSymbol(i)}</span><span><strong>${traits[i][0]}</strong><small>${effect}</small></span>`
 }
 function siteBadge(i){return icon(['leaf','shield','clock','fish'][i])}
@@ -53,16 +53,33 @@ function shopSymbol(i){const g=shopGoods[i];return g[3]==='bait'?baitIcon(g[4]):
 
 // 每种页面返回 {title, html, coins?, back?}；未知页面返回 null，由路由层关闭菜单。
 // state 携带菜单层的临时数据：{mix: 制饵进度, offers: 强化候选}。
+function waterPicker(current,book){
+ const z=waters[current],act=book?'browse':'zone';
+ const cell=(v,i)=>{
+  const count=v.ids.filter(id=>State.P.records[id]).length;
+  const mark=!book&&State.E.region===i?icon('pin'):'';
+  return button(act,mark+v.site+'<small>'+(book?count+'/':'')+v.ids.length+'</small>',
+   'port'+(i===current?' chosen':''),i,false,v.site+' · '+v.name).replace('<button ', '<button style="--sea:'+v.water+'" ')
+ };
+ const group=(k,label)=>'<div class="coast"><b>'+label+'</b>'+waters.slice(k,k+6).map((v,j)=>cell(v,k+j)).join('')+'</div>';
+ const extra=button(act,'经典钓场','oldLake'+(!z?' chosen':''),-1);
+ return '<div class="ports">'+group(0,'淡水')+group(6,'海洋')+'</div><div class="zoneName">'+
+  (z?z.site+'  <small>'+z.name+'</small>':'旧日钓点')+extra+'</div>'+
+  (book?'':'<div class="fieldNote">'+(z?z.tale:'老朋友还在。黑鱼和金色鲤鱼都认得你。')+'</div>')
+}
+
 function pageView(kind,arg,state){
+ const region=Number.isInteger(arg)?arg:State.E.region, zone=waters[region], ids=zone?zone.ids:[0,1,2,3,4,5,6,7];
  let title='',html='',coins=true,back='';
  switch(kind){
  case 'map':
- title='钓场';
- html=`<div class="menu-line">${icon('pin')} ${State.E.site} ${mapWeather()} ${State.E.season} ${icon('waves')} ${State.E.depth} m <small>#${State.E.seed}</small></div>`+
- row('野钓区',grade(0),button('travel',icon('pin'),'btn',0,false,'进入野钓区'),siteBadge(0))+
+ title='航图';
+ html=waterPicker(region,false)+
+ '<div class="school">'+ids.map(i=>smallFish(i)).join('')+'</div>'+
+ row('野钓区',zone?zone.range:grade(0),button('travel',icon('pin'),'btn',0,false,'进入野钓区'),siteBadge(0))+
  row('保护区',`${icon('warn')} 巡查 · 没收钓具及鱼获<br>${cash('−35')}`,button('travel',icon('pin'),'btn',1,false,'进入保护区'),siteBadge(1))+
  row('收费钓场',`${cash(5)} / min · 偶有空塘`,button('travel',cash(15),'btn',2,State.P.coins<15,'15 币入场，每分钟 5 币'),siteBadge(2))+
- row('大鱼试钓场','只出大型鱼 · 免费试钓<br>用于测试遛大鱼的难度',button('travel',icon('pin'),'btn',3,false,'进入大鱼试钓场'),siteBadge(3))+
+ row('大鱼试钓场','全图混合 · 仅大型鱼 · 免费',button('travel',icon('pin'),'btn',3,false,'进入大鱼试钓场'),siteBadge(3))+
  `<div class="menu-line muted">${icon('spark')} 换点重置强化</div>`;break;
  case 'bag':
  title='背包';
@@ -78,18 +95,20 @@ function pageView(kind,arg,state){
  case 'bait':
  title='鱼饵';back='bag';
  baitNames.forEach((name,i)=>{
- let fans=species.map((s,id)=>s.bait===i?smallFish(id):'').join('');
+ let fans=fishPool().filter(id=>species[id].bait===i).slice(0,6).map(id=>smallFish(id)).join('');
  html+=row(name+` <span class="tag">${i?'× '+State.P.stock[i]:'∞'}</span>`,`<span class="bait-fans">${fans}</span>`,button('equip',icon(State.P.bait===i?'check':'hook'),State.P.bait===i?'sub':'btn',i,State.P.bait===i||i&&!State.P.stock[i],(State.P.bait===i?'已装备':'挂钩')+name),baitIcon(i))
  });
  html+=`<div class="shade">${icon('warn')} 活饵巡查 · 没收钓具、活饵 ${cash('−55')}</div><div class="columns">`+button('craft',icon('bowl'),'sub','',false,'制饵')+button('shop',icon('store'),'btn','',false,'商店')+'</div>';break;
  case 'book':
  title='图鉴';coins=false;
- html=`<div class="menu-line">${icon('book')} ${Object.keys(State.P.records).length}/8　${icon('basket')} ${State.P.total}　${icon('pin')} ${fishPool().length}</div>`;
- species.forEach((f,i)=>{
- html+=`<details class="species-row"><summary>${smallFish(i)}<span>${f.name} ${fishPool().includes(i)?icon('pin'):''}<br>${grade(f.rarity)}</span><small>${State.P.records[i]?icon('trophy')+' '+State.P.records[i].toFixed(2)+' kg':'—'}</small>${icon('down')}</summary>
+ const pool=fishPool(),seen=species.filter((sp,i)=>sp.no&&State.P.records[i]).length;
+ html=waterPicker(region,true)+'<div class="menu-line">'+icon('book')+' '+seen+'/'+catchList.length+'　'+icon('basket')+' '+State.P.total+'　'+icon('pin')+' '+State.E.site+'</div>';
+ ids.forEach(i=>{const f=species[i];
+ html+=`<details class="species-row"><summary>${smallFish(i)}<span>${f.name} ${pool.includes(i)?icon('pin'):''}<br>${grade(f.rarity)}</span><small>${State.P.records[i]?icon('trophy')+' '+State.P.records[i].toFixed(2)+' kg':'—'}</small>${icon('down')}</summary>
  <div class="menu-line size-heading">${icon('weight')} 体重（kg）<span class="space"></span>${cash(f.price)}/kg</div>
  ${sizeGuide(i)}
- <div class="menu-line">${baitIcon(f.bait)} ${icon('hook')} ${f.chance}%　${f.seasons}　${f.sites.map(siteBadge).join('')}</div>
+ ${f.no?`<div class="fieldNote"><b>${waters[f.zone].site} · ${f.period} · ${f.seasonLabel}</b><br>${f.note}</div>`:''}
+ <div class="menu-line">${baitIcon(f.bait)} ${icon('hook')} ${f.chance}%　${f.no?'':f.seasons}　${(zone?[0,1,2]:f.sites).map(siteBadge).join('')}</div>
  <div class="menu-line">${icon('split')} ${material(f.mat,2)} ${material(f.gear,1)} ${material(f.tool,1)} ${icon('spice')} 20%</div></details>`
  });break;
  case 'traits':
@@ -98,7 +117,7 @@ function pageView(kind,arg,state){
  State.E.perks.map(i=>`<div class="choice perk">${perkBody(i)}</div>`).join('')+
  `<div class="menu-line muted">${icon('fish')} ×3 ${icon('arrow')} ${icon('spark')} +1　换点重置</div>`;break;
  case 'offer':
- title='选一项强化';coins=false;html=state.offers.map(i=>button('pick',perkBody(i)+icon('plus'),'choice perk',i,false,traits[i].join('，'))).join('');break;
+ title='选一项强化';coins=false;html=state.offers.map(i=>button('pick',perkBody(i)+icon('plus'),'choice perk',i,false,i===3&&waters[State.E.region]?'黄金水色，稀有及以上鱼种权重乘六':traits[i].join('，'))).join('');break;
  case 'basket':
  title='鱼篮';
  html='<div id="trays"></div>';break;

@@ -145,9 +145,9 @@ function fishLoad(f){
 }
 function setFish(f,bonus=0){
  S.fish=f;
- const tier=bodyTier(f),profile=behavior[f.id],load=fishLoad(f);
+ const tier=bodyTier(f),style=species[f.id].style??f.id,profile=behavior[style],load=fishLoad(f);
  S.tier=tier;S.profile=profile;S.load=load;S.heavy=clamp((load-.30)/.57);
- S.effort=(.34+1.88*load)*[.89,1,1.05,.96,1.02,.95,1.09,1.12][f.id];
+ S.effort=(.34+1.88*load)*[.89,1,1.05,.96,1.02,.95,1.09,1.12][style];
  S.tempo=profile[2]*(.79+.50*load);
  S.runGap=profile[0]*(1.4-.62*load);
  S.requiredRuns=f.kg<1.5?0:f.kg<7?1:2;
@@ -269,7 +269,7 @@ function followFish(dt){
  S.rested=fx.handsOff()&&Math.abs(S.command)<.1?S.rested+dt:0;
  S.tension=lerp(S.tension,44,dt*3);S.turnAt+=dt;S.nextRun+=dt;
  if(S.rested>=.95){
-  let options=fx.fishPool().filter(i=>[3,4,5,6].includes(i)&&species[i].max>S.fish.kg+1.2);
+  let options=fx.fishPool().filter(i=>[3,4,5,6].includes(species[i].style??i)&&species[i].max>S.fish.kg+1.2);
   if(options.length){
    let prize=fx.makeFish(options[Math.floor(Math.random()*options.length)],S.fish.kg+1.2);
    fx.clearControls();setFish(prize);S.distance=S.initial*.94;fx.audio('strike');
@@ -291,7 +291,7 @@ function checkLine(dt){
  if(S.danger>=tolerance){loseFish('断线了 · 张力过高，换粗线或松卸力');return false}
  // 钩条承受极限：鱼比钩的标称重量大、张力又长期顶在 88 以上，钩会被慢慢拉直。
  if(S.fish&&S.fish.kg>hook.rating&&S.tension>=88){
-  S.bend=(S.bend||0)+dt*(S.fish.kg/hook.rating-1)*(S.rushing?1.6:1);
+  S.bend=(S.bend||0)+dt*(Math.min(4,S.fish.kg/hook.rating-1))*(S.rushing?1.6:1);
   if(S.bend>1.1){loseFish('钩被拉直了 · 换粗条大钩');return false}
  }else S.bend=Math.max(0,(S.bend||0)-dt*.8);
  // 小钩容错更高（脱钩阈值略放宽），粗条大钩略收窄。

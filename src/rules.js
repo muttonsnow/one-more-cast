@@ -32,9 +32,10 @@ function resetState(aim=0){
  for(const k of Object.keys(State.S))delete State.S[k];
  Object.assign(State.S,{phase:'ready',age:0,aim,target:aim,fx:.5,dir:1,fish:null,distance:9,initial:9,tension:0,tries:0,limit:0,biteLeft:0,biteWait:0,biteAt:0,castingBait:0,feedAge:1,feedForce:0,follow:0,chased:false,hookFish:false});
 }
-function enter(kind,seed=randomSeed()){
+function enter(kind,seed=randomSeed(),region=-1){
+ if(kind===3||!waters[region])region=-1;
  let season=cnSeason();
- State.E={seed,season,kind,site:spots[kind][seed%5],cloud:0,rain:0,weather:'晴',played:0,nextCheck:15,nextFee:60,caught:0,perks:[],poor:kind===2&&seeded(seed+11)<.09,depth:(1.6+seeded(seed+55)*4.7).toFixed(1)};
+ State.E={seed,season,kind,region,site:waters[region]?.site||spots[kind][seed%5],cloud:0,rain:0,weather:'晴',played:0,nextCheck:15,nextFee:60,caught:0,perks:[],poor:kind===2&&seeded(seed+11)<.09,depth:(1.6+seeded(seed+55)*4.7).toFixed(1)};
  resetState();fx.refreshBack();fx.sync();
 }
 function phase(p,limit=0){
@@ -50,7 +51,8 @@ function weather(dt){
 function fishPool(){
  // 大鱼试钓场只出能得到大型体态（≥ 5 kg）的鱼种，最大体重不足 5 kg 的鲫鱼不会出现。
  if(State.E.kind===3)return species.map((sp,id)=>id).filter(i=>species[i].max>=SIZE_CUTS[1]);
- return species.map((sp,id)=>id).filter(i=>species[i].seasons.includes(State.E.season)&&species[i].sites.includes(State.E.kind))
+ if(waters[State.E.region])return waters[State.E.region].ids.slice();
+ return species.slice(0,8).map((sp,id)=>id).filter(i=>species[i].seasons.includes(State.E.season)&&species[i].sites.includes(State.E.kind))
 }
 function chooseFish(b){
  const {dark,twilight}=nightMood();
@@ -58,7 +60,8 @@ function chooseFish(b){
  let f=species[id],scale=[[1,.59,.108,.013],[1,1.32,.85,.095],[1,1.06,.55,.06],[1,1,1,.35]][State.E.kind][f.rarity];
  // 夜晚：常见鱼口变少、少见/稀有/传说鱼权重上升；清晨黄昏整体略好口。
  const mood=(f.rarity>0?1+.38*dark:1-.22*dark)*(1+.14*twilight);
- return scale*(b===f.bait?2.1:1)*(id===7&&has(3)?6:1)*(State.E.depth>4&&f.rarity>0?1.15:1)*mood
+ const active=waters[State.E.region]?activityWeight(f,State.E,DayNight.hour()):1;
+ return active*scale*(b===f.bait?2.1:1)*(has(3)&&(waters[State.E.region]?f.rarity>=2:id===7)?6:1)*(State.E.depth>4&&f.rarity>0?1.15:1)*mood
  });
  let n=Math.random()*weights.reduce((a,v)=>a+v,0);return ids.find((id,i)=>(n-=weights[i])<0)??ids[0];
 }
@@ -208,7 +211,7 @@ function encounter(){
  State.P.drag=dragIndex();
  if(State.E.kind===1)State.P.basket=[];
  if(live)State.P.stock[3]=0;
- State.P.bait=0;State.save();enter(0);fx.audio('snap');
+ State.P.bait=0;State.save();enter(0,undefined,State.E.region);fx.audio('snap');
  fx.openPage('notice',icon('shield')+' 巡查　'+cash('−'+cost)+'<br>'+icon('reel')+icon('hook')+(live?icon('worm'):'')+(count&&!State.P.basket.length?icon('basket')+' × '+count:'')+' 已没收')
 }
 function tick(dt){
@@ -234,7 +237,7 @@ function tick(dt){
  if(current()==='escaped')return;
  State.E.played+=dt;weather(dt);
  if(State.E.kind===2&&State.E.played>=State.E.nextFee){
-  if(State.P.coins<5){enter(0);fx.openPage('notice','余额不足，已返回野钓区。');return}
+  if(State.P.coins<5){enter(0,undefined,State.E.region);fx.openPage('notice','余额不足，已返回野钓区。');return}
   State.E.nextFee+=60;State.P.coins-=5;State.save();fx.sync();fx.toast(icon('clock')+cash('−5'))
  }
  if(State.E.played>=State.E.nextCheck){State.E.nextCheck+=15;encounter();if(fx.inPage())return}

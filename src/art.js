@@ -559,7 +559,7 @@ function stillWater(w,h,t,alpha){
   let ax=w*(flip?1.2-1.4*k:1.4*k-.2);
   let ay=h*(.65+.027*Math.sin(k*7)+.022*Math.cos(i*2.76));
   c.globalAlpha=alpha*.15*Math.min(1,Math.sin(Math.PI*k)*2);
-  drawFish(c,0,ax,ay,w*(.088+.02*i),t*1.1+i,flip,true)
+  drawFish(c,waters[State.E.region]?.ids[i]??0,ax,ay,w*(.088+.02*i),t*1.1+i,flip,true)
  }
  c.restore()
 }

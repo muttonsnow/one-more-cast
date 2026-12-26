@@ -36,7 +36,8 @@ function makeScene(H,pixel,env,token,N){
   function rand(){state=state+0x6d2b79f5|0;let x=Math.imul(state^(state>>>15),state|1);x^=x+Math.imul(x^(x>>>7),61|x);return ((x^(x>>>14))>>>0)/4294967296}
   const range=(a,b)=>a+(b-a)*rand(),pick=a=>a[Math.floor(rand()*a.length)]
   const sheet=(height)=>{const im=document.createElement('canvas');im.width=Math.ceil(pixel*W); im.height=Math.ceil(pixel*height);return im}
-  const winter=env.season==='冬',fall=env.season==='秋',spring=env.season==='春'
+  const zone=waters[env.region],region=env.region,sea=region>=6,custom=!!zone&&region!==0;
+  const winter=region===11||(!custom||region===1||region===9)&&env.season==='冬',fall=env.season==='秋',spring=env.season==='春'
   const Z=Math.round(H*.318), sy=Z/322
   // One opaque sheet on the software path. On GPU, keep a separate low-res
   // reflection map so the sky, shoreline and plants remain sharp and fixed.
@@ -75,7 +76,8 @@ function makeScene(H,pixel,env,token,N){
   function lrect(col,x,y,w,h){c.fillStyle=lit(col);c.fillRect(x,y,w,h)}
   function ldisk(x,y,r,col){c.fillStyle=lit(col);c.beginPath();c.arc(x,y,r,0,TAU);c.fill()}
   const flip=rand()<.5, warm=env.seed%4===1, jade=env.seed%3===1
-  const sunX=range(97,169),sunY=range(91,112)*sy
+  const lowSun=region===3&&N<.5;
+  const sunX=lowSun?301:range(97,169),sunY=(lowSun?221:range(91,112))*sy
   const night=N>=.5
   a.save();a.scale(1,sy)
   if(night){
@@ -99,7 +101,7 @@ function makeScene(H,pixel,env,token,N){
       rect(hg,0,0,W,328)
     }
   }else{
-    rect(warm?grad(-35,300,'#568ec5','#a9cde8','#ffddb9','#ffb678'):grad(-35,317,'#398ec9','#82cee7','#c5e9eb','#fff4c4'),0,0,W,328)
+    rect(custom?grad(-35,320,zone.sky,zone.horizon):warm?grad(-35,300,'#568ec5','#a9cde8','#ffddb9','#ffb678'):grad(-35,317,'#398ec9','#82cee7','#c5e9eb','#fff4c4'),0,0,W,328)
     let glow=a.createRadialGradient(sunX,sunY/sy,0,sunX,sunY/sy,147)
     glow.addColorStop(0,nc('#fffcdb'));glow.addColorStop(.37,nc('#fff8c572'));glow.addColorStop(1,nc('#ffedb900'))
     rect(glow,0,0,W,324)
@@ -118,7 +120,7 @@ function makeScene(H,pixel,env,token,N){
       a.save();a.globalAlpha=range(.35,.95);raw(pick(['#f6f9ff','#e9f1ff','#fff6d8','#dfe8ff']),x,y,r);a.restore()
     }
   }else{
-    disk(sunX,sunY,22,'#fffef12b');disk(sunX,sunY,17,'#ffffed')
+    if(!lowSun){disk(sunX,sunY,22,'#fffef12b');disk(sunX,sunY,17,'#ffffed')}
   }
   a.save();a.scale(1,sy)
   function cloud(x,y,s){
@@ -135,6 +137,135 @@ function makeScene(H,pixel,env,token,N){
     for(let i=0;i<=n;i++)p.push(i*W/n,base-amp*(rand()*.5+.45*abs(sin(2.9*i/n+.7))))
     shape(col,...p,W+2,base,W+2,326)
   }
+  if(custom){
+    // 远景、奇观及倒影在换地图时一次性烘焙。
+    const dark=zone.deep,mid=zone.water,foam='#edf5de',gold='#ffe091';
+    function isle(x,y,r,h){
+      shape(dark,x-r,y,x-r*.7,y-h*.55,x-r*.27,y-h,x+r*.15,y-h*.93,x+r*.64,y-h*.43,x+r,y);
+      shape(mid,x-r*.68,y-h*.53,x-r*.27,y-h,x+r*.15,y-h*.93,x+r*.06,y-h*.8,x-r*.16,y-h*.73);
+      shape('#ffffff26',x-r*.22,y-h*.78,x+r*.05,y-h*.8,x+r*.46,y-h*.33)
+    }
+    function palm(x,y,h){
+      const b=x+h*.23,u=y-h;
+      shape('#443d37',x-4,y,x+3,y,b-1,u,b-5,u+4);
+      for(const k of [-1,1])for(let i=0;i<3;i++){
+        const end=b+k*(.27+i*.11)*h;
+        shape(i===1?'#347560':'#19544d',b-4,u+2,(end+b)*.5,u+h*(-.25+i*.13),end,u+h*(-.13+i*.16),end-k*6,u+h*(-.15+i*.13),b,u+6)
+      }
+    }
+    function tower(x,y,h){
+      const t=y-h;
+      shape(foam,x-13,y,x+13,y,x+7,t,x-7,t);
+      shape('#aa4632',x-10,t+h*.44,x+10,t+h*.44,x+8,t+h*.23,x-8,t+h*.23);
+      shape('#0b38544a',x,y,x+13,y,x+7,t,x+1,t);
+      rect(dark,x-11,t-3,22,5);rect('#b94837',x-8,t-17,16,14);rect(gold,x-5,t-15,10,11);
+      shape(dark,x-12,t-17,x,t-28,x+12,t-17);
+      shape('#fff4b04d',x-5,t-13,x-165,t+18,x-165,t-34)
+    }
+    function eye(x,y,r){
+      shape(gold,x-r,y,x-r*.43,y-r*.46,x+r*.32,y-r*.5,x+r,y,x+r*.34,y+r*.44,x-r*.3,y+r*.4);
+      disk(x,y,r*.43,dark);disk(x-2,y-2,1.6,foam)
+    }
+    if(!sea){ridge(285,107,13,zone.sky);ridge(316,69,19,mid)}
+    else{rect('#ffedc238',0,302,W,22);rect(foam,0,319,W,3)}
+    switch(region){
+     case 1:
+      for(let i=0;i<80;i++){
+       const x=i*6,h=range(12,46)+35*Math.cos(x/96)**2;
+       shape('#2a455d',x-10,322,x+2,318-h,x+11,322)
+      }
+      isle(363,323,100,42);tower(358,290,90);eye(358,190,12);break;
+     case 2:
+      for(let x of [17,91,169,355,435]){
+       let h=range(95,172);shape(dark,x-52,324,x-29,325-h,x-9,292-h,x+17,302-h,x+47,324);
+       shape(mid,x-29,325-h,x-9,292-h,x+5,297-h,x-12,334-h,x-26,303);
+       for(let i=0;i<7;i++)disk(x+range(-16,16),304-h,range(8,16),'#276055')
+      }
+      shape('#633a35',202,309,298,309,277,321,218,321);
+      shape('#c95237',235,304,235,220,278,247,287,302);rect(dark,232,216,3,95);
+      for(let i=0;i<3;i++)rect('#f6b957',236,252+i*17,34+i*6,2);break;
+     case 3:
+      if(!night){disk(301,221,62,'#ffe19c');for(let i=0;i<4;i++)rect('#eab07180',240,234+i*8,120,2)}isle(75,323,240,63);
+      for(const x of [51,132,382]){
+       const t=x===132?174:228;
+       shape('#432e34',x-11,316,x,t,x+4,t,x+9,316);
+       for(let i=-3;i<=3;i++){
+        const b=x+i*21;shape('#432e34',x-3,t+63,b,t+3,b+4,t,x+4,t+54);
+        disk(b,t+Math.abs(i)*5,range(17,28),'#3c4841')
+       }
+      }break;
+     case 4:
+      for(let i=0;i<41;i++)disk(i*13,307,range(30,60),dark);
+      for(let i=0;i<9;i++)palm(i*62,310,range(49,140));
+      for(let i=0;i<13;i++){
+       let x=i*42;shape('#16383d',x-42,0,x+36,0,x+4,range(40,120));
+       if(i%2===0){rect(dark,x,0,2,162);disk(x,163,6,gold)}
+      }
+      eye(237,297,23);break;
+     case 5:
+      for(let x of [39,182,413]){
+       const y=range(130,206);
+       shape('#924337',x-67,y,x+62,y-7,x+44,y+30,x-13,y+81);
+       shape('#d47847',x-67,y,x-15,y+9,x-13,y+81);
+       shape('#e0b969',x-67,y,x-31,y-9,x+62,y-7,x-16,y+9)
+      }
+      isle(338,324,163,59);break;
+     case 6:
+      for(let x of [68,383,470]){isle(x,323,92,43);palm(x,291,range(57,109));palm(x+27,300,56)}
+      for(let i=0;i<8;i++){let x=130+i*29,y=range(280,308);shape('#ce595c',x,324,x-3,y,x+2,y+11,x+9,y-6,x+6,324);shape('#ff8473',x,321,x-11,y+8,x-4,y+12,x+10,317,x+14,y+5,x+18,y+12,x+13,323)}
+      break;
+     case 7:
+      shape('#353664',29,322,155,263,231,165,284,168,385,287,474,323);
+      shape('#54518f',29,322,155,263,231,165,201,242,209,264,124,312);
+      shape('#ff7651',231,165,285,168,317,207,277,183,259,215,252,175,175,256);
+      for(let i=0;i<8;i++)disk(253+i*8,154-i*10,10+2*i,'#695678c5');
+      isle(42,324,123,38);palm(48,295,106);break;
+     case 8:
+      isle(395,323,131,65);tower(363,280,78);
+      for(let i=0;i<11;i++){const x=i*24,y=range(248,298);
+       rect(i%2?foam:'#e49a67',x,y,25,324-y);shape('#903947',x-4,y,x+12,y-16,x+27,y);
+       for(let j=0;j<2;j++)rect(dark,x+5+j*10,y+8,5,10)}
+      break;
+     case 9:
+      shape('#7c91b0',12,322,126,257,214,159,237,158,306,238,463,322);
+      shape('#52759a',12,322,126,257,214,159,178,236,196,220,121,322);
+      shape('#b4c2c7',234,180,288,220,374,290,290,247);
+      shape('#657d9b',185,322,207,233,219,196,209,291,248,258,225,322);
+      shape(foam,146,235,214,159,237,158,290,220,239,193,240,215,209,188);
+      isle(37,323,95,49);isle(410,323,112,36);
+      for(let x of [307,385])rect('#aa402b',x,218,10,106);
+      rect('#ae3826',291,236,119,7);rect('#c34729',279,213,142,9);
+      shape('#392937',271,201,339,207,429,201,418,214,282,214);break;
+     case 10:
+      for(let x of [35,129,337,421]){
+       let y=x===337?200:range(162,247);
+       shape(dark,x-49,324,x-40,y,x+17,y-14,x+33,y+9,x+49,324);
+       shape('#9c8b73',x-40,y,x+17,y-14,x+13,y+5,x-24,y+22,x-41,292);
+       shape('#765643',x-20,y+22,x+13,y+5,x+30,324,x+6,308)
+      }
+      tower(338,200,54);break;
+     case 11:
+      for(let i=0;i<9;i++){
+       let x=i*67,h=range(44,151);
+       shape('#9cd6ec',x-80,324,x-18,333-h,x+32,318-h,x+63,324);
+       shape('#568fc5',x-18,333-h,x+32,318-h,x+63,324,x+8,324);
+       shape('#f3ffff',x-18,333-h,x+32,318-h,x+35,339-h,x+3,352-h,x-42,385-h)
+      }
+      for(let i=0;i<34;i++){const x=100+i*8,y=110+28*sin(i/6);shape('#72ffcf55',x,y,x+9,y+5,x+19,y-85)}
+      break
+    }
+    // 近岸碎礁、苔岩与细浪，会和地标一起倒映到水里。
+    for(const x0 of [0,W]){
+      const sign=x0===0?1:-1;
+      for(let j=0;j<14;j++){
+        const x=x0+sign*(j*6+range(-5,5)),y=322-j*.13,r=range(4,22)*(1-j/19);
+        shape(dark,x-r,y,x-r*.56,y-r*.83,x+r*.29,y-r,x+r,y);
+        shape(region===11?foam:sea?'#779493':'#90ae65',x-r*.66,y-r*.67,x-r*.56,y-r*.83,x+r*.29,y-r,x+r*.58,y-r*.6,x,y-r*.78)
+      }
+    }
+    rect(dark,0,321,W,4)
+    for(let i=0;i<13;i++){const x=range(0,W);rect('#fffdcf96',x,range(317,322),range(4,41),1)}
+  }else{
   ridge(237,77,26,'#a0c9db')
   // Snow and rock faces meet at the summit and along a broken ridge.
   function peak(x,y,s,tone,ice){
@@ -184,6 +315,7 @@ function makeScene(H,pixel,env,token,N){
       }
     }
   }
+  }
   a.restore()
   // Draw each bank at its own waterline. Bake fine breaks into the reflection
   // with the original seeded steps so vegetation stays put across versions.
@@ -204,7 +336,7 @@ function makeScene(H,pixel,env,token,N){
     a.clearRect(0,0,W,section.height/pixel)
   }
   c=water
-  rect(jade?grad(Z,Z+H*.6,'#afdccc','#65c8b9','#29a7a0','#168a84','#096767','#124953','#123543'):grad(Z,Z+H*.6,'#b1dbdc','#59b7ca','#299db5','#097896','#095e76','#0c4359','#102e45'),0,0,W,H)
+  rect(custom?grad(Z,Z+H*.59,zone.horizon,zone.water,zone.deep):jade?grad(Z,Z+H*.6,'#afdccc','#65c8b9','#29a7a0','#168a84','#096767','#124953','#123543'):grad(Z,Z+H*.6,'#b1dbdc','#59b7ca','#299db5','#097896','#095e76','#0c4359','#102e45'),0,0,W,H)
   merge(Z,.68,.8)
   if(N>.05){
     // 月光洒在水面上的大片银色漫射光：扁椭圆径向渐变从月亮下方水面散开，两条渲染路径共用
@@ -313,8 +445,10 @@ function makeScene(H,pixel,env,token,N){
     c=a
   }
   const spanL=range(82,221),spanR=range(127,212)
+  if(!custom){
   land(true,spanL,H*.019,1,false)
   land(false,spanR,H*.044,2,true)
+  }
   c=water
   for(let i=0;i<390;i++){
     let x=range(-40,W),v=rand()**1.7,y=Z+v*(H-Z),w=range(3,22)*(1+v*2),h=range(.28,1.05)+v*.6
@@ -343,8 +477,17 @@ function makeScene(H,pixel,env,token,N){
   c=m
   for(let side=0;side<2;side++){
     m.save();if(side){m.translate(W,0);m.scale(-1,1)}
-    if(!winter)for(let i=0;i<9;i++){let y=H*(.53+i*.022+side*.037);leaf(range(0,i<3?50:88),y,.38+i*.1,i===4||i===8)}
-    for(let i=0;i<49;i++){
+    if(sea){
+      // 礁石留在码头两侧，画面正中留给钓线。
+      for(let j=0;j<6;j++){
+        const x=range(-4,38),y=H*range(.81,.86),r=range(22,49);
+        shape(zone.deep,x-r,y,x-r*.7,y-r*1.54,x+r*.23,y-r*1.86,x+r*.64,y-r,x+r,y);
+        shape(region===11?'#c8f1f5':'#618897',x-r*.7,y-r*1.54,x+r*.23,y-r*1.86,x+r*.64,y-r,x+r*.14,y-r*1.5,x-r*.6,y-r*1.27);
+        shape('#0f293a66',x-r*.6,y-r*1.27,x+r*.14,y-r*1.5,x-r*.35,y-r*.3);
+      }
+    }
+    if(!sea&&!winter)for(let i=0;i<9;i++){let y=H*(.53+i*.022+side*.037);leaf(range(0,i<3?50:88),y,.38+i*.1,i===4||i===8)}
+    if(!sea)for(let i=0;i<49;i++){
       let x=range(-4,41),y=H*range(.82,.91),h=range(.06,.21)*H,dx=range(-33,60)
       let col=winter||fall?pick(['#957143','#e6ad55','#c39850','#ffe693']):pick(['#2e723c','#438b47','#80b444','#d4e354'])
       shape(col,x,y,x+.48*dx-3,y-h*.71,x+dx,y-h,x+.48*dx+3,y-h*.68,x+7,y)
@@ -371,7 +514,7 @@ window.drawLake=function(c,w,h,t,e,hit,mid){
   const scale=w/W,H=h/scale,pixel=Math.max(1,Math.min(2.35,(c.canvas.width||w)/W))
   // 昼夜按 1/8 档位缓存：夜色直接画进场景，不叠蒙版；白天仍是 N=0 的原场景。
   const N=DayNight.night(),nb=Math.round(N*8)/8
-  const token=[w,h,pixel,e.seed,e.season,e.kind,nb].join('/')
+  const token=[w,h,pixel,e.seed,e.season,e.kind,e.region,nb].join('/')
   if(!cached||cached.token!==token)cached=makeScene(H,pixel,e,token,nb)
   const {flip,spark,waves,rain,Z,sunX,sunY,winter,night}=cached
   const sky=e.cloud||0,r=e.rain||0

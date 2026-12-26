@@ -12,6 +12,185 @@
     [[[61,-27,24],[121,-35,33],[199,-39,38],[288,-48,48],[357,-45,46],[408,-39,41],[473,-24,25],[497,-12,11],[500,-2,1]],'172932 2c4547 596553 9c9a72 d2cc9e 193943 6c724f e88946',48],
     [[[77,-25,22],[124,-37,36],[187,-64,55],[255,-86,77],[321,-88,81],[385,-65,70],[435,-38,52],[476,-7,38],[500,10,22]],'9b3921 db631c f49416 ffc83a fff6a5 c64a14 ffa812 fffe96',85]
   ].map(([p,c,h])=>({p,c:c.split(' ').map(x=>'#'+x),h}));
+  // 新图鉴共用骨架、各自的轮廓、鳍形和纹理。与原有 8 个模型共用 500 单位长度。
+  function tint(hex,to,t){
+    return '#'+[1,3,5].map(i=>Math.round(parseInt(hex.slice(i,i+2),16)*(1-t)+parseInt(to.slice(i,i+2),16)*t).toString(16).padStart(2,'0')).join('')
+  }
+  for(let id=8;id<species.length;id++){
+    const sp=species[id],{form:k,color,fin,depth:h}=sp;
+    const is=(...names)=>names.includes(k);
+    const long=is('eel','lung','ribbon','bichir','snake'),round=is('disc','puff','trigger','flat','beak','wrasse');
+    const nose=({gar:123,paddle:133,saw:145,bill:109,sail:100,pike:56,nose:51})[k]||0;
+    const start=is('eel','ribbon')?13:long?65:k==='ray'?145:round?97:80,stop=500-nose;
+    const ys=k==='puff'?[.12,.26,.73,.98,1,.98,.82,.51,.13]:
+     is('beak','wrasse')?[.22,.43,.68,.88,.98,1,.94,.55,.16]:
+     is('flat','disc')?[.18,.31,.67,.94,1,.87,.57,.31,.08]:
+     is('eel','ribbon','lung')?[.09,.49,.8,.96,1,.97,.84,.53,.1]:
+     k==='ray'?[.04,.22,.53,.84,1,.84,.62,.38,.1]:
+     long?[.44,.72,.84,.93,1,.98,.88,.48,.12]:
+     round?[.22,.33,.7,.95,1,.92,.68,.39,.08]:
+     is('tuna','shark','swift','sail','bill')?[.18,.25,.54,.84,1,.9,.65,.31,.04]:
+     [.29,.36,.66,.87,1,.91,.76,.4,.12];
+    const p=[0,.115,.27,.415,.58,.74,.86,.95,1].map((u,j)=>{
+      let a=ys[j]*h,offset=(k==='dorado'||k==='wrasse')&&j>4&&j<8?-h*.28:k==='dragon'?-(u**3)*h*.57:0;
+      return [start+(stop-start)*u,offset-a,offset+a*.91]
+    });
+    const dark=tint(color,'#041728',.64),shade=tint(color,'#071626',.33),pale=tint(color,'#fffadf',.55),white=tint(color,'#fffdee',.87);
+    models[id]={p,stop,h,k,long,round,sp,c:[dark,shade,color,pale,white,fin,tint(fin,'#ffeeb5',.43)]}
+  }
+  function wildFish(ctx,id,length,t,shadow,form){
+    const {p,stop,h,k,long,round,sp,c}=models[id],{px,py,bend,phase}=form;
+    const [dark,shade,mid,pale,white,fin,lit]=c,detail=length>132;
+    const is=(...names)=>names.includes(k),start=p[0][0],span=stop-start;
+    const xx=u=>start+u*span,up=x=>interp(p,x,1),lo=x=>interp(p,x,2);
+    const pos=(x,y)=>[px(x),py(x,y)+bend(x)];
+    function pg(col,...a){
+      for(let j=0;j<a.length;j+=2){const [x,y]=pos(a[j],a[j+1]);a[j]=x;a[j+1]=y}
+      poly(ctx,shadow?ink:col,...a)
+    }
+    function dot(col,x,y,r){
+      const [X,Y]=pos(x,y);ctx.beginPath();ctx.arc(X,Y,r,0,PI*2);ctx.fillStyle=col;ctx.fill()
+    }
+    const wing=is('ray','saw'),shark=is('whale','shark','saw');
+    const wide=is('tuna','swift','sail','bill','dorado');
+    const th=long?h*.98:wide?96:round?61:shark?84:72;
+    const flap=sin(phase)*9;
+    if(k==='ray'){
+      pg(dark,0,flap*3,209,-13,225,11,75,flap*1.4);
+      pg(shade,175,0,140,-133,369,-60,399,2,334,61,152,133);
+      pg(mid,175,0,140,-133,253,-51,243,67,152,133);
+    }else if(is('snake','lung','bichir','beak','disc','puff')){
+      pg(dark,start+16,0,26,-th,7,-th*.74,2,flap,11,th*.79,29,th);
+      for(let j=-3;j<3;j++)pg(j%2?lit:fin,start+8,0,11+j*j*2,th*j*.29,11+(j+1)**2*2,th*(j+1)*.29)
+    }else if(!is('eel','ribbon')){
+      const v=shark?34:wide?59:round||long?10:34;
+      pg(dark,start+26,0,start-7,-th*.46,2,-th*(shark?1.4:1),v,flap,6,th,start-2,th*.48);
+      pg(fin,start+13,0,11,-th*.86,v+2,flap,13,th*.84);
+      pg(lit,start+6,2,v+4,flap+4,14,th*.8);
+      if(!wide&&!shark)pg(lit,start+4,-4,v+3,flap-4,16,-th*.74)
+    }
+    if(!wing&&!is('eel','puff')){
+      const x=xx(.57),d=up(x),height=shark?67:k==='sail'?81:round?31:28;
+      if(shark||wide){
+        pg(dark,x-82,d+18,x-43,d-height,x+10,d+4,x+48,d+20);
+        pg(fin,x-72,d+14,x-42,d-height+9,x-17,d+4);
+        if(k==='tuna')for(let j=0;j<5;j++){let a=xx(.09+j*.05);pg(fin,a-8,up(a)-10,a+15,up(a),a-3,up(a)+7)}
+      }
+      if(is('pike','gar','trout','cat','carp','deep','cod')){
+        const u=is('pike','gar')?.22:.48,b=xx(u),y=up(b);
+        pg(shade,b-66,up(b-66)+5,b-27,y-41,b+49,up(b+49)+10);
+        pg(fin,b-55,up(b-55)+4,b-28,y-37,b+38,up(b+38)+3);
+        pg(lit,b-42,up(b-42),b-28,y-37,b-11,up(b-11));
+        if(is('cod','trout','cat'))pg(fin,xx(.09),up(xx(.09)),xx(.12),up(xx(.12))-16,xx(.23),up(xx(.23))+3)
+      }else if(!shark&&(!wide||is('sail','dorado'))){
+        const n=is('lion','bichir','bass','ribbon','disc')?12:6;
+        for(let i=0;i<n;i++){
+          let u=.08+.65*i/n,a=xx(u),b=xx(u+.66/n),z=up(a)-(k==='lion'?60+28*sin(i*.86):k==='bichir'?18:height*(.4+.61*sin(i*2.8/n)));
+          pg(fin,a-3,up(a)+7,a-19,z,b-8,k==='bichir'?up(b):z+6,b+5,up(b)+8);
+          pg(lit,a,up(a)+4,a-19,z,b,up(b)+4)
+        }
+      }
+      pg(fin,x-86,lo(x)-12,x-116,lo(x)+21,x-62,lo(x)+18,x-19,lo(x)-4)
+    }
+    if(stop<500){
+      const y=k==='nose'?58:0,w=k==='paddle'?16:8;
+      pg(shade,stop-19,-15,493,y-w,500,y,494,y+w,stop-18,14);
+      pg(pale,stop,-4,498,y,494,y+w,stop,8);
+      if(k==='saw')for(let j=stop+8;j<490;j+=14)for(let d of [-1,1])pg(white,j,7*d,j+5,17*d,j+7,6*d)
+    }
+    for(let i=1;i<p.length;i++){
+      const [a,b,e]=p[i-1],[x,y,z]=p[i],m=(e+b)*.5,v=(y+z)*.5;
+      if(shadow){pg(ink,a,b,x,y,x,z,a,e);continue}
+      pg(mid,a,b,x,y,x,z,a,e);
+      pg(dark,a,b,x,y,x,y*.76,a,b*.76);
+      pg(shade,a,b*.8,x,y*.79,a,m);
+      pg(pale,a,m+e*.25,x,v+z*.15,x,z,a,e);
+      pg(sp.pattern==='red'||sp.pattern==='fire'&&i<=4?fin:white,a,e*.62,x,z*.53,x,z,a,e);
+      pg('#ffffff26',a,m,x,y*.68,x,v)
+    }
+    if(shadow)return;
+    const pat=sp.pattern;
+    if(k==='puff'){
+      for(let j=0;j<12;j++){
+        const x=xx(.24+j*.052),y=lo(x);
+        pg(white,x-7,y-5,x-3,y+7,x+4,y-5);
+        dot(dark,x,up(x)*.26,3+2*sin(j))
+      }
+    }
+    if(is('eel','ribbon','lung','bichir')){
+      for(let m=1;m<p.length-1;m++){
+        const [x,y,z]=p[m],[u,v,w]=p[m+1];
+        pg(lit,x,z-4,u,w-3,u,w+5,x,z+6)
+      }
+    }
+    if(k==='whale')for(let j=0;j<7;j++){
+      const x=xx(.21+j*.08);pg('#bbdcef7d',x,up(x)+5,x+2,lo(x)*.2,x+8,up(x)+8)
+    }
+    if(detail&&!is('eel','ribbon','shark','whale','ray','cat','flat')){
+      for(let j=0;j<4;j++)for(let x=xx(.16)+j%2*7;x<xx(.74);x+=15){
+        let y=up(x)*.46+(lo(x)-up(x))*.116*j;
+        pg(j%2?'#fffde53d':'#152e4533',x-6,y,x,y-4,x+6,y,x,y+3)
+      }
+    }
+    if(['band','clown','bars','mask','coral'].includes(pat)){
+      const n=pat==='clown'||pat==='mask'?3:pat==='coral'?8:6;
+      for(let j=0;j<n;j++){
+        let x=xx(.15+j*.64/(n-1)),w=span*(pat==='clown'?.043:.022),y=up(x),z=lo(x);
+        const fill=pat==='clown'?white:pat==='band'?pale:pat==='coral'?fin:dark+'bc';
+        pg(pat==='clown'?dark:fill,x-w-3,y+2,x+w+3,y+3,x+w+12,0,x+w+3,z*.83,x-w-3,z*.79,x-w+5,0);
+        pg(fill,x-w,y+4,x+w,y+4,x+w+9,0,x+w,z*.81,x-w,z*.76,x-w+8,0)
+      }
+    }
+    if(['spot','dot','marble','rose','fire'].includes(pat)||k==='trout'){
+      for(let j=0;j<(detail?43:17);j++){
+        const x=xx(.13+(j*.38197%1)*.64),y=up(x)*.73+(lo(x)-up(x))*(.09+.54*(j*.731%1));
+        const r=min(h*.13,pat==='marble'?10:detail?4:6);
+        dot(pat==='dot'?white:pat==='fire'?fin:dark,x,y,r*(.64+.42*cos(j*7)));
+        if(pat==='marble')dot(mid,x,y,r*.4)
+      }
+    }
+    if(['stripe','gold','rainbow','rose','lines'].includes(pat)){
+      const n=pat==='lines'||pat==='rainbow'?3:1;
+      for(let j=0;j<n;j++){
+        const col=pat==='rainbow'?['#f66a45','#ffdb23','#37deda'][j]:pat==='gold'?'#ffd343':pat==='rose'?'#fa829a':k==='cat'?white:dark;
+        const y=h*(j-1)*.19;
+        pg(col+'ce',start,0,xx(.5),y,xx(.78),y+h*.11,xx(.48),y+h*(n===1?.23:.09))
+      }
+    }
+    if(pat==='eye'||pat==='ear'||sp.name==='孔雀鲈'){
+      const x=xx(pat==='ear'?.74:.16);dot(lit,x,-h*.08,14);dot(dark,x,-h*.08,10)
+    }
+    if(k==='ray')for(let d of [-1,1])pg(mid,384,d*22,480,d*74,445,d*28,403,0);
+    const gx=xx(.755),gy=lo(gx)*.28,drift=cos(phase)*6;
+    if(k!=='ray')pg(shade,gx,up(gx)*.81,gx-19,gy,gx+10,lo(gx)*.77,gx-10,gy);
+    if(!wing&&(!long||k==='snake')){
+      const ext=shark?89:k==='lion'?98:39;
+      pg(dark,gx,gy-6,gx-46,gy+drift,gx-98,gy+ext+drift,gx-28,gy+25);
+      pg(fin,gx-3,gy-3,gx-48,gy+5+drift,gx-91,gy+ext-5+drift);
+      pg(lit,gx,gy,gx-88,gy+ext-6+drift,gx-62,gy+ext*.79+drift);
+      if(shark)for(let j=0;j<4;j++)pg(dark,gx+5+j*8,-19,gx+1+j*8,13,gx+9+j*8,-4)
+    }
+    if(k==='lion')for(let j=0;j<6;j++){
+      pg(j%2?lit:fin,gx,gy,gx-159+j*18,gy+38+j*16,gx-137+j*17,gy+45+j*14)
+    }
+    if(k==='cod')pg(pale,stop-27,11,stop-41,44,stop-20,16);
+    if(is('bill','sail'))pg(dark,stop-4,-6,500,0,stop-7,3);
+    if(k==='cat')for(let d of [1,2,3]){
+      pg(pale,stop-10,6,stop-17,18*d,stop-53*d,38+d*15+flap,stop-22,18*d,stop-12,3)
+    }
+    const ex=xx(k==='flat'?.85:.875),ey=up(ex)*.5,r=min(14,h*.2,span*.038);
+    function eye(x,y){dot(dark,x,y,r+3);dot('#ffda78',x,y,r);dot('#0e2430',x+1,y,r*.7);dot('#fff',x+r*.34,y-r*.3,r*.22)}
+    eye(ex,ey);if(k==='flat')eye(ex-39,ey-5);
+    if(k==='beak')pg('#ffd070',stop-27,-26,stop,0,stop-18,15);
+    const lip=p[p.length-1][1]+h*.09;
+    if(!is('saw','ray','nose','gar','paddle','bill','sail','pike')){
+      pg(dark,stop-2,lip,stop-5,lip+6,stop-(shark?50:31),lip+7);
+      if(shark||[32,35].includes(sp.no)){
+        for(let j=0;j<4;j++)pg(white,stop-9-j*6,lip+3,stop-12-j*6,lip+9,stop-15-j*6,lip+4)
+      }
+    }
+  }
+
   const ink='#09222c';
   function interp(points,x,k){
     let i=1;
@@ -61,6 +240,7 @@
     return {def,phase,wave,bend,px,py};
   }
   function fish(ctx,id,length,t,shadow,leap,form){
+    if(id>=8)return wildFish(ctx,id,length,t,shadow,form);
     const {p,c,h}=models[id]||models[0];
     const [back,dark,mid,light,bone,fin,sun,iris]=c;
     const carp=id===1||id===7, pred=id===3||id===4||id===6||id===5;

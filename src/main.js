@@ -3,4 +3,4 @@ document.addEventListener('visibilitychange',()=>{clearControls();lastFrame=-1;i
 window.addEventListener('pageshow',e=>{if(e.persisted){clearControls();resumeScene()}});
 window.addEventListener('resize',()=>{clearControls();sizeScene()});
 document.addEventListener('contextmenu',e=>e.preventDefault());
-sizeScene();enter(0);requestAnimationFrame(drawFrame);
+sizeScene();enter(0,undefined,State.P.region===-1||waters[State.P.region]?State.P.region:0);requestAnimationFrame(drawFrame);

@@ -22,9 +22,14 @@ function act(a,v){
  toast(v==='bamboo'?icon('bamboo')+' 换上了姜太公之杆':icon('rod')+' 换上了手竿');return}
 
  case 'keep':return keep();
- case 'travel':
+ case 'zone':openPage('map',i);return;
+ case 'browse':openPage('book',i);$('menuBody').scrollTop=0;return;
+ case 'travel':{
+ const region=page==='map'&&Number.isInteger(pageArg)?pageArg:State.E.region;
  if(i===2&&State.P.coins<15)return;
- if(i===2)State.P.coins-=15;State.save();closePage();enter(i);toast(icon('pin')+' '+State.E.site);return;
+ if(i===2)State.P.coins-=15;
+ if(i!==3)State.P.region=region;
+ State.save();closePage();enter(i,undefined,region);toast(icon('pin')+' '+State.E.site);return}
  case 'buy':{
  let [name,,price,kind,key,amount]=shopGoods[i];if(State.P.coins<price)return;
  if(kind==='part'){

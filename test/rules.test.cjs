@@ -1026,4 +1026,39 @@ function startGame(opts) {
   restoreRandom();
 }
 
+
+// 航图清单、老存档、区域鱼池与活跃时间
+{
+ const {waters,activityWeight}=vm.runInContext('({waters,activityWeight})',sandbox);
+ assert.deepEqual(Array.from(waters,z=>z.ids.length),[9,9,8,8,8,7,8,7,8,9,7,7]);
+ assert.equal(new Set(waters.map(z=>z.site)).size,12);
+ assert.deepEqual(Array.from(species.slice(0,8),s=>s.name),['鲫鱼','鲤鱼','草鱼','大口黑鲈','鳜鱼','翘嘴鲌','黑鱼','金色鲤鱼']);
+ const seen=new Set(),names=new Set(),g=setup();
+ for(let i=0;i<waters.length;i++){
+  const z=waters[i];
+  assert.equal(z.site.length,3);
+  for(const kind of [0,1,2]){
+   g.rules.enter(kind,3881,i);
+   assert.equal(g.state.E.site,z.site);
+   for(const season of '春夏秋冬'){
+    g.state.E.season=season;
+    assert.deepEqual(Array.from(g.rules.fishPool()),Array.from(z.ids));
+    for(let bait=0;bait<4;bait++)assert.ok(z.ids.includes(g.rules.chooseFish(bait)));
+   }
+  }
+  for(const id of z.ids){
+   const f=species[id],fish=g.rules.makeFish(id);
+   assert.equal(f.zone,i);
+   assert.ok(fish.kg>=f.min&&fish.kg<=f.max&&fish.price>0);
+   assert.ok(f.style>=0&&f.style<=7&&f.bait>=0&&f.bait<=3);
+   assert.ok(f.note&&f.seasonLabel&&f.period);
+   const env={season:'夏',rain:0},h={日间:12,晨昏:6,夜行:23}[f.period];
+   assert.ok(activityWeight(f,env,h)>activityWeight(f,env,h===12?23:12));
+   seen.add(f.no);names.add(f.name);
+  }
+ }
+ assert.equal(names.size,95);
+ assert.deepEqual([...seen],Array.from({length:95},(_,i)=>i+1));
+}
+
 console.log('rules.test.cjs: all assertions passed');

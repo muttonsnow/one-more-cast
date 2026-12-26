@@ -448,6 +448,25 @@ p{line-height:1.65;color:#a9c0b8;font-size:14px;margin:6px 0 12px}
 .rodSwitch .popAct{min-height:30px;padding:0 10px;font-size:12px}
 .rodOn{display:inline-flex;align-items:center;gap:4px;color:#cfe3b5}
 .rodOn svg{width:13px;height:13px;color:#9fce8a}
+
+
+#panel .bait-fans{flex-wrap:wrap}
+.ports{display:grid;gap:7px;padding:4px 0 12px}
+.coast{display:grid;grid-template-columns:18px repeat(3,minmax(0,1fr));gap:5px}
+.coast>b{grid-row:span 2;writing-mode:vertical-rl;align-self:center;letter-spacing:.35em;font-size:11px;color:#afd4c9}
+#panel .port{min-width:0;min-height:42px;padding:0 3px;background:linear-gradient(160deg,color-mix(in srgb,var(--sea) 37%,#19363a),#0e272e);display:flex;align-items:center;justify-content:center;gap:4px;color:#e1eee2;font-size:14px;font-weight:600;position:relative;clip-path:polygon(5px 0,100% 0,100% calc(100% - 5px),calc(100% - 5px) 100%,0 100%,0 5px)}
+#panel .port small{font-size:10px;opacity:.8;font-variant-numeric:tabular-nums}
+#panel .port svg{width:10px;position:absolute;left:2px;top:2px}
+#panel .chosen{background:#edcd90;color:#123136}
+.zoneName{display:flex;align-items:center;gap:9px;font:700 21px serif;color:#ffebbd}
+.zoneName small{font:12px sans-serif;color:#bad4ca}
+#panel .oldLake{margin-left:auto;font-size:12px;color:#efcd8b;padding:8px 4px}
+.fieldNote{color:#bbd3c8;font-size:13px;line-height:1.65;margin:4px 0 9px;white-space:normal}
+.fieldNote b{color:#ebcd95}
+.school{display:flex;align-items:center;gap:2px;padding:6px 0 10px;border-bottom:1px solid #b0dfd32b}
+.school canvas{width:0;flex:1;min-width:0;height:auto;max-width:70px}
+#panel .species-row summary>span{min-width:0;overflow-wrap:anywhere}
+@media(max-width:365px){#panel .port{font-size:12px;gap:2px}#panel .species-row summary{font-size:13px;gap:5px}}
 </style>
 </head>
 <body>
@@ -942,6 +961,142 @@ function sizeTiers(id){
  return out
 }
 
+// 选鱼清单：保留原有 0–7 号存档。其余按工作表序号顺序追加。
+const waters=[
+{"site":"欠饵湖","type":"淡水","name":"古北区","range":"欧亚北方 · 中国北方与长江流域","tale":"湖神赊走的三斤饵，至今只还了两声咳嗽。","sky":"#4195bc","horizon":"#e3f3dd","water":"#299db5","deep":"#103442"},
+{"site":"眨眼湾","type":"淡水","name":"新北区","range":"北美 · 墨西哥南部以北","tale":"对岸的灯塔眨了眼。这里没有灯塔。","sky":"#6a72ad","horizon":"#f8beb2","water":"#497fad","deep":"#262947"},
+{"site":"梦游渡","type":"淡水","name":"东洋区","range":"南亚 · 东南亚 · 中国华南","tale":"摆渡人睡着了，船还在替他收钱。","sky":"#328ca2","horizon":"#fff3b1","water":"#339d89","deep":"#123a42"},
+{"site":"晒鳞潭","type":"淡水","name":"非洲区","range":"撒哈拉以南非洲 · 尼罗河、刚果河、东非大湖","tale":"正午，岸上的影子排队下水。","sky":"#bf7374","horizon":"#ffda87","water":"#508785","deep":"#203943"},
+{"site":"吞舟河","type":"淡水","name":"新热带区","range":"中南美洲 · 亚马孙、奥里诺科","tale":"请给船系好牵引绳。上周它吞了三条。","sky":"#38667d","horizon":"#ecdfa7","water":"#47836e","deep":"#153238"},
+{"site":"倒悬滩","type":"淡水","name":"澳洲区","range":"澳大利亚 · 新几内亚 · 新西兰","tale":"别往天上看，上一位钓友还挂在那儿。","sky":"#bc6768","horizon":"#ffdea0","water":"#4b9f9f","deep":"#24304b"},
+{"site":"挠痒礁","type":"海洋","name":"珊瑚三角","range":"东南亚 · 南海 · 澳大利亚北部","tale":"珊瑚怕痒。摸它一下，整座岛都要翻身。","sky":"#1d9cd5","horizon":"#ffe7ab","water":"#10c2bb","deep":"#054568"},
+{"site":"打盹岛","type":"海洋","name":"太平洋岛屿","range":"夏威夷 · 密克罗尼西亚 · 波利尼西亚","tale":"火山每打一次鼾，海图就得重印。","sky":"#5370bf","horizon":"#ffb994","water":"#247ac3","deep":"#152956"},
+{"site":"多嘴港","type":"海洋","name":"大西洋与东太平洋","range":"加勒比 · 墨西哥湾 · 地中海 · 热带东太平洋","tale":"海螺知道你的秘密。隔壁摊已开始售票。","sky":"#986a9c","horizon":"#ffc78d","water":"#3c91aa","deep":"#2e264e"},
+{"site":"招手岬","type":"海洋","name":"东亚温带","range":"日本 · 朝鲜半岛 · 中国北方至东海","tale":"海里有手在招。数到第八根指头就别数了。","sky":"#476999","horizon":"#fed6bb","water":"#408fac","deep":"#132947"},
+{"site":"退货湾","type":"海洋","name":"澳新与南半球温带","range":"澳大利亚南部 · 新西兰 · 南美 · 南非","tale":"昨晚放生的鱼，今早带着小票回来了。","sky":"#457696","horizon":"#fae6b1","water":"#428e96","deep":"#172f4d"},
+{"site":"冻醒洋","type":"海洋","name":"寒带","range":"北冰洋沿岸 · 南大洋（南极周边）","tale":"冰底的东西醒了，正在找它的另一只拖鞋。","sky":"#337da6","horizon":"#d5fff6","water":"#69bcdc","deep":"#19345b"}
+];
+const catchList=[
+[1,0,"鲫鱼","晨昏","春—秋","新手鱼，冬天也偶尔开口","deep",83,"89ad9f","b6b36b","plain",0.08,1.5,0,1,1],
+[2,0,"鲤鱼","晨昏","春—秋","晨昏到入夜都开口，盛夏最猛","carp",78,"c09544","fc9142","plain",0.35,12,0,1,1],
+[3,0,"草鱼","日间","春—秋","吃草的中层大物，盛夏最活跃","carp",60,"89a567","a59956","plain",0.65,18,1,1,1],
+[4,0,"青鱼","晨昏","春—秋","专吃螺蛳的底层巨物，秋最肥","carp",63,"485c71","526273","scale",1,32,2,1,1],
+[5,0,"鳜鱼","夜行","春末—秋","黄昏后伏击小鱼，肉食客","bass",83,"d7ae42","da903a","spot",0.4,6,2,3,2],
+[6,0,"翘嘴鲌","晨昏","春—秋","晨昏追小鱼炸水，盛夏到初秋最疯","swift",47,"9ecadb","e97355","plain",0.45,9,2,5,2],
+[7,0,"白斑狗鱼","晨昏","春—秋","冷水伏击手，秋天最猛","pike",43,"63894a","e4b95c","dot",0.6,18,2,6,3],
+[8,0,"江鳕","夜行","冬","冰下也活跃的冬季大鱼，整条河只它最精神","cod",57,"856946","745337","marble",0.3,12,1,1,1],
+[9,0,"虹鳟","晨昏","春—秋","冷水溪流鱼，夏天要往上游找","trout",58,"88ab9b","d8907d","rose",0.22,6,1,5,2],
+[10,1,"大口黑鲈","晨昏","春—秋","水面炸水很冲动，春夏之交最活跃","bass",78,"769c49","b3c873","stripe",0.25,5.5,1,3,2],
+[11,1,"小口黑鲈","晨昏","春—秋","比大口更爱冷水与石头底","bass",73,"ae8445","9f743b","bars",0.22,4,0,3,2],
+[12,1,"玻璃梭鲈","夜行","春—秋","黄昏后靠夜视捕食，大眼睛","bass",62,"a4a45b","d7be7b","spot",0.4,8,1,3,2],
+[13,1,"北美狗鱼","晨昏","夏—秋","北美大狗鱼，夏秋追饵凶","pike",48,"789278","cb7650","bars",0.7,24,2,6,3],
+[14,1,"弓鳍鱼","夜行","春—夏","能直接呼吸空气，夜里出来","snake",62,"78743f","91af65","eye",0.3,6,1,6,3],
+[15,1,"雀鳝","晨昏","夏","长嘴硬鳞，夏天浮在水面晒太阳","gar",37,"739369","cdaf65","spot",1,36,2,6,3],
+[16,1,"匙吻鲟","晨昏","春—夏","长吻滤食，春夏洄游","paddle",66,"6c8799","8397a9","plain",2,42,3,2,1],
+[17,1,"美洲红点鲑","晨昏","春—秋","冷水溪流，秋天体色最艳","trout",65,"48878b","f37549","dot",0.16,3,1,5,2],
+[18,1,"蓝鳃太阳鱼","日间","春—夏","白天成群，新手练手鱼","disc",109,"59999c","f8a43d","ear",0.05,1.4,0,0,0],
+[19,2,"罗非鱼","日间","春—秋","暖水杂食，全年都常见","bass",86,"789eae","de876c","bars",0.11,3,0,3,2],
+[20,2,"攀鲈","日间","夏—秋","能爬行的鱼，退水季会搬家","bass",81,"929448","cd9435","eye",0.04,0.42,0,3,2],
+[21,2,"线鳢","夜行","春—秋","生鱼，夜里出来护崽、凶猛","snake",53,"586d4c","b2b361","marble",0.2,6,1,6,3],
+[22,2,"胡子鲶","夜行","春—秋","耐低氧，下水道都能活","cat",55,"665865","9b7961","plain",0.3,9,1,2,1],
+[23,2,"黄鳝","夜行","夏","钻泥穴，夏夜最活跃","eel",21,"c49a40","b88233","spot",0.04,1.2,1,6,3],
+[24,2,"印度鲃","日间","春—夏","季风前逆流洄游","carp",62,"c69d47","e7602b","scale",0.3,12,2,1,1],
+[25,2,"湄公河巨鲶","夜行","夏","雨季洄游的巨型鲶","cat",86,"739293","9b8e83","plain",6,64,3,2,1],
+[26,2,"鲮鱼","日间","春—秋","华南常见，群游刮食藻类","carp",60,"89bdb1","8ca062","scale",0.1,2.2,0,1,1],
+[27,3,"尼罗尖吻鲈","晨昏","春—秋","东非大湖顶级掠食者","bass",79,"799fa4","b79467","plain",0.6,39,2,3,2],
+[28,3,"非洲慈鲷","日间","全年","白天护巢、色彩艳丽","disc",92,"2d8fe0","ffc23c","bars",0.03,0.65,0,0,0],
+[29,3,"多鳍鱼","夜行","夏","有肺的活化石，雨季夜出","bichir",47,"969855","b7aa5a","marble",0.2,3,2,6,3],
+[30,3,"非洲肺鱼","夜行","夏","旱季钻泥夏眠，雨季醒来","lung",47,"85885b","9f8b68","spot",0.6,14,1,2,1],
+[31,3,"象鼻鱼","夜行","全年","放电探路，黄昏后活跃","nose",70,"424859","798499","band",0.05,0.75,2,0,0],
+[32,3,"巨型虎鱼","晨昏","春—夏","满口尖牙的刚果河恶霸","swift",69,"a4afb4","de421d","lines",1,37,3,5,2],
+[33,3,"电鲶","夜行","夏","会放电的鲶鱼，雨夜出没","cat",71,"94856e","b69667","spot",0.5,16,2,2,1],
+[34,3,"尼罗罗非鱼","日间","全年","暖水耐低氧，全天有口","bass",91,"869366","de8d74","bars",0.2,3.8,0,3,2],
+[35,4,"红腹食人鲳","晨昏","雨季（南半球夏）","成群巡游，汛期最凶","disc",102,"8e8687","f04532","red",0.15,3,0,0,0],
+[36,4,"巨骨舌鱼","日间","雨季（南半球夏）","浮到水面换气的大块头","dragon",56,"4b816b","ff5a3b","fire",3,76,3,7,3],
+[37,4,"电鳗","夜行","雨季（南半球夏）","浑水夜行，靠放电定位","eel",30,"424547","e48e48","gold",0.5,16,2,6,3],
+[38,4,"孔雀鲈","晨昏","春—夏","水虎以外的凶狠角色，颜色艳","bass",75,"b6b13b","ed9132","bars",0.4,10,1,3,2],
+[39,4,"红尾鸭嘴","夜行","雨季（南半球夏）","红色尾鳍的大鲶，夜里贴底","cat",70,"414751","f7461e","stripe",0.7,46,2,2,1],
+[40,4,"银龙鱼","晨昏","雨季（南半球夏）","水面捕食，会跃起咬垂枝","dragon",55,"a4c5d0","f0a7a7","scale",0.4,6,2,7,3],
+[41,4,"七彩神仙","日间","雨季（南半球夏）","躲避物多的静水，白天活动","disc",120,"31b3c6","ff6040","coral",0.04,0.35,1,0,0],
+[42,4,"黄金河虎","晨昏","春—夏","急流里的金黄猛鱼","swift",62,"f5ad24","fe501e","lines",0.4,21,2,5,2],
+[43,5,"墨累鳕","夜行","春—夏","澳洲最大淡水鱼，夜里出声","bass",78,"718053","989955","marble",0.5,35,2,3,2],
+[44,5,"金鲈","夜行","春—夏","春末夏初逆流洄游","bass",82,"e3ae36","d1882c","plain",0.25,7,1,3,2],
+[45,5,"银鲈","晨昏","春—夏","温和的群游鱼","deep",76,"90aab3","7e8f87","scale",0.15,3,0,1,1],
+[46,5,"澳洲肺鱼","晨昏","春—夏","会呼吸空气的活化石，受保护","lung",64,"8f7663","b98561","scale",0.8,22,2,2,1],
+[47,5,"淡水锯鳐","晨昏","春—夏","河口巨物，雨季上溯","saw",65,"797e68","b3ac93","plain",3,68,3,7,3],
+[48,5,"虹银汉鱼","日间","春—夏","彩色小鱼，白昼成群","swift",59,"3cbed4","ff9124","rainbow",0.01,0.12,0,5,2],
+[49,5,"澳洲龙鱼","晨昏","春—夏","雨季水面伏击的尖头龙鱼","dragon",63,"afb585","e78357","dot",0.5,8,2,7,3],
+[50,6,"小丑鱼","日间","全年","躲在海葵里，全天可见","disc",88,"ff721c","ff8b19","clown",0.01,0.18,0,0,2],
+[51,6,"鹦嘴鱼","日间","全年","啃珊瑚的彩鱼，白天最勤","beak",88,"1ac3af","ff7459","coral",0.3,6,1,3,2],
+[52,6,"苏眉","日间","春—秋","大额头隆头鱼，礁区明星","wrasse",100,"4bc2aa","308bd2","lines",1,40,3,4,3],
+[53,6,"老虎斑","夜行","春—秋","夜出伏击，石斑里的招牌","bass",83,"ac9154","d6b04c","spot",0.4,17,1,3,2],
+[54,6,"狮子鱼","夜行","春—秋","毒刺蓑鲉，夜里巡礁","lion",88,"b43f2c","efae76","band",0.12,1.6,2,4,3],
+[55,6,"褐斑扳机鱼","日间","春—夏","护巢时很凶，别靠太近","trigger",93,"8c6439","e0b347","band",0.2,3,1,4,3],
+[56,6,"红鳍笛鲷","夜行","春—秋","夜行群猎，礁盘常客","deep",74,"e46150","f44033","plain",0.3,8,0,1,2],
+[57,6,"鲸鲨","日间","夏—秋","浮游生物旺时现身的巨型海怪","whale",76,"466983","5d838e","dot",15,180,3,2,2],
+[58,7,"黄鳍金枪鱼","日间","全年","大洋快艇，夏秋最旺","tuna",68,"347ba9","fcd132","gold",1,54,1,5,3],
+[59,7,"蓝枪鱼","日间","夏—秋","长吻旗鱼，跃出水面","bill",64,"1b69a4","318bdf","bars",4,94,3,5,3],
+[60,7,"鬼头刀","日间","夏—秋","追着灯光和饵群的离岸鱼","dorado",72,"4ec899","ffdf39","gold",0.8,22,2,5,3],
+[61,7,"大魣","日间","春—秋","梭鱼，白天巡礁边","pike",40,"7297a9","496b8a","spot",0.45,18,1,6,3],
+[62,7,"夏威夷扳机鱼","日间","全年","夏威夷州鱼，礁区常见","trigger",99,"e3b963","31aacc","mask",0.08,0.8,0,4,3],
+[63,7,"蝠鲼","日间","春—秋","清洁站盘旋的巨翼","ray",90,"374363","6d87a6","plain",5,88,3,2,2],
+[64,7,"黑鳍礁鲨","夜行","全年","黄昏后成群巡礁","shark",61,"618998","243c49","plain",1,38,2,7,3],
+[65,8,"大西洋蓝鳍金枪鱼","日间","夏—秋","洄游巨物，夏秋最肥","tuna",81,"29547e","d1b652","lines",3,99,3,5,3],
+[66,8,"大西洋鳕","晨昏","冬—春","冷水底栖，产卵季靠岸","cod",64,"919470","9f9658","dot",0.45,17,0,1,2],
+[67,8,"大西洋大海鲢","晨昏","春—夏","入夜也活跃，会跃出水面","swift",72,"b3cbd2","749e92","scale",2,59,2,5,3],
+[68,8,"女王神仙鱼","日间","全年","加勒比礁区的蓝金明星","disc",113,"258ad5","ffc328","gold",0.15,2,1,0,2],
+[69,8,"红鲷","晨昏","春—秋","底层礁鱼，晨昏成群","deep",81,"e55553","d93843","plain",0.3,11,0,1,2],
+[70,8,"拿骚石斑鱼","晨昏","春—夏","产卵时上万条聚成一团","bass",89,"b99164","e0b157","bars",0.65,16,1,3,2],
+[71,8,"红鼓鱼","晨昏","春—秋","浅滩铜色大鼓，秋季洄游","bass",64,"d58865","c66d48","eye",0.35,22,1,3,2],
+[72,8,"大西洋旗鱼","日间","夏—秋","大洋长吻旗鱼，夏秋追饵","sail",51,"345e96","3676ce","dot",2,55,3,5,3],
+[73,9,"真鲷","晨昏","春—夏","春天产卵靠岸，红色吉利鱼","deep",87,"ed9184","eb7354","dot",0.25,9,1,1,2],
+[74,9,"黑鲷","晨昏","春—夏","礁边底层，晨昏开口","deep",92,"707d8b","63768a","bars",0.14,4,0,1,2],
+[75,9,"花鲈","夜行","春—秋","秋天最肥，夜行伏击","bass",65,"8aadb5","828e89","spot",0.3,10,1,3,2],
+[76,9,"带鱼","夜行","秋—冬","银带成群，秋冬最肥","ribbon",26,"b0d2ed","bdc8e5","lines",0.15,3,1,5,3],
+[77,9,"蓝点马鲛","日间","春—夏","春季北上的洄游猛鱼","tuna",48,"507ca3","6386a0","spot",0.6,14,2,5,3],
+[78,9,"牙鲆","夜行","春—秋","沙底比目鱼，夜里伏沙","flat",89,"917a57","a9976b","spot",0.3,13,2,4,3],
+[79,9,"大黄鱼","夜行","春—夏","会发声的黄花鱼，春夏产卵","deep",63,"e1b653","f7bc33","gold",0.15,3,2,1,2],
+[80,9,"红鳍东方鲀","晨昏","冬—春","冬季最鲜的河豚","puff",100,"6e9178","e0cc7c","eye",0.18,3,3,0,2],
+[81,9,"秋刀鱼","夜行","秋—冬","趋光，秋冬夜里的银光","swift",31,"5589ad","adb3ad","stripe",0.05,0.38,0,5,3],
+[82,10,"澳洲鲑","日间","夏—秋","南半球夏秋成群靠岸","trout",59,"639590","d4bd88","dot",0.25,7,0,5,3],
+[83,10,"新西兰真鲷","夜行","春—夏","礁区红鲷，夜间活跃","deep",86,"e09585","dd8271","dot",0.4,14,1,1,2],
+[84,10,"蓝鳕","日间","全年","新西兰南部礁鱼，全年可钓","cod",73,"4f97bd","4782ad","plain",0.14,3,1,1,2],
+[85,10,"南方蓝鳍金枪鱼","日间","夏—秋","南半球夏秋洄游的巨物","tuna",76,"25528a","e0ae43","stripe",2,82,3,5,3],
+[86,10,"南非沙丁鱼","日间","冬","冬季沿南非东岸大迁徙","swift",49,"719db9","bbd7cf","dot",0.04,0.32,0,5,3],
+[87,10,"巴塔哥尼亚齿鱼","夜行","全年","南美深海夜行鱼","cod",72,"5e6877","817769","marble",1,44,2,1,2],
+[88,10,"大白鲨","晨昏","全年","南澳海域的顶级掠食者","shark",76,"61748b","465970","plain",8,135,3,7,3],
+[89,11,"北极鳕","日间","全年","极地冰缘成群的小鳕","cod",58,"879ea4","94abab","dot",0.04,0.68,0,1,2],
+[90,11,"毛鳞鱼","日间","春—夏","春季靠岸产卵，整片海都亮了","swift",40,"a6c8c5","d6d6a2","stripe",0.02,0.16,0,5,3],
+[91,11,"格陵兰比目鱼","夜行","全年","冷水深海巨型比目鱼","flat",76,"5a605d","8c8d76","plain",0.35,18,2,4,3],
+[92,11,"北极红点鲑","晨昏","夏—秋","极地溪流与河口洄游","trout",60,"598287","ff7051","red",0.2,9,1,5,3],
+[93,11,"南极冰鱼","日间","全年","血液透明的南极鱼","cod",51,"c2dae0","b2ced3","bars",0.18,2,1,1,2],
+[94,11,"南极犬牙鱼","夜行","全年","南极深海的长牙鱼","cod",83,"737e84","67939a","spot",1,55,2,1,2],
+[95,11,"格陵兰鲨","夜行","全年","慢到极致的老寿星，夜里巡游","shark",70,"58686a","526060","marble",6,115,3,7,3]
+];
+// 重量、价格、稀有度为游戏平衡值。窗口外仍有少量鱼口。
+for(const z of waters)z.ids=[];
+for(const [no,zone,name,period,seasonLabel,note,form,depth,color,fin,pattern,min,max,rarity,style,bait] of catchList){
+ const all=window.species;
+ let id=all.findIndex(f=>f.name===name);
+ if(id<0){
+  id=all.length;
+  const seasons=({'春—秋':'春夏秋','春末—秋':'春夏秋','夏—秋':'夏秋','春—夏':'春夏','冬—春':'冬春','秋—冬':'秋冬','全年':'春夏秋冬','雨季（南半球夏）':'夏'})[seasonLabel]||seasonLabel;
+  const price=Math.round([15,26,48,78][rarity]/Math.max(.18,Math.sqrt(max/6)));
+  all.push({name,min,max,rarity,bait,price,seasons,sites:[0,1,2],chance:[91,77,59,43][rarity],
+   mat:['麦粉','玉米粉','虾粉','虾粉'][bait],gear:style%2?'润滑油':'韧线纤维',tool:['软木','鱼骨','羽毛'][no%3]});
+ }
+ Object.assign(all[id],{no,zone,period,seasonLabel,note,form,depth,color:'#'+color,fin:'#'+fin,pattern,style:id<8?id:style});
+ waters[zone].ids.push(id)
+}
+function activityWeight(f,e,h){
+ const label=f.seasonLabel,wet=label.startsWith('雨季');
+ const warm=e.season==='夏'&&label.includes('春')&&label.includes('秋');
+ const season=wet?(e.rain>.25||e.season==='冬'?1.6:.6):
+  label==='全年'||label.includes(e.season)||warm?1.45:.42;
+ const period=h>=5&&h<6.5||h>=17.5&&h<19.5?'晨昏':h>=6.5&&h<17.5?'日间':'夜行';
+ return season*(period===f.period?1.85:.72)
+}
+
 ;
 // water
 // water.js — A perspective lake plane shaded from a scrolling slope field.
@@ -1184,7 +1339,8 @@ function makeScene(H,pixel,env,token,N){
   function rand(){state=state+0x6d2b79f5|0;let x=Math.imul(state^(state>>>15),state|1);x^=x+Math.imul(x^(x>>>7),61|x);return ((x^(x>>>14))>>>0)/4294967296}
   const range=(a,b)=>a+(b-a)*rand(),pick=a=>a[Math.floor(rand()*a.length)]
   const sheet=(height)=>{const im=document.createElement('canvas');im.width=Math.ceil(pixel*W); im.height=Math.ceil(pixel*height);return im}
-  const winter=env.season==='冬',fall=env.season==='秋',spring=env.season==='春'
+  const zone=waters[env.region],region=env.region,sea=region>=6,custom=!!zone&&region!==0;
+  const winter=region===11||(!custom||region===1||region===9)&&env.season==='冬',fall=env.season==='秋',spring=env.season==='春'
   const Z=Math.round(H*.318), sy=Z/322
   // One opaque sheet on the software path. On GPU, keep a separate low-res
   // reflection map so the sky, shoreline and plants remain sharp and fixed.
@@ -1223,7 +1379,8 @@ function makeScene(H,pixel,env,token,N){
   function lrect(col,x,y,w,h){c.fillStyle=lit(col);c.fillRect(x,y,w,h)}
   function ldisk(x,y,r,col){c.fillStyle=lit(col);c.beginPath();c.arc(x,y,r,0,TAU);c.fill()}
   const flip=rand()<.5, warm=env.seed%4===1, jade=env.seed%3===1
-  const sunX=range(97,169),sunY=range(91,112)*sy
+  const lowSun=region===3&&N<.5;
+  const sunX=lowSun?301:range(97,169),sunY=(lowSun?221:range(91,112))*sy
   const night=N>=.5
   a.save();a.scale(1,sy)
   if(night){
@@ -1247,7 +1404,7 @@ function makeScene(H,pixel,env,token,N){
       rect(hg,0,0,W,328)
     }
   }else{
-    rect(warm?grad(-35,300,'#568ec5','#a9cde8','#ffddb9','#ffb678'):grad(-35,317,'#398ec9','#82cee7','#c5e9eb','#fff4c4'),0,0,W,328)
+    rect(custom?grad(-35,320,zone.sky,zone.horizon):warm?grad(-35,300,'#568ec5','#a9cde8','#ffddb9','#ffb678'):grad(-35,317,'#398ec9','#82cee7','#c5e9eb','#fff4c4'),0,0,W,328)
     let glow=a.createRadialGradient(sunX,sunY/sy,0,sunX,sunY/sy,147)
     glow.addColorStop(0,nc('#fffcdb'));glow.addColorStop(.37,nc('#fff8c572'));glow.addColorStop(1,nc('#ffedb900'))
     rect(glow,0,0,W,324)
@@ -1266,7 +1423,7 @@ function makeScene(H,pixel,env,token,N){
       a.save();a.globalAlpha=range(.35,.95);raw(pick(['#f6f9ff','#e9f1ff','#fff6d8','#dfe8ff']),x,y,r);a.restore()
     }
   }else{
-    disk(sunX,sunY,22,'#fffef12b');disk(sunX,sunY,17,'#ffffed')
+    if(!lowSun){disk(sunX,sunY,22,'#fffef12b');disk(sunX,sunY,17,'#ffffed')}
   }
   a.save();a.scale(1,sy)
   function cloud(x,y,s){
@@ -1283,6 +1440,135 @@ function makeScene(H,pixel,env,token,N){
     for(let i=0;i<=n;i++)p.push(i*W/n,base-amp*(rand()*.5+.45*abs(sin(2.9*i/n+.7))))
     shape(col,...p,W+2,base,W+2,326)
   }
+  if(custom){
+    // 远景、奇观及倒影在换地图时一次性烘焙。
+    const dark=zone.deep,mid=zone.water,foam='#edf5de',gold='#ffe091';
+    function isle(x,y,r,h){
+      shape(dark,x-r,y,x-r*.7,y-h*.55,x-r*.27,y-h,x+r*.15,y-h*.93,x+r*.64,y-h*.43,x+r,y);
+      shape(mid,x-r*.68,y-h*.53,x-r*.27,y-h,x+r*.15,y-h*.93,x+r*.06,y-h*.8,x-r*.16,y-h*.73);
+      shape('#ffffff26',x-r*.22,y-h*.78,x+r*.05,y-h*.8,x+r*.46,y-h*.33)
+    }
+    function palm(x,y,h){
+      const b=x+h*.23,u=y-h;
+      shape('#443d37',x-4,y,x+3,y,b-1,u,b-5,u+4);
+      for(const k of [-1,1])for(let i=0;i<3;i++){
+        const end=b+k*(.27+i*.11)*h;
+        shape(i===1?'#347560':'#19544d',b-4,u+2,(end+b)*.5,u+h*(-.25+i*.13),end,u+h*(-.13+i*.16),end-k*6,u+h*(-.15+i*.13),b,u+6)
+      }
+    }
+    function tower(x,y,h){
+      const t=y-h;
+      shape(foam,x-13,y,x+13,y,x+7,t,x-7,t);
+      shape('#aa4632',x-10,t+h*.44,x+10,t+h*.44,x+8,t+h*.23,x-8,t+h*.23);
+      shape('#0b38544a',x,y,x+13,y,x+7,t,x+1,t);
+      rect(dark,x-11,t-3,22,5);rect('#b94837',x-8,t-17,16,14);rect(gold,x-5,t-15,10,11);
+      shape(dark,x-12,t-17,x,t-28,x+12,t-17);
+      shape('#fff4b04d',x-5,t-13,x-165,t+18,x-165,t-34)
+    }
+    function eye(x,y,r){
+      shape(gold,x-r,y,x-r*.43,y-r*.46,x+r*.32,y-r*.5,x+r,y,x+r*.34,y+r*.44,x-r*.3,y+r*.4);
+      disk(x,y,r*.43,dark);disk(x-2,y-2,1.6,foam)
+    }
+    if(!sea){ridge(285,107,13,zone.sky);ridge(316,69,19,mid)}
+    else{rect('#ffedc238',0,302,W,22);rect(foam,0,319,W,3)}
+    switch(region){
+     case 1:
+      for(let i=0;i<80;i++){
+       const x=i*6,h=range(12,46)+35*Math.cos(x/96)**2;
+       shape('#2a455d',x-10,322,x+2,318-h,x+11,322)
+      }
+      isle(363,323,100,42);tower(358,290,90);eye(358,190,12);break;
+     case 2:
+      for(let x of [17,91,169,355,435]){
+       let h=range(95,172);shape(dark,x-52,324,x-29,325-h,x-9,292-h,x+17,302-h,x+47,324);
+       shape(mid,x-29,325-h,x-9,292-h,x+5,297-h,x-12,334-h,x-26,303);
+       for(let i=0;i<7;i++)disk(x+range(-16,16),304-h,range(8,16),'#276055')
+      }
+      shape('#633a35',202,309,298,309,277,321,218,321);
+      shape('#c95237',235,304,235,220,278,247,287,302);rect(dark,232,216,3,95);
+      for(let i=0;i<3;i++)rect('#f6b957',236,252+i*17,34+i*6,2);break;
+     case 3:
+      if(!night){disk(301,221,62,'#ffe19c');for(let i=0;i<4;i++)rect('#eab07180',240,234+i*8,120,2)}isle(75,323,240,63);
+      for(const x of [51,132,382]){
+       const t=x===132?174:228;
+       shape('#432e34',x-11,316,x,t,x+4,t,x+9,316);
+       for(let i=-3;i<=3;i++){
+        const b=x+i*21;shape('#432e34',x-3,t+63,b,t+3,b+4,t,x+4,t+54);
+        disk(b,t+Math.abs(i)*5,range(17,28),'#3c4841')
+       }
+      }break;
+     case 4:
+      for(let i=0;i<41;i++)disk(i*13,307,range(30,60),dark);
+      for(let i=0;i<9;i++)palm(i*62,310,range(49,140));
+      for(let i=0;i<13;i++){
+       let x=i*42;shape('#16383d',x-42,0,x+36,0,x+4,range(40,120));
+       if(i%2===0){rect(dark,x,0,2,162);disk(x,163,6,gold)}
+      }
+      eye(237,297,23);break;
+     case 5:
+      for(let x of [39,182,413]){
+       const y=range(130,206);
+       shape('#924337',x-67,y,x+62,y-7,x+44,y+30,x-13,y+81);
+       shape('#d47847',x-67,y,x-15,y+9,x-13,y+81);
+       shape('#e0b969',x-67,y,x-31,y-9,x+62,y-7,x-16,y+9)
+      }
+      isle(338,324,163,59);break;
+     case 6:
+      for(let x of [68,383,470]){isle(x,323,92,43);palm(x,291,range(57,109));palm(x+27,300,56)}
+      for(let i=0;i<8;i++){let x=130+i*29,y=range(280,308);shape('#ce595c',x,324,x-3,y,x+2,y+11,x+9,y-6,x+6,324);shape('#ff8473',x,321,x-11,y+8,x-4,y+12,x+10,317,x+14,y+5,x+18,y+12,x+13,323)}
+      break;
+     case 7:
+      shape('#353664',29,322,155,263,231,165,284,168,385,287,474,323);
+      shape('#54518f',29,322,155,263,231,165,201,242,209,264,124,312);
+      shape('#ff7651',231,165,285,168,317,207,277,183,259,215,252,175,175,256);
+      for(let i=0;i<8;i++)disk(253+i*8,154-i*10,10+2*i,'#695678c5');
+      isle(42,324,123,38);palm(48,295,106);break;
+     case 8:
+      isle(395,323,131,65);tower(363,280,78);
+      for(let i=0;i<11;i++){const x=i*24,y=range(248,298);
+       rect(i%2?foam:'#e49a67',x,y,25,324-y);shape('#903947',x-4,y,x+12,y-16,x+27,y);
+       for(let j=0;j<2;j++)rect(dark,x+5+j*10,y+8,5,10)}
+      break;
+     case 9:
+      shape('#7c91b0',12,322,126,257,214,159,237,158,306,238,463,322);
+      shape('#52759a',12,322,126,257,214,159,178,236,196,220,121,322);
+      shape('#b4c2c7',234,180,288,220,374,290,290,247);
+      shape('#657d9b',185,322,207,233,219,196,209,291,248,258,225,322);
+      shape(foam,146,235,214,159,237,158,290,220,239,193,240,215,209,188);
+      isle(37,323,95,49);isle(410,323,112,36);
+      for(let x of [307,385])rect('#aa402b',x,218,10,106);
+      rect('#ae3826',291,236,119,7);rect('#c34729',279,213,142,9);
+      shape('#392937',271,201,339,207,429,201,418,214,282,214);break;
+     case 10:
+      for(let x of [35,129,337,421]){
+       let y=x===337?200:range(162,247);
+       shape(dark,x-49,324,x-40,y,x+17,y-14,x+33,y+9,x+49,324);
+       shape('#9c8b73',x-40,y,x+17,y-14,x+13,y+5,x-24,y+22,x-41,292);
+       shape('#765643',x-20,y+22,x+13,y+5,x+30,324,x+6,308)
+      }
+      tower(338,200,54);break;
+     case 11:
+      for(let i=0;i<9;i++){
+       let x=i*67,h=range(44,151);
+       shape('#9cd6ec',x-80,324,x-18,333-h,x+32,318-h,x+63,324);
+       shape('#568fc5',x-18,333-h,x+32,318-h,x+63,324,x+8,324);
+       shape('#f3ffff',x-18,333-h,x+32,318-h,x+35,339-h,x+3,352-h,x-42,385-h)
+      }
+      for(let i=0;i<34;i++){const x=100+i*8,y=110+28*sin(i/6);shape('#72ffcf55',x,y,x+9,y+5,x+19,y-85)}
+      break
+    }
+    // 近岸碎礁、苔岩与细浪，会和地标一起倒映到水里。
+    for(const x0 of [0,W]){
+      const sign=x0===0?1:-1;
+      for(let j=0;j<14;j++){
+        const x=x0+sign*(j*6+range(-5,5)),y=322-j*.13,r=range(4,22)*(1-j/19);
+        shape(dark,x-r,y,x-r*.56,y-r*.83,x+r*.29,y-r,x+r,y);
+        shape(region===11?foam:sea?'#779493':'#90ae65',x-r*.66,y-r*.67,x-r*.56,y-r*.83,x+r*.29,y-r,x+r*.58,y-r*.6,x,y-r*.78)
+      }
+    }
+    rect(dark,0,321,W,4)
+    for(let i=0;i<13;i++){const x=range(0,W);rect('#fffdcf96',x,range(317,322),range(4,41),1)}
+  }else{
   ridge(237,77,26,'#a0c9db')
   // Snow and rock faces meet at the summit and along a broken ridge.
   function peak(x,y,s,tone,ice){
@@ -1332,6 +1618,7 @@ function makeScene(H,pixel,env,token,N){
       }
     }
   }
+  }
   a.restore()
   // Draw each bank at its own waterline. Bake fine breaks into the reflection
   // with the original seeded steps so vegetation stays put across versions.
@@ -1352,7 +1639,7 @@ function makeScene(H,pixel,env,token,N){
     a.clearRect(0,0,W,section.height/pixel)
   }
   c=water
-  rect(jade?grad(Z,Z+H*.6,'#afdccc','#65c8b9','#29a7a0','#168a84','#096767','#124953','#123543'):grad(Z,Z+H*.6,'#b1dbdc','#59b7ca','#299db5','#097896','#095e76','#0c4359','#102e45'),0,0,W,H)
+  rect(custom?grad(Z,Z+H*.59,zone.horizon,zone.water,zone.deep):jade?grad(Z,Z+H*.6,'#afdccc','#65c8b9','#29a7a0','#168a84','#096767','#124953','#123543'):grad(Z,Z+H*.6,'#b1dbdc','#59b7ca','#299db5','#097896','#095e76','#0c4359','#102e45'),0,0,W,H)
   merge(Z,.68,.8)
   if(N>.05){
     // 月光洒在水面上的大片银色漫射光：扁椭圆径向渐变从月亮下方水面散开，两条渲染路径共用
@@ -1461,8 +1748,10 @@ function makeScene(H,pixel,env,token,N){
     c=a
   }
   const spanL=range(82,221),spanR=range(127,212)
+  if(!custom){
   land(true,spanL,H*.019,1,false)
   land(false,spanR,H*.044,2,true)
+  }
   c=water
   for(let i=0;i<390;i++){
     let x=range(-40,W),v=rand()**1.7,y=Z+v*(H-Z),w=range(3,22)*(1+v*2),h=range(.28,1.05)+v*.6
@@ -1491,8 +1780,17 @@ function makeScene(H,pixel,env,token,N){
   c=m
   for(let side=0;side<2;side++){
     m.save();if(side){m.translate(W,0);m.scale(-1,1)}
-    if(!winter)for(let i=0;i<9;i++){let y=H*(.53+i*.022+side*.037);leaf(range(0,i<3?50:88),y,.38+i*.1,i===4||i===8)}
-    for(let i=0;i<49;i++){
+    if(sea){
+      // 礁石留在码头两侧，画面正中留给钓线。
+      for(let j=0;j<6;j++){
+        const x=range(-4,38),y=H*range(.81,.86),r=range(22,49);
+        shape(zone.deep,x-r,y,x-r*.7,y-r*1.54,x+r*.23,y-r*1.86,x+r*.64,y-r,x+r,y);
+        shape(region===11?'#c8f1f5':'#618897',x-r*.7,y-r*1.54,x+r*.23,y-r*1.86,x+r*.64,y-r,x+r*.14,y-r*1.5,x-r*.6,y-r*1.27);
+        shape('#0f293a66',x-r*.6,y-r*1.27,x+r*.14,y-r*1.5,x-r*.35,y-r*.3);
+      }
+    }
+    if(!sea&&!winter)for(let i=0;i<9;i++){let y=H*(.53+i*.022+side*.037);leaf(range(0,i<3?50:88),y,.38+i*.1,i===4||i===8)}
+    if(!sea)for(let i=0;i<49;i++){
       let x=range(-4,41),y=H*range(.82,.91),h=range(.06,.21)*H,dx=range(-33,60)
       let col=winter||fall?pick(['#957143','#e6ad55','#c39850','#ffe693']):pick(['#2e723c','#438b47','#80b444','#d4e354'])
       shape(col,x,y,x+.48*dx-3,y-h*.71,x+dx,y-h,x+.48*dx+3,y-h*.68,x+7,y)
@@ -1519,7 +1817,7 @@ window.drawLake=function(c,w,h,t,e,hit,mid){
   const scale=w/W,H=h/scale,pixel=Math.max(1,Math.min(2.35,(c.canvas.width||w)/W))
   // 昼夜按 1/8 档位缓存：夜色直接画进场景，不叠蒙版；白天仍是 N=0 的原场景。
   const N=DayNight.night(),nb=Math.round(N*8)/8
-  const token=[w,h,pixel,e.seed,e.season,e.kind,nb].join('/')
+  const token=[w,h,pixel,e.seed,e.season,e.kind,e.region,nb].join('/')
   if(!cached||cached.token!==token)cached=makeScene(H,pixel,e,token,nb)
   const {flip,spark,waves,rain,Z,sunX,sunY,winter,night}=cached
   const sky=e.cloud||0,r=e.rain||0
@@ -1614,6 +1912,185 @@ window.drawLake.invalidate=function(){cached=null}
     [[[61,-27,24],[121,-35,33],[199,-39,38],[288,-48,48],[357,-45,46],[408,-39,41],[473,-24,25],[497,-12,11],[500,-2,1]],'172932 2c4547 596553 9c9a72 d2cc9e 193943 6c724f e88946',48],
     [[[77,-25,22],[124,-37,36],[187,-64,55],[255,-86,77],[321,-88,81],[385,-65,70],[435,-38,52],[476,-7,38],[500,10,22]],'9b3921 db631c f49416 ffc83a fff6a5 c64a14 ffa812 fffe96',85]
   ].map(([p,c,h])=>({p,c:c.split(' ').map(x=>'#'+x),h}));
+  // 新图鉴共用骨架、各自的轮廓、鳍形和纹理。与原有 8 个模型共用 500 单位长度。
+  function tint(hex,to,t){
+    return '#'+[1,3,5].map(i=>Math.round(parseInt(hex.slice(i,i+2),16)*(1-t)+parseInt(to.slice(i,i+2),16)*t).toString(16).padStart(2,'0')).join('')
+  }
+  for(let id=8;id<species.length;id++){
+    const sp=species[id],{form:k,color,fin,depth:h}=sp;
+    const is=(...names)=>names.includes(k);
+    const long=is('eel','lung','ribbon','bichir','snake'),round=is('disc','puff','trigger','flat','beak','wrasse');
+    const nose=({gar:123,paddle:133,saw:145,bill:109,sail:100,pike:56,nose:51})[k]||0;
+    const start=is('eel','ribbon')?13:long?65:k==='ray'?145:round?97:80,stop=500-nose;
+    const ys=k==='puff'?[.12,.26,.73,.98,1,.98,.82,.51,.13]:
+     is('beak','wrasse')?[.22,.43,.68,.88,.98,1,.94,.55,.16]:
+     is('flat','disc')?[.18,.31,.67,.94,1,.87,.57,.31,.08]:
+     is('eel','ribbon','lung')?[.09,.49,.8,.96,1,.97,.84,.53,.1]:
+     k==='ray'?[.04,.22,.53,.84,1,.84,.62,.38,.1]:
+     long?[.44,.72,.84,.93,1,.98,.88,.48,.12]:
+     round?[.22,.33,.7,.95,1,.92,.68,.39,.08]:
+     is('tuna','shark','swift','sail','bill')?[.18,.25,.54,.84,1,.9,.65,.31,.04]:
+     [.29,.36,.66,.87,1,.91,.76,.4,.12];
+    const p=[0,.115,.27,.415,.58,.74,.86,.95,1].map((u,j)=>{
+      let a=ys[j]*h,offset=(k==='dorado'||k==='wrasse')&&j>4&&j<8?-h*.28:k==='dragon'?-(u**3)*h*.57:0;
+      return [start+(stop-start)*u,offset-a,offset+a*.91]
+    });
+    const dark=tint(color,'#041728',.64),shade=tint(color,'#071626',.33),pale=tint(color,'#fffadf',.55),white=tint(color,'#fffdee',.87);
+    models[id]={p,stop,h,k,long,round,sp,c:[dark,shade,color,pale,white,fin,tint(fin,'#ffeeb5',.43)]}
+  }
+  function wildFish(ctx,id,length,t,shadow,form){
+    const {p,stop,h,k,long,round,sp,c}=models[id],{px,py,bend,phase}=form;
+    const [dark,shade,mid,pale,white,fin,lit]=c,detail=length>132;
+    const is=(...names)=>names.includes(k),start=p[0][0],span=stop-start;
+    const xx=u=>start+u*span,up=x=>interp(p,x,1),lo=x=>interp(p,x,2);
+    const pos=(x,y)=>[px(x),py(x,y)+bend(x)];
+    function pg(col,...a){
+      for(let j=0;j<a.length;j+=2){const [x,y]=pos(a[j],a[j+1]);a[j]=x;a[j+1]=y}
+      poly(ctx,shadow?ink:col,...a)
+    }
+    function dot(col,x,y,r){
+      const [X,Y]=pos(x,y);ctx.beginPath();ctx.arc(X,Y,r,0,PI*2);ctx.fillStyle=col;ctx.fill()
+    }
+    const wing=is('ray','saw'),shark=is('whale','shark','saw');
+    const wide=is('tuna','swift','sail','bill','dorado');
+    const th=long?h*.98:wide?96:round?61:shark?84:72;
+    const flap=sin(phase)*9;
+    if(k==='ray'){
+      pg(dark,0,flap*3,209,-13,225,11,75,flap*1.4);
+      pg(shade,175,0,140,-133,369,-60,399,2,334,61,152,133);
+      pg(mid,175,0,140,-133,253,-51,243,67,152,133);
+    }else if(is('snake','lung','bichir','beak','disc','puff')){
+      pg(dark,start+16,0,26,-th,7,-th*.74,2,flap,11,th*.79,29,th);
+      for(let j=-3;j<3;j++)pg(j%2?lit:fin,start+8,0,11+j*j*2,th*j*.29,11+(j+1)**2*2,th*(j+1)*.29)
+    }else if(!is('eel','ribbon')){
+      const v=shark?34:wide?59:round||long?10:34;
+      pg(dark,start+26,0,start-7,-th*.46,2,-th*(shark?1.4:1),v,flap,6,th,start-2,th*.48);
+      pg(fin,start+13,0,11,-th*.86,v+2,flap,13,th*.84);
+      pg(lit,start+6,2,v+4,flap+4,14,th*.8);
+      if(!wide&&!shark)pg(lit,start+4,-4,v+3,flap-4,16,-th*.74)
+    }
+    if(!wing&&!is('eel','puff')){
+      const x=xx(.57),d=up(x),height=shark?67:k==='sail'?81:round?31:28;
+      if(shark||wide){
+        pg(dark,x-82,d+18,x-43,d-height,x+10,d+4,x+48,d+20);
+        pg(fin,x-72,d+14,x-42,d-height+9,x-17,d+4);
+        if(k==='tuna')for(let j=0;j<5;j++){let a=xx(.09+j*.05);pg(fin,a-8,up(a)-10,a+15,up(a),a-3,up(a)+7)}
+      }
+      if(is('pike','gar','trout','cat','carp','deep','cod')){
+        const u=is('pike','gar')?.22:.48,b=xx(u),y=up(b);
+        pg(shade,b-66,up(b-66)+5,b-27,y-41,b+49,up(b+49)+10);
+        pg(fin,b-55,up(b-55)+4,b-28,y-37,b+38,up(b+38)+3);
+        pg(lit,b-42,up(b-42),b-28,y-37,b-11,up(b-11));
+        if(is('cod','trout','cat'))pg(fin,xx(.09),up(xx(.09)),xx(.12),up(xx(.12))-16,xx(.23),up(xx(.23))+3)
+      }else if(!shark&&(!wide||is('sail','dorado'))){
+        const n=is('lion','bichir','bass','ribbon','disc')?12:6;
+        for(let i=0;i<n;i++){
+          let u=.08+.65*i/n,a=xx(u),b=xx(u+.66/n),z=up(a)-(k==='lion'?60+28*sin(i*.86):k==='bichir'?18:height*(.4+.61*sin(i*2.8/n)));
+          pg(fin,a-3,up(a)+7,a-19,z,b-8,k==='bichir'?up(b):z+6,b+5,up(b)+8);
+          pg(lit,a,up(a)+4,a-19,z,b,up(b)+4)
+        }
+      }
+      pg(fin,x-86,lo(x)-12,x-116,lo(x)+21,x-62,lo(x)+18,x-19,lo(x)-4)
+    }
+    if(stop<500){
+      const y=k==='nose'?58:0,w=k==='paddle'?16:8;
+      pg(shade,stop-19,-15,493,y-w,500,y,494,y+w,stop-18,14);
+      pg(pale,stop,-4,498,y,494,y+w,stop,8);
+      if(k==='saw')for(let j=stop+8;j<490;j+=14)for(let d of [-1,1])pg(white,j,7*d,j+5,17*d,j+7,6*d)
+    }
+    for(let i=1;i<p.length;i++){
+      const [a,b,e]=p[i-1],[x,y,z]=p[i],m=(e+b)*.5,v=(y+z)*.5;
+      if(shadow){pg(ink,a,b,x,y,x,z,a,e);continue}
+      pg(mid,a,b,x,y,x,z,a,e);
+      pg(dark,a,b,x,y,x,y*.76,a,b*.76);
+      pg(shade,a,b*.8,x,y*.79,a,m);
+      pg(pale,a,m+e*.25,x,v+z*.15,x,z,a,e);
+      pg(sp.pattern==='red'||sp.pattern==='fire'&&i<=4?fin:white,a,e*.62,x,z*.53,x,z,a,e);
+      pg('#ffffff26',a,m,x,y*.68,x,v)
+    }
+    if(shadow)return;
+    const pat=sp.pattern;
+    if(k==='puff'){
+      for(let j=0;j<12;j++){
+        const x=xx(.24+j*.052),y=lo(x);
+        pg(white,x-7,y-5,x-3,y+7,x+4,y-5);
+        dot(dark,x,up(x)*.26,3+2*sin(j))
+      }
+    }
+    if(is('eel','ribbon','lung','bichir')){
+      for(let m=1;m<p.length-1;m++){
+        const [x,y,z]=p[m],[u,v,w]=p[m+1];
+        pg(lit,x,z-4,u,w-3,u,w+5,x,z+6)
+      }
+    }
+    if(k==='whale')for(let j=0;j<7;j++){
+      const x=xx(.21+j*.08);pg('#bbdcef7d',x,up(x)+5,x+2,lo(x)*.2,x+8,up(x)+8)
+    }
+    if(detail&&!is('eel','ribbon','shark','whale','ray','cat','flat')){
+      for(let j=0;j<4;j++)for(let x=xx(.16)+j%2*7;x<xx(.74);x+=15){
+        let y=up(x)*.46+(lo(x)-up(x))*.116*j;
+        pg(j%2?'#fffde53d':'#152e4533',x-6,y,x,y-4,x+6,y,x,y+3)
+      }
+    }
+    if(['band','clown','bars','mask','coral'].includes(pat)){
+      const n=pat==='clown'||pat==='mask'?3:pat==='coral'?8:6;
+      for(let j=0;j<n;j++){
+        let x=xx(.15+j*.64/(n-1)),w=span*(pat==='clown'?.043:.022),y=up(x),z=lo(x);
+        const fill=pat==='clown'?white:pat==='band'?pale:pat==='coral'?fin:dark+'bc';
+        pg(pat==='clown'?dark:fill,x-w-3,y+2,x+w+3,y+3,x+w+12,0,x+w+3,z*.83,x-w-3,z*.79,x-w+5,0);
+        pg(fill,x-w,y+4,x+w,y+4,x+w+9,0,x+w,z*.81,x-w,z*.76,x-w+8,0)
+      }
+    }
+    if(['spot','dot','marble','rose','fire'].includes(pat)||k==='trout'){
+      for(let j=0;j<(detail?43:17);j++){
+        const x=xx(.13+(j*.38197%1)*.64),y=up(x)*.73+(lo(x)-up(x))*(.09+.54*(j*.731%1));
+        const r=min(h*.13,pat==='marble'?10:detail?4:6);
+        dot(pat==='dot'?white:pat==='fire'?fin:dark,x,y,r*(.64+.42*cos(j*7)));
+        if(pat==='marble')dot(mid,x,y,r*.4)
+      }
+    }
+    if(['stripe','gold','rainbow','rose','lines'].includes(pat)){
+      const n=pat==='lines'||pat==='rainbow'?3:1;
+      for(let j=0;j<n;j++){
+        const col=pat==='rainbow'?['#f66a45','#ffdb23','#37deda'][j]:pat==='gold'?'#ffd343':pat==='rose'?'#fa829a':k==='cat'?white:dark;
+        const y=h*(j-1)*.19;
+        pg(col+'ce',start,0,xx(.5),y,xx(.78),y+h*.11,xx(.48),y+h*(n===1?.23:.09))
+      }
+    }
+    if(pat==='eye'||pat==='ear'||sp.name==='孔雀鲈'){
+      const x=xx(pat==='ear'?.74:.16);dot(lit,x,-h*.08,14);dot(dark,x,-h*.08,10)
+    }
+    if(k==='ray')for(let d of [-1,1])pg(mid,384,d*22,480,d*74,445,d*28,403,0);
+    const gx=xx(.755),gy=lo(gx)*.28,drift=cos(phase)*6;
+    if(k!=='ray')pg(shade,gx,up(gx)*.81,gx-19,gy,gx+10,lo(gx)*.77,gx-10,gy);
+    if(!wing&&(!long||k==='snake')){
+      const ext=shark?89:k==='lion'?98:39;
+      pg(dark,gx,gy-6,gx-46,gy+drift,gx-98,gy+ext+drift,gx-28,gy+25);
+      pg(fin,gx-3,gy-3,gx-48,gy+5+drift,gx-91,gy+ext-5+drift);
+      pg(lit,gx,gy,gx-88,gy+ext-6+drift,gx-62,gy+ext*.79+drift);
+      if(shark)for(let j=0;j<4;j++)pg(dark,gx+5+j*8,-19,gx+1+j*8,13,gx+9+j*8,-4)
+    }
+    if(k==='lion')for(let j=0;j<6;j++){
+      pg(j%2?lit:fin,gx,gy,gx-159+j*18,gy+38+j*16,gx-137+j*17,gy+45+j*14)
+    }
+    if(k==='cod')pg(pale,stop-27,11,stop-41,44,stop-20,16);
+    if(is('bill','sail'))pg(dark,stop-4,-6,500,0,stop-7,3);
+    if(k==='cat')for(let d of [1,2,3]){
+      pg(pale,stop-10,6,stop-17,18*d,stop-53*d,38+d*15+flap,stop-22,18*d,stop-12,3)
+    }
+    const ex=xx(k==='flat'?.85:.875),ey=up(ex)*.5,r=min(14,h*.2,span*.038);
+    function eye(x,y){dot(dark,x,y,r+3);dot('#ffda78',x,y,r);dot('#0e2430',x+1,y,r*.7);dot('#fff',x+r*.34,y-r*.3,r*.22)}
+    eye(ex,ey);if(k==='flat')eye(ex-39,ey-5);
+    if(k==='beak')pg('#ffd070',stop-27,-26,stop,0,stop-18,15);
+    const lip=p[p.length-1][1]+h*.09;
+    if(!is('saw','ray','nose','gar','paddle','bill','sail','pike')){
+      pg(dark,stop-2,lip,stop-5,lip+6,stop-(shark?50:31),lip+7);
+      if(shark||[32,35].includes(sp.no)){
+        for(let j=0;j<4;j++)pg(white,stop-9-j*6,lip+3,stop-12-j*6,lip+9,stop-15-j*6,lip+4)
+      }
+    }
+  }
+
   const ink='#09222c';
   function interp(points,x,k){
     let i=1;
@@ -1663,6 +2140,7 @@ window.drawLake.invalidate=function(){cached=null}
     return {def,phase,wave,bend,px,py};
   }
   function fish(ctx,id,length,t,shadow,leap,form){
+    if(id>=8)return wildFish(ctx,id,length,t,shadow,form);
     const {p,c,h}=models[id]||models[0];
     const [back,dark,mid,light,bone,fin,sun,iris]=c;
     const carp=id===1||id===7, pred=id===3||id===4||id===6||id===5;
@@ -2718,7 +3196,7 @@ function stillWater(w,h,t,alpha){
   let ax=w*(flip?1.2-1.4*k:1.4*k-.2);
   let ay=h*(.65+.027*Math.sin(k*7)+.022*Math.cos(i*2.76));
   c.globalAlpha=alpha*.15*Math.min(1,Math.sin(Math.PI*k)*2);
-  drawFish(c,0,ax,ay,w*(.088+.02*i),t*1.1+i,flip,true)
+  drawFish(c,waters[State.E.region]?.ids[i]??0,ax,ay,w*(.088+.02*i),t*1.1+i,flip,true)
  }
  c.restore()
 }
@@ -3059,9 +3537,10 @@ function resetState(aim=0){
  for(const k of Object.keys(State.S))delete State.S[k];
  Object.assign(State.S,{phase:'ready',age:0,aim,target:aim,fx:.5,dir:1,fish:null,distance:9,initial:9,tension:0,tries:0,limit:0,biteLeft:0,biteWait:0,biteAt:0,castingBait:0,feedAge:1,feedForce:0,follow:0,chased:false,hookFish:false});
 }
-function enter(kind,seed=randomSeed()){
+function enter(kind,seed=randomSeed(),region=-1){
+ if(kind===3||!waters[region])region=-1;
  let season=cnSeason();
- State.E={seed,season,kind,site:spots[kind][seed%5],cloud:0,rain:0,weather:'晴',played:0,nextCheck:15,nextFee:60,caught:0,perks:[],poor:kind===2&&seeded(seed+11)<.09,depth:(1.6+seeded(seed+55)*4.7).toFixed(1)};
+ State.E={seed,season,kind,region,site:waters[region]?.site||spots[kind][seed%5],cloud:0,rain:0,weather:'晴',played:0,nextCheck:15,nextFee:60,caught:0,perks:[],poor:kind===2&&seeded(seed+11)<.09,depth:(1.6+seeded(seed+55)*4.7).toFixed(1)};
  resetState();fx.refreshBack();fx.sync();
 }
 function phase(p,limit=0){
@@ -3077,7 +3556,8 @@ function weather(dt){
 function fishPool(){
  // 大鱼试钓场只出能得到大型体态（≥ 5 kg）的鱼种，最大体重不足 5 kg 的鲫鱼不会出现。
  if(State.E.kind===3)return species.map((sp,id)=>id).filter(i=>species[i].max>=SIZE_CUTS[1]);
- return species.map((sp,id)=>id).filter(i=>species[i].seasons.includes(State.E.season)&&species[i].sites.includes(State.E.kind))
+ if(waters[State.E.region])return waters[State.E.region].ids.slice();
+ return species.slice(0,8).map((sp,id)=>id).filter(i=>species[i].seasons.includes(State.E.season)&&species[i].sites.includes(State.E.kind))
 }
 function chooseFish(b){
  const {dark,twilight}=nightMood();
@@ -3085,7 +3565,8 @@ function chooseFish(b){
  let f=species[id],scale=[[1,.59,.108,.013],[1,1.32,.85,.095],[1,1.06,.55,.06],[1,1,1,.35]][State.E.kind][f.rarity];
  // 夜晚：常见鱼口变少、少见/稀有/传说鱼权重上升；清晨黄昏整体略好口。
  const mood=(f.rarity>0?1+.38*dark:1-.22*dark)*(1+.14*twilight);
- return scale*(b===f.bait?2.1:1)*(id===7&&has(3)?6:1)*(State.E.depth>4&&f.rarity>0?1.15:1)*mood
+ const active=waters[State.E.region]?activityWeight(f,State.E,DayNight.hour()):1;
+ return active*scale*(b===f.bait?2.1:1)*(has(3)&&(waters[State.E.region]?f.rarity>=2:id===7)?6:1)*(State.E.depth>4&&f.rarity>0?1.15:1)*mood
  });
  let n=Math.random()*weights.reduce((a,v)=>a+v,0);return ids.find((id,i)=>(n-=weights[i])<0)??ids[0];
 }
@@ -3235,7 +3716,7 @@ function encounter(){
  State.P.drag=dragIndex();
  if(State.E.kind===1)State.P.basket=[];
  if(live)State.P.stock[3]=0;
- State.P.bait=0;State.save();enter(0);fx.audio('snap');
+ State.P.bait=0;State.save();enter(0,undefined,State.E.region);fx.audio('snap');
  fx.openPage('notice',icon('shield')+' 巡查　'+cash('−'+cost)+'<br>'+icon('reel')+icon('hook')+(live?icon('worm'):'')+(count&&!State.P.basket.length?icon('basket')+' × '+count:'')+' 已没收')
 }
 function tick(dt){
@@ -3261,7 +3742,7 @@ function tick(dt){
  if(current()==='escaped')return;
  State.E.played+=dt;weather(dt);
  if(State.E.kind===2&&State.E.played>=State.E.nextFee){
-  if(State.P.coins<5){enter(0);fx.openPage('notice','余额不足，已返回野钓区。');return}
+  if(State.P.coins<5){enter(0,undefined,State.E.region);fx.openPage('notice','余额不足，已返回野钓区。');return}
   State.E.nextFee+=60;State.P.coins-=5;State.save();fx.sync();fx.toast(icon('clock')+cash('−5'))
  }
  if(State.E.played>=State.E.nextCheck){State.E.nextCheck+=15;encounter();if(fx.inPage())return}
@@ -3442,9 +3923,9 @@ function fishLoad(f){
 }
 function setFish(f,bonus=0){
  S.fish=f;
- const tier=bodyTier(f),profile=behavior[f.id],load=fishLoad(f);
+ const tier=bodyTier(f),style=species[f.id].style??f.id,profile=behavior[style],load=fishLoad(f);
  S.tier=tier;S.profile=profile;S.load=load;S.heavy=clamp((load-.30)/.57);
- S.effort=(.34+1.88*load)*[.89,1,1.05,.96,1.02,.95,1.09,1.12][f.id];
+ S.effort=(.34+1.88*load)*[.89,1,1.05,.96,1.02,.95,1.09,1.12][style];
  S.tempo=profile[2]*(.79+.50*load);
  S.runGap=profile[0]*(1.4-.62*load);
  S.requiredRuns=f.kg<1.5?0:f.kg<7?1:2;
@@ -3566,7 +4047,7 @@ function followFish(dt){
  S.rested=fx.handsOff()&&Math.abs(S.command)<.1?S.rested+dt:0;
  S.tension=lerp(S.tension,44,dt*3);S.turnAt+=dt;S.nextRun+=dt;
  if(S.rested>=.95){
-  let options=fx.fishPool().filter(i=>[3,4,5,6].includes(i)&&species[i].max>S.fish.kg+1.2);
+  let options=fx.fishPool().filter(i=>[3,4,5,6].includes(species[i].style??i)&&species[i].max>S.fish.kg+1.2);
   if(options.length){
    let prize=fx.makeFish(options[Math.floor(Math.random()*options.length)],S.fish.kg+1.2);
    fx.clearControls();setFish(prize);S.distance=S.initial*.94;fx.audio('strike');
@@ -3588,7 +4069,7 @@ function checkLine(dt){
  if(S.danger>=tolerance){loseFish('断线了 · 张力过高，换粗线或松卸力');return false}
  // 钩条承受极限：鱼比钩的标称重量大、张力又长期顶在 88 以上，钩会被慢慢拉直。
  if(S.fish&&S.fish.kg>hook.rating&&S.tension>=88){
-  S.bend=(S.bend||0)+dt*(S.fish.kg/hook.rating-1)*(S.rushing?1.6:1);
+  S.bend=(S.bend||0)+dt*(Math.min(4,S.fish.kg/hook.rating-1))*(S.rushing?1.6:1);
   if(S.bend>1.1){loseFish('钩被拉直了 · 换粗条大钩');return false}
  }else S.bend=Math.max(0,(S.bend||0)-dt*.8);
  // 小钩容错更高（脱钩阈值略放宽），粗条大钩略收窄。
@@ -4042,7 +4523,7 @@ function paintPreview(cv){
 const grade=r=>`<span class="grade" role="img" aria-label="${rarity[r]}">${icon('star').repeat(1+r)}</span>`;
 function perkSymbol(i){return icon(['waves','fish','line','star','reel','clock','coin','weight'][i])}
 function perkBody(i){
- const effect=['等候 −35%','松手 1 秒换钓','收线张力增幅 −25%','金鲤 ×6','收线 +25%','提竿 +1.2 s','售价 +30%','大鱼 ↑'][i];
+ const effect=['等候 −35%','松手 1 秒换钓','收线张力增幅 −25%',waters[State.E.region]?'稀有及以上 ×6':'金鲤 ×6','收线 +25%','提竿 +1.2 s','售价 +30%','大鱼 ↑'][i];
  return `<span class="menu-pic">${perkSymbol(i)}</span><span><strong>${traits[i][0]}</strong><small>${effect}</small></span>`
 }
 function siteBadge(i){return icon(['leaf','shield','clock','fish'][i])}
@@ -4051,16 +4532,33 @@ function shopSymbol(i){const g=shopGoods[i];return g[3]==='bait'?baitIcon(g[4]):
 
 // 每种页面返回 {title, html, coins?, back?}；未知页面返回 null，由路由层关闭菜单。
 // state 携带菜单层的临时数据：{mix: 制饵进度, offers: 强化候选}。
+function waterPicker(current,book){
+ const z=waters[current],act=book?'browse':'zone';
+ const cell=(v,i)=>{
+  const count=v.ids.filter(id=>State.P.records[id]).length;
+  const mark=!book&&State.E.region===i?icon('pin'):'';
+  return button(act,mark+v.site+'<small>'+(book?count+'/':'')+v.ids.length+'</small>',
+   'port'+(i===current?' chosen':''),i,false,v.site+' · '+v.name).replace('<button ', '<button style="--sea:'+v.water+'" ')
+ };
+ const group=(k,label)=>'<div class="coast"><b>'+label+'</b>'+waters.slice(k,k+6).map((v,j)=>cell(v,k+j)).join('')+'</div>';
+ const extra=button(act,'经典钓场','oldLake'+(!z?' chosen':''),-1);
+ return '<div class="ports">'+group(0,'淡水')+group(6,'海洋')+'</div><div class="zoneName">'+
+  (z?z.site+'  <small>'+z.name+'</small>':'旧日钓点')+extra+'</div>'+
+  (book?'':'<div class="fieldNote">'+(z?z.tale:'老朋友还在。黑鱼和金色鲤鱼都认得你。')+'</div>')
+}
+
 function pageView(kind,arg,state){
+ const region=Number.isInteger(arg)?arg:State.E.region, zone=waters[region], ids=zone?zone.ids:[0,1,2,3,4,5,6,7];
  let title='',html='',coins=true,back='';
  switch(kind){
  case 'map':
- title='钓场';
- html=`<div class="menu-line">${icon('pin')} ${State.E.site} ${mapWeather()} ${State.E.season} ${icon('waves')} ${State.E.depth} m <small>#${State.E.seed}</small></div>`+
- row('野钓区',grade(0),button('travel',icon('pin'),'btn',0,false,'进入野钓区'),siteBadge(0))+
+ title='航图';
+ html=waterPicker(region,false)+
+ '<div class="school">'+ids.map(i=>smallFish(i)).join('')+'</div>'+
+ row('野钓区',zone?zone.range:grade(0),button('travel',icon('pin'),'btn',0,false,'进入野钓区'),siteBadge(0))+
  row('保护区',`${icon('warn')} 巡查 · 没收钓具及鱼获<br>${cash('−35')}`,button('travel',icon('pin'),'btn',1,false,'进入保护区'),siteBadge(1))+
  row('收费钓场',`${cash(5)} / min · 偶有空塘`,button('travel',cash(15),'btn',2,State.P.coins<15,'15 币入场，每分钟 5 币'),siteBadge(2))+
- row('大鱼试钓场','只出大型鱼 · 免费试钓<br>用于测试遛大鱼的难度',button('travel',icon('pin'),'btn',3,false,'进入大鱼试钓场'),siteBadge(3))+
+ row('大鱼试钓场','全图混合 · 仅大型鱼 · 免费',button('travel',icon('pin'),'btn',3,false,'进入大鱼试钓场'),siteBadge(3))+
  `<div class="menu-line muted">${icon('spark')} 换点重置强化</div>`;break;
  case 'bag':
  title='背包';
@@ -4076,18 +4574,20 @@ function pageView(kind,arg,state){
  case 'bait':
  title='鱼饵';back='bag';
  baitNames.forEach((name,i)=>{
- let fans=species.map((s,id)=>s.bait===i?smallFish(id):'').join('');
+ let fans=fishPool().filter(id=>species[id].bait===i).slice(0,6).map(id=>smallFish(id)).join('');
  html+=row(name+` <span class="tag">${i?'× '+State.P.stock[i]:'∞'}</span>`,`<span class="bait-fans">${fans}</span>`,button('equip',icon(State.P.bait===i?'check':'hook'),State.P.bait===i?'sub':'btn',i,State.P.bait===i||i&&!State.P.stock[i],(State.P.bait===i?'已装备':'挂钩')+name),baitIcon(i))
  });
  html+=`<div class="shade">${icon('warn')} 活饵巡查 · 没收钓具、活饵 ${cash('−55')}</div><div class="columns">`+button('craft',icon('bowl'),'sub','',false,'制饵')+button('shop',icon('store'),'btn','',false,'商店')+'</div>';break;
  case 'book':
  title='图鉴';coins=false;
- html=`<div class="menu-line">${icon('book')} ${Object.keys(State.P.records).length}/8　${icon('basket')} ${State.P.total}　${icon('pin')} ${fishPool().length}</div>`;
- species.forEach((f,i)=>{
- html+=`<details class="species-row"><summary>${smallFish(i)}<span>${f.name} ${fishPool().includes(i)?icon('pin'):''}<br>${grade(f.rarity)}</span><small>${State.P.records[i]?icon('trophy')+' '+State.P.records[i].toFixed(2)+' kg':'—'}</small>${icon('down')}</summary>
+ const pool=fishPool(),seen=species.filter((sp,i)=>sp.no&&State.P.records[i]).length;
+ html=waterPicker(region,true)+'<div class="menu-line">'+icon('book')+' '+seen+'/'+catchList.length+'　'+icon('basket')+' '+State.P.total+'　'+icon('pin')+' '+State.E.site+'</div>';
+ ids.forEach(i=>{const f=species[i];
+ html+=`<details class="species-row"><summary>${smallFish(i)}<span>${f.name} ${pool.includes(i)?icon('pin'):''}<br>${grade(f.rarity)}</span><small>${State.P.records[i]?icon('trophy')+' '+State.P.records[i].toFixed(2)+' kg':'—'}</small>${icon('down')}</summary>
  <div class="menu-line size-heading">${icon('weight')} 体重（kg）<span class="space"></span>${cash(f.price)}/kg</div>
  ${sizeGuide(i)}
- <div class="menu-line">${baitIcon(f.bait)} ${icon('hook')} ${f.chance}%　${f.seasons}　${f.sites.map(siteBadge).join('')}</div>
+ ${f.no?`<div class="fieldNote"><b>${waters[f.zone].site} · ${f.period} · ${f.seasonLabel}</b><br>${f.note}</div>`:''}
+ <div class="menu-line">${baitIcon(f.bait)} ${icon('hook')} ${f.chance}%　${f.no?'':f.seasons}　${(zone?[0,1,2]:f.sites).map(siteBadge).join('')}</div>
  <div class="menu-line">${icon('split')} ${material(f.mat,2)} ${material(f.gear,1)} ${material(f.tool,1)} ${icon('spice')} 20%</div></details>`
  });break;
  case 'traits':
@@ -4096,7 +4596,7 @@ function pageView(kind,arg,state){
  State.E.perks.map(i=>`<div class="choice perk">${perkBody(i)}</div>`).join('')+
  `<div class="menu-line muted">${icon('fish')} ×3 ${icon('arrow')} ${icon('spark')} +1　换点重置</div>`;break;
  case 'offer':
- title='选一项强化';coins=false;html=state.offers.map(i=>button('pick',perkBody(i)+icon('plus'),'choice perk',i,false,traits[i].join('，'))).join('');break;
+ title='选一项强化';coins=false;html=state.offers.map(i=>button('pick',perkBody(i)+icon('plus'),'choice perk',i,false,i===3&&waters[State.E.region]?'黄金水色，稀有及以上鱼种权重乘六':traits[i].join('，'))).join('');break;
  case 'basket':
  title='鱼篮';
  html='<div id="trays"></div>';break;
@@ -4257,9 +4757,14 @@ function act(a,v){
  toast(v==='bamboo'?icon('bamboo')+' 换上了姜太公之杆':icon('rod')+' 换上了手竿');return}
 
  case 'keep':return keep();
- case 'travel':
+ case 'zone':openPage('map',i);return;
+ case 'browse':openPage('book',i);$('menuBody').scrollTop=0;return;
+ case 'travel':{
+ const region=page==='map'&&Number.isInteger(pageArg)?pageArg:State.E.region;
  if(i===2&&State.P.coins<15)return;
- if(i===2)State.P.coins-=15;State.save();closePage();enter(i);toast(icon('pin')+' '+State.E.site);return;
+ if(i===2)State.P.coins-=15;
+ if(i!==3)State.P.region=region;
+ State.save();closePage();enter(i,undefined,region);toast(icon('pin')+' '+State.E.site);return}
  case 'buy':{
  let [name,,price,kind,key,amount]=shopGoods[i];if(State.P.coins<price)return;
  if(kind==='part'){
@@ -4359,7 +4864,7 @@ function storageItems(fish,slots){
  const items=[];
  if(fish)State.P.basket.forEach((f,i)=>{
   const tier=bodyTier(f),sp=species[f.id];
-  const w=(2+tier)*CELL,h=(tier===2||tier===1&&![2,5,6].includes(f.id)?2:1)*CELL;
+  const w=(2+tier)*CELL,h=(tier===2||tier===1&&![2,5,6].includes(f.id)&&!(sp.depth<52)?2:1)*CELL;
   items.push({owner:f,key:'slot',w,h,name:bodyLabel(f)+sp.name,type:'catch r'+sp.rarity,i,
    art:'<canvas aria-hidden="true"></canvas>'})
  });
@@ -4403,7 +4908,7 @@ function paintStoredFish(a){
  c.translate(cv.width/2,cv.height/2);
  if(portrait)c.rotate(-Math.PI/2);
  // Leave room above the back for tall dorsal fins, even in a vertical slot.
- const tier=bodyTier(f),slim=[2,5,6].includes(f.id);
+ const tier=bodyTier(f),slim=[2,5,6].includes(f.id)||species[f.id].depth<52;
  const aspect=slim?(f.id===6?2.7:2.08):[1.84,1.58,1.48][tier];
  // 占格仍按档位（整数网格），格内的鱼按重量连续缩放与肥瘦渐变：轻的略小、重的顶满。
  const length=Math.min(Math.max(cv.width,cv.height)*.91,Math.min(cv.width,cv.height)*aspect)*(.70+.30*bodyLoad(f));
@@ -5142,6 +5647,6 @@ document.addEventListener('visibilitychange',()=>{clearControls();lastFrame=-1;i
 window.addEventListener('pageshow',e=>{if(e.persisted){clearControls();resumeScene()}});
 window.addEventListener('resize',()=>{clearControls();sizeScene()});
 document.addEventListener('contextmenu',e=>e.preventDefault());
-sizeScene();enter(0);requestAnimationFrame(drawFrame);
+sizeScene();enter(0,undefined,State.P.region===-1||waters[State.P.region]?State.P.region:0);requestAnimationFrame(drawFrame);
 </script>
 </body></html>

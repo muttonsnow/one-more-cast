@@ -221,3 +221,22 @@
 .rodSwitch .popAct{min-height:30px;padding:0 10px;font-size:12px}
 .rodOn{display:inline-flex;align-items:center;gap:4px;color:#cfe3b5}
 .rodOn svg{width:13px;height:13px;color:#9fce8a}
+
+
+#panel .bait-fans{flex-wrap:wrap}
+.ports{display:grid;gap:7px;padding:4px 0 12px}
+.coast{display:grid;grid-template-columns:18px repeat(3,minmax(0,1fr));gap:5px}
+.coast>b{grid-row:span 2;writing-mode:vertical-rl;align-self:center;letter-spacing:.35em;font-size:11px;color:#afd4c9}
+#panel .port{min-width:0;min-height:42px;padding:0 3px;background:linear-gradient(160deg,color-mix(in srgb,var(--sea) 37%,#19363a),#0e272e);display:flex;align-items:center;justify-content:center;gap:4px;color:#e1eee2;font-size:14px;font-weight:600;position:relative;clip-path:polygon(5px 0,100% 0,100% calc(100% - 5px),calc(100% - 5px) 100%,0 100%,0 5px)}
+#panel .port small{font-size:10px;opacity:.8;font-variant-numeric:tabular-nums}
+#panel .port svg{width:10px;position:absolute;left:2px;top:2px}
+#panel .chosen{background:#edcd90;color:#123136}
+.zoneName{display:flex;align-items:center;gap:9px;font:700 21px serif;color:#ffebbd}
+.zoneName small{font:12px sans-serif;color:#bad4ca}
+#panel .oldLake{margin-left:auto;font-size:12px;color:#efcd8b;padding:8px 4px}
+.fieldNote{color:#bbd3c8;font-size:13px;line-height:1.65;margin:4px 0 9px;white-space:normal}
+.fieldNote b{color:#ebcd95}
+.school{display:flex;align-items:center;gap:2px;padding:6px 0 10px;border-bottom:1px solid #b0dfd32b}
+.school canvas{width:0;flex:1;min-width:0;height:auto;max-width:70px}
+#panel .species-row summary>span{min-width:0;overflow-wrap:anywhere}
+@media(max-width:365px){#panel .port{font-size:12px;gap:2px}#panel .species-row summary{font-size:13px;gap:5px}}

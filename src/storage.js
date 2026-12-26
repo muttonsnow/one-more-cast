@@ -9,7 +9,7 @@ function storageItems(fish,slots){
  const items=[];
  if(fish)State.P.basket.forEach((f,i)=>{
   const tier=bodyTier(f),sp=species[f.id];
-  const w=(2+tier)*CELL,h=(tier===2||tier===1&&![2,5,6].includes(f.id)?2:1)*CELL;
+  const w=(2+tier)*CELL,h=(tier===2||tier===1&&![2,5,6].includes(f.id)&&!(sp.depth<52)?2:1)*CELL;
   items.push({owner:f,key:'slot',w,h,name:bodyLabel(f)+sp.name,type:'catch r'+sp.rarity,i,
    art:'<canvas aria-hidden="true"></canvas>'})
  });
@@ -53,7 +53,7 @@ function paintStoredFish(a){
  c.translate(cv.width/2,cv.height/2);
  if(portrait)c.rotate(-Math.PI/2);
  // Leave room above the back for tall dorsal fins, even in a vertical slot.
- const tier=bodyTier(f),slim=[2,5,6].includes(f.id);
+ const tier=bodyTier(f),slim=[2,5,6].includes(f.id)||species[f.id].depth<52;
  const aspect=slim?(f.id===6?2.7:2.08):[1.84,1.58,1.48][tier];
  // 占格仍按档位（整数网格），格内的鱼按重量连续缩放与肥瘦渐变：轻的略小、重的顶满。
  const length=Math.min(Math.max(cv.width,cv.height)*.91,Math.min(cv.width,cv.height)*aspect)*(.70+.30*bodyLoad(f));
