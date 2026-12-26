@@ -1,7 +1,8 @@
 // storage.js — 背包与鱼篮的界面层：把 State.P 组装成网格物品，渲染、选中、拖拽、旋转与翻页。
 // 纯摆放算法在 grid.js（createBoard）；这里只负责物品外观、DOM 与交互，坐标变化后调用 State.save()。
 // 托盘默认只展示物品；点击物品才在附近弹出小浮窗，集中显示说明与操作按钮。
-// 点手竿时浮窗改成四槽装配台：漂座 / 钩位 / 线杯 / 摩擦片，点背包部件再点槽位或直接拖进槽位。
+// 点手竿时浮窗改成四槽装配台：漂座 / 钩位 / 线杯 / 摩擦片，点背包部件再点槽位或直接拖进槽位；
+// 点姜太公之杆（默认竹竿）只弹出说明与「设为默认」按钮——竹竿不能装配件，所以没有装配台。
 const CELL=2,BAG_COLS=14,BAG_ROWS=10,BASKET_COLS=16,BASKET_ROWS=16;
 const partMats={'韧线纤维':'做线杯的材料','润滑油':'做摩擦片的材料','鱼骨':'做钓钩的材料','羽毛':'做钩与漂的绑扎材料','软木':'削浮漂的材料'};
 function storageItems(fish,slots){
@@ -16,6 +17,7 @@ function storageItems(fish,slots){
   function add(key,w,name,art,type,n='',h=1){
    items.push({owner:slots,key,w:w*CELL,h:h*CELL,name,art,type,n,i:items.length})
   }
+  add('bamboo',3,'姜太公之杆',icon('bamboo'),'tool');
   add('rod',3,'手竿',icon('rod'),'tool');
   baitNames.forEach((name,i)=>{
    if(!i||State.P.stock[i])add('b'+i,2,name,baitIcon(i),'lure',i?State.P.stock[i]:'∞')
@@ -61,7 +63,7 @@ function paintStoredFish(a){
 // Show the rod's reach directly, even when stored upright.
 // 手竿图标也随四件套换色：线杯缠线色、垫片色与竿尖垂挂的小浮漂。
 function storedRod(vertical){
- const G=gearNow(),sp=G.spool.look,pd=G.pad.look,fl=G.float.look;
+ const G=handGear(),sp=G.spool.look,pd=G.pad.look,fl=G.float.look;
  const view=vertical?'0 0 50 150':'0 0 150 50';
  const angle=vertical?'translate(0 150) rotate(-90)':'';
  return `<svg class="stored-rod" viewBox="${view}" aria-hidden="true"><g transform="${angle}">
@@ -79,9 +81,26 @@ function storedRod(vertical){
   <ellipse cx="143.4" cy="31" rx="3" ry="4.4" fill="#ff5a2a" stroke="#ffe4a4" stroke-width=".9"/></g></svg>`
 }
 
+// 姜太公之杆在背包里的样子：青绿竹节、竿梢两片竹叶，只挂一副基础浮漂（没有线轮与导线环）。
+function storedBamboo(vertical){
+ const view=vertical?'0 0 50 150':'0 0 150 50';
+ const angle=vertical?'translate(0 150) rotate(-90)':'';
+ const nodes=[34,58,82,106,126].map(x=>{const y=33.5-(x-9)*.149;return `<path d="M${x} ${(y+2.6).toFixed(1)}l1.8-4.8" stroke="#123322" stroke-width="2.1" stroke-linecap="round"/><path d="M${(x+2.7).toFixed(1)} ${(y+2.4).toFixed(1)}l1.4-3.8" stroke="#d6ea9e" stroke-width=".95" stroke-linecap="round" opacity=".85"/>`}).join('');
+ return `<svg class="stored-rod" viewBox="${view}" aria-hidden="true"><g transform="${angle}">
+  <path d="M9 37Q72 27 143 16L143 12.4Q72 21.4 9 30.4Z" fill="#1d4f34"/>
+  <path d="M9 36Q72 26 143 15L143 12.8Q72 22 9 32Z" fill="#3f9151"/>
+  <path d="M10 33.4Q72 23.4 142 13.2" fill="none" stroke="#a6d874" stroke-width="1.7" opacity=".9"/>
+  ${nodes}
+  <path d="M125 19q7-7 16-5-5 6-16 5Zm-2-3q-1-7-6-9 1 7 6 9Z" fill="#2f7a4a" stroke="#a6d874" stroke-width=".45"/>
+  <path d="M143 15 144.2 26" stroke="#d5eee6" stroke-width="1" opacity=".8"/>
+  <ellipse cx="144.2" cy="30" rx="3" ry="4.4" fill="#ff5a2a" stroke="#ffe4a4" stroke-width=".9"/>
+  <path d="M141.2 29.2h6" stroke="#ffe4a4" stroke-width="1.3"/>
+ </g></svg>`
+}
+
 // 装配台里的立竿小图：浮漂（尾长/配色）、线杯（缠线色）、摇把旁的垫片色都随装配变化。
 function rigArt(){
- const G=gearNow(),sp=G.spool.look,pd=G.pad.look,fl=G.float.look,hk=G.hook.look;
+ const G=handGear(),sp=G.spool.look,pd=G.pad.look,fl=G.float.look,hk=G.hook.look;
  const tail=Math.max(5,fl.tip*.55),tw=Math.max(2,fl.tailW*1.55);
  return `<svg class="rigArt" viewBox="0 0 64 120" aria-hidden="true">
   <path d="M9 114Q26 64 46 10" fill="none" stroke="#8b512c" stroke-width="5.4" stroke-linecap="round"/>
@@ -160,7 +179,7 @@ function mountStorage(fish){
   const unload=from==='slot'?`<button class="rigUnload" data-op="unload" data-v="${slot}" aria-label="卸下${p.name}放回背包">${icon('recall')}<span>卸下</span></button>`:'';
   const live=p.slot==='pad'&&(from==='slot'||from==='base');
   const range=p.levels?`<div class="rigRange${live?' live':''}" role="${live?'group':'img'}" aria-label="${live?'卸力档位，点选切换':'可用卸力档位'}：${p.levels.map(i=>dragLevels[i].name).join(' ')}">${dragLevels.map((d,i)=>{
-   const ok=p.levels.includes(i),cur=live&&dragIndex()===i,cls=`${ok?'on':''}${cur?' cur':''}`;
+   const ok=p.levels.includes(i),cur=live&&dragIndex(handGear())===i,cls=`${ok?'on':''}${cur?' cur':''}`;
    return live?`<button class="${cls}" data-op="dragset" data-v="${i}" ${ok?'':'disabled'} aria-label="${d.name} ${d.cap}%" aria-pressed="${cur}">${d.name}</button>`:`<i class="${cls}">${d.name}</i>`
   }).join('')}</div>`:'';
   const note=from==='spare'?`<div class="rigTip">${icon('rod')}<span>点手竿装配</span></div>`:'';
@@ -177,13 +196,25 @@ function mountStorage(fish){
    const cls='rigSlot p-'+s.key+(own?'':' base')+(rig.slot===s.key?' on':'')+(rig.part&&parts[rig.part].slot===s.key?' want':'');
    return `<button class="${cls}" data-op="slot" data-v="${s.key}" aria-label="${s.name}：${p.name}${own?'，点按查看或卸下':'，基础件兜底'}" aria-pressed="${rig.slot===s.key}"><span class="rigIco">${icon(slotMeta(s.key).icon)}</span><span class="rigTxt"><small>${s.name}</small><b>${p.name}</b></span>${slotSwatch(p)}</button>`
   }).join('');
-  const hint=rigHint();
-  return `<div class="rigTop"><div class="rigRod" aria-hidden="true">${rigArt()}</div><div class="rigSlots">${slots}</div></div>
+ const hint=rigHintFor(handGear()),held=State.P.rod==='hand';
+ return `<div class="rigTop"><div class="rigRod" aria-hidden="true">${rigArt()}</div><div class="rigSlots">${slots}</div></div>
    ${rigCard()}
    ${hint?`<div class="rigHintInline">${icon('warn')}<span>${hint}</span></div>`:''}
+   <div class="rodSwitch">${held?`<span class="rodOn">${icon('check')}当前使用手竿</span>`:`<span>当前拿着姜太公之杆</span>${button('rod',icon('rod')+'换上手竿','popAct hot','hand',false,'换上手竿')}`}</div>
    ${bagLinks(true,rotBtn(a))}`
  }
- function popHTML(a){
+// 姜太公之杆（竹竿）浮窗：竹竿小图 + 愿者上钩的说明 + 设为默认按钮；不能装配件，没有装配台。
+function bambooHTML(a){
+ const on=rodNow().key==='bamboo';
+ return `<div class="pop-head"><strong>姜太公之杆</strong><span class="rodTag">竹竿</span></div>
+  <div class="rodCard"><div class="rodFig" aria-hidden="true">${storedBamboo(true)}</div>
+   <div class="rodTxt"><small class="pop-meta">默认钓竿 · 不能装配件 · 没有线轮</small>
+    <p>愿者上钩：每次试探只有约 1% 的概率有鱼咬钩。</p>
+    <p>环形提竿命中一次就直接钓到，不用遛鱼；想正常钓鱼请换上手竿。</p></div></div>
+  <div class="pop-acts">${on?`<button class="popAct" disabled>${icon('check')}当前使用</button>`:button('rod',icon('bamboo')+'设为默认','popAct hot','bamboo',false,'换上姜太公之杆')}</div>
+  ${bagLinks(true)}`
+ }
+function popHTML(a){
   if(fish){
    const f=State.P.basket[a.i],sp=species[f.id];
    const total=State.P.basket.reduce((s,v)=>s+v.price,0);
@@ -192,7 +223,7 @@ function mountStorage(fish){
     <div class="pop-acts">${rotBtn(a)}<button class="popAct" data-act="split" data-v="${a.i}" aria-label="拆解${a.name}">${icon('split')}拆解</button><button class="popAct hot" data-act="sell" data-v="${a.i}" aria-label="出售${a.name}，${f.price} 币">出售 ${cash(f.price)}</button></div>
     <div class="pop-links"><button data-op="tidy" id="tidy">整理</button>${State.P.basket.length>1?`<button data-act="sellAll" aria-label="全部出售，共 ${total} 币">全卖 ${cash(total)}</button>`:''}</div>`
   }
-  if(a.type==='tool')return rigHTML(a);
+  if(a.type==='tool')return a.key==='bamboo'?bambooHTML(a):rigHTML(a);
   if(a.type.startsWith('part')&&parts[a.key]){
    const p=parts[a.key];
    return `<div class="pop-head"><strong>${p.name}</strong><span class="pop-n">× ${a.n}</span></div>${partCard(p,'spare',p.slot)}<div class="pop-links">${rotBtn(a)}<button data-op="tidy" id="tidy">整理</button><button data-act="craft" data-v="">制作台</button></div>`
@@ -272,9 +303,10 @@ function mountStorage(fish){
  function position(a){
   const el=a.el;
   el.style.gridArea=area(a.x,a.y,a.w,a.h);
-  el.setAttribute('aria-label',a.name+' '+a.w+'×'+a.h+' 格');
+  const held=(a.key==='bamboo'&&rodNow().key==='bamboo')||(a.key==='rod'&&rodNow().key==='hand');
+  el.setAttribute('aria-label',a.name+(held?'（当前使用）':'')+' '+a.w+'×'+a.h+' 格');
   const vertical=a.h>a.w;
-  if(a.key==='rod'&&el.dataset.vertical!==String(vertical))el.innerHTML=storedRod(vertical);
+  if((a.key==='rod'||a.key==='bamboo')&&el.dataset.vertical!==String(vertical))el.innerHTML=a.key==='bamboo'?storedBamboo(vertical):storedRod(vertical);
   el.dataset.vertical=vertical;
   if(fish&&el.firstChild.width!==a.w*96)paintStoredFish(a)
  }
@@ -304,17 +336,17 @@ function mountStorage(fish){
  next.onclick=()=>{if(!drag)show(z+1)};
  function tidy(){
   if(drag)return;
-  const wasRod=!!(selected&&selected.key==='rod'),index=selected?.i,old=z;
+  const heldRod=selected&&(selected.key==='rod'||selected.key==='bamboo'),wasRod=heldRod?selected.key:'',index=selected?.i,old=z;
   selected=null;pending=null;
   board=storageGrid(fish,true);
   bindItems();
-  const focus=wasRod?board.items.find(a=>a.key==='rod'):board.items.find(a=>a.i===index);
+  const focus=wasRod?board.items.find(a=>a.key===wasRod):board.items.find(a=>a.i===index);
   show(focus?focus.z:old,focus||null);
  }
 // —— 四槽装配：装、卸都先改存档，再验证背包能否装下，最后重建网格 ——
 // 卸力不再单独设按钮：点摩擦片槽位，在部件卡的档位条里直接点 松 / 偏松 / 适中 / 偏紧 / 紧。
 function setDrag(i){
- const L=dragLevelsFor();if(drag||!L.includes(i)||State.P.drag===i)return;
+ const G=handGear(),L=dragLevelsFor(G);if(drag||!L.includes(i)||State.P.drag===i)return;
  State.P.drag=i;State.save();audio.init();audio.play('tick',gearSound());sync();renderPop();
 }
  function bagFits(){
@@ -324,7 +356,7 @@ function setDrag(i){
  function withGear(fn){
   const snap=JSON.stringify([State.P.gear,State.P.parts,State.P.slots,State.P.drag]);
   fn();
-  State.P.drag=dragIndex();
+  State.P.drag=dragIndex(handGear());
   if(!bagFits()){
    [State.P.gear,State.P.parts,State.P.slots,State.P.drag]=JSON.parse(snap);
    toast('背包没空位，先腾出格子',1300);return false
@@ -469,7 +501,8 @@ function begin(e,a){
   tray.querySelectorAll('.piece').forEach(el=>el.remove());
   for(const a of board.items){
    const el=a.el=document.createElement('button');
-   el.className='piece '+a.type;
+   const held=(a.key==='bamboo'&&rodNow().key==='bamboo')||(a.key==='rod'&&rodNow().key==='hand');
+   el.className='piece '+a.type+(held?' held':'');
    el.innerHTML=a.art;
    tray.append(el);
    el.onclick=()=>{if(drag||suppress)return;pick(a)};

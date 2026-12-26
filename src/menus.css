@@ -207,3 +207,17 @@
 /* 装配台打开时背包面板向上展开：托盘与四槽装配台同屏，面板高度随浮窗内容过渡 */
 #trays{transition:padding-bottom .16s ease-out}
 #overlay.bench #panel{max-height:calc(100% - var(--safe))}
+
+/* 背包里当前拿着的钓竿：左上角一粒古金圆点；姜太公之杆浮窗与手竿装配台的换竿条。 */
+#gridTray .piece.held:after{content:"";position:absolute;left:7px;top:7px;width:5px;height:5px;border-radius:50%;background:#e6c88e;box-shadow:0 0 6px #e6c88eaa;pointer-events:none}
+.rodTag{margin-left:auto;font-size:10.5px;font-weight:600;letter-spacing:.14em;color:#9fce8a;padding:1px 6px;border:1px solid rgba(159,206,138,.35);border-radius:2px}
+.rodCard{display:flex;gap:9px;margin-top:8px;padding:8px 9px;border-radius:3px;background:rgba(255,255,255,.028);border:1px solid rgba(233,222,196,.12);border-left:2px solid rgba(159,206,138,.55)}
+.rodFig{flex:none;width:38px;height:88px;display:flex;align-items:center;justify-content:center;border-radius:3px;background:radial-gradient(circle at 50% 36%,#10303a,#06151b 76%);border:1px solid rgba(233,222,196,.14)}
+.rodFig .stored-rod{display:block;width:28px;height:84px}
+.rodTxt{min-width:0}
+.rodTxt .pop-meta{margin-top:0}
+.rodTxt p{margin:5px 0 0;font-size:12px;line-height:1.55;color:#a9c0b8}
+.rodSwitch{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding-top:7px;border-top:1px solid rgba(233,222,196,.12);font-size:11.5px;font-weight:500;letter-spacing:.04em;color:#9db5ae}
+.rodSwitch .popAct{min-height:30px;padding:0 10px;font-size:12px}
+.rodOn{display:inline-flex;align-items:center;gap:4px;color:#cfe3b5}
+.rodOn svg{width:13px;height:13px;color:#9fce8a}

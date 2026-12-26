@@ -31,6 +31,7 @@ Object.assign(icons,{
  star:'<path fill="currentColor" d="m12 2 3 6.4 7 1-5 5 1.2 7-6.2-3.3-6.2 3.3 1.2-7-5-5 7-1z" stroke-width="1"/>',
  spark:'<path d="M9 3C8 11 8 11 1 13c7 1 7 1 8 9 2-8 2-8 9-9C11 11 11 11 9 3Z" fill="currentColor" stroke-width="1"/><path d="M19 2v6m3-3h-6"/>',
  rod:'<path d="M3 21 14 6q5-6 7-2v9a2 2 0 0 1-4 0M4 20l4-5"/><circle cx="10" cy="17" r="2.6"/>',
+ bamboo:'<path d="M4 21 18.6 4.2M6.2 18.6l2.8 2.2M10.4 13.4l2.8 2.2M14.6 8.2l2.8 2.2"/><path d="M19.3 3.6q4.5.9 3.6 5.4-4.5-.9-3.6-5.4Zm-2 2.3q-4.2-.5-4.8-4.5 4.3.2 4.8 4.5Z" fill="currentColor" stroke-width="1.1"/>',
  reel:'<path d="M20.8 10a9 9 0 1 0-.6 6M16 9l5 2 1-5"/><circle cx="12" cy="12" r="3"/><path d="m14 14 4 4"/>',
  rewind:'<path d="M3.2 10a9 9 0 1 1 .6 6M8 9l-5 2-1-5"/><circle cx="12" cy="12" r="3"/><path d="m10 14-4 4"/>',
  shield:'<path d="M3 5q5 0 9-3 4 3 9 3v6q0 7-9 11-9-4-9-11zM12 8v4m0 4h.1"/>',

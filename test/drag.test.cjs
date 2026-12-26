@@ -99,4 +99,11 @@ assert.ok(r.audio.includes('tick:1'), 'base pad click pitch: ' + r.audio);
 assert.ok(r.audio.includes('tick:1.18'), 'carbon pad click pitch: ' + r.audio);
 assert.ok(r.audio.includes('tick:0.86'), 'soft pad click pitch: ' + r.audio);
 
-console.log('drag.test.cjs: no HUD drag pill; pad-card level strip covers 松/偏松/适中/偏紧/紧 per pad, switches, saves and ticks ok');
+// 8) 姜太公之杆 (bamboo) has no reel or friction pad: both HUD controls hide and the drag action is ignored.
+assert.deepEqual(r.handWait, { dragHidden: false, wheelHidden: false }, 'hand rod shows reel + pad while waiting');
+assert.equal(r.bamboo.dragHidden, true, 'bamboo hides the friction-pad button');
+assert.equal(r.bamboo.wheelHidden, true, 'bamboo hides the reel wheel');
+assert.equal(r.bamboo.rod, 'bamboo', 'hud records the bamboo rod');
+assert.equal(r.bamboo.dragAfter, r.bamboo.dragBefore, 'drag action is ignored on bamboo');
+
+console.log('drag.test.cjs: no HUD drag pill; pad-card level strip covers 松/偏松/适中/偏紧/紧 per pad, switches, saves and ticks ok; bamboo hides reel/pad UI');

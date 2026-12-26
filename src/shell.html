@@ -10,7 +10,7 @@
 <body>
 <canvas id="backdrop" aria-hidden="true"></canvas>
 <main id="game" aria-label="我在钓鱼">
-<canvas id="scene" aria-label="点水面抛竿或收竿，观察浮漂：轻顿是试探，完全沉没时向上滑拉杆，有鱼才会在滑块经过绿区时点屏幕提竿，大型鱼要连续两次。左右拖动控竿，顺时针转动线轮收线，逆时针放线"></canvas>
+<canvas id="scene" aria-label="点水面抛竿或收竿，观察浮漂：轻顿是试探，完全沉没时点击屏幕提竿，有鱼才会在圆环指针转进绿区时点屏幕提竿，小鱼一个绿区、中型鱼两个、大型鱼三个，手竿大型鱼要连续两次。左右拖动控竿，顺时针转动线轮收线，逆时针放线；姜太公之杆没有线轮，命中一次直接钓到"></canvas>
 <div id="hud">
 <div id="top">
 <button class="coin" id="coins" data-act="shop" aria-label="渔具店"></button>
@@ -20,9 +20,31 @@
 <div id="conditions"></div>
 <div id="fishing">
 <div id="tip" role="status" hidden></div>
-<div id="qte" hidden aria-label="提竿：滑块经过绿区时点击屏幕，点在绿区中心鱼更容易被刺牢；大型鱼要连续点中两次">
+<div id="qte" hidden aria-label="提竿：金色指针转进圆环绿区时点击屏幕，点在绿区中心鱼更容易被刺牢；小鱼 1 个绿区、中型鱼 2 个、大型鱼 3 个，手竿大型鱼要连续点中两次">
  <div id="qClock" aria-hidden="true"></div>
- <div class="q-lane"><div id="catchZone"></div><div id="cursor"></div></div>
+ <div class="q-ring" aria-hidden="true">
+  <svg viewBox="0 0 100 100">
+   <defs>
+    <radialGradient id="qGlow" cx=".5" cy=".5" r=".5">
+     <stop offset=".5" stop-color="#04202b00"/><stop offset=".82" stop-color="#04202bb8"/><stop offset="1" stop-color="#04202b00"/>
+    </radialGradient>
+    <linearGradient id="qGold" x2=".35" y2="1">
+     <stop stop-color="#fff3ab"/><stop offset=".55" stop-color="#ffd278"/><stop offset="1" stop-color="#ff9f35"/>
+    </linearGradient>
+   </defs>
+   <circle cx="50" cy="50" r="49" fill="url(#qGlow)"/>
+   <circle class="q-rim" cx="50" cy="50" r="47"/>
+   <circle class="q-ticks" cx="50" cy="50" r="45.2"/>
+   <circle class="q-bed" cx="50" cy="50" r="38"/>
+   <circle class="q-track" cx="50" cy="50" r="38"/>
+   <g id="qZones" transform="rotate(-90 50 50)"></g>
+   <circle class="q-rim in" cx="50" cy="50" r="29"/>
+   <g id="qNeedle">
+    <path class="q-tail" d="M50 20V35"/>
+    <path class="q-tip" d="M50 3.4 54.8 12 50 20.6 45.2 12Z"/>
+   </g>
+  </svg>
+ </div>
  <div id="qCaption" role="status"></div>
  <div id="qSteps"><i></i><b id="qPower" aria-hidden="true"><i></i></b></div>
 </div>

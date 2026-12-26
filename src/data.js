@@ -3,10 +3,10 @@ const rarity = ['常见', '少见', '稀有', '传说'], baitNames = ['麦香饵
 // 真口漂相（四种）：weight 为出现权重；window 为读口窗口倍率（顿口短、黑漂最长）；
 // dip 为浮漂下沉量（负数=送漂上浮，1=整支没入）；drift 为走漂时的横向漂移。
 const biteKinds = {
- dun: { name: '顿口', weight: 36, window: .55, dip: .55, drift: 0, cue: '顿口！向上滑拉杆' },
- hei: { name: '黑漂', weight: 30, window: 1, dip: 1, drift: 0, cue: '黑漂！向上滑拉杆' },
- song: { name: '送漂', weight: 17, window: .8, dip: -.55, drift: 0, cue: '送漂！向上滑拉杆' },
- xie: { name: '走漂', weight: 17, window: .85, dip: .85, drift: .055, cue: '走漂！向上滑拉杆' }
+ dun: { name: '顿口', weight: 36, window: .55, dip: .55, drift: 0, cue: '顿口！点水面提竿' },
+ hei: { name: '黑漂', weight: 30, window: 1, dip: 1, drift: 0, cue: '黑漂！点水面提竿' },
+ song: { name: '送漂', weight: 17, window: .8, dip: -.55, drift: 0, cue: '送漂！点水面提竿' },
+ xie: { name: '走漂', weight: 17, window: .85, dip: .85, drift: .055, cue: '走漂！点水面提竿' }
 };
 // 假口（没鱼，拉杆只会空竿）：试饵轻顿 / 蹭线急沉急回 / 小杂鱼急点。
 const falseKinds = { nibble: { weight: 40 }, scratch: { weight: 30 }, jitter: { weight: 30 } };
@@ -86,6 +86,14 @@ const traits = [
  ['丰收', '本钓点新钓到的鱼估价提高 30%。'],
  ['深水钓法', '更容易遇到体型大的鱼。']
 ];
+// —— 钓竿：姜太公之杆是默认竹竿（愿者上钩，约 1% 有鱼上钩，命中直接钓到；不能装配件、没有线轮）；
+// 手竿带线轮与摩擦片，可装配件并进入遛鱼。rodNow() 在调用时读 State.P.rod ——
+const rods = {
+ bamboo: { key: 'bamboo', name: '姜太公之杆', reel: false, rig: false, bite: .01 },
+ hand: { key: 'hand', name: '手竿', reel: true, rig: true, bite: null }
+};
+const rodDefault = 'bamboo';
+function rodNow() { return rods[State.P.rod] || rods[rodDefault] }
 // —— 部件查询：全部在调用时读 State.P，空槽或无效存档一律回退到对应基础件 ——
 const slotMeta = key => partSlots.find(s => s.key === key);
 function basePart(slot) { return parts[slot + '0'] }
@@ -93,23 +101,30 @@ function gearPart(slot) {
  const id = ((State.P.gear || {})[slot]), p = parts[id];
  return p && p.slot === slot ? p : basePart(slot)
 }
-function gearNow() { return { float: gearPart('float'), hook: gearPart('hook'), spool: gearPart('spool'), pad: gearPart('pad') } }
+// 手竿四槽（装配台与提示用，不看当前拿着哪根竿）。
+function handGear() { return { float: gearPart('float'), hook: gearPart('hook'), spool: gearPart('spool'), pad: gearPart('pad') } }
+// 当前生效的四件：竹竿不能装配件，一律用基础件兜底；手竿才吃装配加成。
+function gearNow() {
+ if (!rodNow().rig) return { float: basePart('float'), hook: basePart('hook'), spool: basePart('spool'), pad: basePart('pad') };
+ return handGear()
+}
 function ownsPart(id) {
  const p = parts[id]; if (!p) return false;
  return (State.P.parts || []).includes(id) || partSlots.some(s => (State.P.gear || {})[s.key] === id)
 }
 // 当前摩擦片能覆盖的卸力档位；不在覆盖范围里的存档档位就近落到允许档。
-function dragLevelsFor() { return gearNow().pad.levels }
-function dragIndex() {
- const L = dragLevelsFor(), i = Math.round(State.P.drag ?? dragDefault);
+// 可传入指定四件套（装配台里编辑手竿时传 handGear()，不受当前拿着的竹竿影响）。
+function dragLevelsFor(G) { return (G || gearNow()).pad.levels }
+function dragIndex(G) {
+ const L = dragLevelsFor(G), i = Math.round(State.P.drag ?? dragDefault);
  return L.includes(i) ? i : L.reduce((a, b) => Math.abs(b - i) < Math.abs(a - i) ? b : a, L[0])
 }
 function nextDragIndex() { const L = dragLevelsFor(), i = dragIndex(); return L[(L.indexOf(i) + 1) % L.length] }
 // 收放线音高：线杯越深线越粗音越低，摩擦片越硬棘轮声越脆。
 function gearSound() { const G = gearNow(); return { reel: G.spool.look.snd || 1, click: G.pad.look.snd || 1 } }
-// 抛竿前的一句话提醒：只在搭配里出现明显冲突或取舍时给一句，均衡搭配保持安静不打扰。
-function rigHint() {
- const G = gearNow(), line = G.spool.line, cap = G.spool.cap;
+// 抛竿前的一句话提醒：竹竿给一句愿者上钩的说明；手竿只在搭配里出现明显冲突或取舍时给一句，均衡搭配保持安静。
+function rigHintFor(G) {
+ const line = G.spool.line, cap = G.spool.cap;
  const hard = G.pad.levels.includes(4), loose = G.pad.levels.includes(0);
  const lightLine = line < .95, heavyLine = line > 1.15, lightHook = G.hook.rating <= 3, heavyHook = G.hook.rating >= 12;
  const dull = G.float.window < 0;
@@ -123,4 +138,8 @@ function rigHint() {
  if (heavyHook && dull) return '大钩配钝漂，入口慢还容易错过一口';
  if (dull) return '粗尾漂醒目但偏钝，提竿要更快';
  return '';
+}
+function rigHint() {
+ if (!rodNow().rig) return '姜太公之杆愿者上钩，想正常钓鱼换上手竿';
+ return rigHintFor(gearNow())
 }

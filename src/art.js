@@ -244,8 +244,9 @@ function grip(front,angle,tight){
  line('#bc6845',1,6,17,11,15,14,12);c.restore()
 }
 // Build the blank as continuous tapered facets along a quadratic spine.
+// 手竿：墨绿竿身配黄铜/软木握把、导线环与渔轮；姜太公之杆（竹竿）：青绿竹身、节环与竹叶，没有导线环与线轮。
 function drawPole(w,h,z,tx,ty,load,side,pose,s,hand){
- const fight=s.phase==='fight',tight=clamp(load+.18*Math.abs(s.power||0));
+ const fight=s.phase==='fight',tight=clamp(load+.18*Math.abs(s.power||0)),bamboo=!rodNow().reel;
  const bx=pose?.bx??w*.50,by=(pose?.by??h*.858)-hand*42*z;
  // Bow the middle away from the pull, keeping the grip anchored.
  const bend=load*(.34+.66*load)+(fight&&s.rushing?.14*s.heavy:0);
@@ -267,34 +268,61 @@ function drawPole(w,h,z,tx,ty,load,side,pose,s,hand){
   for(let i=spine.length-1;i>=0;i--){let p=spine[i];c.lineTo(p.x+p.nx*p.r*r,p.y+p.ny*p.r*r)}
   c.closePath();c.fillStyle=color;c.fill()
  }
- facet('#0b212d',-1,1);facet('#174950',-.85,.55);facet('#287775',-.78,-.08);facet('#90cdc0',-.68,-.49);
+ if(bamboo){
+  facet('#0d2a1c',-1,1);facet('#1f5b39',-.85,.55);facet('#3f9152',-.78,-.08);facet('#a8d977',-.68,-.49)
+ }else{
+  facet('#0b212d',-1,1);facet('#174950',-.85,.55);facet('#287775',-.78,-.08);facet('#90cdc0',-.68,-.49)
+ }
  if(heat){
   c.beginPath();
   for(let i=17;i<spine.length;i++)c.lineTo(spine[i].x,spine[i].y);
   c.strokeStyle=heat;c.lineWidth=2.5*z;c.stroke()
  }
- // Thread the line through the eyes on the water side.
- const eyes=[.14,.41,.65,.84,.985].map(point);
  const spoolX=-22-9*hand,spoolY=42+14*hand;
- c.beginPath();c.moveTo(bx+z*(spoolX*Math.cos(angle)-spoolY*Math.sin(angle)),by+z*(spoolY*Math.cos(angle)+spoolX*Math.sin(angle)));
- for(let p of eyes)c.lineTo(p.x-p.nx*p.r*2.15,p.y-p.ny*p.r*2.15);
- c.lineTo(tx,ty);c.strokeStyle='#fffee299';c.lineWidth=.86*z;c.stroke();
- for(let p of eyes){
-  c.save();c.translate(p.x,p.y);c.rotate(Math.atan2(p.ny,p.nx));c.scale(z,z);
-  let r=p.r/z,g=Math.max(r*.75,1.6);
-  line('#122632',2,-r*.7,5,-r*2.15,0,-r*.7,-3);
-  oval(-r*2.15,0,g,g*.71,'#11353b44','#132934',2);
-  oval(-r*2.15,0,g,g*.71,null,'#ffe0a0',.8);
-  let hh=r*1.48;
-  c.fillStyle='#132732';c.fillRect(-r,-hh,r*2,hh*2);
-  line('#dc562c',r*.77,-r,-hh*.24,r,-hh*.24);
-  for(let off of [-hh,hh]){line('#d89b4b',1.55,-r-.3,off,r+.3,off);line('#ffefb7',1.55,-r*.76,off,0,off)}
-  c.restore()
+ if(bamboo){
+  // 竹节：沿竿身等距画深色节环与浅色节唇；竿梢附近再斜挑出两片细长竹叶。
+  for(let j=3;j<=23;j+=3){
+   const p=spine[j],ux=-p.ny,uy=p.nx,r=p.r*1.03;
+   line('#0f2d1f',1.45*z,p.x+p.nx*r,p.y+p.ny*r,p.x-p.nx*r,p.y-p.ny*r);
+   line('#d6ea9e',.95*z,p.x+p.nx*r*.9+ux*1.5*z,p.y+p.ny*r*.9+uy*1.5*z,p.x-p.nx*r*.6+ux*1.5*z,p.y-p.ny*r*.6+uy*1.5*z);
+   line('#5d9f55',.8*z,p.x-p.nx*r*.18+ux*2.2*z,p.y-p.ny*r*.18+uy*2.2*z,p.x-p.nx*r*.6+ux*2.2*z,p.y-p.ny*r*.6+uy*2.2*z)
+  }
+  const lp=spine[19];
+  c.save();c.translate(lp.x+lp.nx*lp.r,lp.y+lp.ny*lp.r);c.rotate(Math.atan2(lp.ny,lp.nx));c.scale(z,z);
+  poly('#1e5738',0,-1.6,4.2,-3.2,15.5,-4.4,9.5,-.6,2.8,1.2);
+  poly('#3d8f50',.6,-1.1,4.6,-2.4,12.6,-3.5,8.4,-.8,2.6,.6);
+  poly('#9ed26f',1.2,-.7,4.8,-1.9,10,-2.9,7.6,-1.1,2.8,.2);
+  poly('#1b5034',1.6,.9,6.4,1.9,16.8,5.4,9.6,3.6,3.2,1.8);
+  poly('#35834b',2,.8,6,1.6,13.6,4.4,8.6,3.1,3.4,1.4);
+  c.restore();
+  // 竹竿没有导线环与线轮：鱼线从握把上方顺着竿身直达竿梢。
+  const p0=point(.12);
+  c.beginPath();c.moveTo(p0.x-p0.nx*p0.r*1.9,p0.y-p0.ny*p0.r*1.9);c.lineTo(tx,ty);
+  c.strokeStyle='#fffee299';c.lineWidth=.86*z;c.stroke();
+ }else{
+  // Thread the line through the eyes on the water side.
+  const eyes=[.14,.41,.65,.84,.985].map(point);
+  c.beginPath();c.moveTo(bx+z*(spoolX*Math.cos(angle)-spoolY*Math.sin(angle)),by+z*(spoolY*Math.cos(angle)+spoolX*Math.sin(angle)));
+  for(let p of eyes)c.lineTo(p.x-p.nx*p.r*2.15,p.y-p.ny*p.r*2.15);
+  c.lineTo(tx,ty);c.strokeStyle='#fffee299';c.lineWidth=.86*z;c.stroke();
+  for(let p of eyes){
+   c.save();c.translate(p.x,p.y);c.rotate(Math.atan2(p.ny,p.nx));c.scale(z,z);
+   let r=p.r/z,g=Math.max(r*.75,1.6);
+   line('#122632',2,-r*.7,5,-r*2.15,0,-r*.7,-3);
+   oval(-r*2.15,0,g,g*.71,'#11353b44','#132934',2);
+   oval(-r*2.15,0,g,g*.71,null,'#ffe0a0',.8);
+   let hh=r*1.48;
+   c.fillStyle='#132732';c.fillRect(-r,-hh,r*2,hh*2);
+   line('#dc562c',r*.77,-r,-hh*.24,r,-hh*.24);
+   for(let off of [-hh,hh]){line('#d89b4b',1.55,-r-.3,off,r+.3,off);line('#ffefb7',1.55,-r*.76,off,0,off)}
+   c.restore()
+  }
  }
  c.save();c.translate(bx,by);c.rotate(angle);c.scale(z,z);
  // Slide the lower hand from the butt to the crank, then turn the
  // wrist around the axle in sync with the player's actual rim travel.
- const reach=ease(s.crankGrip||0),spin=s.crankAngle||0;
+ // 竹竿没有摇把：左手始终握在竿尾，不跟着线轮转。
+ const reach=bamboo?0:ease(s.crankGrip||0),spin=bamboo?0:(s.crankAngle||0);
  const crankX=spoolX-42+9*Math.sin(spin),crankY=spoolY-18*Math.cos(spin);
  function drawGrip(front){
   if(!hand)return;
@@ -322,6 +350,21 @@ function drawPole(w,h,z,tx,ty,load,side,pose,s,hand){
  const brass=['#714020','#e9a34e','#ffecac','#dfa055','#8d4c25'];
  const cork=['#5a321e','#c47d3c','#f4c275','#dd9851','#9b562f'];
  const jade=['#101d2a','#1e4952','#3d807b','#1b5051','#0e303c'];
+ if(bamboo){
+  // 竹竿握把：青绿竹筒带节环，没有软木、黄铜轮座与渔轮。
+  const bam=['#102c1f','#266040','#8cc46a','#34794c','#153a28'];
+  const bamR=y=>8.3+(11.6-8.3)*clamp((y+18)/(end+18),0,1);
+  barrel(-18,end,8.3,11.6,bam);
+  for(let y=14;y<end;y+=48){
+   const r=bamR(y);
+   line('#0f2d1f',1.7,-r*1.02,y,r*1.02,y-1.4);
+   line('#d6ea9e',1.15,-r*.94,y+1.7,r*.72,y+1.1);
+   line('#0f2d1f',.9,-r*.94,y+3,r*.94,y+2.6);
+  }
+  drawGrip(true);
+  c.restore();
+  return
+ }
  barrel(-16,end,8.6,14,jade);
  barrel(-16,-12,9,9.4,brass);barrel(-10,-8,9,9,brass);
  barrel(-4,2,9,11,cork);barrel(2,31,11,12,cork);
@@ -620,7 +663,7 @@ function waterContact(h,s,t){
   return {x,y,power,phase:t*10,depth,dive}
  }
  if(s.phase==='hook'){
-  // 上滑拉杆：浮漂从水面被扯起，随提竿朝竿梢方向抬起；开头 .12 秒从水下冒出来。
+  // 点击提竿：浮漂从水面被扯起，随提竿朝竿梢方向抬起；开头 .12 秒从水下冒出来。
   const u=ease(clamp(age/Math.max(.12,s.limit),0,1));
   const x0=.46+s.target*.28,y0=.49+bob+clamp((s.initial-s.distance)*.011,-.072,.082);
   return {x:lerp(x0,.50,u*.5),y:lerp(y0,.49-.085*u,u),power:.45+.9*u,dip:clamp(1-age/.12),phase:t*10,depth:floatDepth(s)}
@@ -691,7 +734,7 @@ function rod(w,h,s,t,hit){
   }
   if(s.counterFlash>0)ty-=h*.051*Math.sin(s.counterFlash*Math.PI)*s.heavy;
   if(s.finished){let lift=clamp(s.finishTime/.66);ty-=h*.15*lift}
-  // 提竿命中到遛鱼开头：先接住提竿时的抬竿姿态（按该次滑动力度），约 0.42 秒内平滑落回遛鱼姿态。
+  // 提竿命中到遛鱼开头：先接住提竿时的抬竿姿态（按该次点击的力度），约 0.42 秒内平滑落回遛鱼姿态。
   const enter=1-ease(clamp(age/.42,0,1));
   if(enter>0){
    const p0=clamp((s.q&&s.q.kickPower)||0,0,1),base=w*(.65+s.aim*.29+.016*Math.sin(t*1.2));
@@ -713,7 +756,7 @@ function rod(w,h,s,t,hit){
  // The two dips are fractions of the projected tip, even at maximum line-out.
  fy+=z*(tip+2)*dip;
  if(s.phase==='hook'){
-  // 上滑拉杆：竿梢猛地抬起后仰；有鱼时线绷住、竿身被压弯一点，空竿只是把竿拎起来再收回。
+  // 点击提竿：竿梢猛地抬起后仰；有鱼时线绷住、竿身被压弯一点，空竿只是把竿拎起来再收回。
   const lift=ease(age/.16),fish=s.hookFish,settle=ease(clamp((age-.14)/Math.max(.12,s.limit-.14),0,1));
   const pull=fish?.28*(1-settle):0,shake=lift*(1-settle);
   tx+=w*(.5-tx/w)*(lift*.52+pull*.3);

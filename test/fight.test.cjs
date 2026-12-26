@@ -24,8 +24,20 @@ assert.equal(typeof sandbox.document, 'undefined');
 assert.equal(typeof sandbox.localStorage, 'undefined');
 
 const DT = 1 / 60;
-function freshGame({ total = 5, gear = {}, parts = [], drag, perks = [] } = {}) {
-  const store = { P: { total, gear: { ...gear }, parts: [...parts], drag }, E: { perks, season: '夏', kind: 0, caught: 0 }, S: {} };
+// 环形 QTE：指针到最近绿区中心的圈距（0–0.5）
+function zoneDist(q, t) {
+  let best = .5;
+  for (const c of q.zones) { const d = Math.abs(t - c); if (d < best) best = d; if (1 - d < best) best = 1 - d; }
+  return best;
+}
+// 环上离所有绿区最远的位置（用来模拟点在绿区外）
+function farTurn(q) {
+  let best = 0, bd = -1;
+  for (let i = 0; i < 200; i++) { const t = i / 200, d = zoneDist(q, t); if (d > bd) { bd = d; best = t; } }
+  return best;
+}
+function freshGame({ total = 5, gear = {}, parts = [], drag, perks = [], rod = 'hand' } = {}) {
+  const store = { P: { total, rod, gear: { ...gear }, parts: [...parts], drag }, E: { perks, season: '夏', kind: 0, caught: 0 }, S: {} };
   const state = {
     get P() { return store.P }, get E() { return store.E }, get S() { return store.S },
     has(i) { return store.E.perks.includes(i) },
@@ -45,6 +57,7 @@ function makeFx(state, log) {
     releaseLine: () => log.push('release'),
     toast: html => log.push('toast:' + html.replace(/<[^>]+>/g, '')),
     land: () => log.push('land'),
+    landDirect: () => { log.push('landDirect'); S.q = null; S.phase = 'landed'; S.age = 0; },
     waitFish: () => log.push('waitFish'),
     fishPool: () => [0, 1, 2, 3, 5, 6, 7],
     makeFish: (id, min = 0) => ({ id, kg: Math.max(min, 2), price: 20 }),
@@ -120,15 +133,15 @@ function startFight(engine, state, fish) {
   assert.equal(read({ tension: 40, swim: 'return' }), 'wind');
 }
 
-// --- 3. 提竿 QTE 改成点击屏幕：点在绿区正中起手最有力，点偏记失误 ---
+// --- 3. 环形提竿 QTE：指针转进绿区时点击，点在正中起手最有力，点偏记失误 ---
 {
   const { engine, state, log } = setup();
   const S = state.S;
   Object.assign(S, { phase: 'hook', hookFish: true, age: .1, limit: .46, fish: { id: 1, kg: 3 }, distance: 10, initial: 10, fx: .5, target: .2, tries: 1 });
-  // 拉杆动画没结束（仍是 hook 且未到 limit）时不进入 QTE
+  // 抬竿动画没结束（仍是 hook 且未到 limit）时不进入 QTE
   engine.beginBite();
   assert.equal(S.phase, 'hook', 'QTE must wait until the lift animation ends');
-  // 拉杆是空竿（hookFish=false）时也不会进入 QTE
+  // 抬竿是空竿（hookFish=false）时也不会进入 QTE
   Object.assign(S, { phase: 'hook', hookFish: false, age: .5 });
   engine.beginBite();
   assert.equal(S.phase, 'hook', 'an empty lift never enters the QTE');
@@ -136,11 +149,15 @@ function startFight(engine, state, fish) {
   engine.beginBite();
   assert.equal(S.phase, 'bite');
   assert.ok(S.q && S.q.hits === 0);
+  // 环形：3 kg 中型鱼 2 个绿区；指针从绿区外开始绕圈
+  assert.equal(S.q.count, 2);
+  assert.equal(S.q.zones.length, 2);
+  assert.ok(zoneDist(S.q, S.q.turn) > S.q.half + .008, 'pointer should start outside the green zones');
   let taps = 0;
   for (let i = 0; i < 600 && S.phase === 'bite'; i++) {
     S.age += DT; engine.moveQTE(DT);
     const q = S.q;
-    if (S.age >= q.armed && S.age >= q.blocked && Math.abs(q.point - q.center) <= q.half * .55) { engine.tapQTE(); taps++; }
+    if (S.age >= q.armed && S.age >= q.blocked && zoneDist(q, q.turn) <= q.half * .55) { engine.tapQTE(); taps++; }
   }
   assert.equal(S.phase, 'fight');
   assert.equal(taps, 1);
@@ -154,8 +171,8 @@ function startFight(engine, state, fish) {
       const g = setup(), sg = g.state.S;
       Object.assign(sg, { phase: 'hook', hookFish: true, age: .5, limit: .46, fish: { id: 1, kg: 3 }, distance: 10, initial: 10, fx: .5, target: .2, tries: 1 });
       g.engine.beginBite();
-      // 固定点击位置，避免帧步长随机跨过阈值。滑块运动由上一段单独覆盖。
-      sg.q.point = sg.q.center + sg.q.half * frac;
+      // 直接把指针摆到绿区中心 ± frac 的位置，避免帧步长随机跨过阈值。
+      sg.q.turn = ((sg.q.zones[0] + sg.q.half * frac) % 1 + 1) % 1;
       sg.age += .2; // 过了 armed / blocked
       g.engine.tapQTE();
       assert.equal(sg.phase, 'fight');
@@ -173,19 +190,18 @@ function startFight(engine, state, fish) {
     assert.ok(weak.notice.includes('提竿成功') && !/\d/.test(weak.notice), weak.notice);
     assert.ok(strong.pulse > weak.pulse && strong.spark > weak.spark, 'center tap should drive stronger visual feedback');
   }
-  // 点在绿区外记一次失误、不改变阶段
+  // 指针在绿区外时点击：记一次失误、不改变阶段
   const { engine: e2, state: st2, log: log2 } = setup();
   const S2 = st2.S;
   Object.assign(S2, { phase: 'hook', hookFish: true, age: .5, limit: .46, fish: { id: 1, kg: 3 }, distance: 10, initial: 10, fx: .5, target: 0, tries: 1 });
   e2.beginBite();
-  S2.age += .5; e2.moveQTE(.5);
-  for (let i = 0; i < 120 && Math.abs(S2.q.point - S2.q.center) <= S2.q.half + .015; i++) { S2.age += DT; e2.moveQTE(DT); }
+  S2.q.turn = farTurn(S2.q);
   S2.age += .2;
   e2.tapQTE();
   assert.equal(S2.q.hits, 0);
   assert.equal(S2.q.miss, 1);
   assert.equal(S2.phase, 'bite');
-  assert.equal(S2.q.feedback, '没点在绿区，等滑块再过绿区再点');
+  assert.equal(S2.q.feedback, '没点在绿区，等指针再进绿区再点');
   assert.ok(log2.includes('audio:tap'));
   // 三次点偏鱼跑掉
   const { engine: e3, state: st3, log: log3 } = setup();
@@ -193,9 +209,8 @@ function startFight(engine, state, fish) {
   Object.assign(S3, { phase: 'hook', hookFish: true, age: .5, limit: .46, fish: { id: 1, kg: 3 }, distance: 10, initial: 10, fx: .5, target: 0, tries: 1 });
   e3.beginBite();
   for (let k = 0; k < 3; k++) {
-    S3.age += .5; e3.moveQTE(.5);
-    for (let i = 0; i < 120 && Math.abs(S3.q.point - S3.q.center) <= S3.q.half + .015; i++) { S3.age += DT; e3.moveQTE(DT); }
     S3.age += .3;
+    S3.q.turn = farTurn(S3.q);
     if (k < 2) e3.tapQTE(); else { const q = S3.q; e3.tapQTE(); assert.equal(q.hits, 0); assert.equal(q.miss, 3); }
   }
   assert.equal(S3.q, null, 'missBite clears the QTE state');
@@ -203,7 +218,7 @@ function startFight(engine, state, fish) {
   assert.ok(log3.some(x => x.includes('提竿没抓准')));
 }
 
-// --- 3b. big fish (≥5 kg) needs two in-zone taps; small/medium one ---
+// --- 3b. 绿区数量随体重增加；手竿大型鱼（≥5 kg）要连续点中两次；竹竿命中一次直接钓到 ---
 {
   const needFor = kg => {
     const { engine, state } = setup();
@@ -215,6 +230,23 @@ function startFight(engine, state, fish) {
   assert.equal(needFor(4.99), 1);
   assert.equal(needFor(5), 2);
   assert.equal(needFor(18), 2);
+  // 绿区数量只由体重决定：小型（<1 kg）1 个、中型（1–5 kg）2 个、大型（≥5 kg）3 个；互不重叠
+  const zonesFor = (kg, rod = 'hand') => {
+    const { engine, state } = setup({ rod });
+    Object.assign(state.S, { phase: 'hook', hookFish: true, age: .5, limit: .46, fish: { id: 2, kg }, distance: 10, initial: 10, fx: .5, target: .2, tries: 1 });
+    engine.beginBite();
+    const q = state.S.q;
+    const zs = [...q.zones].sort((a, b) => a - b);
+    for (let i = 0; i < zs.length; i++) {
+      const next = i + 1 < zs.length ? zs[i + 1] : zs[0] + 1;
+      assert.ok(next - zs[i] > 2 * q.half, `zones overlap at ${kg} kg`);
+    }
+    return { count: q.count, len: q.zones.length, half: q.half };
+  };
+  assert.deepEqual([zonesFor(0.5).count, zonesFor(0.5).len], [1, 1]);
+  assert.deepEqual([zonesFor(3).count, zonesFor(3).len], [2, 2]);
+  assert.deepEqual([zonesFor(8).count, zonesFor(8).len], [3, 3]);
+  assert.ok(zonesFor(3).half < zonesFor(0.5).half && zonesFor(8).half < zonesFor(3).half, 'more zones should be narrower each');
 
   const { engine, state, log } = setup();
   const S = state.S;
@@ -226,7 +258,7 @@ function startFight(engine, state, fish) {
   const waitZone = () => {
     for (let i = 0; i < 600; i++) {
       const q = S.q;
-      if (S.age >= q.armed && S.age >= q.blocked && Math.abs(q.point - q.center) <= q.half * .35) return;
+      if (S.age >= q.armed && S.age >= q.blocked && zoneDist(q, q.turn) <= q.half * .35) return;
       S.age += DT; engine.moveQTE(DT);
     }
     throw new Error('never reached green zone');
@@ -249,6 +281,31 @@ function startFight(engine, state, fish) {
   assert.equal(S.stamina, 100 - S.q.damage, 'big fish opening stamina should subtract both hits');
   assert.ok(S.notice.includes('补竿') && !/\d/.test(S.notice) && !S.notice.includes('暴击'), S.notice);
   assert.equal(log.filter(x => x === 'audio:strike').length, 1, 'strike sound only on the final hit');
+
+  // 竹竿（姜太公之杆）：命中一次直接钓到，不进入遛鱼；吃不到钩位配件加成
+  {
+    const g = setup({ rod: 'bamboo', gear: { hook: 'hookB' } });
+    const B = g.state.S;
+    Object.assign(B, { phase: 'hook', hookFish: true, age: .5, limit: .46, fish: { id: 2, kg: 8 }, distance: 10, initial: 10, fx: .5, target: .2, tries: 1 });
+    g.engine.beginBite();
+    assert.equal(B.q.need, 1, 'bamboo rod lands any fish with one hit');
+    assert.equal(B.q.count, 3, 'big fish still shows three green zones on the bamboo rod');
+    assert.ok(Math.abs(B.q.half - zonesFor(8, 'bamboo').half) < 1e-12, 'bamboo rod ignores hook upgrades');
+    let hit = false;
+    for (let i = 0; i < 600 && !hit; i++) {
+      const q = B.q;
+      if (B.age >= q.armed && B.age >= q.blocked && zoneDist(q, q.turn) <= q.half * .35) { g.engine.tapQTE(); hit = true; }
+      else { B.age += DT; g.engine.moveQTE(DT); }
+    }
+    assert.ok(hit, 'pointer should reach a green zone');
+    assert.ok(g.log.includes('landDirect'), 'bamboo hit should land the fish directly');
+    assert.ok(!g.log.includes('phase:fight'), 'bamboo never enters the reel fight');
+    assert.equal(B.phase, 'landed');
+    assert.equal(B.q, null);
+    assert.ok(!g.log.includes('audio:strike'), 'no strike/fight sound on the bamboo rod');
+    assert.equal(g.engine.zoneCount({ id: 2, kg: 8 }), 3);
+    assert.equal(g.engine.zoneCount({ id: 0, kg: 0.5 }), 1);
+  }
 }
 
 // --- 4. a competent angler lands a fish; invariants hold every tick -------------
@@ -521,25 +578,27 @@ function startFight(engine, state, fish) {
     const fast = wind('spoolA'), normal = wind(undefined), slow = wind('spoolC');
     assert.ok(fast > normal && normal > slow, `reel speed should order thin < base < deep: ${fast} / ${normal} / ${slow}`);
   }
-  // 9d 钩位：绿区半宽 qte 与起手优势 dmg
+  // 9d 钩位：绿区半宽 qte 与起手优势 dmg（半宽按 √绿区数 摊薄，配件加成同样摊薄；竹竿不吃配件）
   {
-    const halfFor = hook => {
-      const { engine, state } = setup(hook ? { gear: { hook } } : {});
+    const halfFor = (hook, rod = 'hand') => {
+      const { engine, state } = setup({ rod, ...(hook ? { gear: { hook } } : {}) });
       Object.assign(state.S, { phase: 'hook', hookFish: true, age: .5, limit: .46, fish: { id: 2, kg: 6 }, distance: 10, initial: 10, fx: .5, target: .2, tries: 1 });
       engine.beginBite();
       return state.S.q.half;
     };
-    const base = halfFor(undefined);
-    assert.ok(Math.abs(halfFor('hookB') - (base + .018)) < 1e-9, '中号韧钩 widens the green zone');
-    assert.ok(Math.abs(halfFor('hookA') - (base + .006)) < 1e-9, '细刃小钩 slightly widens the green zone');
-    assert.ok(Math.abs(halfFor('hookC') - (base - .006)) < 1e-9, '粗条大钩 narrows the green zone');
-    const dmgFor = hook => {
-      const { engine } = setup({ gear: { hook } });
+    const base = halfFor(undefined), k = Math.sqrt(3); // 6 kg 大型鱼 3 个绿区
+    assert.ok(Math.abs(halfFor('hookB') - (base + .0099 / k)) < 1e-9, '中号韧钩 widens the green zone');
+    assert.ok(Math.abs(halfFor('hookA') - (base + .0033 / k)) < 1e-9, '细刃小钩 slightly widens the green zone');
+    assert.ok(Math.abs(halfFor('hookC') - (base - .0033 / k)) < 1e-9, '粗条大钩 narrows the green zone');
+    assert.equal(halfFor('hookB', 'bamboo'), halfFor(undefined, 'bamboo'), 'bamboo rod ignores hook upgrades');
+    const dmgFor = (hook, rod = 'hand') => {
+      const { engine } = setup({ rod, ...(hook ? { gear: { hook } } : {}) });
       return [engine.hookDamage(0), engine.hookDamage(.5), engine.hookDamage(1)];
     };
     assert.deepEqual(dmgFor(undefined), [4, 9, 14]);
     assert.deepEqual(dmgFor('hookB'), [5, 10, 15]);
     assert.deepEqual(dmgFor('hookC'), [6, 11, 16]);
+    assert.deepEqual(dmgFor('hookB', 'bamboo'), [4, 9, 14], 'bamboo rod keeps base hook damage');
   }
   // 9e 摩擦片：setFish 重置 padHeat 与 bend；薄片比硬片更容易发热
   {

@@ -3,37 +3,58 @@
 // 所有表现与跨模块动作（清理输入、音效、震动、HUD、阶段切换、上岸）都经由 fx 回调。
 function createFight(fx){
 const S=State.S;
-// 提竿 QTE：拉杆动画结束后，若确实有鱼才进入这里。滑块经过绿区时点击屏幕即可刺鱼，
-// 点在绿区里越靠中心，起手越有力（内部仍换算成 4–14 的初始优势，但界面只用震动、水花与
+// 提竿 QTE：点水面提竿（抬竿动画）结束后，若确实有鱼才进入这里。环形判定（黎明杀机式）：
+// 圆环上一根金色指针绕圈，环上的绿色区段是指针要停住的位置——指针转进绿区时点击屏幕即可刺鱼，
+// 点在绿区里越靠中心，起手越有力（内部仍换算成 4–14 的初始优势，界面只用震动、水花与
 // 「完美/有力/提竿成功」这类定性反馈，不显示任何数值）。
-// 小型/中型鱼成功一次即可刺鱼；大型鱼（≥5 kg）要连续成功两次，优势累计。
+// 绿区数量只由体重决定：小型（<1 kg）1 个、中型（1–5 kg）2 个、大型（≥5 kg）3 个。
+// 带线轮的手竿：小型/中型成功一次即可刺鱼；大型鱼要连续成功两次，优势累计。
+// 姜太公之杆（竹竿）：无论大小鱼，命中一次就直接钓到，不进入遛鱼。
+function zoneCount(fish){
+ return bodyTier(fish)+1
+}
 function beginBite(){
  if(fx.inPage()||current()!=='hook'||!S.hookFish||S.age<S.limit)return;
  fx.clearControls();
- const starter=!State.P.total,load=fishLoad(S.fish),need=bodyTier(S.fish)===2?2:1;
+ const starter=!State.P.total,load=fishLoad(S.fish),rod=rodNow();
+ const need=rod.reel&&bodyTier(S.fish)===2?2:1;
  const q=S.q={
-  hits:0,need,damage:0,miss:0,dir:Math.random()<.5?-1:1,timer:0,center:.5,
-  // 钩位配件加宽绿区（中号韧钩 +12%）；滑块速度与路程仍按鱼重。
-  half:clamp((starter?.175:.145)-.021*load+gearNow().hook.qte,.07,.28),pass:(starter?.63:.55)-.046*load,point:.5,feedback:'',
+  hits:0,need,damage:0,miss:0,timer:0,count:zoneCount(S.fish),zones:[],half:0,turn:0,speed:1,feedback:'',
   power:0,armed:0,blocked:0,kickAt:-9,kickPower:0
  };
+ // 钩位配件加宽绿区（中号韧钩约 +12%）；指针角速度仍按鱼重。竹竿不吃配件加成。
+ // 绿区越多每个区段越窄（按 √数量 摊薄），总绿区随体重略增但不至于大鱼闭眼点都中。
+ q.half=clamp(((starter?.095:.082)-.012*load+(gearNow().hook.qte||0)*.55)/Math.sqrt(q.count),.035,.16);
+ q.speed=1/((starter?1.62:1.48)-.16*load);
  fx.hideToast();
  newPass(q);
  fx.phase('bite',(starter?4.3:3.45)-.32*load+(need>1?.9:0));
  fx.buzz([32,45,48]);fx.audio('cast')
 }
+// 每次进入新一轮（或补竿）时把绿区随机摆到环上：数量不变，均匀分布并留一点抖动，互不重叠。
+// 指针起点要落在绿区外并留一点余量，避免刚进判定（或补竿重摆后）就站在绿区里白送一次命中。
 function newPass(q){
- q.center=.34+.32*Math.random();
- q.timer=0;q.start=q.dir<0?.98:.02;q.point=q.start;
+ const base0=Math.random(),n=q.count,step=1/n,gap=Math.max(0,step-2*q.half),jmax=n>1?Math.min(.12,gap*.5):0;
+ for(let tries=0;tries<12;tries++){
+  const base=tries?Math.random():base0;q.zones=[];
+  for(let i=0;i<n;i++){
+   const jitter=jmax?(Math.random()-.5)*jmax:0;
+   q.zones.push((((base+i*step+jitter)%1)+1)%1)
+  }
+  if(zoneDist(q,q.turn)>=q.half+.06)break
+ }
+ if(zoneDist(q,q.turn)<q.half+.06){
+  // 极小概率一直撞上：把绿区直接摆到指针两侧的半格处（无抖动，必在绿区外）。
+  q.zones=[];
+  for(let i=0;i<n;i++)q.zones.push((((q.turn+(i+.5)*step)%1)+1)%1)
+ }
  q.armed=(q.hits?S.age:0)+.10;
  q.feedback='';q.power=0;
 }
 function moveQTE(dt){
  const q=S.q;
  q.timer+=dt;
- // Reflect at both ends instead of slowing down near either edge.
- let offset=(q.start+q.dir*q.timer/q.pass+40)%2;
- q.point=1-Math.abs(1-offset);
+ q.turn=(q.turn+q.speed*dt)%1;
  fx.qteHUD()
 }
 function missBite(reason){
@@ -41,21 +62,31 @@ function missBite(reason){
  fx.clearControls();fx.audio(current()==='bite'?'snap':'eddy');fx.buzz(36);fx.waitFish();
  fx.toast(icon('hook')+reason,1600)
 }
+// 指针到最近一个绿区中心的角距（单位：圈，0–0.5）。
+function zoneDist(q,t){
+ let best=.5;
+ for(const c of q.zones){
+  const d=Math.abs(t-c);
+  if(d<best)best=d;
+  if(1-d<best)best=1-d
+ }
+ return best
+}
 function inZone(){
  const q=S.q;
- return !!q&&S.age>=q.armed&&S.age>=q.blocked&&Math.abs(q.point-q.center)<=q.half+.015
+ return !!q&&S.age>=q.armed&&S.age>=q.blocked&&zoneDist(q,q.turn)<=q.half+.008
 }
 // 起手优势由点击时机决定：点在绿区正中最有力（14），贴边最轻（4）；界面只给定性反馈。
 // 钩位配件的 dmg 直接加在每次刺鱼的起手优势上（中号韧钩 +1，粗条大钩 +2）。
 function hookDamage(power){
  return Math.round(4+10*clamp(power,0,1)+(gearNow().hook.dmg||0))
 }
-// 点击精度：滑块中心与绿区中心的重合度，1=正中，0=绿区边缘。
+// 点击精度：指针与最近绿区中心的重合度，1=正中，0=绿区边缘。
 function precision(){
  const q=S.q;
- return clamp(1-Math.abs(q.point-q.center)/Math.max(.06,q.half+.06),0,1)
+ return clamp(1-zoneDist(q,q.turn)/Math.max(.03,q.half+.03),0,1)
 }
-// 提竿 QTE 改成点击屏幕：滑块经过绿区时点一下即可；点偏记一次失误，三次失误鱼跑掉。
+// 提竿 QTE：指针转进绿区时点一下屏幕即可；点偏记一次失误，三次失误鱼跑掉。
 function tapQTE(){
  const q=S.q;
  if(fx.inPage()||current()!=='bite'||!q)return;
@@ -66,16 +97,18 @@ function tapQTE(){
  if(!win){
   q.miss++;q.blocked=S.age+.24;q.power=0;
   if(q.miss>=3){missBite('提竿没抓准');return}
-  q.feedback='没点在绿区，等滑块再过绿区再点';
+  q.feedback='没点在绿区，等指针再进绿区再点';
   fx.audio('tap');fx.buzz(22);fx.qteHUD();return
  }
  const p=precision();
  q.hits++;q.power=p;q.damage=(q.damage||0)+hookDamage(p);
  if(q.hits<q.need){
   newPass(q);
-  q.feedback='刺中了！等滑块再过绿区，再点一下';
+  q.feedback='刺中了！等指针再进绿区，再点一下';
   fx.audio('dip');fx.buzz(24);fx.qteHUD();return
  }
+ // 竹竿没有线轮：命中即直接钓到，不进入遛鱼。
+ if(!rodNow().reel){fx.landDirect();return}
  strike(p)
 }
 
@@ -402,5 +435,5 @@ function tickFight(dt){
  }
  waterMotion(dt);fx.battleHUD()
 }
-return {beginBite,moveQTE,inZone,tapQTE,hookDamage,strike,moveRod,pushLine,beginLift,tickFight,fishLoad,setFish,waterRead,advanceFish,pullFish,checkLine,missBite,dragCap};
+return {beginBite,moveQTE,inZone,tapQTE,hookDamage,strike,moveRod,pushLine,beginLift,tickFight,fishLoad,setFish,waterRead,advanceFish,pullFish,checkLine,missBite,dragCap,zoneCount};
 }

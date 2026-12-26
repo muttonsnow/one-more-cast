@@ -14,6 +14,8 @@ function play(seed, seconds, sampleEvery, dumpFrom, dumpTo) {
   function fnv(str) { let h = 0x811c9dc5; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); } return h >>> 0; }
   T = 0;
   enter(0, 4242);
+  // 新版本的默认竿是姜太公之杆（竹竿，约 1% 咬钩、命中即钓到、不遛鱼）：自动钓鱼回归改用手竿。
+  if (typeof rods !== 'undefined') { cur().P.rod = 'hand'; if (typeof State !== 'undefined') State.save(); sync(); }
   T = 0;
   const trace = [], dumps = [], renders = {}, seen = {};
   const counts = { casts: 0, bites: 0, fights: 0, landed: 0, escaped: 0, offers: 0 };
@@ -32,7 +34,13 @@ function play(seed, seconds, sampleEvery, dumpFrom, dumpTo) {
       if (s.age < s.limit) { liftRod(); counts.bites++; }
     } else if (ph === 'bite') {
       const q = s.q;
-      if (q && s.age >= q.armed && s.age >= q.blocked && Math.abs(q.point - q.center) <= q.half * 0.55) tapQTE();
+      if (q && s.age >= q.armed && s.age >= q.blocked) {
+        if (q.zones) {
+          let d = .5;
+          for (const c of q.zones) { const a = Math.abs(q.turn - c); if (a < d) d = a; if (1 - a < d) d = 1 - a; }
+          if (d <= q.half * 0.55) tapQTE();
+        } else if (Math.abs(q.point - q.center) <= q.half * 0.55) tapQTE();
+      }
     } else if (ph === 'fight') {
       if (s.stamina === 0) {
         if (!s.finished) { if (s.distance > 0.6) pushLine(1); else beginLift(); }
@@ -160,6 +168,7 @@ function miss(seed, seconds) {
   function fnv(str) { let h = 0x811c9dc5; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); } return h >>> 0; }
   T = 0;
   enter(0, 4242);
+  if (typeof rods !== 'undefined') { cur().P.rod = 'hand'; if (typeof State !== 'undefined') State.save(); sync(); }
   T = 0;
   const trace = [], errors = [];
   const counts = { casts: 0, skips: 0, lateStrikes: 0 };
@@ -259,7 +268,9 @@ function gauge(seed, seconds) {
   try { Object.defineProperty(Document.prototype, 'hidden', { get() { return true; }, configurable: true }); } catch (e) {}
   const audioLog = [];
   audio.play = function (n) { audioLog.push(n); };
-  T = 0; enter(0, 4242); T = 0;
+  T = 0; enter(0, 4242);
+  if (typeof rods !== 'undefined') { cur().P.rod = 'hand'; if (typeof State !== 'undefined') State.save(); sync(); }
+  T = 0;
   const N = Math.round(seconds / dt);
   const wheelEl = $('wheel'), woundEl = $('woundLine'), edgeEl = $('woundEdge'), hudEl = $('hud');
   const oldGaugeGone = !document.getElementById('lineGauge') && !document.getElementById('lineLeft');
@@ -289,7 +300,13 @@ function gauge(seed, seconds) {
       if (s.age < s.limit) liftRod();
     } else if (s.phase === 'bite') {
       const q = s.q;
-      if (q && s.age >= q.armed && s.age >= q.blocked && Math.abs(q.point - q.center) <= q.half * 0.55) tapQTE();
+      if (q && s.age >= q.armed && s.age >= q.blocked) {
+        if (q.zones) {
+          let d = .5;
+          for (const c of q.zones) { const a = Math.abs(q.turn - c); if (a < d) d = a; if (1 - a < d) d = 1 - a; }
+          if (d <= q.half * 0.55) tapQTE();
+        } else if (Math.abs(q.point - q.center) <= q.half * 0.55) tapQTE();
+      }
     } else if (s.phase === 'fight') {
       if (s.stamina === 0) {
         if (!s.finished) { if (s.distance > 0.6) pushLine(1); else beginLift(); }
@@ -403,63 +420,103 @@ async function resume(seed) {
   };
 }
 
-// New-build only: 提竿流程 = 观察浮漂 → 上滑拉杆（有动画）→ 真口才进入点击式提竿 QTE；空竿只把竿拉起。
+// New-build only: 点水面提竿 + 环形提竿 QTE。
+// 等鱼/试探时点水面只是收竿；浮漂完全沉没（submerged）时点水面提竿（抬竿动画），
+// 有鱼才进入环形判定（金针转进绿区时点屏幕）：绿区数随体重 1/2/3，手竿大鱼要点两次；
+// 姜太公之杆（竹竿）没有线轮/摩擦片，命中一次直接钓到，不进遛鱼。
 function qte(seed) {
   const cur = () => (typeof State !== 'undefined') ? State : { P: P, S: S, E: E };
   const dt = 1 / 60;
   try { Object.defineProperty(Document.prototype, 'hidden', { get() { return true; }, configurable: true }); } catch (e) {}
   T = 0; enter(0, seed); T = 0;
-  const S = cur().S, game = $('game'), qteEl = $('qte'), cap = $('qCaption'), powerBar = document.querySelector('#qPower i');
+  const S = cur().S, game = $('game'), qteEl = $('qte'), cap = $('qCaption');
+  // 新版本默认竿是竹竿：这一组先测手竿，竹竿单独测。
+  cur().P.rod = 'hand'; State.save(); sync();
   const step = (n = 1) => { for (let i = 0; i < n; i++) { S.age += dt; moveQTE(dt); } };
   const tickN = (n = 1) => { for (let i = 0; i < n; i++) tick(dt); };
-  const inZone = () => Math.abs(S.q.point - S.q.center) <= S.q.half * .55;
-  const readyZone = () => { for (let i = 0; i < 600; i++) { if (S.age >= S.q.armed && S.age >= S.q.blocked && inZone()) return true; step(); } return false; };
+  const zDist = (q, t) => { let best = .5; for (const c of q.zones) { const d = Math.abs(t - c); if (d < best) best = d; if (1 - d < best) best = 1 - d; } return best; };
   const ev = (type, x, y) => game.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, button: 0, pointerId: 1, clientX: x, clientY: y }));
-  const swipeUp = () => { ev('pointerdown', 180, 560); ev('pointermove', 180, 500); ev('pointermove', 180, 420); ev('pointerup', 180, 420); };
   const tapAt = (x = 180, y = 300) => { ev('pointerdown', x, y); ev('pointerup', x, y); };
-  // 1) 空竿：等鱼阶段向上滑 → 拉杆动画（无鱼）→ 动画结束只是把竿收回来，不进 QTE
+  // 1) 等鱼时点水面：只是收竿（不抬竿、不进 QTE）
   Object.assign(S, { phase: 'waiting', age: .2, limit: 3, fish: { id: 1, kg: 3 }, distance: 10, initial: 10, fx: .5, target: .2, tries: 1 });
   sync();
-  swipeUp();
-  const emptyLift = { phase: S.phase, hookFish: S.hookFish, qteHidden: qteEl.hidden, limit: S.limit };
-  tickN(40);
-  const emptyEnd = { phase: S.phase, page, toast: $('toast').textContent.trim(), toastHidden: $('toast').hidden, qteHidden: qteEl.hidden };
-  // 2) 真口：浮漂完全沉没（submerged）时向上滑 → 拉杆动画 → 动画结束自动进入提竿 QTE
+  tapAt();
+  const waitTap = { phase: S.phase, hookFish: !!S.hookFish, qteHidden: qteEl.hidden };
+  // 2) 浮漂完全沉没（submerged）时点水面 → 抬竿动画（hook）→ 动画结束自动进入环形提竿 QTE
   Object.assign(S, { phase: 'submerged', age: .1, limit: 1, fish: { id: 1, kg: 3 }, distance: 10, initial: 10, fx: .5, target: .2, tries: 1 });
   sync();
-  swipeUp();
+  tapAt();
   const hookLift = { phase: S.phase, hookFish: S.hookFish, qteHidden: qteEl.hidden };
   tickN(40);
-  const info = { hasArrow: !!$('qArrow'), qteHidden: qteEl.hidden, caption: cap.textContent, aria: qteEl.getAttribute('aria-label'), phase: S.phase };
+  const info = { hasArrow: !!$('qArrow'), qteHidden: qteEl.hidden, caption: cap.textContent, aria: qteEl.getAttribute('aria-label'), phase: S.phase,
+    count: S.q.count, zones: S.q.zones.length, els: document.querySelectorAll('#qZones .q-zone').length, half: S.q.half,
+    ring: !!qteEl.querySelector('.q-ring'), needle: !!$('qNeedle') };
   // 3) 点在绿区外：记一次失误，不改变阶段
   step(8);
-  for (let i = 0; i < 240 && Math.abs(S.q.point - S.q.center) <= S.q.half + .08; i++) step();
+  for (let i = 0; i < 900 && zDist(S.q, S.q.turn) <= S.q.half + .08; i++) step();
   tapAt();
   const off = { hits: S.q.hits, miss: S.q.miss, phase: S.phase, caption: cap.textContent, state: qteEl.dataset.state };
   // 4) 点在绿区边缘：刺中，但起手优势小
-  step(30); const okWeak = readyZone();
-  for (let i = 0; i < 240 && Math.abs(S.q.point - S.q.center) < S.q.half * .8; i++) step();
-  const weakEdge = Math.abs(S.q.point - S.q.center) / S.q.half;
+  S.age = Math.max(S.age, S.q.armed, S.q.blocked) + .01;
+  S.q.turn = (((S.q.zones[0] + S.q.half * .85) % 1) + 1) % 1;
+  qteHUD();
+  const weakEdge = zDist(S.q, S.q.turn) / S.q.half, weakState = qteEl.dataset.state;
   tapAt();
-  const weak = { ok: okWeak, edge: weakEdge, phase: S.phase, stamina: S.stamina, notice: S.notice, kick: S.q ? S.q.kickPower : null };
+  const weak = { ok: weakState === 'in', edge: weakEdge, state: weakState, phase: S.phase, stamina: S.stamina, notice: S.notice, kick: S.q ? S.q.kickPower : null };
   // 5) 点在绿区正中：完美提竿，起手优势最大
   Object.assign(S, { phase: 'hook', hookFish: true, age: .5, limit: .46, fish: { id: 1, kg: 3 }, distance: 10, initial: 10, fx: .5, target: .2, tries: 1 });
   beginBite();
-  const okStrong = readyZone();
-  for (let i = 0; i < 600 && Math.abs(S.q.point - S.q.center) > S.q.half * .06; i++) step();
+  S.age = S.q.armed + .01;
+  S.q.turn = S.q.zones[0];
+  qteHUD();
+  const strongState = qteEl.dataset.state;
   tapAt();
-  const strong = { ok: okStrong, phase: S.phase, stamina: S.stamina, notice: S.notice, kick: S.q ? S.q.kickPower : null };
+  const strong = { ok: strongState === 'in', state: strongState, phase: S.phase, stamina: S.stamina, notice: S.notice, kick: S.q ? S.q.kickPower : null };
   const qteHiddenAfter = qteEl.hidden;
   // 6) 大型鱼（≥5 kg）要连续点中两次；两次伤害累计
   Object.assign(S, { phase: 'hook', hookFish: true, age: .5, limit: .46, fish: { id: 2, kg: 8 }, distance: 10, initial: 10, fx: .5, target: .2, tries: 1 });
   beginBite();
   const pips = () => [...document.querySelectorAll('#qSteps>i')];
-  const bigInfo = { need: S.q.need, pips: pips().length, caption: cap.textContent };
-  step(6); const okBig1 = readyZone(); tapAt();
-  const bigFirst = { ok: okBig1, phase: S.phase, hits: S.q.hits, damage: S.q.damage, caption: cap.textContent, lit: pips().filter(p => p.classList.contains('hit')).length };
-  step(8); const okBig2 = readyZone(); tapAt();
-  const bigSecond = { ok: okBig2, phase: S.phase, hits: S.q.hits, damage: S.q.damage, stamina: S.stamina, notice: S.notice, lit: pips().filter(p => p.classList.contains('hit')).length };
-  return { emptyLift, emptyEnd, hookLift, info, off, weak, strong, qteHiddenAfter, big: { info: bigInfo, first: bigFirst, second: bigSecond }, phase: S.phase, qteHidden: qteEl.hidden };
+  const bigInfo = { need: S.q.need, count: S.q.count, zones: S.q.zones.length, els: document.querySelectorAll('#qZones .q-zone').length, pips: pips().length, caption: cap.textContent, half: S.q.half };
+  S.age = Math.max(S.age, S.q.armed, S.q.blocked) + .01; S.q.turn = S.q.zones[0]; qteHUD(); tapAt();
+  const bigFirst = { phase: S.phase, hits: S.q.hits, damage: S.q.damage, caption: cap.textContent, lit: pips().filter(p => p.classList.contains('hit')).length, zones: S.q.zones.length };
+  S.age = Math.max(S.age, S.q.armed, S.q.blocked) + .01; S.q.turn = S.q.zones[0]; qteHUD(); tapAt();
+  const bigSecond = { phase: S.phase, hits: S.q.hits, damage: S.q.damage, stamina: S.stamina, notice: S.notice, lit: pips().filter(p => p.classList.contains('hit')).length };
+  // 7) 绿区数量只由体重决定：小型（<1 kg）1 个、中型（1–5 kg）2 个、大型（≥5 kg）3 个
+  const zonesFor = kg => {
+    Object.assign(S, { phase: 'hook', hookFish: true, age: .5, limit: .46, fish: { id: 0, kg }, distance: 10, initial: 10, fx: .5, target: .2, tries: 1 });
+    beginBite();
+    return { count: S.q.count, zones: S.q.zones.length, els: document.querySelectorAll('#qZones .q-zone').length, half: S.q.half, need: S.q.need };
+  };
+  const small = zonesFor(.5), mid = zonesFor(3), large = zonesFor(8);
+  // 8) 只有带线轮的手竿才有线轮与摩擦片 UI；竹竿（姜太公之杆）整局都不显示
+  Object.assign(S, { phase: 'waiting', age: .2, limit: 3, fish: { id: 1, kg: 3 }, distance: 10, initial: 10, fx: .5, target: .2, tries: 1 });
+  cur().P.rod = 'bamboo'; State.save(); sync();
+  const bambooWait = { wheelHidden: $('wheel').hidden, dragHidden: $('hudDrag').hidden, rod: $('hud').dataset.rod, hudHidden: $('hud').hidden };
+  cur().P.rod = 'hand'; State.save(); sync();
+  const handWait = { wheelHidden: $('wheel').hidden, dragHidden: $('hudDrag').hidden, rod: $('hud').dataset.rod };
+  // 9) 姜太公之杆：环形 QTE 点偏记失误；命中一次直接钓到，不进遛鱼
+  cur().P.rod = 'bamboo'; State.save(); sync();
+  Object.assign(S, { phase: 'hook', hookFish: true, age: .5, limit: .46, fish: { id: 2, kg: 8, price: 120 }, distance: 10, initial: 10, fx: .5, target: .2, tries: 1 });
+  beginBite();
+  const bambooQ = { need: S.q.need, count: S.q.count, zones: S.q.zones.length, els: document.querySelectorAll('#qZones .q-zone').length, half: S.q.half };
+  S.age = Math.max(S.age, S.q.armed, S.q.blocked) + .01;
+  S.q.turn = (((S.q.zones[0] + .5) % 1) + 1) % 1;
+  qteHUD();
+  const bambooSeek = qteEl.dataset.state;
+  tapAt();
+  const bambooMiss = { phase: S.phase, miss: S.q ? S.q.miss : null, state: qteEl.dataset.state };
+  S.age = Math.max(S.age, S.q.armed, S.q.blocked) + .01;
+  S.q.turn = S.q.zones[0];
+  qteHUD();
+  const bambooIn = qteEl.dataset.state;
+  tapAt();
+  const bamboo = { phase: S.phase, qGone: S.q === null, landedHidden: $('landed').hidden, hudHidden: $('hud').hidden,
+    wheelHidden: $('wheel').hidden, dragHidden: $('hudDrag').hidden, landedName: species[S.fish.id].name,
+    landedText: $('landed').textContent.replace(/\s+/g, ' ').trim() };
+  return { waitTap, hookLift, info, off, weak, strong, qteHiddenAfter, big: { info: bigInfo, first: bigFirst, second: bigSecond },
+    small, mid, large, bambooWait, handWait, bamboo: { q: bambooQ, seek: bambooSeek, miss: bambooMiss, in: bambooIn, end: bamboo },
+    phase: S.phase, qteHidden: qteEl.hidden };
 }
 
 // New-build only: the map menu exposes the big-fish test scene (kind 3), travelling
@@ -584,6 +641,7 @@ function drag(seed) {
   enter(0, 4242);
   const audioLog = [];
   audio.play = function (n, g) { audioLog.push(n + ':' + (g ? (g.click || 1) : 1)); };
+  cur().P.rod = 'hand'; // 手竿才有线轮与摩擦片
   cur().P.gear = { float: '', hook: '', spool: '', pad: '' };
   cur().P.parts = ['hookB', 'padA', 'padC']; cur().P.drag = 2;
   State.save(); sync();
@@ -672,8 +730,18 @@ function drag(seed) {
   byName('软薄摩擦片').click(); slot('pad').click();
   out.soft0 = range();
   out.softTo0 = step(0); out.soft = range();
+  // 5) 竹竿（姜太公之杆）没有线轮与摩擦片：两样 UI 都隐藏，点卸力动作也不生效
+  closePage();
+  cur().S.phase = 'waiting'; cur().S.age = .2; cur().S.limit = 3;
+  cur().P.rod = 'hand'; State.save(); sync();
+  out.handWait = { dragHidden: dragBtn.hidden, wheelHidden: document.getElementById('wheel').hidden };
+  cur().P.rod = 'bamboo'; State.save(); sync();
+  const beforeBamboo = cur().P.drag;
+  act('drag');
+  out.bamboo = { dragHidden: dragBtn.hidden, wheelHidden: document.getElementById('wheel').hidden, rod: hudEl.dataset.rod, dragBefore: beforeBamboo, dragAfter: cur().P.drag };
+  cur().P.rod = 'hand'; State.save(); sync();
   out.audio = audioLog.filter(Boolean).join(',');
-  cur().P.gear = { float: '', hook: '', spool: '', pad: '' }; cur().P.parts = []; cur().P.drag = 2; cur().S.phase = 'ready'; State.save(); closePage();
+  cur().P.gear = { float: '', hook: '', spool: '', pad: '' }; cur().P.parts = []; cur().P.drag = 2; cur().S.phase = 'ready'; State.save();
   return out;
 }
 
@@ -686,6 +754,7 @@ async function rig(seed) {
   const audioLog = [];
   audio.play = function (n, g) { audioLog.push(n + ':' + (g ? (g.click || g.reel) : 1)); };
   const P = cur().P;
+  P.rod = 'hand'; // 手竿才有四槽装配台与冲突提示
   P.coins = 500; P.gear = { float: '', hook: '', spool: '', pad: '' };
   P.parts = ['floatA', 'hookA', 'spoolA', 'padA', 'floatB', 'hookB', 'spoolB', 'padB', 'floatC', 'hookC', 'spoolC', 'padC'];
   P.drag = 2; State.save(); sync();
@@ -918,7 +987,7 @@ function tapfull(seed) {
   return { normal, opened, afterGhost, afterTap };
 }
 
-// 真口快滑、提竿锁定、双次刺鱼、双手调卸力与装配台槽位回归。
+// 点水面提竿、环形 QTE 补竿、双手调卸力与装配台槽位回归。
 function controls() {
   audio.init = audio.play = () => {};
   const state = State.S, root = $('game');
@@ -928,26 +997,47 @@ function controls() {
     bubbles: true, pointerType: 'touch', pointerId: 19, button: 0, clientX: x, clientY: y
   }));
   const check = (ok, message) => { if (!ok) throw new Error(message) };
+  const zDist = (q, t) => { let best = .5; for (const c of q.zones) { const d = Math.abs(t - c); if (d < best) best = d; if (1 - d < best) best = 1 - d; } return best; };
+  const tap = () => { send('pointerdown', 150, 300); send('pointerup', 150, 300); };
   for (const kind of ['dun','hei','song','xie']) {
     enter(0, 4242);
+    State.P.rod = 'hand'; State.save(); // 手竿才有线轮与摩擦片
     Object.assign(state, {biteKind:kind, fish:{id:1,kg:8,price:64}, willBite:true});
     takeFloat();
     $('hudDrag').click();
     check(!$('tip').hidden && $('tip').textContent.includes(biteKinds[kind].name), '切卸力丢漂相');
+    // 滑动/取消手势不是点水面：不应提竿
     send('pointerdown', 130, 430); send('pointercancel', 130, 220);
     check(current()==='submerged','取消手势不应提竿');
-    send('pointerdown', 130, 430); send('pointermove', 130, 425); send('pointerup', 130, 220);
-    check(current()==='hook' && state.hookFish, '快滑漏判 ' + kind);
+    // 浮漂完全沉没：点水面（原地按下抬起）→ 抬竿动画
+    send('pointerdown', 130, 430); send('pointermove', 130, 426); send('pointerup', 130, 430);
+    check(current()==='hook' && state.hookFish, '点水面提竿漏判 ' + kind);
     openPage('bag');
     check(!page,'提竿中不应打开背包');
     tick(.47);
     check(current()==='bite','未进入判定');
     const q=state.q;
-    state.age=.2; q.point=q.center; tapQTE();
-    check(q.hits===1 && $('qte').dataset.state==='seek', '补竿区外误亮');
-    state.age+=.2; q.point=q.center+q.half+.01; qteHUD();
+    check(q && q.zones.length===3 && q.need===2, '8 kg 大鱼应 3 个绿区并需补竿一次');
+    // 指针在绿区外点：记一次失误，不改变阶段
+    state.age=Math.max(state.age,q.armed,q.blocked)+.01;
+    q.turn=((q.zones[0]+.5)%1+1)%1;
+    qteHUD();
+    check($('qte').dataset.state==='seek','绿区外误亮');
+    tap();
+    check(q.hits===0 && q.miss===1 && current()==='bite','绿区外点击应记失误');
+    // 指针转进绿区：高亮与实际判定同步，点中算一次
+    state.age=Math.max(state.age,q.armed,q.blocked)+.01;
+    q.turn=q.zones[0];
+    qteHUD();
     check($('qte').dataset.state==='in','高亮与实际判定不同步');
-    tapQTE();
+    tap();
+    check(q.hits===1 && current()==='bite' && $('qte').dataset.state==='seek', '补竿区外误亮');
+    // 第二轮：指针转进新绿区再点 → 进入遛鱼
+    state.age=Math.max(state.age,q.armed,q.blocked)+.01;
+    q.turn=q.zones[0];
+    qteHUD();
+    check($('qte').dataset.state==='in','第二轮高亮不同步');
+    tap();
     check(current()==='fight','补竿失败');
     send('pointerdown', 100, 350); send('pointermove', 155, 350);
     const oldAim=state.aim;
@@ -957,8 +1047,10 @@ function controls() {
     send('pointerup', 55, 350);
   }
   enter(0,4242);
+  State.P.rod = 'hand'; State.save(); sync();
   State.P.parts=['padC'];openPage('bag');
-  document.querySelector('.piece.tool').click();
+  const handPiece = [...document.querySelectorAll('.piece.tool')].find(el => (el.getAttribute('aria-label') || '').startsWith('手竿'));
+  handPiece.click();
   const pad = document.querySelector('.piece.pad');
   const slot = () => document.querySelector('.rigSlot.p-pad').getBoundingClientRect();
   const fire = (type,x,y) => pad.dispatchEvent(new PointerEvent(type, {bubbles:true, pointerId:23, button:0, clientX:x,clientY:y}));
@@ -977,5 +1069,89 @@ function controls() {
   return true;
 }
 
-module.exports = { controls, play, menus, miss, sites, boot, gauge, resume, qte, bigfish, settings, trend, drag, rig, ripple, tapfull };
+// 姜太公之杆（默认竹竿）与手竿：背包浮窗、换竿、湖面 HUD 与画风（竹节小图）回归。
+function rod(seed) {
+  const cur = () => (typeof State !== 'undefined') ? State : { P: P, S: S, E: E };
+  enter(0, 4242);
+  const out = {};
+  const P = cur().P;
+  const pop = () => document.getElementById('trayPop');
+  const pieces = () => [...document.querySelectorAll('#gridTray .piece')];
+  const byName = n => pieces().find(el => (el.getAttribute('aria-label') || '').startsWith(n));
+  const savedRod = () => { try { return JSON.parse(localStorage.getItem('lake-v3')).rod; } catch (e) { return null; } };
+  const clean = s => s.replace(/\s+/g, ' ').trim();
+  openPage('bag');
+  // 1) 新档默认拿姜太公之杆：背包里两把竿，竹竿带 held，手竿不带
+  const bPiece = byName('姜太公之杆'), hPiece = byName('手竿');
+  out.initial = {
+    rod: P.rod,
+    bambooHeld: !!(bPiece && bPiece.classList.contains('held')),
+    handHeld: !!(hPiece && hPiece.classList.contains('held')),
+    bambooAria: bPiece ? bPiece.getAttribute('aria-label') : '',
+    bambooArt: bPiece ? bPiece.innerHTML : '',
+    handArt: hPiece ? hPiece.innerHTML : '',
+  };
+  // 2) 点姜太公之杆：竹竿说明浮窗（竹节小图 + 竹竿标签 + 1% 说明），没有装配台/槽位，当前使用不可再点
+  bPiece.click();
+  const bp = pop();
+  const bBtn = bp.querySelector('button[data-act="rod"]');
+  out.bambooPop = {
+    hidden: bp.hidden, rig: bp.classList.contains('rig'),
+    title: bp.querySelector('.pop-head strong') ? bp.querySelector('.pop-head strong').textContent : '',
+    tag: bp.querySelector('.rodTag') ? bp.querySelector('.rodTag').textContent : '',
+    slots: bp.querySelectorAll('.rigSlot').length,
+    text: clean(bp.textContent),
+    fig: bp.querySelector('.rodFig') ? bp.querySelector('.rodFig').innerHTML : '',
+    btn: bBtn ? { v: bBtn.dataset.v, disabled: bBtn.disabled } : null,
+    onText: bp.querySelector('.pop-acts button[disabled]') ? clean(bp.querySelector('.pop-acts button[disabled]').textContent) : '',
+  };
+  // 3) 点手竿：四槽装配台 + 换竿条（当前拿着姜太公之杆 → 换上手竿）
+  hPiece.click();
+  const swBtn = () => bp.querySelector('.rodSwitch button[data-act="rod"]');
+  out.handPop = {
+    rig: bp.classList.contains('rig'),
+    slots: bp.querySelectorAll('.rigSlot').length,
+    rodSwitch: bp.querySelector('.rodSwitch') ? clean(bp.querySelector('.rodSwitch').textContent) : '',
+    switchV: swBtn() ? swBtn().dataset.v : '',
+    art: bp.querySelector('.rigArt') ? bp.querySelector('.rigArt').outerHTML : '',
+  };
+  // 4) 换上手竿：立即存档、背包重绘（手竿 held / 竹竿不再 held），浮窗变为当前使用手竿
+  swBtn().click();
+  out.toHand = { rod: P.rod, saved: savedRod(), page, toast: clean($('toast').textContent), toastHidden: $('toast').hidden,
+    handHeld: !!(byName('手竿') && byName('手竿').classList.contains('held')),
+    bambooHeld: !!(byName('姜太公之杆') && byName('姜太公之杆').classList.contains('held')),
+    bambooAria: byName('姜太公之杆') ? byName('姜太公之杆').getAttribute('aria-label') : '' };
+  byName('手竿').click();
+  const bp2 = pop(); // 换竿后 openPage('bag') 重建了托盘与浮窗
+  out.handPopOn = {
+    rodSwitch: bp2.querySelector('.rodSwitch') ? clean(bp2.querySelector('.rodSwitch').textContent) : '',
+    hasBtn: !!bp2.querySelector('.rodSwitch button[data-act="rod"]'),
+    on: !!bp2.querySelector('.rodSwitch .rodOn'),
+  };
+  byName('姜太公之杆').click();
+  const offBtn = bp2.querySelector('.pop-acts button[data-act="rod"]');
+  out.bambooPopOff = { btn: offBtn ? { v: offBtn.dataset.v, disabled: offBtn.disabled } : null, on: !!bp2.querySelector('.pop-acts button[disabled]') };
+  // 5) 设为默认：换回竹竿
+  if (offBtn) offBtn.click();
+  out.toBamboo = { rod: P.rod, saved: savedRod(), toast: clean($('toast').textContent),
+    handHeld: !!(byName('手竿') && byName('手竿').classList.contains('held')),
+    bambooHeld: !!(byName('姜太公之杆') && byName('姜太公之杆').classList.contains('held')) };
+  closePage();
+  // 6) 湖面：竹竿时没有线轮与摩擦片，浮漂前的提醒说明愿者上钩；手竿两样都在；竿的画风不同
+  const hud = $('hud'), wheelEl = $('wheel'), dragEl = $('hudDrag'), S = cur().S;
+  const paint = () => { const cv = document.createElement('canvas'); cv.width = 400; cv.height = 700; art.paint(cv.getContext('2d'), 400, 700, 1, S, .5, cur().E); return cv.toDataURL(); };
+  Object.assign(S, { phase: 'waiting', age: .2, limit: 3, fish: { id: 1, kg: 3 }, distance: 10, initial: 10, fx: .5, target: .2, tries: 1 });
+  P.rod = 'bamboo'; State.save(); sync();
+  out.lakeBamboo = { rod: hud.dataset.rod, wheelHidden: wheelEl.hidden, dragHidden: dragEl.hidden, shot: paint() };
+  P.rod = 'hand'; State.save(); sync();
+  out.lakeHand = { rod: hud.dataset.rod, wheelHidden: wheelEl.hidden, dragHidden: dragEl.hidden, shot: paint() };
+  Object.assign(S, { phase: 'ready', age: 0, limit: 0, fish: null, tension: 0 });
+  P.rod = 'bamboo'; State.save(); sync();
+  out.hintBamboo = { hidden: $('rigHint').hidden, text: clean($('rigHint').textContent) };
+  P.rod = 'hand'; State.save(); sync();
+  out.hintHand = { hidden: $('rigHint').hidden, text: clean($('rigHint').textContent) };
+  return out;
+}
+
+module.exports = { controls, play, menus, miss, sites, boot, gauge, resume, qte, bigfish, settings, trend, drag, rig, ripple, tapfull, rod };
 

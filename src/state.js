@@ -2,11 +2,11 @@
 // 只负责数据的生命周期与持久化；规则在 game.js / fight.js，界面在各 UI 模块。
 // 约定：State.S 对象身份保持不变，resetState 原地清空后重填，供战斗引擎长期引用。
 const State = (() => {
- // gear 存四个槽位装着的部件 id（空串=基础件兜底）；parts 是背包里备用的部件 id 列表。
+ // rod 存当前拿着的钓竿 id（默认姜太公之杆）；gear 存手竿四个槽位装着的部件 id（空串=基础件兜底）；parts 是背包里备用的部件 id 列表。
  const blank = () => ({
   coins: 100, stock: [0, 4, 2, 1], bait: 0,
   bag: { '麦粉': 3, '玉米粉': 2, '虾粉': 1, '秘制香料': 0, '韧线纤维': 0, '润滑油': 0, '鱼骨': 0, '羽毛': 0, '软木': 0 },
-  drag: 2, gear: { float: '', hook: '', spool: '', pad: '' }, parts: [],
+  drag: 2, rod: rodDefault, gear: { float: '', hook: '', spool: '', pad: '' }, parts: [],
   basket: [], records: {}, total: 0, muted: false, showStamina: true, gridV: 2
  });
  const store = { P: blank(), S: {}, E: null, saveOK: true };
@@ -23,12 +23,14 @@ const State = (() => {
     const id = p.gear?.[key], part = parts[id];
     if (typeof id === 'string' && part?.slot === key && part.tier > 0) merged.gear[key] = id;
    }
-   // 旧存档迁移：竹节竿→韧线中杯、细刃钩→细刃小钩（只搬一次，之后不再保留旧字段）。
+   // 旧存档迁移：旧的数字 rod 档位 → 韧线中杯、细刃钩 → 细刃小钩（只搬一次，之后不再保留旧字段）。
    if (!p.gear) {
     if (p.rod && !merged.gear.spool) merged.gear.spool = 'spoolB';
     if (p.hook && !merged.gear.hook) merged.gear.hook = 'hookA';
    }
-   delete merged.rod; delete merged.hook;
+   // 新字段 rod 存钓竿 id（bamboo/hand）；旧存档的数字 rod 或未知值一律回落到默认的姜太公之杆。
+   if (typeof p.rod !== 'string' || !rods[p.rod]) merged.rod = rodDefault;
+   delete merged.hook;
    const equipped = Object.values(merged.gear);
    if (Array.isArray(p.parts)) merged.parts = [...new Set(p.parts)].filter(id =>
     typeof id === 'string' && parts[id]?.tier > 0 && !equipped.includes(id));

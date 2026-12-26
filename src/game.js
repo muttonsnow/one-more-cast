@@ -7,6 +7,7 @@ const Fight=createFight({
  phase:(p,limit)=>Rules.phase(p,limit),
  releaseLine:msg=>Rules.releaseLine(msg),
  land:()=>Rules.land(),
+ landDirect:()=>Rules.landDirect(),
  waitFish:()=>Rules.waitFish(),
  fishPool:()=>Rules.fishPool(),
  makeFish:(id,min)=>Rules.makeFish(id,min),
@@ -38,6 +39,7 @@ function takeFloat(){return Rules.takeFloat()}
 function liftRod(){return Rules.liftRod()}
 function releaseLine(){return Rules.releaseLine(...arguments)}
 function land(){return Rules.land()}
+function landDirect(){return Rules.landDirect()}
 function keep(){return Rules.keep()}
 function tick(dt){return Rules.tick(dt)}
 function beginBite(){return Fight.beginBite()}

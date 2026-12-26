@@ -64,18 +64,14 @@ function lakeTap(){
  case 'ready':cast();break;
  case 'waiting':audio.play('cast');releaseLine();break;
  case 'approach':audio.play('cast');releaseLine();break;
- case 'submerged':break;
+ case 'submerged':liftRod();break;
  case 'bite':tapQTE();break;
  case 'fight':if(State.S.stamina===0)beginLift();break;
  case 'escaped':releaseLine();break;
  }
 }
-// 上滑拉杆：等鱼/试探/浮漂沉没时，向上滑（键盘回车）就是提竿。
-// 四种漂相进入提竿窗口才有鱼；其它时候只是空竿，把竿拉起来再收回来。
-const LIFT_PHASES=['waiting','approach','submerged'];
-function keyLift(){
- if(LIFT_PHASES.includes(current()))liftRod()
-}
+// 点水面提竿：等鱼/试探时点水面只是收竿；浮漂完全沉没（submerged）时点水面（键盘空格/回车）才是提竿，
+// 抬竿动画（hook）结束后有鱼才进入环形提竿判定（bite）。
 game.addEventListener('pointerdown',e=>{
  swallowClick=false;
  if(e.button!==0)return;
@@ -100,9 +96,6 @@ function drag(e){
  let dx=e.clientX-p.startX,dy=e.clientY-p.startY;
  if(Math.hypot(dx,dy)>7)p.drag=true;
  if(!p.drag)return;
- // 上滑拉杆：向上滑过约 6.5% 画面高、且以竖向为主，就记作一次拉杆（松手时结算）。
- if(LIFT_PHASES.includes(p.phase)&&p.startY-e.clientY>=Math.max(26,H*.065)&&p.startY-e.clientY>Math.abs(dx)*.8){p.lift=true;return}
- if(p.lift)return;
  if(p.phase==='fight'){
   // The reel owns line length. Vertical drift of the steering thumb is ignored.
   if(Math.abs(dx)>4||Math.abs(p.aim-State.S.aim)>.05){
@@ -123,11 +116,8 @@ function endPointer(e){
   return
  }
  const p=finger;if(!p||p.id!==e.pointerId)return;
- // 快滑可能合并中间的移动事件，松手坐标也要参与提竿判定。
- if(e.type==='pointerup'&&LIFT_PHASES.includes(p.phase))drag(e);
  finger=null;
  if(e.type!=='pointerup'||page)return;
- if(p.lift){swallowClick=true;liftRod();return}
  if(p.drag||performance.now()-p.start>490)return;
  if(Math.hypot(e.clientX-p.startX,e.clientY-p.startY)>9)return;
  if(p.phase===current()||p.phase==='waiting'&&current()==='approach'){swallowClick=true;lakeTap()}
@@ -148,12 +138,13 @@ window.addEventListener('keydown',e=>{
  if(e.key==='Escape'){clearControls();if(page)closePage();else if(!['landed','escaped'].includes(current()))openPage('help');return}
  if(page||e.ctrlKey||e.metaKey||e.altKey||!keyset.includes(e.code))return;
  audio.init();e.preventDefault();if(e.repeat)return;
- if(e.code==='Space'){if(current()==='landed')keep();else if(current()==='bite')tapQTE();else lakeTap();return}
- if(current()==='bite'){
-   if(e.code==='ArrowUp'||e.code==='Enter')tapQTE();
-   return
+ if(e.code==='Space'||e.code==='Enter'){
+  if(current()==='landed'){if(e.code==='Space')keep()}
+  else if(current()==='bite')tapQTE();
+  else lakeTap();
+  return
  }
- if(e.code==='Enter'&&LIFT_PHASES.includes(current())){keyLift();return}
+ if(current()==='bite'){if(e.code==='ArrowUp')tapQTE();return}
  heldKeys.add(e.code)
 });
 function advanceKeys(dt){

@@ -22,9 +22,14 @@ function showCue(key,value,label){
 }
 function sync(){
  let p=current(),ready=p==='ready',catching=p==='landed'||p==='escaped',fight=p==='fight';
- $('hud').hidden=catching;$('landed').hidden=!catching;$('hud').dataset.phase=p;
+ const rod=rodNow(),reel=rod.reel;
+ $('hud').hidden=catching;$('landed').hidden=!catching;$('hud').dataset.phase=p;$('hud').dataset.rod=rod.key;
  if(!catching)$('landed').removeAttribute('data-struggle');
- wheel.hidden=!(fight||p==='waiting'||p==='approach'||p==='submerged');
+ // 只有带线轮的手竿才显示线轮与摩擦片；姜太公之杆（竹竿）没有线轮，整局都不出现这两样 UI。
+ wheel.hidden=!reel||!(fight||p==='waiting'||p==='approach'||p==='submerged');
+ $('hudDrag').hidden=!reel;
+ // QTE 只属于提竿判定阶段：竹竿命中后直接从 bite 上岸（landed/escaped 会提前 return），这里必须先收起圆环。
+ $('qte').hidden=p!=='bite';
  if(!fight){wheel.dataset.heat='';$('hudDrag').dataset.heat=''}
  spoolHUD();padHUD();dragHUD();
  if(catching){$('toast').hidden=true;$('rigHint').hidden=true;return}
@@ -39,7 +44,6 @@ function sync(){
  if(ready){const h=rigHint();if(hintEl.textContent!==h)hintEl.textContent=h;hintEl.hidden=!h}
  else hintEl.hidden=true;
  let b=ready?State.P.bait:State.S.castingBait;
- $('qte').hidden=p!=='bite';
  $('pressure').hidden=!fight;
  $('advice').hidden=!fight;
  $('conditions').hidden=!ready;
@@ -114,7 +118,7 @@ function dragHUD(){
 function battleHUD(){
  const S=State.S,tired=S.stamina===0,held=Math.abs(S.aim-S.aimCenter)<=S.band,danger=S.tension>=84||S.tension<=15;
  const box=$('control'),pressure=$('pressure'),advice=$('advice'),hudOn=State.P.showStamina!==false;
- wheel.hidden=S.finished;
+ wheel.hidden=!rodNow().reel||S.finished;
  spoolHUD();
  // 关闭「显示顶部仪表」时隐藏顶部控竿轨道（鱼线变色仍在），靠竿尖金色箭头与蓄力前摇判断。
  pressure.hidden=!hudOn;
@@ -151,6 +155,10 @@ function showEscape(){
  $('landed').removeAttribute('data-struggle');
  $('landed').innerHTML=`<div class="title" aria-label="鱼溜走了"><div class="stars">${icon("broken")}</div><h1>鱼溜走了</h1></div><div id="tipFree">${icon("tap")}</div>`
 }
+// 环形提竿判定（黎明杀机式）：金色指针绕深墨圆环顺时针转，环上的绿色弧段是判定区。
+// 指针转进绿区时点击屏幕；绿区数量只由体重决定（小型 1、中型 2、大型 3），每轮随机摆放。
+const Q_R=38,Q_C=2*Math.PI*Q_R;
+let qteZones=0;
 function qteHUD(){
  const q=State.S.q;if(!q)return;
  const need=q.need||1,win=Fight.inZone();
@@ -162,13 +170,25 @@ function qteHUD(){
   const bar=steps.querySelector('#qPower');
   for(let i=0;i<need;i++)bar.before(document.createElement('i'));
  }
+ const zones=$('qZones');
+ if(qteZones!==q.count){
+  qteZones=q.count;zones.textContent='';
+  for(let i=0;i<q.count;i++){
+   const c=document.createElementNS('http://www.w3.org/2000/svg','circle');
+   c.setAttribute('class','q-zone');c.setAttribute('cx',50);c.setAttribute('cy',50);c.setAttribute('r',Q_R);
+   zones.appendChild(c);
+  }
+ }
+ [...zones.children].forEach((el,i)=>{
+  const c=q.zones[i]??0,len=Math.max(.001,2*q.half)*Q_C;
+  el.setAttribute('stroke-dasharray',len.toFixed(2)+' '+(Q_C-len+.6).toFixed(2));
+  el.setAttribute('stroke-dashoffset',(-(c-q.half)*Q_C).toFixed(2));
+ });
+ $('qNeedle').setAttribute('transform','rotate('+(q.turn*360).toFixed(2)+' 50 50)');
  $('qClock').style.setProperty('--left',clamp(1-State.S.age/State.S.limit));
  $('qte').dataset.state=miss?'miss':win?'in':'seek';
- $('qte').removeAttribute('data-swipe');
- $('cursor').style.top=(100*q.point)+'%';
- $('catchZone').style.height=(200*q.half)+'%';$('catchZone').style.top=(100*q.center)+'%';
  const between=q.hits>0&&q.hits<need;
- const txt=miss?q.feedback:between?'刺中了！等滑块再过绿区，再点一下':'滑块经过绿区时点击屏幕提竿';
+ const txt=miss?q.feedback:between?'刺中了！等指针再进绿区，再点一下':'指针转进绿区时点击屏幕提竿';
  if($('qCaption').textContent!==txt)$('qCaption').textContent=txt;
  const lit=q.hits;
  [...steps.children].forEach((el,i)=>el.tagName==='I'&&el.classList.toggle('hit',i<lit));

@@ -79,14 +79,20 @@ function waitFish(){
  State.S.resurface=Motion.floatDip(State.S);
  if(!(State.S.biteLeft>0))State.S.biteLeft=biteDelay();
  phase('waiting',Math.max(.12,State.S.biteLeft-APPROACH_LEAD));
- if(!State.P.total&&!State.S.tries)fx.showCue('watch','先看浮漂，出现鱼钩提示时上滑','出现鱼钩提示时上滑提竿')
+ if(!State.P.total&&!State.S.tries)fx.showCue('watch','先看浮漂，浮漂完全沉没时点水面','浮漂完全沉没时点击屏幕提竿')
 }
 function approach(){
  let id=chooseFish(State.S.castingBait),f=species[id],b=State.S.castingBait;
  const {dark,twilight}=nightMood();
- const gear=gearNow();
- const chance=(f.chance+(b===f.bait?13:0)+(b===3?20:0)+(has(0)?9:0)+gear.hook.chance+gear.float.chance)/100*(1-.20*dark)*(1+.14*twilight);
- State.S.tries++;State.S.willBite=(!State.P.total&&State.S.tries===1)||State.S.tries>=3||Math.random()<chance;
+ const gear=gearNow(),rod=rodNow();
+ State.S.tries++;
+ if(rod.bite!=null){
+  // 姜太公之杆：愿者上钩，每次试探只有约 1% 的概率真有鱼咬钩，没有保底也不吃配件加成。
+  State.S.willBite=Math.random()<rod.bite
+ }else{
+  const chance=(f.chance+(b===f.bait?13:0)+(b===3?20:0)+(has(0)?9:0)+gear.hook.chance+gear.float.chance)/100*(1-.20*dark)*(1+.14*twilight);
+  State.S.willBite=(!State.P.total&&State.S.tries===1)||State.S.tries>=3||Math.random()<chance;
+ }
  State.S.fish=makeFish(id);
  // 每次试探/咬钩随机一种漂相：真口 4 种（顿口/黑漂/送漂/走漂），假口 3 种（试饵轻顿/蹭线/杂鱼急点）。
  State.S.biteKind=pickKind(biteKinds);State.S.falseKind=pickKind(falseKinds);
@@ -102,16 +108,13 @@ function takeFloat(){
  fx.audio('plop');fx.buzz(24);
  fx.showCue('lift',icon('hook')+kind.cue,kind.cue)
 }
-// 真实钓鱼的提竿：观察浮漂后自己决定何时向上滑拉杆。
-// 四种真口共用 submerged 的提竿窗口；在等鱼/试探阶段就拉杆只会空竿。
+// 点水面提竿：只有浮漂完全沉没（submerged）时点水面才是提竿；等鱼/试探阶段点水面只是收竿。
+// 四种真口共用 submerged 的提竿窗口，随后进入抬竿动画（hook），有鱼才进环形提竿判定。
 function liftRod(){
- if(fx.inPage())return;
- const p=current();
- if(p!=='waiting'&&p!=='approach'&&p!=='submerged')return;
- const fish=p==='submerged';
- State.S.hookFish=fish;
- fx.hideToast();fx.audio('cast');fx.buzz(fish?28:16);
- phase('hook',fish?.46:.4)
+ if(fx.inPage()||current()!=='submerged')return;
+ State.S.hookFish=true;
+ fx.hideToast();fx.audio('cast');fx.buzz(28);
+ phase('hook',.46)
 }
 function releaseLine(msg){
  const stow=current()==='waiting'||current()==='approach'||current()==='hook'?
@@ -120,19 +123,28 @@ function releaseLine(msg){
  if(State.P.bait&&!State.P.stock[State.P.bait])State.P.bait=0;State.save();fx.sync();if(msg)fx.toast(msg)
 }
 // 鱼提在手里：1 分钟内不放入鱼篮，只有约千分之一的概率提前脱手；提满 1 分钟必定挣脱。
-// 正常鱼获提前 1.5 秒提示，随机挣脱时只表现鱼的挣扎。
+// 正常鱼获提前 1.5 秒提示，随机挣脱时只表现鱼的挣扎。手竿遛鱼上岸与竹竿直接钓到共用这套展示。
 const HOLD_TIME=60,SLIP_ESCAPE=1.4,STRUGGLE_LEAD=1.5;
-function land(){
- if(current()!=='fight'||State.S.stamina!==0||!State.S.finished||State.S.finishTime<.66)return;
- let f=State.S.fish;State.S.distance=0;
- let flee=Math.random()<.001;
+function presentFish(flee){
+ State.S.distance=0;
  State.S.slip=flee;
  State.S.escapeAt=flee?SLIP_ESCAPE:HOLD_TIME;
  State.S.struggleAt=Math.max(flee?.25:0,State.S.escapeAt-STRUGGLE_LEAD);
  State.S.struggled=false;
  phase('landed');fx.audio('land');fx.buzz([34,48,60]);
+ let f=State.S.fish;
  let record=!State.P.records[f.id]||State.P.records[f.id]<f.kg;
  fx.showLanded(f,record,flee);
+}
+function land(){
+ if(current()!=='fight'||State.S.stamina!==0||!State.S.finished||State.S.finishTime<.66)return;
+ presentFish(Math.random()<.001);
+}
+// 姜太公之杆：环形 QTE 命中后直接把鱼提上岸（不经过遛鱼/线轮）。
+function landDirect(){
+ if(current()!=='bite'||!State.S.fish)return;
+ State.S.q=null;
+ presentFish(Math.random()<.001);
 }
 // 大鱼试钓场或稀有/传说鱼入篮时，按顺序送一件高级专用件（浮漂→钩→线杯→摩擦片）；集齐后不再掉。
 function rareDrop(f){
@@ -198,7 +210,7 @@ function tick(dt){
  }
  if(current()==='bite')fx.fight().moveQTE(dt);
  if(current()==='hook'&&State.S.age>=State.S.limit){
-  // 拉杆动画结束：真口进入提竿 QTE（点击屏幕），空竿只是把竿收回来。
+  // 抬竿动画结束：有鱼进入环形提竿判定，没鱼只是把竿收回来。
   if(State.S.hookFish)fx.fight().beginBite();
   else{releaseLine();fx.toast(icon('hook')+'空竿，没鱼',1500)}
   return
@@ -216,6 +228,6 @@ function tick(dt){
  case 'bite':fx.fight().missBite('没钩稳，等下一口');break;
  }
 }
-return {resetState,enter,phase,weather,fishPool,chooseFish,makeFish,cast,waitFish,approach,takeFloat,liftRod,releaseLine,land,keep,encounter,tick,biteDelay,
+return {resetState,enter,phase,weather,fishPool,chooseFish,makeFish,cast,waitFish,approach,takeFloat,liftRod,releaseLine,land,landDirect,keep,encounter,tick,biteDelay,
  get didCast(){return didCast}};
 }

@@ -138,15 +138,27 @@ p{line-height:1.65;color:#a9c0b8;font-size:14px;margin:6px 0 12px}
 #hud[data-phase=bite] #deck #hudDrag{opacity:.45;pointer-events:none}
 #hud:is([data-phase=bite],[data-phase=hook],[data-phase=fight],[data-phase=approach],[data-phase=submerged]) #top{display:none}
 #qte,#advice{position:absolute;left:50%;font-weight:700;transform:translateX(-50%);white-space:nowrap}
-#qte{top:40%;height:25%;width:clamp(23px,6.4cqw,29px)}
-.q-lane{position:absolute;inset:0 23%;background:linear-gradient(transparent,#092e3ed9 7%,#092e3ed9 93%,transparent)}
-.q-lane:before{content:"";position:absolute;inset:4% 35%;background:repeating-linear-gradient(#f0fcf88f 0 2px,transparent 2px 10%)}
-#catchZone{position:absolute;inset-inline:-26%;background:#34cc91;transform:translateY(-50%);box-shadow:0 0 12px #5efdb987}
-#cursor{position:absolute;transform:translate(-50%,-50%);background:linear-gradient(#fff3ab,#ffae35);filter:drop-shadow(0 2px 3px #042834d6);height:10px;width:325%;left:50%;clip-path:polygon(0 50%,15% 0,85% 0,100% 50%,85% 100%,15% 100%)}
-#qte[data-state=in] #catchZone{background:#66eebb}
+/* 环形提竿判定：深墨圆环配细金刻度与内圈金线，金色指针绕圈顺时针转；绿色弧段由 qteHUD 写入 dash 位置。 */
+#qte{top:37%;width:clamp(140px,39cqw,180px);aspect-ratio:1}
+.q-ring{position:absolute;inset:0;filter:drop-shadow(0 4px 10px #02161eb3);transition:filter .12s}
+.q-ring svg{display:block;width:100%;height:100%;overflow:visible}
+.q-rim{fill:none;stroke:#d8b878;stroke-width:.55;opacity:.5}
+.q-rim.in{opacity:.3}
+.q-ticks{fill:none;stroke:#d8b878;stroke-width:.5;stroke-dasharray:.42 3.58;opacity:.34}
+.q-bed{fill:none;stroke:#e2c98f59;stroke-width:12.8}
+.q-track{fill:none;stroke:#082633f2;stroke-width:11}
+.q-zone{fill:none;stroke:#34cc91;stroke-width:11;filter:drop-shadow(0 0 1.4px #5efdb9cc)}
+.q-tail{fill:none;stroke:#fff3ab;stroke-width:1.25;stroke-linecap:round;opacity:.78}
+.q-tip{fill:url(#qGold);stroke:#3a2408;stroke-width:.85;stroke-linejoin:round;filter:drop-shadow(0 1px 2px #02161ed9)}
+#qte[data-state=in] .q-zone{stroke:#66eebb;filter:drop-shadow(0 0 2.6px #8dffd0e6)}
+#qte[data-state=in] .q-ring{filter:drop-shadow(0 0 9px #4fe3a55c)}
+#qte[data-state=in] .q-tip{fill:#fff7c9}
+#qte[data-state=miss] .q-tip{fill:#ff9a6e}
+#qte[data-state=miss] .q-ring{filter:drop-shadow(0 0 9px #ff6a3d5c)}
+#qte[data-state=miss] .q-zone{stroke:#ffab7e}
 #qCaption,#advice{font-size:clamp(14px,3.95cqw,18px);line-height:1.4;letter-spacing:.035em;padding:.48em .7em}
 #qCaption,#qSteps{position:absolute;left:50%;transform:translateX(-50%)}
-#qCaption{top:calc(100% + 4.5cqh)}
+#qCaption{top:calc(100% + 5.2cqh)}
 #qSteps{display:flex;align-items:center;gap:6px;top:calc(100% + 1.8cqh)}
 #qSteps i{display:block;width:22px;height:5px;background:#10333bba}
 #qSteps>i.hit{background:#ffcd63;box-shadow:0 0 6px #ffc568af}
@@ -178,8 +190,8 @@ p{line-height:1.65;color:#a9c0b8;font-size:14px;margin:6px 0 12px}
 #landed .values[data-size="2"] b{color:#ffdb80}
 @media(max-height:660px){
  #advice{padding-block:.22em}
- #qte{top:39%}
- #qCaption{top:calc(100% + 29px)}
+ #qte{top:33%}
+ #qCaption{top:calc(100% + 26px)}
 }
 
 

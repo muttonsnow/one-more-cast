@@ -86,10 +86,21 @@ function boot(save) {
   const { run } = boot(null);
   const res = run(`(() => {
     const out = {};
+    // 默认钓竿是姜太公之杆（竹竿）：没有线轮、不能装配件，gearNow 一律回退基础件
+    out.rod0 = { key: rodNow().key, name: rodNow().name, reel: rodNow().reel, rig: rodNow().rig, bite: rodNow().bite };
+    out.bambooGear = ['float', 'hook', 'spool', 'pad'].map(s => gearNow()[s].name);
+    State.P.rod = 'hand';
+    out.handRod = { key: rodNow().key, name: rodNow().name, reel: rodNow().reel, rig: rodNow().rig };
     const g = () => ['float', 'hook', 'spool', 'pad'].map(s => gearNow()[s].name);
     out.blank = g();
     State.P.gear = { float: 'hookA', hook: 'nope', spool: 'spoolC', pad: undefined };
     out.bad = g();
+    // 竹竿拿着时手竿四件仍保留在存档里：handGear() 能看到，gearNow() 忽略
+    State.P.gear = { float: 'floatA', hook: 'hookB', spool: 'spoolC', pad: 'padC' };
+    State.P.rod = 'bamboo';
+    out.bambooIgnore = { now: g(), hand: ['float', 'hook', 'spool', 'pad'].map(s => handGear()[s].name), hint: rigHint(), handHint: rigHintFor(handGear()) };
+    out.unknownRod = (State.P.rod = 'nope', rodNow().key);
+    State.P.rod = 'hand';
     State.P.gear = { float: '', hook: '', spool: '', pad: '' };
     State.P.parts = ['hookA', 'padC'];
     out.owns = [ownsPart('hookA'), ownsPart('padC'), ownsPart('floatA'), ownsPart('hookB')];
@@ -114,6 +125,14 @@ function boot(save) {
     out.sndBase = gearSound();
     return out;
   })()`);
+  assert.deepEqual(res.rod0, { key: 'bamboo', name: '姜太公之杆', reel: false, rig: false, bite: .01 });
+  assert.deepEqual(res.handRod, { key: 'hand', name: '手竿', reel: true, rig: true });
+  assert.deepEqual(res.bambooGear, ['基础漂', '普通钩', '基础线杯', '基础摩擦片']);
+  assert.equal(res.unknownRod, 'bamboo', 'unknown rod ids fall back to the default bamboo rod');
+  assert.deepEqual(res.bambooIgnore.now, ['基础漂', '普通钩', '基础线杯', '基础摩擦片'], 'bamboo rod ignores mounted parts');
+  assert.deepEqual(res.bambooIgnore.hand, ['细尾灵敏漂', '中号韧钩', '粗线深杯', '碳纤硬片'], 'hand rod keeps its mounted parts');
+  assert.equal(res.bambooIgnore.hint, '姜太公之杆愿者上钩，想正常钓鱼换上手竿');
+  assert.ok(res.bambooIgnore.handHint !== res.bambooIgnore.hint);
   assert.deepEqual(res.blank, ['基础漂', '普通钩', '基础线杯', '基础摩擦片']);
   assert.deepEqual(res.bad, ['基础漂', '普通钩', '粗线深杯', '基础摩擦片']);
   assert.deepEqual(res.owns, [true, true, false, false]);
@@ -136,7 +155,9 @@ function boot(save) {
 // --- 3. pre-cast hint: only warning/conflict combos speak; balanced rigs stay silent ---
 {
   const { run } = boot(null);
-  const hint = (gear) => run(`(() => { State.P.gear = Object.assign({ float: '', hook: '', spool: '', pad: '' }, ${JSON.stringify(gear)}); return rigHint(); })()`);
+  const hint = (gear) => run(`(() => { State.P.rod = 'hand'; State.P.gear = Object.assign({ float: '', hook: '', spool: '', pad: '' }, ${JSON.stringify(gear)}); return rigHint(); })()`);
+  // 默认竹竿只给一句愿者上钩的说明，不读手竿配件
+  assert.equal(run("(() => { State.P.rod = 'bamboo'; State.P.gear = { float: 'floatC', hook: 'hookC', spool: 'spoolA', pad: 'padC' }; return rigHint(); })()"), '姜太公之杆愿者上钩，想正常钓鱼换上手竿');
   // 均衡或基础搭配保持安静，不打扰玩家
   assert.equal(hint({}), '');
   assert.equal(hint({ float: 'floatB', hook: 'hookB', spool: 'spoolB', pad: 'padB' }), '');
@@ -166,7 +187,7 @@ function boot(save) {
   assert.equal(p.coins, 321);
   assert.equal(p.total, 7);
   assert.deepEqual(p.gear, { float: '', hook: 'hookA', spool: 'spoolB', pad: '' }, 'old rod→韧线中杯, old hook→细刃小钩');
-  assert.equal('rod' in p, false);
+  assert.equal(p.rod, 'bamboo', 'old numeric rod field falls back to the default bamboo rod');
   assert.equal('hook' in p, false);
   assert.deepEqual(Array.from(p.parts), ['floatA'], 'unknown ids and base parts (tier 0) are not kept as spare parts');
   assert.equal(p.bag['麦粉'], 2);
@@ -177,18 +198,25 @@ function boot(save) {
   const b2 = boot(JSON.parse(store.lake));
   const p2 = b2.run('JSON.parse(JSON.stringify(State.P))');
   assert.deepEqual(p2.gear, p.gear);
-  // fresh save has no rod/hook fields and starts with empty gear
+  // fresh save starts on the default bamboo rod with empty hand-rod gear
   const b3 = boot(null);
-  const p3 = b3.run('State.P');
+  const p3 = b3.run('JSON.parse(JSON.stringify(State.P))');
   assert.deepEqual(p3.gear, { float: '', hook: '', spool: '', pad: '' });
   assert.equal(p3.parts.length, 0);
   assert.equal(p3.drag, 2);
-  assert.equal('rod' in p3, false);
+  assert.equal(p3.rod, 'bamboo');
+  // 新存档里把竿换成手竿并写入有效钓竿 id 时保留
+  const b5 = boot({ coins: 50, bag: {}, stock: [0, 4, 2, 1], basket: [], rod: 'hand', gear: { float: '', hook: '', spool: '', pad: '' }, parts: [], drag: 2, gridV: 2 });
+  assert.equal(b5.run('State.P.rod'), 'hand');
+  const b6 = boot({ coins: 50, bag: {}, stock: [0, 4, 2, 1], basket: [], rod: 'bogus', gear: {}, parts: [], drag: 2, gridV: 2 });
+  assert.equal(b6.run('State.P.rod'), 'bamboo', 'invalid rod id falls back to bamboo');
   // new-format save keeps equipped parts even if a part id is unknown for its slot
   const b4 = boot({ coins: 50, bag: {}, stock: [0, 4, 2, 1], basket: [], gear: { float: 'floatC', hook: 'spoolA', spool: 'spoolB' }, parts: ['padB'], drag: 2, gridV: 2 });
-  const g4 = b4.run('["float", "hook", "spool", "pad"].map(s => gearNow()[s].name)');
+  const g4 = b4.run('State.P.rod = "hand"; ["float", "hook", "spool", "pad"].map(s => gearNow()[s].name)');
   assert.deepEqual(Array.from(g4), ['粗尾夜光漂', '普通钩', '韧线中杯', '基础摩擦片'], 'wrong-slot ids fall back to the base part');
   assert.equal(b4.run("State.P.gear.float"), 'floatC');
+  // 竹竿拿着时 gearNow 忽略这些部件
+  assert.deepEqual(Array.from(b4.run('State.P.rod = "bamboo"; ["float", "hook", "spool", "pad"].map(s => gearNow()[s].name)')), ['基础漂', '普通钩', '基础线杯', '基础摩擦片']);
 }
 
 // --- 5. material sources: every species yields a crafting material from its body -------

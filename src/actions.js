@@ -10,9 +10,16 @@ function act(a,v){
  case 'stamina':State.P.showStamina=State.P.showStamina===false;State.save();openPage('settings');sync();return;
  case 'drag':{
  // 钓鱼界面底部正中的摩擦片图标：只在当前摩擦片能覆盖的档位里换下一档，立即存档并刷新图标。
+ if(!rodNow().reel)return;
  const i=nextDragIndex();
  State.P.drag=i;State.save();audio.play('tick',gearSound());dragHUD();
  const dl=dragLevels[i];toast(padDisc(gearNow().pad.look.color||'#b98a4e')+' 卸力 '+dl.name+' '+dl.cap+'%');return}
+ case 'rod':{
+ // 换竿：姜太公之杆（竹竿）不能装配件、没有线轮；手竿才有四槽装配台、线轮与摩擦片。
+ if(!rods[v]||State.P.rod===v)return;
+ State.P.rod=v;State.save();sync();
+ if(page==='bag')openPage('bag');
+ toast(v==='bamboo'?icon('bamboo')+' 换上了姜太公之杆':icon('rod')+' 换上了手竿');return}
 
  case 'keep':return keep();
  case 'travel':
