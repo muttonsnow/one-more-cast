@@ -414,3 +414,43 @@
  #panel .fieldBook .species-row summary{font-size:13px;gap:5px}
  #panel .fieldBook .size-guide small{font-size:10px}
 }
+
+/* 航图与登机票 */
+.flightCost,.airHint,.airHero strong,.airRoute,.airLine,.airNote{display:flex;align-items:center;gap:6px}
+.inlet .flightCost{position:absolute;top:0;left:0;padding:3px 7px 3px 5px;gap:3px;font:650 clamp(11px,3.1cqw,14px)/1.2 system-ui;color:#ffe09c;background:#061e29e0;clip-path:polygon(0 0,100% 0,100% 74%,91% 100%,0 100%)}
+.flightCost.low{color:#ffb199}
+.flightCost svg,.airHero svg,.airHint svg,.skyLeg svg{width:1em;height:1em;stroke:none;fill:currentColor}
+.airHint{font-size:13px;letter-spacing:.06em;color:var(--mist);justify-content:center;padding-bottom:8px}
+.airHint .cash{color:var(--gold)}
+#overlay[data-view=ticket]{background:#02151ccc}
+#panel[data-view=ticket]{width:90%;padding:0;background:linear-gradient(160deg,#184451,#0a2934 61%,#08242e);clip-path:var(--cut)}
+#panel[data-view=ticket] #menuBody{margin:0;padding:0 6% 5px}
+#panel[data-view=ticket] .x{position:absolute;right:0;top:0;width:44px;height:44px;filter:drop-shadow(0 1px 3px #051219)}
+.chartView.airHero{flex:none;clip-path:none;aspect-ratio:3;min-height:78px;max-height:19cqh}
+.airHero:before{background:linear-gradient(0deg,#061e29f5,transparent 90%),linear-gradient(225deg,#031a2373,transparent 34%)}
+.chartView.airHero strong{display:flex;font-size:clamp(17px,5cqw,23px);letter-spacing:.12em}
+.airHero strong svg{color:var(--gold);transform:rotate(-24deg)}
+.airHero small{letter-spacing:.02em;color:var(--ivory)}
+.airRoute{justify-content:space-between;padding:clamp(12px,2.4cqh,22px) 0;gap:4%}
+.airRoute>div:last-child{text-align:right}
+.airRoute b{font:700 clamp(20px,6cqw,29px)/1.2 var(--song);letter-spacing:.09em}
+.airRoute small{display:block;color:#afcec9;font-size:clamp(11px,3cqw,14px);margin-top:6px;letter-spacing:.04em}
+.skyLeg{flex:1;text-align:center;color:var(--gold)}
+.skyLeg>div{position:relative;height:24px;display:flex;align-items:center;justify-content:center;gap:6px}
+.skyLeg>div:before,.skyLeg>div:after{content:"";flex:1;border-top:1px dashed #9eb9ac88}
+.skyLeg svg{font-size:21px}
+.perforation{height:1px;margin:0 -7% 12px;background:repeating-linear-gradient(90deg,#c9d8c363 0 5px,transparent 5px 10px)}
+.airLine{justify-content:space-between;min-height:clamp(27px,4cqh,36px);color:#c5d9ce;font-size:14px}
+.airLine small{margin-left:5px;color:var(--mist)}
+.airLine .cash{color:var(--ivory);font-weight:650}
+.airBalance{border-top:1px solid var(--hair);margin-top:6px;padding-top:7px}
+.airBalance .airLine,.airBalance .cash{color:var(--gold);font-size:16px;font-weight:650}
+.airNote{font-size:clamp(13px,3.6cqw,16px);color:#b6e0ce;padding:9px 10px;gap:9px;margin:10px 0 0;line-height:1.6;background:#72dbc510}
+.airNote svg{flex:none;width:19px;height:19px}
+.airNote.caution{color:#ffc39f;background:#ff985a15}
+#panel[data-view=ticket] .wide{width:100%;margin:14px auto 0;letter-spacing:.05em}
+#panel .airCancel{width:100%;height:44px;color:var(--mist);letter-spacing:.13em;font-size:14px}
+#overlay[data-view=flight]{background:linear-gradient(transparent,#061e29eb 38% 62%,transparent);pointer-events:auto}
+#panel[data-view=flight] .skyLeg>div{display:block;border-bottom:1px dashed #dbc39888}
+#panel[data-view=flight] .skyLeg svg{position:absolute;left:0;bottom:3px;animation:departPlane 1.75s ease-in-out both}
+@keyframes departPlane{0%{transform:rotate(-19deg)}50%{transform:translateY(-13px)}100%{left:calc(100% - 1em);transform:rotate(12deg)}}

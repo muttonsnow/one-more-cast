@@ -67,7 +67,7 @@ function sync(){
  const tag=(a,caption,svg)=>`<button data-act="${a}" aria-label="${caption}">${svg}</button>`;
  if(State.E.kind===1||b===3)tags.push(tag('map','有巡查风险',icon('shield')));
  if(State.E.kind===2)tags.push(tag('map','每分钟 5 币',icon('clock')+cash('−5')));
- if(State.E.kind===3)tags.push(tag('map','大鱼试钓场 · 只出大型鱼',icon('weight')));
+ if(State.E.kind===3)tags.push(tag('map','大鱼试钓场 · 鱼获不可售',icon('weight')));
  if(State.E.caught||State.E.perks.length)tags.push(tag('traits','鱼汛 '+State.E.caught%3+'/3，强化 '+State.E.perks.length,
    icon('fish')+`<span class="pips">${[0,1,2].map(i=>`<i class="${i<State.E.caught%3?'on':''}"></i>`).join('')}</span>`+(State.E.perks.length?icon('spark')+State.E.perks.length:'')));
  $('conditions').innerHTML=tags.join('');
@@ -163,7 +163,7 @@ function showLanded(f,record,flee){
  $('landed').removeAttribute('data-struggle');
  $('landed').innerHTML=`<div class="title"><div class="stars" role="img" aria-label="${rarity[sp.rarity]}">${icon('star').repeat(sp.rarity+1)}</div>
  <h1>${sp.name}</h1>${record&&!flee?'<div class="record">'+icon('trophy')+'新纪录</div>':''}</div>
- <div class="stats"><p class="holdWarn" aria-live="polite">${flee?'':'快入篮，鱼要跑了！'}</p><div class="values" data-size="${bodyTier(f)}"><b>${bodyLabel(f)}</b><span aria-label="重量 ${f.kg} 千克">${f.kg.toFixed(2)} <small>kg</small></span><span aria-label="预计售价 ${f.price} 币">${cash(f.price)}</span></div>
+ <div class="stats"><p class="holdWarn" aria-live="polite">${flee?'':'快入篮，鱼要跑了！'}</p><div class="values" data-size="${bodyTier(f)}"><b>${bodyLabel(f)}</b><span aria-label="重量 ${f.kg} 千克">${f.kg.toFixed(2)} <small>kg</small></span>${State.E.kind===3?'<span>试钓 · 不可售</span>':`<span aria-label="预计售价 ${f.price} 币">${cash(f.price)}</span>`}</div>
  <button class="primary hot" data-act="keep" aria-label="放入鱼篮" ${flee?'disabled':''}>${flee?icon('waves'):icon('stash')+'放入鱼篮'}</button></div>`
 }
 function showEscape(){

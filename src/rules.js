@@ -33,9 +33,9 @@ function resetState(aim=0){
  Object.assign(State.S,{phase:'ready',age:0,aim,target:aim,fx:.5,dir:1,fish:null,distance:9,initial:9,tension:0,tries:0,limit:0,biteLeft:0,biteWait:0,biteAt:0,castingBait:0,feedAge:1,feedForce:0,follow:0,chased:false,hookFish:false});
 }
 function enter(kind,seed=randomSeed(),region=-1){
- if(kind===3||!waters[region])region=-1;
+ if(!waters[region])region=-1;
  let season=cnSeason();
- State.E={seed,season,kind,region,site:waters[region]?.site||spots[kind][seed%5],cloud:0,rain:0,weather:'晴',played:0,nextCheck:15,nextFee:60,caught:0,perks:[],poor:kind===2&&seeded(seed+11)<.09,depth:(1.6+seeded(seed+55)*4.7).toFixed(1)};
+ State.E={seed,season,kind,region,site:waters[region]?.site||(kind===0?'旧日湖':spots[kind][seed%5]),cloud:0,rain:0,weather:'晴',played:0,nextCheck:15,nextFee:60,caught:0,perks:[],poor:kind===2&&seeded(seed+11)<.09,depth:(1.6+seeded(seed+55)*4.7).toFixed(1)};
  resetState();fx.refreshBack();fx.sync();
 }
 function phase(p,limit=0){
@@ -192,7 +192,7 @@ function rareDrop(f){
 }
 function keep(){
  if(current()!=='landed'||State.S.slip)return;
- let f=State.S.fish;State.P.records[f.id]=Math.max(State.P.records[f.id]||0,f.kg);State.P.basket.unshift(f);State.P.total++;State.E.caught++;
+ let f=State.S.fish;State.P.records[f.id]=Math.max(State.P.records[f.id]||0,f.kg);State.P.basket.unshift(State.E.kind===3?{...f,trial:true}:f);State.P.total++;State.E.caught++;
  const got=rareDrop(f);
  releaseLine();
  const offer=State.E.caught%3===0&&State.E.perks.length<traits.length;

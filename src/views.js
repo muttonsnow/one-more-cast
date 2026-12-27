@@ -79,16 +79,55 @@ function paintCharts(panel,previous){
 function chartIds(region){
  return waters[region]?.ids||[0,1,2,3,4,5,6,7]
 }
+const planeMark='<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" stroke="none"><path d="M2 4.5h2l3.4 5 4.1-.3L7 1h3l7.1 8 4 .5q3 2.5 0 5l-4 .5-7.1 8H7l4.5-8.2-4.1-.3-3.4 5H2L3.6 12Z"/></svg>';
+const fareNumber=n=>n.toLocaleString('en-US');
+function routeStrip(trip){
+ const end=a=>'<div><b>'+a.site+'</b><small>'+a.code+' · '+a.city+'</small></div>';
+ return '<div class="airRoute">'+end(trip.origin)+'<div class="skyLeg"><div>'+planeMark+'</div><small>'+
+  (trip.transfer?'厦门中转':trip.to===-1?'返程':'单程')+'</small></div>'+end(trip.dest)+'</div>'
+}
+function boardingPass(trip){
+ const {origin,dest,fare,gate,coins,after,reserve,missing,short,transfer}=trip;
+ const line=(name,value)=>'<div class="airLine"><span>'+name+'</span>'+cash(fareNumber(value))+'</div>';
+ const amount=transfer?fareNumber(origin.fare)+' + '+fareNumber(dest.fare):'';
+ const fareLabel=transfer?'机票 <small>'+amount+'</small>':'单程机票';
+ const cost=line(fareLabel,fare)+(gate?line('钓场门票',gate):'');
+ let note='',label='确认购票';
+ if(short){
+  note='还差 '+fareNumber(short)+' 金币，先在当地卖鱼。'+(reserve?'<br>另留 '+fareNumber(reserve)+' 金币买回程票。':'');
+  label='金币不足'
+ }else if(reserve){
+  note='记得留 '+fareNumber(reserve)+' 金币买回程票。';
+  if(missing){
+   note+='<br>还差 '+fareNumber(missing)+'，赚够才能回家。';
+   label='仍要出发'
+  }
+ }else label='确认返程';
+ const alert=short||missing;
+ return routeStrip(trip)+'<div class="perforation"></div>'+
+  line('当前余额',coins)+cost+(short?'':'<div class="airBalance">'+line('抵达后剩余',after)+'</div>')+
+  (note?'<div role="status" class="airNote'+(alert?' caution':'')+'">'+icon(alert?'warn':'rewind')+'<span>'+note+'</span></div>':'')+
+  button('board',label+(short?'':cash(fareNumber(trip.total))),'wide', '',!!short)+
+  button('itinerary','返回航图','airCancel')
+}
+function airHeader(trip){
+ return '<div class="chartView airHero"><canvas width="640" height="248" data-chart="'+trip.to+'" aria-hidden="true"></canvas>'+
+  '<div><strong>'+planeMark+' 环球垂钓航空</strong><small>'+['野钓区','保护区','收费钓场'][trip.kind]+
+  (trip.kind===2?' · 每分钟 5 币':trip.kind===1?' · 巡查没收钓具、鱼获，罚 35 币':'')+'</small></div></div>'
+}
+
 function waterPicker(current,book){
  const zone=waters[current],act=book?'browse':'zone';
  function cell(i){
   const v=waters[i],site=v?.site||'旧日湖',name=v?.name||'经典钓场',here=State.E.region===i;
+  const trip=book||here?null:Travel.quote(State.E.region,i,0,State.P.coins);
+  const price=trip?'<b class="flightCost'+(trip.short?' low':'')+'">'+planeMark+fareNumber(trip.fare)+'</b>':'';
   const count=book?chartIds(i).filter(id=>State.P.records[id]).length:0;
   const tally=book?'<small>'+count+'/'+chartIds(i).length+'</small>':'';
-  return `<button class="inlet" data-act="${act}" data-v="${i}" aria-pressed="${i===current}" aria-label="${site}，${name}${here?'，当前钓点':''}${book?'，已收集 '+count+' 种':''}">
+  return `<button class="inlet" data-act="${act}" data-v="${i}" aria-pressed="${i===current}" aria-label="${site}，${name}${here?'，当前钓点':''}${trip?'，机票 '+trip.fare+' 币':''}${book?'，已收集 '+count+' 种':''}">
    <canvas width="240" height="164" data-chart="${i}" aria-hidden="true"></canvas>
    ${here?'<i>'+icon('pin')+'</i>':''}${i===current?'<em>'+icon('check')+'</em>':''}
-   <span>${site}${tally}</span></button>`
+   ${price}<span>${site}${tally}</span></button>`
  }
  const group=(start,label,symbol)=>'<section class="chartCoast"><h3>'+icon(symbol)+label+'</h3>'+
    waters.slice(start,start+6).map((_,j)=>cell(start+j)).join('')+'</section>';
@@ -108,18 +147,20 @@ function waterPicker(current,book){
    chartIds(current).map(i=>smallFish(i)).join('')+'</span></div></div></div><div class="chartTale">'+tale+'</div>'
 }
 function mapContent(region){
- const zone=waters[region],modes=[
-  ['野钓区',zone?.range||'经典鱼种','出发'],
+ const away=region!==State.E.region,zone=waters[region],modes=[
+  ['野钓区',zone?.range||'经典鱼种',away?'看机票':'出发'],
   ['保护区','巡查没收钓具、鱼获 · 罚 35 币',icon('warn')+' 前往'],
   ['收费钓场','每分钟 5 币 · 偶有空塘',cash(15)],
-  ['大鱼试钓场','全水域 · 仅大型鱼','试钓']
+  ['大鱼试钓场','本地试钓 · 鱼获不可售','试钓']
  ];
- const rows=modes.map(([name,sub,label],i)=>{
+ const rows=modes.slice(0,away?3:4).map(([name,sub,label],i)=>{
   const price=i===2?'入场 15 币，':'';
   return button('travel','<i>'+siteBadge(i)+'</i><span><strong>'+name+'</strong><small>'+sub+'</small></span><b>'+label+'</b>',
-   'chartTrip trip'+i,i,i===2&&State.P.coins<15,'进入'+name+'，'+price+sub)
+   'chartTrip trip'+i,i,!away&&i===2&&State.P.coins<15,'进入'+name+'，'+price+sub)
  }).join('');
- return '<div class="chartMap">'+waterPicker(region,false)+'<div class="chartRoutes">'+rows+'</div>'+
+ const trip=away&&Travel.quote(State.E.region,region,0,State.P.coins);
+ const flight=trip?'<div class="airHint">'+planeMark+(trip.transfer?'经厦门中转':trip.to===-1?'返回旧日湖':'单程机票')+cash(fareNumber(trip.fare))+'</div>':'';
+ return '<div class="chartMap">'+waterPicker(region,false)+flight+'<div class="chartRoutes">'+rows+'</div>'+
   (State.E.perks.length?'<div class="chartReset">'+icon('spark')+' 换点重置强化</div>':'')+'</div>'
 }
 function bookContent(region){
@@ -145,6 +186,8 @@ function pageView(kind,arg,state){
  let title='',html='',coins=true,back='';
  const region=Number.isInteger(arg)?arg:State.E.region;
  switch(kind){
+ case 'ticket':title='机票';coins=false;html=boardingPass(arg);break;
+ case 'flight':title='飞往'+arg.dest.site;coins=false;html=routeStrip(arg);break;
  case 'map':
  title='航图';html=mapContent(region);break;
  case 'bag':
@@ -204,6 +247,7 @@ function gameGuide(){
  ['leftRight','控竿','跟着竿尖的箭头左右拖，亮绿时稳住。顶部轨道可在设置里关闭。','← →'],
  ['reel','收放线','沿线轮顺时针收线，逆时针放线。鱼蓄力时先停，猛冲时放线。鱼不再挣扎后持续收线。','D / A'],
  ['gear','装配','点背包里的手竿换配件。断线或断钩只损失对应配件。点摩擦片调卸力。'],
+ ['pin','出行','跨区需买单程票，返程同价。外区之间经厦门中转。记得留足回程票钱。'],
  ['fish','鱼获','在鱼篮里出售或拆解。每收下 3 条鱼可选一次强化，换钓点后重置。']
  ];
  return '<div class="logbook">'+rows.map(([s,title,tip,key])=>'<details><summary>'+icon(s)+title+(key?'<kbd>'+key+'</kbd>':'')+icon('down')+'</summary><p>'+tip+'</p></details>').join('')+

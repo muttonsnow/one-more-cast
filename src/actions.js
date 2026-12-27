@@ -1,6 +1,7 @@
 // actions.js — 菜单按钮动作的分发（act）与业务操作：购买、装备、制作配件、出售、拆解、传送、制饵。
 // 只在这里修改金币、背包与库存；视图在 views.js，路由在 menus.js。
 function act(a,v){
+ if(page==='flight')return;
  let i=Number(v);
  switch(a){
  case 'study':return previewBody(i);
@@ -25,11 +26,21 @@ function act(a,v){
  case 'zone':openPage('map',i);return;
  case 'browse':openPage('book',i);$('menuBody').scrollTop=0;return;
  case 'travel':{
- const region=page==='map'&&Number.isInteger(pageArg)?pageArg:State.E.region;
- if(i===2&&State.P.coins<15)return;
- if(i===2)State.P.coins-=15;
- if(i!==3)State.P.region=region;
- State.save();closePage();enter(i,undefined,region);toast(icon('pin')+' '+State.E.site);return}
+  if(page&&page!=='map')return;
+  const region=Number.isInteger(pageArg)&&page==='map'?pageArg:State.E.region;
+  const trip=Travel.quote(State.E.region,region,i,State.P.coins);
+  if(!trip)return;
+  if(trip.flight)return openPage('ticket',trip);
+  if(!trip.short)return depart(trip);
+  return}
+ case 'itinerary':if(page==='ticket')openPage('map',pageArg.to);return;
+ case 'board':{
+  if(page!=='ticket'||pageArg.from!==State.E.region)return;
+  const trip=Travel.quote(State.E.region,pageArg.to,pageArg.kind,State.P.coins);
+  if(!trip||!trip.flight)return;
+  if(trip.short||trip.coins!==pageArg.coins||trip.total!==pageArg.total)return openPage('ticket',trip);
+  return depart(trip)}
+
  case 'craft':return openPage('craft',i);
  case 'inspect':if(page==='shop'&&shopGoods[i]){selected=i;openPage('shop')}return;
  case 'workshop':if(page==='craft'){workshop=i;openPage('craft');$('menuBody').scrollTop=0}return;
@@ -50,7 +61,12 @@ function act(a,v){
  case 'equip':if(!i||State.P.stock[i]){State.P.bait=i;State.save();closePage();toast(baitIcon(i)+icon('check'))}return;
  case 'pick':if(page==='offer'&&offers.includes(i)&&!has(i)){State.E.perks.push(i);page='';closePage();toast(icon('spark')+' '+traits[i][0])}return;
  case 'sell':case 'sellAll':{
- let value=(a==='sell'?State.P.basket.splice(i,1):State.P.basket.splice(0)).reduce((s,f)=>s+f.price,0);
+ const fish=State.P.basket;
+ if(a==='sell'&&(!fish[i]||fish[i].trial))return;
+ const sold=a==='sell'?fish.splice(i,1):fish.filter(f=>!f.trial);
+ if(!sold.length)return;
+ if(a==='sellAll')State.P.basket=fish.filter(f=>f.trial);
+ const value=sold.reduce((s,f)=>s+f.price,0);
  State.P.coins+=value;State.save();sync();openPage('basket');toast(cash('+'+value));return}
  case 'split':return openPage('split',i);
  case 'salvage':{
@@ -69,3 +85,18 @@ function act(a,v){
  default:openPage(a)
  }
 }
+
+// 先把目的地和新余额一次写入存档。即使转场时刷新，也不会重扣或免费回家。
+function depart(trip){
+ State.P.coins=trip.after;State.P.region=trip.to;
+ State.save();closePage();enter(trip.kind,undefined,trip.to);
+ if(!trip.flight||matchMedia('(prefers-reduced-motion: reduce)').matches){
+  toast(icon('pin')+' '+State.E.site);return
+ }
+ openPage('flight',trip);
+ setTimeout(()=>{
+  if(page!=='flight'||pageArg!==trip)return;
+  closePage();toast(icon('pin')+' 抵达'+trip.dest.site)
+ },1850)
+}
+

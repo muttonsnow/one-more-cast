@@ -139,12 +139,13 @@ function mountStorage(fish){
  const {cols,rows}=board;
  const nav=(id,label,aria)=>'<button id="'+id+'" aria-label="'+aria+'">'+label+'</button>';
  const basket=fish?State.P.basket:[];
- const total=basket.reduce((sum,f)=>sum+f.price,0);
+ const sellable=basket.filter(f=>!f.trial),sellLabel=sellable.length===basket.length?'全部出售':'卖出非试钓鱼';
+ const total=sellable.reduce((sum,f)=>sum+f.price,0);
  const weight=basket.reduce((sum,f)=>sum+f.kg,0);
  const loadout=fish?icon('fish')+basket.length+' / 32':icon('pack')+board.items.length+' 件';
  const resting=fish?
    (basket.length?`<span class="caseWeight">${icon('weight')}${weight.toFixed(2)} kg</span>
-    <button class="popAct hot" data-act="sellAll" aria-label="全部出售，共 ${total} 币">全部出售 ${cash(total)}</button>`:''):
+    ${sellable.length?`<button class="popAct hot" data-act="sellAll" aria-label="${sellLabel}，共 ${total} 币">${sellLabel} ${cash(total)}</button>`:'<span>试钓鱼可拆解</span>'}`:''):
    `<button data-op="currentRod" aria-label="查看当前钓竿">${icon(rodNow().reel?'rod':'bamboo')}${rodNow().reel?'手竿':'姜太公之杆'}</button>
     <button data-act="bait" data-v="" aria-label="更换鱼饵">${baitIcon(State.P.bait)}${baitNames[State.P.bait]}${icon('arrow')}</button>`;
  host.innerHTML=`<div class="caseTools">
@@ -231,8 +232,8 @@ function mountStorage(fish){
   if(fish){
    const f=basket[a.i],sp=species[f.id];
    return `<div class="pop-head"><strong>${sp.name}</strong>${grade(sp.rarity)}</div>
-    <small class="pop-meta">${bodyLabel(f)} · ${f.kg.toFixed(2)} kg</small>
-    <div class="pop-acts">${rotBtn(a)}<button class="popAct" data-act="split" data-v="${a.i}" aria-label="拆解${a.name}">${icon('split')}拆解</button><button class="popAct hot" data-act="sell" data-v="${a.i}" aria-label="出售${a.name}，${f.price} 币">出售 ${cash(f.price)}</button></div>`
+    <small class="pop-meta">${bodyLabel(f)} · ${f.kg.toFixed(2)} kg${f.trial?' · 试钓不可售':''}</small>
+    <div class="pop-acts">${rotBtn(a)}<button class="popAct" data-act="split" data-v="${a.i}" aria-label="拆解${a.name}">${icon('split')}拆解</button>${f.trial?'':`<button class="popAct hot" data-act="sell" data-v="${a.i}" aria-label="出售${a.name}，${f.price} 币">出售 ${cash(f.price)}</button>`}</div>`
   }
   if(a.type==='tool')return a.key==='bamboo'?bambooHTML(a):rigHTML(a);
   if(a.type.startsWith('part')&&parts[a.key])return partCard(parts[a.key],'spare',parts[a.key].slot);

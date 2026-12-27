@@ -86,10 +86,11 @@ function openPage(kind,arg){
  // 在同一页选别的水域时，复用已画好的小图。离开页面后随 DOM 一并释放。
  const previous=new Map();
  if(prev===kind&&(kind==='book'||kind==='map'))panel.querySelectorAll('.chartList[data-painted] canvas[data-chart]').forEach(cv=>previous.set(cv.dataset.chart,cv));
- panel.innerHTML=head+'<div id="menuBody">'+html+'</div>';
+ const top=kind==='ticket'?airHeader(arg)+exitBtn:kind==='flight'?'':head;
+ panel.innerHTML=top+'<div id="menuBody">'+html+'</div>';
  if(prevKey!==kind||prev!==kind)panel.animate?.([{opacity:.3,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:175,easing:'ease-out'});
  panel.querySelectorAll('[data-fish]').forEach(paintPreview);
- if(kind==='map'||kind==='book')paintCharts(panel,previous);
+ if(kind==='map'||kind==='book'||kind==='ticket')paintCharts(panel,previous);
  if(kind==='basket'||kind==='bag')mountStorage(kind==='basket');
  if(kind==='craft'&&$('bowl'))bindBowl();
  $('menuBody').scrollTop=prev===kind?old:0

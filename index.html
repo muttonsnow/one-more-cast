@@ -772,6 +772,46 @@ button.choice.perk{clip-path:var(--cut);background:linear-gradient(100deg,#29605
  #panel .fieldBook .species-row summary{font-size:13px;gap:5px}
  #panel .fieldBook .size-guide small{font-size:10px}
 }
+
+/* 航图与登机票 */
+.flightCost,.airHint,.airHero strong,.airRoute,.airLine,.airNote{display:flex;align-items:center;gap:6px}
+.inlet .flightCost{position:absolute;top:0;left:0;padding:3px 7px 3px 5px;gap:3px;font:650 clamp(11px,3.1cqw,14px)/1.2 system-ui;color:#ffe09c;background:#061e29e0;clip-path:polygon(0 0,100% 0,100% 74%,91% 100%,0 100%)}
+.flightCost.low{color:#ffb199}
+.flightCost svg,.airHero svg,.airHint svg,.skyLeg svg{width:1em;height:1em;stroke:none;fill:currentColor}
+.airHint{font-size:13px;letter-spacing:.06em;color:var(--mist);justify-content:center;padding-bottom:8px}
+.airHint .cash{color:var(--gold)}
+#overlay[data-view=ticket]{background:#02151ccc}
+#panel[data-view=ticket]{width:90%;padding:0;background:linear-gradient(160deg,#184451,#0a2934 61%,#08242e);clip-path:var(--cut)}
+#panel[data-view=ticket] #menuBody{margin:0;padding:0 6% 5px}
+#panel[data-view=ticket] .x{position:absolute;right:0;top:0;width:44px;height:44px;filter:drop-shadow(0 1px 3px #051219)}
+.chartView.airHero{flex:none;clip-path:none;aspect-ratio:3;min-height:78px;max-height:19cqh}
+.airHero:before{background:linear-gradient(0deg,#061e29f5,transparent 90%),linear-gradient(225deg,#031a2373,transparent 34%)}
+.chartView.airHero strong{display:flex;font-size:clamp(17px,5cqw,23px);letter-spacing:.12em}
+.airHero strong svg{color:var(--gold);transform:rotate(-24deg)}
+.airHero small{letter-spacing:.02em;color:var(--ivory)}
+.airRoute{justify-content:space-between;padding:clamp(12px,2.4cqh,22px) 0;gap:4%}
+.airRoute>div:last-child{text-align:right}
+.airRoute b{font:700 clamp(20px,6cqw,29px)/1.2 var(--song);letter-spacing:.09em}
+.airRoute small{display:block;color:#afcec9;font-size:clamp(11px,3cqw,14px);margin-top:6px;letter-spacing:.04em}
+.skyLeg{flex:1;text-align:center;color:var(--gold)}
+.skyLeg>div{position:relative;height:24px;display:flex;align-items:center;justify-content:center;gap:6px}
+.skyLeg>div:before,.skyLeg>div:after{content:"";flex:1;border-top:1px dashed #9eb9ac88}
+.skyLeg svg{font-size:21px}
+.perforation{height:1px;margin:0 -7% 12px;background:repeating-linear-gradient(90deg,#c9d8c363 0 5px,transparent 5px 10px)}
+.airLine{justify-content:space-between;min-height:clamp(27px,4cqh,36px);color:#c5d9ce;font-size:14px}
+.airLine small{margin-left:5px;color:var(--mist)}
+.airLine .cash{color:var(--ivory);font-weight:650}
+.airBalance{border-top:1px solid var(--hair);margin-top:6px;padding-top:7px}
+.airBalance .airLine,.airBalance .cash{color:var(--gold);font-size:16px;font-weight:650}
+.airNote{font-size:clamp(13px,3.6cqw,16px);color:#b6e0ce;padding:9px 10px;gap:9px;margin:10px 0 0;line-height:1.6;background:#72dbc510}
+.airNote svg{flex:none;width:19px;height:19px}
+.airNote.caution{color:#ffc39f;background:#ff985a15}
+#panel[data-view=ticket] .wide{width:100%;margin:14px auto 0;letter-spacing:.05em}
+#panel .airCancel{width:100%;height:44px;color:var(--mist);letter-spacing:.13em;font-size:14px}
+#overlay[data-view=flight]{background:linear-gradient(transparent,#061e29eb 38% 62%,transparent);pointer-events:auto}
+#panel[data-view=flight] .skyLeg>div{display:block;border-bottom:1px dashed #dbc39888}
+#panel[data-view=flight] .skyLeg svg{position:absolute;left:0;bottom:3px;animation:departPlane 1.75s ease-in-out both}
+@keyframes departPlane{0%{transform:rotate(-19deg)}50%{transform:translateY(-13px)}100%{left:calc(100% - 1em);transform:rotate(12deg)}}
 </style>
 </head>
 <body>
@@ -3287,7 +3327,7 @@ return {
 const State = (() => {
  // rod 存当前拿着的钓竿 id（默认姜太公之杆）；gear 存手竿四个槽位装着的部件 id（空串=基础件兜底）；parts 是背包里备用的部件 id 列表。
  const blank = () => ({
-  coins: 100, stock: [0, 4, 2, 1], bait: 0,
+  coins: 100, region: -1, stock: [0, 4, 2, 1], bait: 0,
   bag: { '麦粉': 3, '玉米粉': 2, '虾粉': 1, '秘制香料': 0, '韧线纤维': 0, '润滑油': 0, '鱼骨': 0, '羽毛': 0, '软木': 0 },
   drag: 2, rod: rodDefault, gear: { float: '', hook: '', spool: '', pad: '' }, parts: [],
   basket: [], records: {}, total: 0, muted: false, showStamina: true, gridV: 2
@@ -3338,6 +3378,42 @@ const State = (() => {
   current: () => store.S.phase,
  };
 })();
+
+;
+// travel
+// 航线价格为固定游戏币。水域按名称匹配，旧日湖（-1）是厦门中转站。
+const Travel = (() => {
+ const home={site:'旧日湖',city:'厦门',code:'XMN',fare:0};
+ const routes={
+  欠饵湖:['北京','PEK',1400],眨眼湾:['洛杉矶','LAX',7300],
+  梦游渡:['曼谷','BKK',1500],晒鳞潭:['内罗毕','NBO',7000],
+  吞舟河:['圣保罗','GRU',13800],倒悬滩:['悉尼','SYD',5000],
+  挠痒礁:['巴厘岛','DPS',2900],打盹岛:['夏威夷','HNL',3900],
+  多嘴港:['罗马','FCO',6200],招手岬:['东京','HND',3800],
+  退货湾:['奥克兰','AKL',5500],冻醒洋:['冰岛','KEF',4800]
+ };
+ function airport(region){
+  if(region===-1)return home;
+  const site=Number.isInteger(region)&&waters[region]?.site;
+  if(!site||!routes[site])return null;
+  const [city,code,fare]=routes[site];
+  return {site,city,code,fare}
+ }
+ // 预览、确认和扣款共用报价。返程提醒只计算落地余额，不预扣或锁定金币。
+ function quote(from,to,kind,coins){
+  const origin=airport(from),dest=airport(to);
+  if(!origin||!dest||![0,1,2,3].includes(kind)||!Number.isSafeInteger(coins)||coins<0)return null;
+  const flight=from!==to;
+  if(flight&&kind===3)return null;
+  const fare=flight?origin.fare+dest.fare:0,gate=kind===2?15:0;
+  const total=fare+gate,after=coins-total;
+  return {from,to,kind,origin,dest,flight,transfer:flight&&from!==-1&&to!==-1,
+   fare,gate,total,after,coins,short:Math.max(0,-after),reserve:dest.fare,
+   missing:Math.max(0,dest.fare-after)}
+ }
+ return {airport,quote}
+})();
+
 
 ;
 // art
@@ -4244,9 +4320,9 @@ function resetState(aim=0){
  Object.assign(State.S,{phase:'ready',age:0,aim,target:aim,fx:.5,dir:1,fish:null,distance:9,initial:9,tension:0,tries:0,limit:0,biteLeft:0,biteWait:0,biteAt:0,castingBait:0,feedAge:1,feedForce:0,follow:0,chased:false,hookFish:false});
 }
 function enter(kind,seed=randomSeed(),region=-1){
- if(kind===3||!waters[region])region=-1;
+ if(!waters[region])region=-1;
  let season=cnSeason();
- State.E={seed,season,kind,region,site:waters[region]?.site||spots[kind][seed%5],cloud:0,rain:0,weather:'晴',played:0,nextCheck:15,nextFee:60,caught:0,perks:[],poor:kind===2&&seeded(seed+11)<.09,depth:(1.6+seeded(seed+55)*4.7).toFixed(1)};
+ State.E={seed,season,kind,region,site:waters[region]?.site||(kind===0?'旧日湖':spots[kind][seed%5]),cloud:0,rain:0,weather:'晴',played:0,nextCheck:15,nextFee:60,caught:0,perks:[],poor:kind===2&&seeded(seed+11)<.09,depth:(1.6+seeded(seed+55)*4.7).toFixed(1)};
  resetState();fx.refreshBack();fx.sync();
 }
 function phase(p,limit=0){
@@ -4403,7 +4479,7 @@ function rareDrop(f){
 }
 function keep(){
  if(current()!=='landed'||State.S.slip)return;
- let f=State.S.fish;State.P.records[f.id]=Math.max(State.P.records[f.id]||0,f.kg);State.P.basket.unshift(f);State.P.total++;State.E.caught++;
+ let f=State.S.fish;State.P.records[f.id]=Math.max(State.P.records[f.id]||0,f.kg);State.P.basket.unshift(State.E.kind===3?{...f,trial:true}:f);State.P.total++;State.E.caught++;
  const got=rareDrop(f);
  releaseLine();
  const offer=State.E.caught%3===0&&State.E.perks.length<traits.length;
@@ -5016,7 +5092,7 @@ function sync(){
  const tag=(a,caption,svg)=>`<button data-act="${a}" aria-label="${caption}">${svg}</button>`;
  if(State.E.kind===1||b===3)tags.push(tag('map','有巡查风险',icon('shield')));
  if(State.E.kind===2)tags.push(tag('map','每分钟 5 币',icon('clock')+cash('−5')));
- if(State.E.kind===3)tags.push(tag('map','大鱼试钓场 · 只出大型鱼',icon('weight')));
+ if(State.E.kind===3)tags.push(tag('map','大鱼试钓场 · 鱼获不可售',icon('weight')));
  if(State.E.caught||State.E.perks.length)tags.push(tag('traits','鱼汛 '+State.E.caught%3+'/3，强化 '+State.E.perks.length,
    icon('fish')+`<span class="pips">${[0,1,2].map(i=>`<i class="${i<State.E.caught%3?'on':''}"></i>`).join('')}</span>`+(State.E.perks.length?icon('spark')+State.E.perks.length:'')));
  $('conditions').innerHTML=tags.join('');
@@ -5112,7 +5188,7 @@ function showLanded(f,record,flee){
  $('landed').removeAttribute('data-struggle');
  $('landed').innerHTML=`<div class="title"><div class="stars" role="img" aria-label="${rarity[sp.rarity]}">${icon('star').repeat(sp.rarity+1)}</div>
  <h1>${sp.name}</h1>${record&&!flee?'<div class="record">'+icon('trophy')+'新纪录</div>':''}</div>
- <div class="stats"><p class="holdWarn" aria-live="polite">${flee?'':'快入篮，鱼要跑了！'}</p><div class="values" data-size="${bodyTier(f)}"><b>${bodyLabel(f)}</b><span aria-label="重量 ${f.kg} 千克">${f.kg.toFixed(2)} <small>kg</small></span><span aria-label="预计售价 ${f.price} 币">${cash(f.price)}</span></div>
+ <div class="stats"><p class="holdWarn" aria-live="polite">${flee?'':'快入篮，鱼要跑了！'}</p><div class="values" data-size="${bodyTier(f)}"><b>${bodyLabel(f)}</b><span aria-label="重量 ${f.kg} 千克">${f.kg.toFixed(2)} <small>kg</small></span>${State.E.kind===3?'<span>试钓 · 不可售</span>':`<span aria-label="预计售价 ${f.price} 币">${cash(f.price)}</span>`}</div>
  <button class="primary hot" data-act="keep" aria-label="放入鱼篮" ${flee?'disabled':''}>${flee?icon('waves'):icon('stash')+'放入鱼篮'}</button></div>`
 }
 function showEscape(){
@@ -5278,16 +5354,55 @@ function paintCharts(panel,previous){
 function chartIds(region){
  return waters[region]?.ids||[0,1,2,3,4,5,6,7]
 }
+const planeMark='<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" stroke="none"><path d="M2 4.5h2l3.4 5 4.1-.3L7 1h3l7.1 8 4 .5q3 2.5 0 5l-4 .5-7.1 8H7l4.5-8.2-4.1-.3-3.4 5H2L3.6 12Z"/></svg>';
+const fareNumber=n=>n.toLocaleString('en-US');
+function routeStrip(trip){
+ const end=a=>'<div><b>'+a.site+'</b><small>'+a.code+' · '+a.city+'</small></div>';
+ return '<div class="airRoute">'+end(trip.origin)+'<div class="skyLeg"><div>'+planeMark+'</div><small>'+
+  (trip.transfer?'厦门中转':trip.to===-1?'返程':'单程')+'</small></div>'+end(trip.dest)+'</div>'
+}
+function boardingPass(trip){
+ const {origin,dest,fare,gate,coins,after,reserve,missing,short,transfer}=trip;
+ const line=(name,value)=>'<div class="airLine"><span>'+name+'</span>'+cash(fareNumber(value))+'</div>';
+ const amount=transfer?fareNumber(origin.fare)+' + '+fareNumber(dest.fare):'';
+ const fareLabel=transfer?'机票 <small>'+amount+'</small>':'单程机票';
+ const cost=line(fareLabel,fare)+(gate?line('钓场门票',gate):'');
+ let note='',label='确认购票';
+ if(short){
+  note='还差 '+fareNumber(short)+' 金币，先在当地卖鱼。'+(reserve?'<br>另留 '+fareNumber(reserve)+' 金币买回程票。':'');
+  label='金币不足'
+ }else if(reserve){
+  note='记得留 '+fareNumber(reserve)+' 金币买回程票。';
+  if(missing){
+   note+='<br>还差 '+fareNumber(missing)+'，赚够才能回家。';
+   label='仍要出发'
+  }
+ }else label='确认返程';
+ const alert=short||missing;
+ return routeStrip(trip)+'<div class="perforation"></div>'+
+  line('当前余额',coins)+cost+(short?'':'<div class="airBalance">'+line('抵达后剩余',after)+'</div>')+
+  (note?'<div role="status" class="airNote'+(alert?' caution':'')+'">'+icon(alert?'warn':'rewind')+'<span>'+note+'</span></div>':'')+
+  button('board',label+(short?'':cash(fareNumber(trip.total))),'wide', '',!!short)+
+  button('itinerary','返回航图','airCancel')
+}
+function airHeader(trip){
+ return '<div class="chartView airHero"><canvas width="640" height="248" data-chart="'+trip.to+'" aria-hidden="true"></canvas>'+
+  '<div><strong>'+planeMark+' 环球垂钓航空</strong><small>'+['野钓区','保护区','收费钓场'][trip.kind]+
+  (trip.kind===2?' · 每分钟 5 币':trip.kind===1?' · 巡查没收钓具、鱼获，罚 35 币':'')+'</small></div></div>'
+}
+
 function waterPicker(current,book){
  const zone=waters[current],act=book?'browse':'zone';
  function cell(i){
   const v=waters[i],site=v?.site||'旧日湖',name=v?.name||'经典钓场',here=State.E.region===i;
+  const trip=book||here?null:Travel.quote(State.E.region,i,0,State.P.coins);
+  const price=trip?'<b class="flightCost'+(trip.short?' low':'')+'">'+planeMark+fareNumber(trip.fare)+'</b>':'';
   const count=book?chartIds(i).filter(id=>State.P.records[id]).length:0;
   const tally=book?'<small>'+count+'/'+chartIds(i).length+'</small>':'';
-  return `<button class="inlet" data-act="${act}" data-v="${i}" aria-pressed="${i===current}" aria-label="${site}，${name}${here?'，当前钓点':''}${book?'，已收集 '+count+' 种':''}">
+  return `<button class="inlet" data-act="${act}" data-v="${i}" aria-pressed="${i===current}" aria-label="${site}，${name}${here?'，当前钓点':''}${trip?'，机票 '+trip.fare+' 币':''}${book?'，已收集 '+count+' 种':''}">
    <canvas width="240" height="164" data-chart="${i}" aria-hidden="true"></canvas>
    ${here?'<i>'+icon('pin')+'</i>':''}${i===current?'<em>'+icon('check')+'</em>':''}
-   <span>${site}${tally}</span></button>`
+   ${price}<span>${site}${tally}</span></button>`
  }
  const group=(start,label,symbol)=>'<section class="chartCoast"><h3>'+icon(symbol)+label+'</h3>'+
    waters.slice(start,start+6).map((_,j)=>cell(start+j)).join('')+'</section>';
@@ -5307,18 +5422,20 @@ function waterPicker(current,book){
    chartIds(current).map(i=>smallFish(i)).join('')+'</span></div></div></div><div class="chartTale">'+tale+'</div>'
 }
 function mapContent(region){
- const zone=waters[region],modes=[
-  ['野钓区',zone?.range||'经典鱼种','出发'],
+ const away=region!==State.E.region,zone=waters[region],modes=[
+  ['野钓区',zone?.range||'经典鱼种',away?'看机票':'出发'],
   ['保护区','巡查没收钓具、鱼获 · 罚 35 币',icon('warn')+' 前往'],
   ['收费钓场','每分钟 5 币 · 偶有空塘',cash(15)],
-  ['大鱼试钓场','全水域 · 仅大型鱼','试钓']
+  ['大鱼试钓场','本地试钓 · 鱼获不可售','试钓']
  ];
- const rows=modes.map(([name,sub,label],i)=>{
+ const rows=modes.slice(0,away?3:4).map(([name,sub,label],i)=>{
   const price=i===2?'入场 15 币，':'';
   return button('travel','<i>'+siteBadge(i)+'</i><span><strong>'+name+'</strong><small>'+sub+'</small></span><b>'+label+'</b>',
-   'chartTrip trip'+i,i,i===2&&State.P.coins<15,'进入'+name+'，'+price+sub)
+   'chartTrip trip'+i,i,!away&&i===2&&State.P.coins<15,'进入'+name+'，'+price+sub)
  }).join('');
- return '<div class="chartMap">'+waterPicker(region,false)+'<div class="chartRoutes">'+rows+'</div>'+
+ const trip=away&&Travel.quote(State.E.region,region,0,State.P.coins);
+ const flight=trip?'<div class="airHint">'+planeMark+(trip.transfer?'经厦门中转':trip.to===-1?'返回旧日湖':'单程机票')+cash(fareNumber(trip.fare))+'</div>':'';
+ return '<div class="chartMap">'+waterPicker(region,false)+flight+'<div class="chartRoutes">'+rows+'</div>'+
   (State.E.perks.length?'<div class="chartReset">'+icon('spark')+' 换点重置强化</div>':'')+'</div>'
 }
 function bookContent(region){
@@ -5344,6 +5461,8 @@ function pageView(kind,arg,state){
  let title='',html='',coins=true,back='';
  const region=Number.isInteger(arg)?arg:State.E.region;
  switch(kind){
+ case 'ticket':title='机票';coins=false;html=boardingPass(arg);break;
+ case 'flight':title='飞往'+arg.dest.site;coins=false;html=routeStrip(arg);break;
  case 'map':
  title='航图';html=mapContent(region);break;
  case 'bag':
@@ -5403,6 +5522,7 @@ function gameGuide(){
  ['leftRight','控竿','跟着竿尖的箭头左右拖，亮绿时稳住。顶部轨道可在设置里关闭。','← →'],
  ['reel','收放线','沿线轮顺时针收线，逆时针放线。鱼蓄力时先停，猛冲时放线。鱼不再挣扎后持续收线。','D / A'],
  ['gear','装配','点背包里的手竿换配件。断线或断钩只损失对应配件。点摩擦片调卸力。'],
+ ['pin','出行','跨区需买单程票，返程同价。外区之间经厦门中转。记得留足回程票钱。'],
  ['fish','鱼获','在鱼篮里出售或拆解。每收下 3 条鱼可选一次强化，换钓点后重置。']
  ];
  return '<div class="logbook">'+rows.map(([s,title,tip,key])=>'<details><summary>'+icon(s)+title+(key?'<kbd>'+key+'</kbd>':'')+icon('down')+'</summary><p>'+tip+'</p></details>').join('')+
@@ -5571,10 +5691,11 @@ function openPage(kind,arg){
  // 在同一页选别的水域时，复用已画好的小图。离开页面后随 DOM 一并释放。
  const previous=new Map();
  if(prev===kind&&(kind==='book'||kind==='map'))panel.querySelectorAll('.chartList[data-painted] canvas[data-chart]').forEach(cv=>previous.set(cv.dataset.chart,cv));
- panel.innerHTML=head+'<div id="menuBody">'+html+'</div>';
+ const top=kind==='ticket'?airHeader(arg)+exitBtn:kind==='flight'?'':head;
+ panel.innerHTML=top+'<div id="menuBody">'+html+'</div>';
  if(prevKey!==kind||prev!==kind)panel.animate?.([{opacity:.3,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:175,easing:'ease-out'});
  panel.querySelectorAll('[data-fish]').forEach(paintPreview);
- if(kind==='map'||kind==='book')paintCharts(panel,previous);
+ if(kind==='map'||kind==='book'||kind==='ticket')paintCharts(panel,previous);
  if(kind==='basket'||kind==='bag')mountStorage(kind==='basket');
  if(kind==='craft'&&$('bowl'))bindBowl();
  $('menuBody').scrollTop=prev===kind?old:0
@@ -5598,6 +5719,7 @@ function bindBowl(){
 // actions.js — 菜单按钮动作的分发（act）与业务操作：购买、装备、制作配件、出售、拆解、传送、制饵。
 // 只在这里修改金币、背包与库存；视图在 views.js，路由在 menus.js。
 function act(a,v){
+ if(page==='flight')return;
  let i=Number(v);
  switch(a){
  case 'study':return previewBody(i);
@@ -5622,11 +5744,21 @@ function act(a,v){
  case 'zone':openPage('map',i);return;
  case 'browse':openPage('book',i);$('menuBody').scrollTop=0;return;
  case 'travel':{
- const region=page==='map'&&Number.isInteger(pageArg)?pageArg:State.E.region;
- if(i===2&&State.P.coins<15)return;
- if(i===2)State.P.coins-=15;
- if(i!==3)State.P.region=region;
- State.save();closePage();enter(i,undefined,region);toast(icon('pin')+' '+State.E.site);return}
+  if(page&&page!=='map')return;
+  const region=Number.isInteger(pageArg)&&page==='map'?pageArg:State.E.region;
+  const trip=Travel.quote(State.E.region,region,i,State.P.coins);
+  if(!trip)return;
+  if(trip.flight)return openPage('ticket',trip);
+  if(!trip.short)return depart(trip);
+  return}
+ case 'itinerary':if(page==='ticket')openPage('map',pageArg.to);return;
+ case 'board':{
+  if(page!=='ticket'||pageArg.from!==State.E.region)return;
+  const trip=Travel.quote(State.E.region,pageArg.to,pageArg.kind,State.P.coins);
+  if(!trip||!trip.flight)return;
+  if(trip.short||trip.coins!==pageArg.coins||trip.total!==pageArg.total)return openPage('ticket',trip);
+  return depart(trip)}
+
  case 'craft':return openPage('craft',i);
  case 'inspect':if(page==='shop'&&shopGoods[i]){selected=i;openPage('shop')}return;
  case 'workshop':if(page==='craft'){workshop=i;openPage('craft');$('menuBody').scrollTop=0}return;
@@ -5647,7 +5779,12 @@ function act(a,v){
  case 'equip':if(!i||State.P.stock[i]){State.P.bait=i;State.save();closePage();toast(baitIcon(i)+icon('check'))}return;
  case 'pick':if(page==='offer'&&offers.includes(i)&&!has(i)){State.E.perks.push(i);page='';closePage();toast(icon('spark')+' '+traits[i][0])}return;
  case 'sell':case 'sellAll':{
- let value=(a==='sell'?State.P.basket.splice(i,1):State.P.basket.splice(0)).reduce((s,f)=>s+f.price,0);
+ const fish=State.P.basket;
+ if(a==='sell'&&(!fish[i]||fish[i].trial))return;
+ const sold=a==='sell'?fish.splice(i,1):fish.filter(f=>!f.trial);
+ if(!sold.length)return;
+ if(a==='sellAll')State.P.basket=fish.filter(f=>f.trial);
+ const value=sold.reduce((s,f)=>s+f.price,0);
  State.P.coins+=value;State.save();sync();openPage('basket');toast(cash('+'+value));return}
  case 'split':return openPage('split',i);
  case 'salvage':{
@@ -5666,6 +5803,21 @@ function act(a,v){
  default:openPage(a)
  }
 }
+
+// 先把目的地和新余额一次写入存档。即使转场时刷新，也不会重扣或免费回家。
+function depart(trip){
+ State.P.coins=trip.after;State.P.region=trip.to;
+ State.save();closePage();enter(trip.kind,undefined,trip.to);
+ if(!trip.flight||matchMedia('(prefers-reduced-motion: reduce)').matches){
+  toast(icon('pin')+' '+State.E.site);return
+ }
+ openPage('flight',trip);
+ setTimeout(()=>{
+  if(page!=='flight'||pageArg!==trip)return;
+  closePage();toast(icon('pin')+' 抵达'+trip.dest.site)
+ },1850)
+}
+
 
 ;
 // grid
@@ -5859,12 +6011,13 @@ function mountStorage(fish){
  const {cols,rows}=board;
  const nav=(id,label,aria)=>'<button id="'+id+'" aria-label="'+aria+'">'+label+'</button>';
  const basket=fish?State.P.basket:[];
- const total=basket.reduce((sum,f)=>sum+f.price,0);
+ const sellable=basket.filter(f=>!f.trial),sellLabel=sellable.length===basket.length?'全部出售':'卖出非试钓鱼';
+ const total=sellable.reduce((sum,f)=>sum+f.price,0);
  const weight=basket.reduce((sum,f)=>sum+f.kg,0);
  const loadout=fish?icon('fish')+basket.length+' / 32':icon('pack')+board.items.length+' 件';
  const resting=fish?
    (basket.length?`<span class="caseWeight">${icon('weight')}${weight.toFixed(2)} kg</span>
-    <button class="popAct hot" data-act="sellAll" aria-label="全部出售，共 ${total} 币">全部出售 ${cash(total)}</button>`:''):
+    ${sellable.length?`<button class="popAct hot" data-act="sellAll" aria-label="${sellLabel}，共 ${total} 币">${sellLabel} ${cash(total)}</button>`:'<span>试钓鱼可拆解</span>'}`:''):
    `<button data-op="currentRod" aria-label="查看当前钓竿">${icon(rodNow().reel?'rod':'bamboo')}${rodNow().reel?'手竿':'姜太公之杆'}</button>
     <button data-act="bait" data-v="" aria-label="更换鱼饵">${baitIcon(State.P.bait)}${baitNames[State.P.bait]}${icon('arrow')}</button>`;
  host.innerHTML=`<div class="caseTools">
@@ -5951,8 +6104,8 @@ function mountStorage(fish){
   if(fish){
    const f=basket[a.i],sp=species[f.id];
    return `<div class="pop-head"><strong>${sp.name}</strong>${grade(sp.rarity)}</div>
-    <small class="pop-meta">${bodyLabel(f)} · ${f.kg.toFixed(2)} kg</small>
-    <div class="pop-acts">${rotBtn(a)}<button class="popAct" data-act="split" data-v="${a.i}" aria-label="拆解${a.name}">${icon('split')}拆解</button><button class="popAct hot" data-act="sell" data-v="${a.i}" aria-label="出售${a.name}，${f.price} 币">出售 ${cash(f.price)}</button></div>`
+    <small class="pop-meta">${bodyLabel(f)} · ${f.kg.toFixed(2)} kg${f.trial?' · 试钓不可售':''}</small>
+    <div class="pop-acts">${rotBtn(a)}<button class="popAct" data-act="split" data-v="${a.i}" aria-label="拆解${a.name}">${icon('split')}拆解</button>${f.trial?'':`<button class="popAct hot" data-act="sell" data-v="${a.i}" aria-label="出售${a.name}，${f.price} 币">出售 ${cash(f.price)}</button>`}</div>`
   }
   if(a.type==='tool')return a.key==='bamboo'?bambooHTML(a):rigHTML(a);
   if(a.type.startsWith('part')&&parts[a.key])return partCard(parts[a.key],'spare',parts[a.key].slot);
@@ -6512,6 +6665,7 @@ document.addEventListener('visibilitychange',()=>{clearControls();lastFrame=-1;i
 window.addEventListener('pageshow',e=>{if(e.persisted){clearControls();resumeScene()}});
 window.addEventListener('resize',()=>{clearControls();sizeScene()});
 document.addEventListener('contextmenu',e=>e.preventDefault());
-sizeScene();enter(0,undefined,State.P.region===-1||waters[State.P.region]?State.P.region:0);requestAnimationFrame(drawFrame);
+if(!Travel.airport(State.P.region))State.P.region=-1;
+sizeScene();enter(0,undefined,State.P.region);requestAnimationFrame(drawFrame);
 </script>
 </body></html>
