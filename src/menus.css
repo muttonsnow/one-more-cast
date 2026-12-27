@@ -35,7 +35,7 @@
 #overlay:has(#trays){align-items:center}
 /* 保留格子尺寸，并让滚动区域完整覆盖木框、铜角和配件浮窗。 */
 #menuBody:has(#trays){padding-inline:6%;margin-inline:-6%}
-.trayWrap{position:relative;margin:0 -4%}
+.trayWrap{position:relative;margin:3px calc(7px - 5%) 0}
 .trayCase{position:relative;padding:clamp(10px,3cqw,14px);border-radius:10px;
  background:linear-gradient(138deg,#4d3825 0,#2b1d13 28%,#1a120c 54%,#34231a 78%,#130d09 100%);
  box-shadow:0 14px 26px #00151bd9,0 3px 6px #000000a6,inset 0 1px 0 #c39a6266,inset 0 -2px 0 #000000b3,inset 2px 0 0 #00000066,inset -2px 0 0 #00000066,0 0 0 1px #0a0705}
@@ -89,7 +89,7 @@
 #slotPages b{font-size:12px;min-width:36px;text-align:center;font-weight:500;letter-spacing:.08em;color:#c3d4cd}
 #slotPages button{width:38px;height:34px;padding:0;color:#cbd8d2;opacity:.7;border-radius:99px}
 #slotPages button:disabled{opacity:.18}
-@media(max-width:360px){.trayWrap{margin:0 -5%}.popAct{padding:0 9px;font-size:12px}#slotPages button{width:34px}}
+@media(max-width:360px){.popAct{padding:0 9px;font-size:12px}#slotPages button{width:34px}}
 @media(max-height:680px){#slotPages{margin-top:2px;min-height:30px}.trayCase{padding:9px}}
 
 /* 手竿四槽装配台：左侧立竿小图，右侧漂座/钩位/线杯/摩擦片四槽（槽内带小样）；
@@ -227,9 +227,10 @@
 #trays #slotPages{margin:0;gap:0}
 #trays #slotPages button{width:36px;height:42px;color:var(--ivory);background:none}
 #trays #slotPages b{min-width:28px;font-size:13px;letter-spacing:.03em}
-#trays .trayWrap{margin:3px 0 0}
-#trays .trayCase{padding:0;border-radius:0;box-shadow:none;background:none}
-#trays .trayCase:before{inset:-3px;background:
+/* 背包单独着色，鱼篮沿用木框、青色细网格和金色选中光。 */
+:where([data-view=bag]) #trays .trayWrap{margin:3px 0 0}
+:where([data-view=bag]) #trays .trayCase{padding:0;border-radius:0;box-shadow:none;background:none}
+:where([data-view=bag]) #trays .trayCase:before{inset:-3px;background:
  linear-gradient(var(--gold) 0 0) left top / 13px 1px,
  linear-gradient(var(--gold) 0 0) left top / 1px 13px,
  linear-gradient(var(--gold) 0 0) right top / 13px 1px,
@@ -239,19 +240,16 @@
  linear-gradient(var(--gold) 0 0) right bottom / 13px 1px,
  linear-gradient(var(--gold) 0 0) right bottom / 1px 13px;
  background-repeat:no-repeat;opacity:.86;border-radius:0}
-#trays #gridTray{--seam:#a7cfc533;border-radius:0;box-shadow:inset 1px 1px #a7cfc52e,inset 0 0 44px #010c1266;
+:where([data-view=bag]) #trays #gridTray{--seam:#a7cfc533;border-radius:0;box-shadow:inset 1px 1px #a7cfc52e,inset 0 0 44px #010c1266;
  background:linear-gradient(152deg,#10313aab,#071b23ce),repeating-linear-gradient(135deg,#cffff50a 0 1px,transparent 1px 6px)}
-#gridTray i.occupied{box-shadow:none}
-#gridTray .piece{--base:#19505b;background:linear-gradient(150deg,#ffffff09,#0000001f),color-mix(in srgb,var(--base) 49%,#0d2129);box-shadow:inset -1px -1px #02171c,inset 1px 1px #b1d7ca2e}
-#gridTray .piece.supply{--base:#434b42;color:#e9d1a5}
-#gridTray .piece.tool{--base:#394c48}
-#gridTray .piece.lure{--base:#225150}
-#gridTray .piece.r1{--base:#186456}
-#gridTray .piece.r2{--base:#365687}
-#gridTray .piece.r3{--base:#8a5b25}
-#gridTray .piece:hover{background-color:#315550}
-#gridTray .piece[aria-pressed=true]{background:linear-gradient(145deg,#62583a,#3c4335);box-shadow:inset 0 0 0 1.5px var(--gold),inset 0 0 12px #ffdc823b}
-#gridTray .piece[aria-pressed=true]>:is(canvas,svg){filter:drop-shadow(0 3px 3px #0b141988)}
+:where([data-view=bag]) #gridTray i.occupied{box-shadow:none}
+:where([data-view=bag]) #gridTray .piece{--base:#19505b;background:linear-gradient(150deg,#ffffff09,#0000001f),color-mix(in srgb,var(--base) 49%,#0d2129);box-shadow:inset -1px -1px #02171c,inset 1px 1px #b1d7ca2e}
+:where([data-view=bag]) #gridTray .piece.supply{--base:#434b42;color:#e9d1a5}
+:where([data-view=bag]) #gridTray .piece.tool{--base:#394c48}
+:where([data-view=bag]) #gridTray .piece.lure{--base:#225150}
+:where([data-view=bag]) #gridTray .piece:hover{background-color:#315550}
+:where([data-view=bag]) #gridTray .piece[aria-pressed=true]{background:linear-gradient(145deg,#62583a,#3c4335);box-shadow:inset 0 0 0 1.5px var(--gold),inset 0 0 12px #ffdc823b}
+:where([data-view=bag]) #gridTray .piece[aria-pressed=true]>:is(canvas,svg){filter:drop-shadow(0 3px 3px #0b141988)}
 #gridTray .piece[data-qty]:before{content:attr(data-qty);position:absolute;bottom:2px;right:4px;color:#f4ebda;z-index:1;text-shadow:0 1px 2px #011821,1px 0 2px #011821;font:600 clamp(10px,2.9cqw,13px)/1.2 system-ui;pointer-events:none}
 #gridTray .piece.held:after,#gridTray .piece.baitOn:after{content:"";position:absolute;left:5px;top:5px;transform:rotate(45deg);width:6px;height:6px;border-radius:0;background:#ffe29c;box-shadow:0 0 0 2px #182723,0 0 0 3px #f6d99587;pointer-events:none}
 #gridTray .piece.dragging{background:none;box-shadow:none;z-index:10}
