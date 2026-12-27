@@ -39,7 +39,7 @@ function paintPreview(cv){
  let kg=cv.dataset.kg!=null?Number(cv.dataset.kg):null;
  if(kg==null&&cv.dataset.tier!=null){const r=sizeTierRange(id,tier);if(r)kg=(r[0]+r[1])/2}
  const f=kg==null?null:{id,kg},length=cv.width*(f?bodyLength(f)*.8:.91),shape=f?bodyShape(f):tier;
- drawFish(cv.getContext('2d'),id,cv.width/2,cv.height/2,length,0,false,false,shape)
+ drawFish(cv.getContext('2d'),id,cv.width/2,cv.height/2,fishIconLength(id,cv.width,cv.height,length),0,false,false,shape)
 }
 const grade=r=>`<span class="grade" role="img" aria-label="${rarity[r]}">${icon('star').repeat(1+r)}</span>`;
 function perkSymbol(i){return icon(['waves','fish','line','star','reel','clock','coin','weight'][i])}
