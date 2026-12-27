@@ -15,7 +15,7 @@ function parseHex(s){
  const v=parseInt(h.slice(0,6),16)
  return [v>>16&255,v>>8&255,v&255,h.length===8?parseInt(h.slice(6,8),16)/255:1]
 }
-function makeScene(H,pixel,env,token,N){
+function makeScene(H,pixel,env,token,N,card){
   N=clampN(N||0,0,1)
   const nc=s=>{
     if(N<=.001)return s
@@ -39,28 +39,6 @@ function makeScene(H,pixel,env,token,N){
   const zone=waters[env.region],region=env.region,sea=region>=6,custom=!!zone&&region!==0;
   const winter=region===11||(!custom||region===1||region===9)&&env.season==='冬',fall=env.season==='秋',spring=env.season==='春'
   const Z=Math.round(H*.318), sy=Z/322
-  // One opaque sheet on the software path. On GPU, keep a separate low-res
-  // reflection map so the sky, shoreline and plants remain sharp and fixed.
-  // img only carries the foreground overlay (sky, banks, pads, reeds) so water
-  // effects can be painted between the water sheet and the shore.
-  const img=sheet(H), pond=WaterSurface.available()?document.createElement('canvas'):null
-  const base=pond?null:document.createElement('canvas')
-  const m=img.getContext('2d',{alpha:true})
-  let water
-  if(pond){
-    pond.width=W;pond.height=Math.ceil(H-Z)
-    water=pond.getContext('2d',{alpha:false})
-    water.translate(0,-Z)
-    pond.addEventListener('contextlost',()=>{if(cached&&cached.pond===pond)cached=null})
-  }else{
-    base.width=Math.ceil(pixel*W);base.height=Math.ceil(pixel*(H-Z))
-    water=base.getContext('2d',{alpha:false})
-    water.scale(pixel,pixel);water.translate(0,-Z)
-    base.addEventListener('contextlost',()=>{if(cached&&cached.base===base)cached=null})
-  }
-  // 手机浏览器回收后台画布的显存时缓存会变空白：收到 contextlost 就丢掉缓存，下一帧重建。
-  img.addEventListener('contextlost',()=>{if(cached&&cached.img===img)cached=null})
-  m.scale(pixel,pixel)
   const section=sheet(Z+Math.ceil(H*.09)),a=section.getContext('2d')
   a.scale(pixel,pixel)
   let c=a
@@ -317,6 +295,52 @@ function makeScene(H,pixel,env,token,N){
   }
   }
   a.restore()
+  // 航图只需远景和一小段倒影。不要创建游戏水面或改写当前钓点的缓存。
+  if(card){
+    const w=card.width,h=card.height,line=Math.round(h*.62),cut=Math.round(Z*pixel);
+    const pen=card.getContext('2d');
+    pen.save();
+    if(flip){pen.translate(w,0);pen.scale(-1,1)}
+    pen.drawImage(section,0,cut-line,w,line,0,0,w,line);
+    const tint=pen.createLinearGradient(0,line,0,h);
+    tint.addColorStop(0,custom?zone.horizon:'#9adee1');
+    tint.addColorStop(1,custom?zone.deep:'#175968');
+    pen.fillStyle=tint;pen.fillRect(0,line,w,h-line);
+    pen.save();pen.translate(0,line);pen.scale(1,-1);
+    for(let d=0;d<h-line;d+=2){
+      const off=(1+d*.06)*sin(d*2);
+      pen.globalAlpha=.64*(1-d/(h-line));
+      pen.drawImage(section,0,cut-d*1.36-3,w,3,off-4,-d-2,w+8,2)
+    }
+    pen.restore();
+    pen.fillStyle='#fff7d888';
+    for(let i=0;i<21;i++)pen.fillRect(range(0,w),line+range(1,h*.17),range(2,w*.08),1);
+    pen.restore();
+    section.width=section.height=1;
+    return
+  }
+  // One opaque sheet on the software path. On GPU, keep a separate low-res
+  // reflection map so the sky, shoreline and plants remain sharp and fixed.
+  // img only carries the foreground overlay (sky, banks, pads, reeds) so water
+  // effects can be painted between the water sheet and the shore.
+  const img=sheet(H), pond=WaterSurface.available()?document.createElement('canvas'):null
+  const base=pond?null:document.createElement('canvas')
+  const m=img.getContext('2d',{alpha:true})
+  let water
+  if(pond){
+    pond.width=W;pond.height=Math.ceil(H-Z)
+    water=pond.getContext('2d',{alpha:false})
+    water.translate(0,-Z)
+    pond.addEventListener('contextlost',()=>{if(cached&&cached.pond===pond)cached=null})
+  }else{
+    base.width=Math.ceil(pixel*W);base.height=Math.ceil(pixel*(H-Z))
+    water=base.getContext('2d',{alpha:false})
+    water.scale(pixel,pixel);water.translate(0,-Z)
+    base.addEventListener('contextlost',()=>{if(cached&&cached.base===base)cached=null})
+  }
+  // 手机浏览器回收后台画布的显存时缓存会变空白：收到 contextlost 就丢掉缓存，下一帧重建。
+  img.addEventListener('contextlost',()=>{if(cached&&cached.img===img)cached=null})
+  m.scale(pixel,pixel)
   // Draw each bank at its own waterline. Bake fine breaks into the reflection
   // with the original seeded steps so vegetation stays put across versions.
   function merge(y,factor,opaque){
@@ -586,6 +610,10 @@ window.drawLake=function(c,w,h,t,e,hit,mid){
   if(flip){c.translate(W,0);c.scale(-1,1)}
   WaterSurface.overlay(c,cached)
   c.restore()
+}
+window.drawLake.postcard=function(canvas,env){
+  const pixel=canvas.width/W;
+  makeScene(canvas.height/(pixel*.39),pixel,env,null,env.region===-1 ? .82 : 0,canvas)
 }
 // 湖面边界（逻辑坐标）：远岸水线 Z 与左右岸占用的横向跨度，供表现层把涟漪限制在湖面内。
 window.drawLake.shore=function(){return cached?{Z:cached.Z,H:cached.H,spanL:cached.spanL,spanR:cached.spanR}:null}

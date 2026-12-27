@@ -53,40 +53,59 @@ function shopSymbol(i){const g=shopGoods[i];return g[3]==='bait'?baitIcon(g[4]):
 
 // 每种页面返回 {title, html, coins?, back?}；未知页面返回 null，由路由层关闭菜单。
 // state 携带菜单层的临时数据：{mix: 制饵进度, offers: 强化候选}。
-// 航图与图鉴只绘制选中海域，复用游戏的低多边形场景。
-function paintChart(canvas){
- const region=Number(canvas.dataset.chart),env=State.E;
- const view={...env,region,kind:0,seed:region===env.region?env.seed:4242,rain:0,cloud:0};
- const pen=canvas.getContext('2d');
- pen.save();
- pen.translate(0,-42);
- drawLake(pen,canvas.width,720,17,view,null);
- pen.restore()
+// 航图与图鉴共用场景画面，缩略图采用固定光照，夜里也能分辨地标。
+function paintCharts(panel,previous){
+ const paint=canvas=>{
+  const region=Number(canvas.dataset.chart);
+  const view={region,season:State.E.season,seed:region===State.E.region?State.E.seed:4242,kind:0};
+  drawLake.postcard(canvas,view)
+ };
+ const hero=panel.querySelector('.chartView canvas');
+ if(hero)paint(hero);
+ const grid=panel.querySelector('.chartList');
+ if(!grid)return;
+ function fill(){
+  grid.querySelectorAll('canvas[data-chart]').forEach(canvas=>{
+   const cached=previous.get(canvas.dataset.chart);
+   if(cached)canvas.replaceWith(cached);
+   else paint(canvas)
+  });
+  grid.dataset.painted='';previous.clear()
+ }
+ const toggle=grid.closest('details');
+ if(!toggle||previous.size)fill();
+ else toggle.addEventListener('toggle',fill,{once:true})
 }
 function chartIds(region){
  return waters[region]?.ids||[0,1,2,3,4,5,6,7]
 }
 function waterPicker(current,book){
  const zone=waters[current],act=book?'browse':'zone';
- const cell=(v,i)=>{
-  const count=v.ids.filter(id=>State.P.records[id]).length,active=i===current;
-  const pin=State.E.region===i?icon('pin'):'';
-  const tally=book?'<small>'+count+'/'+v.ids.length+'</small>':'';
-  return '<button class="inlet" data-act="'+act+'" data-v="'+i+'" aria-pressed="'+active+'" aria-label="'+v.site+'，'+v.name+(book?'，已收集 '+count+' 种':'')+'">'+pin+v.site+tally+'</button>'
- };
- const group=(k,label)=>'<div class="chartCoast"><b>'+label+'</b>'+waters.slice(k,k+6).map((v,j)=>cell(v,k+j)).join('')+'</div>';
- const hero='<div class="chartView"><canvas width="640" height="248" data-chart="'+current+'" aria-hidden="true"></canvas><div>'+
-  '<strong>'+(zone?zone.site:'旧日湖')+'</strong><small>'+(zone?zone.name:'经典钓场')+'</small></div></div>';
- const old=button(act,icon('rewind')+' 经典钓场','chartClassic'+(!zone?' active':''),-1);
- const menu='<div class="chartList">'+group(0,'淡水')+group(6,'海洋')+'</div>';
+ function cell(i){
+  const v=waters[i],site=v?.site||'旧日湖',name=v?.name||'经典钓场',here=State.E.region===i;
+  const count=book?chartIds(i).filter(id=>State.P.records[id]).length:0;
+  const tally=book?'<small>'+count+'/'+chartIds(i).length+'</small>':'';
+  return `<button class="inlet" data-act="${act}" data-v="${i}" aria-pressed="${i===current}" aria-label="${site}，${name}${here?'，当前钓点':''}${book?'，已收集 '+count+' 种':''}">
+   <canvas width="240" height="164" data-chart="${i}" aria-hidden="true"></canvas>
+   ${here?'<i>'+icon('pin')+'</i>':''}${i===current?'<em>'+icon('check')+'</em>':''}
+   <span>${site}${tally}</span></button>`
+ }
+ const group=(start,label,symbol)=>'<section class="chartCoast"><h3>'+icon(symbol)+label+'</h3>'+
+   waters.slice(start,start+6).map((_,j)=>cell(start+j)).join('')+'</section>';
+ const groups=group(0,'淡水','leaf')+group(6,'海洋','waves');
+ const old=cell(-1);
  if(book){
-  // 默认收起分区表，常用的相邻大区可直接翻页。
+  const hero='<div class="chartView"><canvas width="640" height="248" data-chart="'+current+'" aria-hidden="true"></canvas><div>'+
+   '<strong>'+(zone?zone.site:'旧日湖')+'</strong><small>'+(zone?zone.name:'经典钓场')+'</small></div></div>';
   const prev=current===-1?waters.length-1:current-1,next=current>=waters.length-1?-1:current+1;
-  return '<div class="fieldHead"><details><summary>'+hero+icon('down')+'</summary>'+menu+old+'</details>'+
+  return '<div class="fieldHead"><details><summary>'+hero+icon('down')+'</summary><div class="chartList">'+groups+
+   '<section class="chartCoast"><h3>'+icon('rewind')+'经典</h3>'+old+'</section></div></details>'+
    button('browse',icon('down'),'chartPrev',prev,false,'上个水域')+button('browse',icon('down'),'chartNext',next,false,'下个水域')+'</div>'
  }
- return hero+'<div class="chartTale">'+(zone?zone.tale:'老朋友还在。黑鱼和金色鲤鱼都认得你。')+'</div>'+menu+
-  '<div class="chartHaul"><span>'+chartIds(current).map(i=>smallFish(i)).join('')+'</span>'+old+'</div>'
+ const tale=zone?zone.tale:'老朋友还在。黑鱼和金色鲤鱼都认得你。';
+ return '<div class="chartList">'+groups+'<div class="chartHaul">'+old+
+  '<div><strong>'+(zone?zone.site:'旧日湖')+'</strong><small>'+(zone?zone.name:'经典钓场')+'</small><span>'+
+   chartIds(current).map(i=>smallFish(i)).join('')+'</span></div></div></div><div class="chartTale">'+tale+'</div>'
 }
 function mapContent(region){
  const zone=waters[region],modes=[
