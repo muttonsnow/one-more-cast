@@ -30,7 +30,8 @@ function beginBite(){
  // 钩位配件加宽绿区（中号韧钩约 +12%）；指针角速度仍按鱼重。竹竿不吃配件加成。
  // 绿区越多每个区段越窄（按 √数量 摊薄），总绿区随体重略增但不至于大鱼闭眼点都中。
  q.half=clamp(((starter?.095:.082)-.012*load+(gearNow().hook.qte||0)*.55)/Math.sqrt(q.count),.035,.16);
- q.speed=1.35/((starter?1.62:1.48)-.16*load);
+ // 控制台可调 QTE 转速倍率（State.P.qteSpeed，1 = 原速），在开始咬钩时一并读入。
+ q.speed=1.35/((starter?1.62:1.48)-.16*load)*(State.P.qteSpeed||1);
  fx.hideToast();
  newPass(q);
  fx.phase('bite',(starter?4.3:3.45)-.32*load+(need>1?.9:0));

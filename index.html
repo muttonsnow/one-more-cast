@@ -3441,7 +3441,7 @@ const State = (() => {
   coins: 100, region: -1, stock: [0, 4, 2, 1], bait: 0,
   bag: { '麦粉': 3, '玉米粉': 2, '虾粉': 1, '秘制香料': 0, '韧线纤维': 0, '润滑油': 0, '鱼骨': 0, '羽毛': 0, '软木': 0 },
   drag: 2, rod: rodDefault, gear: { float: '', hook: '', spool: '', pad: '' }, parts: [],
-  basket: [], records: {}, total: 0, muted: false, showStamina: true, gridV: 2
+  basket: [], records: {}, total: 0, muted: false, showStamina: true, gridV: 2, qteSpeed: 1
  });
  const store = { P: blank(), S: {}, E: null, saveOK: true };
  try {
@@ -3475,6 +3475,8 @@ const State = (() => {
    if (!Number.isInteger(merged.bait) || !merged.stock[merged.bait]) merged.bait = 0;
    merged.records = Object.fromEntries(Object.entries(p.records || {}).filter(([id,kg]) =>
     Number.isInteger(+id) && species[id] && Number.isFinite(kg) && kg > 0));
+   // 控制台 QTE 转速倍率：1 = 原速，0.1–5；旧存档或非法值回落到 1。
+   merged.qteSpeed = Number.isFinite(p.qteSpeed) && p.qteSpeed >= .1 && p.qteSpeed <= 5 ? p.qteSpeed : 1;
    store.P = merged;
   }
  } catch { store.saveOK = false }
@@ -4705,7 +4707,8 @@ function beginBite(){
  // 钩位配件加宽绿区（中号韧钩约 +12%）；指针角速度仍按鱼重。竹竿不吃配件加成。
  // 绿区越多每个区段越窄（按 √数量 摊薄），总绿区随体重略增但不至于大鱼闭眼点都中。
  q.half=clamp(((starter?.095:.082)-.012*load+(gearNow().hook.qte||0)*.55)/Math.sqrt(q.count),.035,.16);
- q.speed=1.35/((starter?1.62:1.48)-.16*load);
+ // 控制台可调 QTE 转速倍率（State.P.qteSpeed，1 = 原速），在开始咬钩时一并读入。
+ q.speed=1.35/((starter?1.62:1.48)-.16*load)*(State.P.qteSpeed||1);
  fx.hideToast();
  newPass(q);
  fx.phase('bite',(starter?4.3:3.45)-.32*load+(need>1?.9:0));
@@ -5936,6 +5939,7 @@ function consoleView(){
   '<div class="ln"><span class="k">目标鱼</span><input id="targetInput" list="fishList" autocomplete="off" placeholder="留空 = 随机" aria-label="目标鱼"><datalist id="fishList">'+fishList+'</datalist><button class="rawBtn" id="targetSet" type="button">设置</button><span class="note">填鱼名或编号；指定后下一口必出</span></div>'+
   '<div class="ln"><span class="k">传送</span><select id="warpSel" aria-label="传送目的地">'+warpOpts+'</select><button class="rawBtn" id="warpGo" type="button">传送</button><span class="note">免费；关闭面板并重开该水域</span></div>'+
   '<div class="ln"><span class="k">钓竿</span><select id="rodSel" aria-label="钓竿">'+rodOpts+'</select><span class="k">卸力</span><select id="dragSel" aria-label="卸力">'+dragOpts+'</select><span class="k">鱼饵</span><select id="baitSel" aria-label="鱼饵">'+baitOpts+'</select><span class="note">鱼饵 0 麦香饵常备不耗库存</span></div>'+
+  '<div class="ln"><span class="k">QTE 转速</span><label class="fld"><input id="qteSpeedInput" type="number" inputmode="decimal" min="0.1" max="5" step="0.05" aria-label="QTE 转速" value="'+(P.qteSpeed??1)+'"><span>倍率</span></label><span class="note">1 = 原速；0.1–5，越大提竿圆环指针转得越快，保存后下一次咬钩生效</span></div>'+
   '<div class="ln"><span class="k">开关</span><label class="chk"><input type="checkbox" id="staminaChk"'+(P.showStamina!==false?' checked':'')+'><span>顶部仪表</span></label><label class="chk"><input type="checkbox" id="soundChk"'+(!P.muted?' checked':'')+'><span>声音</span></label><label class="fld"><span>总鱼获</span><input id="totalNum" type="number" inputmode="numeric" min="0" max="999999999" step="1" value="'+(P.total||0)+'"></label></div>'+
   '<div class="ln"><span class="k">鱼饵库存</span>'+stockRows+'</div>'+
   '<div class="ln"><span class="k">背包材料</span>'+bagRows+'</div>'+
@@ -6004,6 +6008,10 @@ function bindConsole(){
    if(!rods[next.rod])throw Error('钓竿选项无效');
    next.drag=intOf(byId('dragSel'),'卸力',0,dragLevels.length-1);
    next.bait=intOf(byId('baitSel'),'鱼饵',0,baitNames.length-1);
+   const qteRaw=String(byId('qteSpeedInput').value).trim();
+   if(!/^\d+(\.\d+)?$/.test(qteRaw))throw Error('QTE 转速需为数字');
+   next.qteSpeed=Number(qteRaw);
+   if(!Number.isFinite(next.qteSpeed)||next.qteSpeed<.1||next.qteSpeed>5)throw Error('QTE 转速需在 0.1–5 之间');
    next.showStamina=byId('staminaChk').checked;
    next.muted=!byId('soundChk').checked;
    byId('rawDesk').querySelectorAll('[data-stock]').forEach(el=>{

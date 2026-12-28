@@ -528,7 +528,7 @@ function bigfish(seed) {
  $('settings').click();click('console');
  // 纯文字控制台：下拉选传送、输入框改金币与目标鱼、文本域改整份存档；没有旧卡片/鱼图 UI
  const warps=document.querySelectorAll('#warpSel option').length;
- const hasTextUi=!/toolsDesk|coinStep|fishSelect|stateJson/.test($('panel').innerHTML)&&!$('panel').querySelector('textarea')&&!!$('rodSel')&&!!$('dragSel')&&!!$('baitSel')&&!!$('coinAmount')&&!!$('targetInput')&&!!$('rawDesk').querySelector('[data-bag="麦粉"]');
+ const hasTextUi=!/toolsDesk|coinStep|fishSelect|stateJson/.test($('panel').innerHTML)&&!$('panel').querySelector('textarea')&&!!$('rodSel')&&!!$('dragSel')&&!!$('baitSel')&&!!$('coinAmount')&&!!$('targetInput')&&!!$('qteSpeedInput')&&!!$('rawDesk').querySelector('[data-bag="麦粉"]');
  // 金币：先输非法值看文字提示，再设为 10525
  const coinMsg=v=>{$('coinAmount').value=v;$('coinSet').click();return $('consoleMsg').textContent};
  const badCoin=coinMsg('abc');
@@ -548,27 +548,35 @@ function bigfish(seed) {
  // 表单属性：钓竿/卸力用下拉选项，材料数量用填空，备用配件用勾选；点保存修改后统一生效
  const saveAll=()=>{$('saveAll').click();return $('consoleMsg').textContent};
  const field=(sel)=>$('rawDesk').querySelector(sel);
- $('rodSel').value='hand';$('dragSel').value='4';
+ $('rodSel').value='hand';$('dragSel').value='4';$('qteSpeedInput').value='1.5';
  field('[data-bag="麦粉"]').value='7';field('[data-part="floatA"]').checked=true;
  const saveNote=saveAll();
- const formOk=State.P.rod==='hand'&&State.P.drag===4&&State.P.bag['麦粉']===7&&State.P.parts.includes('floatA')&&State.P.coins===10525&&page==='console';
+ const formOk=State.P.rod==='hand'&&State.P.drag===4&&State.P.bag['麦粉']===7&&State.P.parts.includes('floatA')&&State.P.coins===10525&&State.P.qteSpeed===1.5&&page==='console';
  // 类型不对：数量填空清空后保存，只给文字提示且整份都不写入
  field('[data-bag="麦粉"]').value='';
  const badForm=saveAll();
- const badFormKeep=State.P.bag['麦粉']===7&&State.P.drag===4;
- // 改回原值：手竿→姜太公之杆、卸力 2、麦粉 3、取消勾选
- $('rodSel').value='bamboo';$('dragSel').value='2';
+ const badFormKeep=State.P.bag['麦粉']===7&&State.P.drag===4&&State.P.qteSpeed===1.5;
+ // QTE 转速越界：0.1–5 之外只提示、不写入
+ field('[data-bag="麦粉"]').value='7';$('qteSpeedInput').value='0';$('saveAll').click();
+ const badQteMsg=$('consoleMsg').textContent,badQteKeep=State.P.qteSpeed===1.5;
+ // 改回原值：手竿→姜太公之杆、卸力 2、QTE 转速 1、麦粉 3、取消勾选
+ $('rodSel').value='bamboo';$('dragSel').value='2';$('qteSpeedInput').value='1';
  field('[data-bag="麦粉"]').value='3';field('[data-part="floatA"]').checked=false;
  saveAll();
- const formBack=State.P.rod==='bamboo'&&State.P.drag===2&&State.P.bag['麦粉']===3&&!State.P.parts.includes('floatA');
+ const formBack=State.P.rod==='bamboo'&&State.P.drag===2&&State.P.bag['麦粉']===3&&State.P.qteSpeed===1&&!State.P.parts.includes('floatA');
  // 传送：选择 9 号水域再点传送
  $('warpSel').value='9';$('warpGo').click();
  const snapshot={site:State.E.site,page,coins:State.P.coins,region:State.P.region,selected:State.targetFish===target};
  art.paint(ctx,400,700,1,State.S,.5,State.E);
  const renderLen=scene.toDataURL().length;
  const until=(p,n)=>{for(let i=0;i<n&&current()!==p;i++)tick(1/60);if(current()!==p)throw Error('expected '+p+', got '+current())};
- cast();until('submerged',240);liftRod();
+ cast();until('submerged',240);
+ State.P.qteSpeed=2;liftRod();
  const s=State.S;
+ // 咬钩时读入 QTE 转速倍率：q.speed 应为标准角速度 × 2
+ const qteBase=1.35/((State.P.total?1.48:1.62)-.16*fishLoad(s.fish));
+ const qteRatio=+(s.q.speed/qteBase).toFixed(4);
+ s.q.speed=qteBase;
  for(let i=0;i<160&&s.phase==='bite';i++){
   tick(1/60);
   if(s.age>s.q.armed&&s.q.zones.some(c=>Math.abs(c-s.q.turn)<.01))tapQTE()
@@ -576,7 +584,7 @@ function bigfish(seed) {
  until('landed',65);
  const hooked=species[s.fish.id].name;
  keep();
- return {maps,noFields,direct,warps,hasTextUi,badCoin,badKeep,okCoin,coins,zero,picked,missing,cleared,saveNote,formOk,badForm,badFormKeep,formBack,snapshot,renderLen,hooked,
+ return {maps,noFields,direct,warps,hasTextUi,badCoin,badKeep,okCoin,coins,zero,picked,missing,cleared,saveNote,formOk,badForm,badFormKeep,badQteMsg,badQteKeep,formBack,qteRatio,snapshot,renderLen,hooked,
   success:State.P.basket[0].id===target&&State.targetFish===null&&current()==='ready'};
 }
 

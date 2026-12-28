@@ -37,6 +37,7 @@ function consoleView(){
   '<div class="ln"><span class="k">目标鱼</span><input id="targetInput" list="fishList" autocomplete="off" placeholder="留空 = 随机" aria-label="目标鱼"><datalist id="fishList">'+fishList+'</datalist><button class="rawBtn" id="targetSet" type="button">设置</button><span class="note">填鱼名或编号；指定后下一口必出</span></div>'+
   '<div class="ln"><span class="k">传送</span><select id="warpSel" aria-label="传送目的地">'+warpOpts+'</select><button class="rawBtn" id="warpGo" type="button">传送</button><span class="note">免费；关闭面板并重开该水域</span></div>'+
   '<div class="ln"><span class="k">钓竿</span><select id="rodSel" aria-label="钓竿">'+rodOpts+'</select><span class="k">卸力</span><select id="dragSel" aria-label="卸力">'+dragOpts+'</select><span class="k">鱼饵</span><select id="baitSel" aria-label="鱼饵">'+baitOpts+'</select><span class="note">鱼饵 0 麦香饵常备不耗库存</span></div>'+
+  '<div class="ln"><span class="k">QTE 转速</span><label class="fld"><input id="qteSpeedInput" type="number" inputmode="decimal" min="0.1" max="5" step="0.05" aria-label="QTE 转速" value="'+(P.qteSpeed??1)+'"><span>倍率</span></label><span class="note">1 = 原速；0.1–5，越大提竿圆环指针转得越快，保存后下一次咬钩生效</span></div>'+
   '<div class="ln"><span class="k">开关</span><label class="chk"><input type="checkbox" id="staminaChk"'+(P.showStamina!==false?' checked':'')+'><span>顶部仪表</span></label><label class="chk"><input type="checkbox" id="soundChk"'+(!P.muted?' checked':'')+'><span>声音</span></label><label class="fld"><span>总鱼获</span><input id="totalNum" type="number" inputmode="numeric" min="0" max="999999999" step="1" value="'+(P.total||0)+'"></label></div>'+
   '<div class="ln"><span class="k">鱼饵库存</span>'+stockRows+'</div>'+
   '<div class="ln"><span class="k">背包材料</span>'+bagRows+'</div>'+
@@ -105,6 +106,10 @@ function bindConsole(){
    if(!rods[next.rod])throw Error('钓竿选项无效');
    next.drag=intOf(byId('dragSel'),'卸力',0,dragLevels.length-1);
    next.bait=intOf(byId('baitSel'),'鱼饵',0,baitNames.length-1);
+   const qteRaw=String(byId('qteSpeedInput').value).trim();
+   if(!/^\d+(\.\d+)?$/.test(qteRaw))throw Error('QTE 转速需为数字');
+   next.qteSpeed=Number(qteRaw);
+   if(!Number.isFinite(next.qteSpeed)||next.qteSpeed<.1||next.qteSpeed>5)throw Error('QTE 转速需在 0.1–5 之间');
    next.showStamina=byId('staminaChk').checked;
    next.muted=!byId('soundChk').checked;
    byId('rawDesk').querySelectorAll('[data-stock]').forEach(el=>{
