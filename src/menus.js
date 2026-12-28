@@ -23,7 +23,7 @@ function stationTabs(kind){
 
 // menus.js — 覆盖层菜单的路由与临时状态：打开/关闭页面、图鉴体态预览、强化二选一、揉饵进度。
 // 视图模板在 views.js，业务动作在 actions.js；page/pageArg 由这里持有，game.js 只读取。
-let page='',pageArg,mix,offers=[],bookPreview=null,selected=7,workshop=0;
+let releaseMenu,page='',pageArg,mix,offers=[],bookPreview=null,selected=7,workshop=0;
 // Use the same renderer as a landed fish, with no catch, price, or save operation.
 function previewBody(value){
  if(page!=='book')return;
@@ -48,6 +48,7 @@ function endPreview(){
 function closePage(){
  if(bookPreview)return endPreview();
  if(page==='offer')return;
+ releaseMenu?.();releaseMenu=null;
  page='';$('overlay').hidden=true;$('overlay').classList.remove('bench');$('panel').innerHTML='';sync();
 }
 function offerTraits(){
@@ -57,8 +58,10 @@ function offerTraits(){
  openPage('offer')
 }
 function openPage(kind,arg){
+ if((kind==='console'||kind==='targets')&&current()!=='ready')return toast(badge('recall','先收竿'));
  if(current()==='hook'||(kind!=='help'&&['fight','bite','approach','submerged','casting'].includes(current())))return;
  if(current()==='waiting'&&['bag','bait','shop','map','craft','book','traits'].includes(kind))return toast(badge('recall','先收竿'));
+ releaseMenu?.();releaseMenu=null;
  let prev=page,panel=$('panel'),old=$('menuBody')?.scrollTop||0;page=kind;pageArg=arg;
  $('toast').hidden=true;
  if(kind==='craft'&&prev!=='craft')mix={id:1,step:0,spice:false,amount:0};
@@ -82,15 +85,17 @@ function openPage(kind,arg){
  const backBtn=back?button(back,icon('back'),'back','',false,'返回'):'';
  const exitBtn=kind==='offer'?'':button('close',icon('x'),'x','',false,'关闭');
  const head=modal?shoreMark()+'<div class="bar">'+backBtn+heading+exitBtn+'</div>':
-  '<div class="bar">'+backBtn+heading+'<span class="space"></span>'+(coins?cash(State.P.coins):'')+exitBtn+'</div>';
- // 在同一页选别的水域时，复用已画好的小图。离开页面后随 DOM 一并释放。
+  '<div class="bar">'+backBtn+heading+'<span class="space"></span>'+(coins?cash(fareNumber(State.P.coins)):'')+exitBtn+'</div>';
+ // 在图鉴里切换水域时复用缩略图。
  const previous=new Map();
- if(prev===kind&&(kind==='book'||kind==='map'))panel.querySelectorAll('.chartList[data-painted] canvas[data-chart]').forEach(cv=>previous.set(cv.dataset.chart,cv));
+ if(prev===kind&&kind==='book')panel.querySelectorAll('.chartList[data-painted] canvas[data-chart]').forEach(cv=>previous.set(cv.dataset.chart,cv));
  const top=kind==='ticket'?airHeader(arg)+exitBtn:kind==='flight'?'':head;
  panel.innerHTML=top+'<div id="menuBody">'+html+'</div>';
  if(prevKey!==kind||prev!==kind)panel.animate?.([{opacity:.3,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:175,easing:'ease-out'});
  panel.querySelectorAll('[data-fish]').forEach(paintPreview);
- if(kind==='map'||kind==='book'||kind==='ticket')paintCharts(panel,previous);
+ if(kind==='map'||kind==='book'||kind==='ticket'||kind==='console')paintCharts(panel,previous);
+ if(kind==='console')bindConsole();
+ if(kind==='targets')releaseMenu=bindTargets();
  if(kind==='basket'||kind==='bag')mountStorage(kind==='basket');
  if(kind==='craft'&&$('bowl'))bindBowl();
  $('menuBody').scrollTop=prev===kind?old:0

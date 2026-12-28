@@ -261,7 +261,7 @@ function advanceFish(dt){
  S.fx=clamp(S.fx+dt*S.dir*v*clamp(Math.abs((S.dir>0?.82:.18)-S.fx)/.14,0,1),.18,.82);
 }
 function followFish(dt){
- if(has(1)&&!S.chased&&S.stamina<57&&S.swim==='pull'&&S.fish.kg<2.8){
+ if(!S.targeted&&has(1)&&!S.chased&&S.stamina<57&&S.swim==='pull'&&S.fish.kg<2.8){
   S.chased=true;S.follow=2.05;S.rested=0;fx.audio('bite')
  }
  if(!S.follow)return false;

@@ -2,7 +2,7 @@
 // Unit tests for the flow rules (src/rules.js) in plain Node.
 // createRules(fx) only touches State.* and Math.random, so a stubbed State and fx let us
 // drive every branch (cast, wait, approach, submerged, bite, fight, landed, escape,
-// patrol encounter, paid pond fees) without a browser.
+// live bait patrol, targeted fish) without a browser.
 const vm = require('node:vm');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -19,7 +19,7 @@ sandbox.bodyTier = sandbox.window.bodyTier;
 const { createRules, species } = sandbox;
 // 固定白天（中国时间 12:00），让夜晚/晨昏的鱼口修正不影响既有断言。
 vm.runInContext('DayNight.setHour(12)', sandbox);
-const { spots, traits, SIZE_CUTS } = vm.runInContext('({ spots, traits, SIZE_CUTS })', sandbox);
+const traits = vm.runInContext('traits', sandbox);
 const vmMath = vm.runInContext('Math', sandbox);
 const realRandom = vmMath.random;
 let queue = [];
@@ -82,7 +82,7 @@ function setup(opts = {}) {
 function startGame(opts) {
   const g = setup(opts);
   setRandom(0.5);
-  g.rules.enter(opts && opts.kind || 0, opts && opts.seed || 4242);
+  g.rules.enter(0, opts && opts.seed || 4242, opts?.region);
   return g;
 }
 
@@ -117,20 +117,11 @@ function startGame(opts) {
   assert.equal(S0.age, 0);
   assert.equal(S0.initial, 9);
   assert.equal(state.E.seed, 123456);
-  assert.equal(state.E.kind, 1);
-  assert.equal(state.E.site, spots[1][123456 % 5]);
+  assert.equal(state.E.kind, 0);
+  assert.equal(state.E.site, '旧日湖');
   assert.equal(state.E.weather, '晴');
   assert.equal(state.E.nextCheck, 15);
-  assert.equal(state.E.nextFee, 60);
-  assert.equal(state.E.poor, false);
   assert.deepEqual(Array.from(log), ['clear', 'refreshBack', 'sync']);
-  // paid pond may roll a poor (slow bite) pond from seeded(seed + 11)
-  let poorSeen = false, normalSeen = false;
-  for (let seed = 1; seed < 400 && !(poorSeen && normalSeen); seed++) {
-    rules.enter(2, seed);
-    if (state.E.poor) poorSeen = true; else normalSeen = true;
-  }
-  assert.ok(poorSeen && normalSeen, 'paid pond should have both poor and normal ponds');
   // resetState wipes leftovers in place
   state.S.extra = 1;
   rules.resetState(0.25);
@@ -202,13 +193,6 @@ function startGame(opts) {
   state.S.biteLeft = 0; state.E.perks = [0];
   rules.waitFish();
   assert.ok(Math.abs(state.S.limit - (7 * 0.56 * 0.65 - 1.75)) < 1e-9);
-  // poor pond is 3.7x slower
-  state.S.biteLeft = 0; state.E.poor = true;
-  rules.waitFish();
-  assert.ok(Math.abs(state.S.limit - (7 * 0.56 * 0.65 * 3.7 - 1.75)) < 1e-9);
-  state.S.biteLeft = 0; state.S.castingBait = 0; state.E.perks = [];
-  rules.waitFish();
-  assert.ok(Math.abs(state.S.limit - (7 * 3.7 - 1.75)) < 1e-9);
   restoreRandom();
 }
 
@@ -263,14 +247,12 @@ function startGame(opts) {
 // --- 6. chooseFish / fishPool / makeFish ------------------------------------------------
 {
   const g = startGame();
-  g.state.E.season = '夏'; g.state.E.kind = 0;
-  assert.deepEqual(Array.from(g.rules.fishPool()), [0, 1, 2, 3, 5, 6, 7]);
-  g.state.E.kind = 1;
-  assert.ok(g.rules.fishPool().includes(4));
-  g.state.E.season = '冬'; g.state.E.kind = 0;
+  g.state.E.season = '夏';
+  assert.deepEqual(Array.from(g.rules.fishPool()), [0, 1, 2, 3, 4, 5, 6, 7]);
+  g.state.E.season = '冬';
   assert.deepEqual(Array.from(g.rules.fishPool()), [0, 1, 3, 5, 7]);
   // Math.random() = 0 picks the first candidate, ~1 picks the last positive weight
-  g.state.E.season = '夏'; g.state.E.kind = 0;
+  g.state.E.season = '夏';
   setRandom(0); useQueue();
   assert.equal(g.rules.chooseFish(0), 0);
   setRandom(0.99999999); useQueue();
@@ -285,7 +267,7 @@ function startGame(opts) {
   assert.ok(goldenPerk > golden * 2, `perk 3 should make golden koi much more common (${golden} -> ${goldenPerk})`);
   assert.ok(carpBait > carpPlain * 1.3, `corn bait should boost carp (${carpPlain} -> ${carpBait})`);
   g.state.E.perks = [];
-  // makeFish: bounds, rounding, bite-size perk and paid pond skew
+  // makeFish: bounds, rounding, bite-size perk and price
   setRandom(0); useQueue();
   let f = g.rules.makeFish(1);
   assert.equal(f.kg, 0.35);
@@ -298,15 +280,12 @@ function startGame(opts) {
   assert.ok(f.kg >= 5 && f.kg <= 12);
   setRandom(0.5);
   const mid = g.rules.makeFish(1).kg;
-  g.state.E.kind = 2;
-  const paid = g.rules.makeFish(1).kg;
-  g.state.E.kind = 0; g.state.E.perks = [7];
+  g.state.E.perks = [7];
   const deep = g.rules.makeFish(1).kg;
   g.state.E.perks = [6];
   const rich = g.rules.makeFish(1).price;
   g.state.E.perks = [];
-  // smaller exponent => heavier fish: paid pond 2.25 and deep-water perk 1.5 both beat the 3.0 baseline
-  assert.ok(paid > mid && deep > paid, `exponents: mid ${mid} < paid ${paid} < deep ${deep}`);
+  assert.ok(deep > mid, 'perk 7 should increase fish size');
   assert.ok(rich > Math.round(g.rules.makeFish(1).kg * 8), 'perk 6 should raise the price by 30%');
   restoreRandom();
 }
@@ -516,28 +495,30 @@ function startGame(opts) {
 
 // --- 10. patrol encounter: fines, confiscation, live-bait case -------------------------
 {
-  const g = startGame({ kind: 1, seed: 47, P: Object.assign(blankP(), { coins: 100, gear: { float: 'floatB', hook: 'hookA', spool: 'spoolB', pad: 'padB' }, bait: 1, stock: [1, 3, 2, 1], basket: [{ id: 1, kg: 2, price: 16 }] }) });
+  const g = startGame({ region: 3, seed: 47, P: Object.assign(blankP(), { coins: 100, gear: { float: 'floatB', hook: 'hookA', spool: 'spoolB', pad: 'padB' }, bait: 1, stock: [1, 3, 2, 1], basket: [{ id: 1, kg: 2, price: 16 }] }) });
   g.state.E.played = 20;
+  Object.assign(g.state.S, { phase: 'waiting', castingBait: 3 });
   g.state.P.bag['润滑油'] = 2; g.state.P.bag['韧线纤维'] = 2;
   setRandom(0); useQueue();
   g.rules.encounter();
-  assert.equal(g.state.P.coins, 65);
+  assert.equal(g.state.P.coins, 45);
   assert.equal(g.state.P.gear.spool, '', '巡查没收线杯');
   assert.equal(g.state.P.gear.hook, '', '巡查没收钓钩');
   assert.equal(g.state.P.gear.float, 'floatB', '浮漂留在竿上');
   assert.equal(g.state.P.gear.pad, 'padB', '摩擦片留在竿上');
   assert.equal(g.state.P.bag['润滑油'], 0);
   assert.equal(g.state.P.bag['韧线纤维'], 0);
-  assert.equal(g.state.P.basket.length, 0);
+  assert.equal(g.state.P.basket.length, 1);
   assert.equal(g.state.P.bait, 0);
-  assert.equal(g.state.E.kind, 0, 'patrol sends the angler back to the free site');
+  assert.equal(g.state.E.region, 3, 'live bait patrol must not move the angler to another region');
   assert.ok(g.log.includes('audio:snap'));
   assert.equal(g.ui.lastPage[0], 'notice');
-  assert.ok(g.ui.lastPage[1].includes('巡查') && g.ui.lastPage[1].includes('已没收') && g.ui.lastPage[1].includes('× 1'));
+  assert.ok(g.ui.lastPage[1].includes('巡查') && g.ui.lastPage[1].includes('已没收'));
   // 没收后只剩浮漂与摩擦片，卸力档位仍落在摩擦片覆盖范围内
   assert.equal(g.state.P.drag, 2, 'base pad keeps 适中 after confiscation');
   // a high roll is ignored; landed / escaped fish are safe
-  const g2 = startGame({ kind: 1, seed: 47 });
+  const g2 = startGame({ seed: 47 });
+  Object.assign(g2.state.S, { phase: 'waiting', castingBait: 3 });
   g2.state.E.played = 20;
   setRandom(0.99); useQueue();
   g2.rules.encounter();
@@ -546,7 +527,7 @@ function startGame(opts) {
   setRandom(0); useQueue();
   g2.rules.encounter();
   assert.equal(g2.state.P.coins, 100);
-  // live bait on the free site: 55 fine (capped by coins), stock[3] cleared, basket kept
+  // live bait: 55 fine (capped by coins), stock[3] cleared, basket kept
   const g3 = startGame({ P: Object.assign(blankP(), { coins: 60, stock: [0, 4, 2, 3], basket: [{ id: 0, kg: 0.3, price: 3 }] }) });
   Object.assign(g3.state.S, { phase: 'waiting', castingBait: 3, age: 0.5, aim: 0 });
   g3.state.E.played = 20;
@@ -565,16 +546,17 @@ function startGame(opts) {
   g4.rules.encounter();
   assert.equal(g4.state.P.coins, 0);
   // encounter fires from tick() when nextCheck passes and then pauses on the notice page
-  const g5 = startGame({ kind: 1, seed: 47 });
+  const g5 = startGame({ seed: 47 });
+  Object.assign(g5.state.S, { phase: 'waiting', limit: 1, castingBait: 3 });
   g5.state.E.played = 14.4; g5.state.E.nextCheck = 15;
   g5.state.P.coins = 100;
   setRandom(0); useQueue();
   g5.rules.tick(1 / 60);
   // played only reached 14.416 here, so nothing happened yet
-  assert.equal(g5.state.E.kind, 1);
+  assert.equal(g5.state.P.coins, 100);
   g5.state.E.played = 14.99;
   g5.rules.tick(1 / 60);
-  assert.equal(g5.state.E.kind, 0);
+  assert.equal(g5.state.P.coins, 45);
   assert.equal(g5.ui.lastPage[0], 'notice');
   const frozen = JSON.stringify(g5.state.S);
   g5.ui.page = true;
@@ -583,76 +565,88 @@ function startGame(opts) {
   restoreRandom();
 }
 
-// --- 11. paid pond fees -----------------------------------------------------------------
+// --- 11. Maps alone control the pool; even old enter() calls incur no fees or patrol. ---
 {
-  const g = startGame({ kind: 2, seed: 5, P: Object.assign(blankP(), { coins: 100 }) });
-  setRandom(0.5); useQueue();
-  for (let i = 0; i < 60 * 61 && g.state.P.coins === 100; i++) g.rules.tick(1 / 60);
-  assert.equal(g.state.P.coins, 95);
-  assert.equal(g.state.E.nextFee, 120);
-  assert.ok(g.log.some(x => x.startsWith('toast:') && x.includes('−5')));
-  for (let i = 0; i < 60 * 61 && g.state.P.coins === 95; i++) g.rules.tick(1 / 60);
-  assert.equal(g.state.P.coins, 90);
-  assert.equal(g.state.E.nextFee, 180);
-  // too poor to pay: back to the free site with a notice
-  const g2 = startGame({ kind: 2, seed: 5, P: Object.assign(blankP(), { coins: 4 }) });
-  for (let i = 0; i < 60 * 62 && !g2.ui.lastPage; i++) g2.rules.tick(1 / 60);
-  assert.equal(g2.state.P.coins, 4);
-  assert.equal(g2.state.E.kind, 0);
-  assert.equal(g2.ui.lastPage[0], 'notice');
-  assert.equal(g2.ui.lastPage[1], '余额不足，已返回野钓区。');
+  const g = startGame();
+  setRandom(0); useQueue();
+  for (const oldMode of [0, 1, 2, 3]) {
+    g.rules.enter(oldMode, 5, 2);
+    assert.equal(g.state.E.kind, 0);
+    assert.equal(g.state.E.region, 2);
+    assert.equal(g.state.E.site, '梦游渡');
+    assert.ok(!('poor' in g.state.E) && !('nextFee' in g.state.E));
+    Object.assign(g.state.S, { phase: 'waiting', castingBait: 1, limit: 200 });
+    for (let t = 0; t < 130; t++) g.rules.tick(1);
+    assert.equal(g.state.P.coins, 100);
+    assert.equal(g.ui.lastPage, undefined);
+  }
+  // Explicit min for a follow-fish prize still respects the species maximum.
+  assert.equal(g.rules.makeFish(0, 1.3).kg, 1.3);
+  assert.equal(g.rules.makeFish(0, 99).kg, 1.5);
   restoreRandom();
 }
 
-// --- 12. big-fish test scene (kind 3): only large fish, free, no patrol --------------
+// --- 12. 指定鱼种跨区、错过后保留、正常提竿与入篮、一次性恢复随机。 ---
 {
-  // 大型只按绝对重量（≥5 kg）判定：最大体重不足 5 kg 的鲫鱼不会出现在大鱼试钓场。
-  const all = Array.from({ length: species.length }, (_, i) => i).filter(i => species[i].max >= SIZE_CUTS[1]);
-  assert.equal(all.includes(0), false, 'crucian cannot reach the 5 kg large tier');
-  for (let seed = 1; seed <= 5; seed++) {
-    const g = startGame({ kind: 3, seed });
-    assert.equal(g.state.E.kind, 3);
-    assert.equal(g.state.E.site, spots[3][seed % 5]);
-    assert.equal(g.state.E.poor, false);
-    assert.deepEqual(Array.from(g.rules.fishPool()), all, 'test scene offers every species that can reach 5 kg');
-  }
-  const g = startGame({ kind: 3, seed: 77, P: Object.assign(blankP(), { coins: 50, stock: [0, 4, 2, 3], bait: 3, basket: [{ id: 1, kg: 4, price: 10 }] }) });
-  setRandom(0.5); useQueue();
-  for (const id of all) {
-    for (let k = 0; k < 40; k++) {
-      const f = g.rules.makeFish(id);
-      assert.ok(f.kg >= Math.max(species[id].min, SIZE_CUTS[1]) && f.kg <= species[id].max, `id ${id} kg ${f.kg}`);
-      assert.equal(sandbox.bodyTier(f), 2, `id ${id} must be large`);
-      assert.ok(f.price >= 1);
+  for (const rod of ['hand', 'bamboo']) {
+    for (const id of [0, species.length - 1]) {
+      const g = startGame({ region: 1, P: Object.assign(blankP(), { rod, total: 10 }) });
+      const { state, rules } = g, s = state.S;
+      const pool = Array.from(rules.fishPool());
+      assert.ok(!pool.includes(id));
+      state.targetFish = id;
+      assert.deepEqual(Array.from(rules.fishPool()), pool);
+      setRandom(.9999); useQueue();
+      rules.cast();
+      assert.equal(s.phase, 'casting');
+      rules.tick(.83);
+      for (let attempt = 0; attempt < 2; attempt++) {
+        assert.equal(s.phase, 'waiting');
+        assert.ok(s.limit > 0 && s.limit < 1);
+        rules.tick(s.limit);
+        assert.equal(s.phase, 'approach');
+        assert.equal(s.fish.id, id);
+        assert.equal(s.targeted, true);
+        assert.equal(s.willBite, true);
+        assert.ok(s.limit > 1 && s.limit < 2.5);
+        rules.tick(s.limit);
+        assert.equal(s.phase, 'submerged');
+        rules.liftRod();
+        assert.equal(s.phase, 'bite', 'a specified species still requires the QTE');
+        if (!attempt) rules.waitFish(); // missed the first QTE
+      }
+      rules.releaseLine();
+      assert.equal(state.targetFish, id);
+      rules.enter(0, 8765, 4);
+      assert.equal(state.targetFish, id);
+      rules.cast(); rules.tick(.83); rules.tick(s.limit);
+      assert.equal(s.fish.id, id);
+      rules.tick(s.limit); rules.liftRod();
+      setRandom(0); // ordinarily this roll causes an early escape
+      if (rod === 'bamboo') rules.landDirect();
+      else {
+        Object.assign(s, { phase: 'fight', stamina: 0, finished: true, finishTime: .7 });
+        rules.land();
+      }
+      assert.equal(s.phase, 'landed');
+      assert.equal(s.slip, false);
+      assert.equal(state.targetFish, id);
+      assert.equal(state.P.basket.length, 0);
+      rules.keep();
+      assert.equal(state.targetFish, null);
+      assert.equal(state.P.basket[0].id, id);
+      assert.ok(!state.P.basket[0].trial && state.P.basket[0].price >= 1);
+      assert.equal(state.P.records[id], state.P.basket[0].kg);
+      assert.ok(rules.fishPool().includes(rules.chooseFish(0)));
+      assert.ok(!('targetFish' in state.P));
+      restoreRandom();
     }
   }
-  for (let k = 0; k < 100; k++) {
-    const id = g.rules.chooseFish(3);
-    assert.ok(id >= 0 && id < species.length);
-    assert.equal(sandbox.bodyTier({ id, kg: Math.max(species[id].min, SIZE_CUTS[1]) }), 2);
+  const g = startGame();
+  for (const id of [null, undefined, -1, '0', 1.2, species.length]) {
+    g.state.targetFish = id;
+    assert.ok(g.rules.fishPool().includes(g.rules.chooseFish(0)));
   }
-  // explicit min (follow-fish prize) is respected and clamped to the species max
-  const prize = g.rules.makeFish(0, 1.3);
-  assert.ok(prize.kg >= 1.3 && prize.kg <= 1.5);
-  assert.equal(g.rules.makeFish(0, 99).kg, 1.5);
-  // live bait + long play never triggers a patrol or fee
-  g.state.S.phase = 'waiting'; g.state.S.castingBait = 3; g.state.E.played = 999;
-  const coins = g.state.P.coins;
-  setRandom(0); useQueue();
-  g.rules.encounter();
-  assert.equal(g.state.E.kind, 3);
-  assert.equal(g.state.P.coins, coins);
-  assert.equal(g.state.P.basket.length, 1);
-  assert.equal(g.state.P.stock[3], 3);
-  assert.equal(g.ui.lastPage, undefined);
-  // tick keeps the player in the test scene without charging over 90 s
-  const f = startGame({ kind: 3, seed: 5, P: Object.assign(blankP(), { coins: 100 }) });
-  setRandom(0.5); useQueue();
-  for (let i = 0; i < 60 * 90; i++) f.rules.tick(1 / 60);
-  assert.equal(f.state.E.kind, 3);
-  assert.equal(f.state.P.coins, 100);
-  assert.equal(f.state.E.nextFee, 60);
-  restoreRandom();
 }
 
 // --- 13. 遛鱼透视：放线越多，画面上的鱼/浮漂越高、越小（更远） --------------------
@@ -715,20 +709,19 @@ function startGame(opts) {
   assert.ok(Math.abs(windowFor({ float: 'floatA' }, [5]) - (0.89 + .35 + 1.2)) < 1e-9, 'perk 5 stacks with 细尾漂');
 }
 {
-  const drop = (kind, fish, ownedGear = {}, caught = 1) => {
-    const g = startGame({ kind, seed: 77, P: Object.assign(blankP(), { total: 2, gear: ownedGear }) });
+  const drop = (fish, ownedGear = {}, caught = 1) => {
+    const g = startGame({ seed: 77, P: Object.assign(blankP(), { total: 2, gear: ownedGear }) });
     g.state.E.caught = caught;
     Object.assign(g.state.S, { phase: 'landed', age: .3, slip: false, fish, aim: 0 });
     g.rules.keep();
     return g;
   };
-  const big = { id: 2, kg: 6, price: 50 };
-  const g = drop(3, big);
-  assert.deepEqual(Array.from(g.state.P.parts), ['floatC'], '大鱼试钓场的大型草鱼先掉粗尾夜光漂');
+  const big = { id: 5, kg: 6, price: 150 };
+  const g = drop(big);
+  assert.deepEqual(Array.from(g.state.P.parts), ['floatC'], '大型翘嘴鲌先掉粗尾夜光漂');
   assert.ok(g.log.some(x => x.includes('新配件 粗尾夜光漂')), 'drop should toast the new part: ' + g.log.join('|'));
-  for (let k = 0; k < 3; k++) drop(3, big);
   // 连续掉落按 漂→钩→线杯→摩擦片 顺序补齐，集齐后不再掉
-  const all = startGame({ kind: 3, seed: 77, P: Object.assign(blankP(), { total: 2 }) });
+  const all = startGame({ seed: 77, P: Object.assign(blankP(), { total: 2 }) });
   for (let k = 0; k < 6; k++) {
     all.state.E.caught = 1;
     Object.assign(all.state.S, { phase: 'landed', age: .3, slip: false, fish: big, aim: 0 });
@@ -741,14 +734,14 @@ function startGame(opts) {
   all.rules.keep();
   assert.equal(all.state.P.parts.length, 4, 'once all four big-fish parts are owned no more drop');
   assert.ok(!all.log.some(x => x.includes('新配件')));
-  // 不到 5 kg 的中型鱼不掉；野钓区的常见大型鱼也不掉；稀有鱼（翘嘴鲌 rarity 2）在野钓区能掉
-  assert.equal(drop(3, { id: 2, kg: 3, price: 30 }).state.P.parts.length, 0, 'medium fish never drops a big-fish part');
-  assert.equal(drop(0, { id: 2, kg: 9, price: 80 }).state.P.parts.length, 0, 'wild common fish does not drop even when large');
-  assert.deepEqual(Array.from(drop(0, { id: 5, kg: 6, price: 150 }).state.P.parts), ['floatC'], 'rare large fish in the wild drops a part');
+  // 不到 5 kg 的中型鱼不掉，常见大型鱼也不掉，稀有大型鱼能掉
+  assert.equal(drop({ id: 5, kg: 3, price: 75 }).state.P.parts.length, 0, 'medium fish never drops a big-fish part');
+  assert.equal(drop({ id: 1, kg: 9, price: 72 }).state.P.parts.length, 0, 'wild common fish does not drop even when large');
+  assert.deepEqual(Array.from(drop({ id: 5, kg: 6, price: 150 }).state.P.parts), ['floatC'], 'rare large fish in the wild drops a part');
   // 已装在上面的部件算已拥有，不会重复掉
-  assert.deepEqual(Array.from(drop(3, big, { float: 'floatC' }).state.P.parts), ['hookC'], 'equipped floatC counts as owned');
+  assert.deepEqual(Array.from(drop(big, { float: 'floatC' }).state.P.parts), ['hookC'], 'equipped floatC counts as owned');
   // 第 3 条鱼的强化与掉落同时触发时：强化面板照常弹出，掉落提示也不丢
-  const both = drop(3, big, {}, 2);
+  const both = drop(big, {}, 2);
   assert.deepEqual(Array.from(both.state.P.parts), ['floatC']);
   assert.ok(both.log.includes('offerTraits'), 'third fish still offers a trait');
   assert.ok(both.log.some(x => x.includes('新配件 粗尾夜光漂')), 'drop toast still fires alongside the trait offer');
@@ -803,7 +796,7 @@ function startGame(opts) {
   const rareRatio = h => {
     setHour(h);
     const g = startGame({ P: Object.assign(blankP(), { total: 5 }) });
-    g.state.E.kind = 0; g.state.E.season = '冬';
+    g.state.E.season = '冬';
     let s = 12345; vmMath.random = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296 };
     let rare = 0;
     for (let i = 0; i < 900; i++) if (species[g.rules.chooseFish(0)].rarity > 0) rare++;
@@ -1037,14 +1030,12 @@ function startGame(opts) {
  for(let i=0;i<waters.length;i++){
   const z=waters[i];
   assert.equal(z.site.length,3);
-  for(const kind of [0,1,2]){
-   g.rules.enter(kind,3881,i);
-   assert.equal(g.state.E.site,z.site);
-   for(const season of '春夏秋冬'){
-    g.state.E.season=season;
-    assert.deepEqual(Array.from(g.rules.fishPool()),Array.from(z.ids));
-    for(let bait=0;bait<4;bait++)assert.ok(z.ids.includes(g.rules.chooseFish(bait)));
-   }
+  g.rules.enter(0,3881,i);
+  assert.equal(g.state.E.site,z.site);
+  for(const season of '春夏秋冬'){
+   g.state.E.season=season;
+   assert.deepEqual(Array.from(g.rules.fishPool()),Array.from(z.ids));
+   for(let bait=0;bait<4;bait++)assert.ok(z.ids.includes(g.rules.chooseFish(bait)));
   }
   for(const id of z.ids){
    const f=species[id],fish=g.rules.makeFish(id);

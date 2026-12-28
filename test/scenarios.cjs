@@ -142,7 +142,7 @@ function menus(seed) {
   const rodPiece = rigPieces.find(el => el.classList.contains('tool'));
   if (rodPiece) { rodPiece.click(); snap('rigOpen'); const fl = document.querySelector('#trayPop .rigSlot[data-v="float"]'); if (fl) { fl.click(); snap('rigFloatSlot'); } }
   openPage('basket'); act('sell', 0); snap('sell0'); act('salvage', 0); snap('salvage0'); act('sellAll'); snap('sellAll');
-  act('travel', 1); snap('travel1'); act('travel', 2); snap('travel2'); act('travel', 0); snap('travel0');
+  openPage('map'); act('zone', 1); snap('ticket'); act('itinerary'); snap('mapReturn'); closePage();
   let E1 = cur().E, S1 = cur().S;
   E1.caught = 2; E1.perks = []; offerTraits(); snap('offer0');
   const pick = document.querySelector('#panel [data-act="pick"]'); if (pick) act('pick', pick.dataset.v); snap('picked');
@@ -197,8 +197,7 @@ function miss(seed, seconds) {
   return { trace, counts, errors, audio: audioLog.join(','), final: JSON.stringify([end.P, end.S, end.E, page, $('toast').innerHTML, $('toast').hidden]) };
 }
 
-// Site mechanics without angling input: tick() alone must drive the patrol encounter,
-// the paid pond's per-minute fee, and the "not enough coins" kick back to the free site.
+// Multiple regions over time, with no entrance or recurring fees.
 function sites(seed) {
   const cur = () => (typeof State !== 'undefined') ? State : { P: P, S: S, E: E };
   const dt = 1 / 60;
@@ -215,28 +214,12 @@ function sites(seed) {
       $('climate').innerHTML, $('location').getAttribute('aria-label'), $('hud').dataset.phase, $('hud').hidden, audioLog.join(',')];
     out.push([tag, fnv(JSON.stringify([now.P, now.E, now.S, dom, extra === undefined ? null : extra]))]);
   }
-  // 1. patrolled site: seed 47 makes the first risk roll at 15 s succeed.
-  T = 0; enter(1, 47); T = 0;
-  let guard = 0;
-  while (page !== 'notice' && guard++ < 60 * 40) tick(dt);
-  info.patrolGuard = guard; info.patrolKind = cur().E.kind; info.patrolPage = page; info.patrolCoins = cur().P.coins;
-  snap('patrol', guard);
-  act('close');
-  snap('afterClose');
-  // 2. paid pond: 100 coins lasts two fees (at 60 s and 120 s).
-  let save0 = cur().P; save0.coins = 100;
-  enter(2, 5);
-  guard = 0;
-  while (cur().E.played < 125 && guard++ < 60 * 140) tick(dt);
-  info.feeCoins = cur().P.coins; info.feeNext = cur().E.nextFee; info.feePlayed = Math.round(cur().E.played * 100) / 100;
-  snap('fee2', guard);
-  // 3. paid pond with 4 coins: kicked back to the free site at the first fee.
-  save0 = cur().P; save0.coins = 4; save0.bait = 0; save0.stock = [0, 4, 2, 1];
-  enter(2, 5);
-  guard = 0;
-  while (page !== 'notice' && guard++ < 60 * 70) tick(dt);
-  info.poorKind = cur().E.kind; info.poorPage = page; info.poorCoins = cur().P.coins;
-  snap('feePoor', guard);
+  for(const region of [-1,0,9]){
+    T=0; enter(0,seed,region);
+    for(let i=0;i<60*125;i++)tick(dt);
+    info[region]=[cur().E.site,cur().P.coins,page];
+    snap('region'+region);
+  }
   return { out, info };
 }
 
@@ -529,28 +512,52 @@ function qte(seed) {
     phase: S.phase, qteHidden: qteEl.hidden };
 }
 
-// New-build only: the map menu exposes the big-fish test scene (kind 3), travelling
-// there is free, keeps 100 coins and shows its tag in the HUD; the scene renders.
+// 由控制台指定鲸鲨，免费换图后通过竹竿提竿和 QTE 真正钓到，入篮即恢复随机。
 function bigfish(seed) {
- let a = (0x9e3779b9 ^ seed) | 0;
- Math.random = function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
- const cur = () => (typeof State !== 'undefined') ? State : { P: P, S: S, E: E };
- try { Object.defineProperty(Document.prototype, 'hidden', { get() { return true; }, configurable: true }); } catch (e) {}
- T = 0; enter(0, 4242); T = 0;
- openPage('map');
- const mapHtml = $('panel').innerHTML;
- const hasRow = mapHtml.includes('大鱼试钓场') && mapHtml.includes('data-v="3"');
- const oldDateNow = Date.now; Date.now = () => 1700000000000;
- act('travel', 3);
- T = 0.5;
- art.paint(ctx, 400, 700, 1, cur().S, T, cur().E);
- const shot = scene.toDataURL();
- Date.now = oldDateNow;
- return {
-  hasRow, kind: cur().E.kind, site: cur().E.site, page, coins: cur().P.coins,
-  mapTag: $('conditions').innerHTML.includes('大鱼试钓场'),
-  renderLen: shot.length, hudPhase: $('hud').dataset.phase,
- };
+ audio.play=()=>{};
+ State.P=State.blank();
+ State.P.rod='bamboo';
+ enter(0,seed);
+ const click=(name,value)=>document.querySelector('#panel [data-act="'+name+'"]'+
+  (value===undefined?'':'[data-v="'+value+'"]')).click();
+ $('location').click();
+ const maps=document.querySelectorAll('#panel [data-act="zone"]').length;
+ const noFields=!/野钓|试钓|保护区|收费钓场|门票/.test($('panel').innerText);
+ click('zone',9);
+ const direct=page==='ticket'&&!$('panel').innerText.includes('门票');
+ click('itinerary');click('zone',-1);
+ $('settings').click();click('console');
+ const warps=document.querySelectorAll('#panel [data-act="warp"]').length;
+ click('credit',10000);
+ const add=v=>{$('coinAmount').value=v;$('creditForm').requestSubmit()};
+ for(const invalid of ['-80','3.5','1e4','NaN','0','99999999999999'])add(invalid);
+ add('425');
+ click('targets');
+ const ids=Array.from(document.querySelectorAll('#targetList button'),b=>Number(b.dataset.v));
+ const complete=ids.length===species.length&&species.every((_,i)=>ids.includes(i));
+ click('target',0);
+ const zero=State.targetFish;
+ click('randomFish');
+ const cleared=State.targetFish===null;
+ click('targets');
+ $('targetSearch').value='鲸鲨';$('targetSearch').dispatchEvent(new Event('input'));
+ const target=species.findIndex(f=>f.name==='鲸鲨');
+ click('target',target);click('warp',9);
+ const snapshot={site:State.E.site,page,coins:State.P.coins,region:State.P.region,selected:State.targetFish===target};
+ art.paint(ctx,400,700,1,State.S,.5,State.E);
+ const renderLen=scene.toDataURL().length;
+ const until=(p,n)=>{for(let i=0;i<n&&current()!==p;i++)tick(1/60);if(current()!==p)throw Error('expected '+p+', got '+current())};
+ cast();until('submerged',240);liftRod();
+ const s=State.S;
+ for(let i=0;i<160&&s.phase==='bite';i++){
+  tick(1/60);
+  if(s.age>s.q.armed&&s.q.zones.some(c=>Math.abs(c-s.q.turn)<.01))tapQTE()
+ }
+ until('landed',65);
+ const hooked=species[s.fish.id].name;
+ keep();
+ return {maps,noFields,direct,warps,complete,zero,cleared,snapshot,renderLen,hooked,
+  success:State.P.basket[0].id===target&&State.targetFish===null&&current()==='ready'};
 }
 
 // New-build only: the settings button opens the settings page with a stamina-bar switch.

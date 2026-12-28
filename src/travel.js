@@ -17,15 +17,14 @@ const Travel = (() => {
   return {site,city,code,fare}
  }
  // 预览、确认和扣款共用报价。返程提醒只计算落地余额，不预扣或锁定金币。
- function quote(from,to,kind,coins){
+ function quote(from,to,coins){
   const origin=airport(from),dest=airport(to);
-  if(!origin||!dest||![0,1,2,3].includes(kind)||!Number.isSafeInteger(coins)||coins<0)return null;
+  if(!origin||!dest||!Number.isSafeInteger(coins)||coins<0)return null;
   const flight=from!==to;
-  if(flight&&kind===3)return null;
-  const fare=flight?origin.fare+dest.fare:0,gate=kind===2?15:0;
-  const total=fare+gate,after=coins-total;
-  return {from,to,kind,origin,dest,flight,transfer:flight&&from!==-1&&to!==-1,
-   fare,gate,total,after,coins,short:Math.max(0,-after),reserve:dest.fare,
+  const fare=flight?origin.fare+dest.fare:0;
+  const after=coins-fare;
+  return {from,to,origin,dest,flight,transfer:flight&&from!==-1&&to!==-1,
+   fare,after,coins,short:Math.max(0,-after),reserve:dest.fare,
    missing:Math.max(0,dest.fare-after)}
  }
  return {airport,quote}

@@ -23,24 +23,30 @@ function act(a,v){
  toast(v==='bamboo'?icon('bamboo')+' 换上了姜太公之杆':icon('rod')+' 换上了手竿');return}
 
  case 'keep':return keep();
- case 'zone':openPage('map',i);return;
- case 'browse':openPage('book',i);$('menuBody').scrollTop=0;return;
- case 'travel':{
-  if(page&&page!=='map')return;
-  const region=Number.isInteger(pageArg)&&page==='map'?pageArg:State.E.region;
-  const trip=Travel.quote(State.E.region,region,i,State.P.coins);
+ case 'zone':{
+  if(page!=='map')return;
+  const trip=Travel.quote(State.E.region,i,State.P.coins);
   if(!trip)return;
-  if(trip.flight)return openPage('ticket',trip);
-  if(!trip.short)return depart(trip);
-  return}
- case 'itinerary':if(page==='ticket')openPage('map',pageArg.to);return;
+  return trip.flight?openPage('ticket',trip):closePage()}
+ case 'browse':openPage('book',i);$('menuBody').scrollTop=0;return;
+ case 'itinerary':if(page==='ticket')openPage('map');return;
  case 'board':{
   if(page!=='ticket'||pageArg.from!==State.E.region)return;
-  const trip=Travel.quote(State.E.region,pageArg.to,pageArg.kind,State.P.coins);
+  const trip=Travel.quote(State.E.region,pageArg.to,State.P.coins);
   if(!trip||!trip.flight)return;
-  if(trip.short||trip.coins!==pageArg.coins||trip.total!==pageArg.total)return openPage('ticket',trip);
+  if(trip.short||trip.coins!==pageArg.coins||trip.fare!==pageArg.fare)return openPage('ticket',trip);
   return depart(trip)}
-
+ case 'credit':if(page==='console')creditCoins(v);return;
+ case 'target':{
+  if(page!=='targets'||!Number.isInteger(i)||!species[i])return;
+  State.targetFish=i;sync();return openPage('console')}
+ case 'randomFish':{
+  if(page!=='console'&&page!=='targets')return;
+  State.targetFish=null;sync();return openPage('console')}
+ case 'warp':{
+  if(page!=='console'||current()!=='ready'||!Travel.airport(i))return;
+  if(i===State.E.region)return closePage();
+  moveToRegion(i);toast(icon('pin')+' '+State.E.site);return}
  case 'craft':return openPage('craft',i);
  case 'inspect':if(page==='shop'&&shopGoods[i]){selected=i;openPage('shop')}return;
  case 'workshop':if(page==='craft'){workshop=i;openPage('craft');$('menuBody').scrollTop=0}return;
@@ -86,11 +92,13 @@ function act(a,v){
  }
 }
 
+function moveToRegion(region){
+ State.P.region=region;State.save();closePage();enter(0,undefined,region)
+}
 // 先把目的地和新余额一次写入存档。即使转场时刷新，也不会重扣或免费回家。
 function depart(trip){
- State.P.coins=trip.after;State.P.region=trip.to;
- State.save();closePage();enter(trip.kind,undefined,trip.to);
- if(!trip.flight||matchMedia('(prefers-reduced-motion: reduce)').matches){
+ State.P.coins=trip.after;moveToRegion(trip.to);
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches){
   toast(icon('pin')+' '+State.E.site);return
  }
  openPage('flight',trip);

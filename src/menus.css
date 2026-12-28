@@ -336,7 +336,7 @@
 #panel[data-view=map] .bar{height:50px;margin-bottom:7px}
 .chartTale{color:#d6c8a6;font-size:clamp(12px,3.4cqw,14px);letter-spacing:.025em;text-align:center;line-height:1.4;padding:6px 0 8px}
 .chartList{--g:clamp(5px,1.8cqw,10px);--ch:clamp(61px,min(19cqw,8.7cqh),105px)}
-.chartCoast,.chartHaul{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--g)}
+.chartCoast{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--g)}
 .chartCoast h3{grid-column:1/-1;display:flex;align-items:center;gap:6px;font:600 14px var(--song);color:#cce3d8;letter-spacing:.14em;margin:9px 0 0}
 .chartCoast:first-child h3{margin-top:0}
 .chartCoast h3 svg{color:var(--gold);width:16px;height:16px}
@@ -353,24 +353,6 @@
 .inlet i svg,.inlet em svg{width:15px;height:15px;stroke-width:2.5}
 .inlet[aria-pressed=true]:after{content:"";box-shadow:inset 0 0 0 2px #ffdc93,inset 0 0 12px #ffe5905c}
 .inlet[aria-pressed=true] span{color:#ffdf97}
-.chartHaul{border-top:1px solid var(--hair);margin-top:8px;padding-top:8px}
-.chartHaul>div{grid-column:span 2;position:relative;padding-left:6px;display:flex;align-items:center;flex-wrap:wrap;column-gap:8px}
-.chartHaul strong{font:700 16px var(--song);letter-spacing:.09em;color:var(--gold)}
-.chartHaul small{font-size:11px;color:var(--chartMuted)}
-.chartHaul span{width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:center}
-#panel .chartHaul canvas[data-fish]{width:min(19.7%,5.1cqh);height:auto;max-width:57px;margin:-1px 0}
-.chartRoutes{padding:1px 0}
-#panel .chartTrip{width:100%;padding:5px 0;min-height:51px;text-align:left;display:grid;grid-template-columns:30px 1fr minmax(65px,21%);gap:10px;border-top:1px solid var(--hair)}
-.chartTrip i{display:grid;place-items:center;color:var(--mist)}
-.chartTrip i svg{width:23px;height:23px;stroke-width:1.5}
-.chartTrip strong,.chartTrip small{display:block;line-height:1.4}
-.chartTrip strong{font-size:15px;letter-spacing:.06em}
-.chartTrip small{color:var(--chartMuted);font-size:12px;font-weight:450;letter-spacing:.01em;margin-top:1px}
-.chartTrip b{font-size:14px;color:var(--gold);display:flex;align-items:center;justify-content:center;gap:4px;min-height:36px;letter-spacing:.07em}
-.chartTrip.trip0 b{background:linear-gradient(115deg,#fff1c2,#e1b877);color:var(--ink);clip-path:var(--cut)}
-.chartTrip.trip1 b,.chartTrip.trip1 i{color:#f8b595}
-.chartTrip.trip1 b svg{width:14px}
-.chartTrip.trip1 small{color:#e4bba6}
 .chartReset{display:flex;align-items:center;justify-content:center;gap:6px;color:var(--chartMuted);font-size:12px;margin:6px 0 0}
 .fieldHead{position:relative}
 .fieldHead summary{display:block;position:relative;cursor:pointer;list-style:none}
@@ -410,18 +392,16 @@
 #panel .fieldBook .size-guide.unseen canvas{filter:brightness(.52) saturate(.8);opacity:1}
 #panel .fieldBook .size-guide .inspect{color:var(--mist)}
 @media(max-width:360px){
- #panel .chartTrip{grid-template-columns:23px 1fr 61px;gap:7px}
+
  #panel .fieldBook .species-row summary{font-size:13px;gap:5px}
  #panel .fieldBook .size-guide small{font-size:10px}
 }
 
 /* 航图与登机票 */
-.flightCost,.airHint,.airHero strong,.airRoute,.airLine,.airNote{display:flex;align-items:center;gap:6px}
+.flightCost,.airHero strong,.airRoute,.airLine,.airNote{display:flex;align-items:center;gap:6px}
 .inlet .flightCost{position:absolute;top:0;left:0;padding:3px 7px 3px 5px;gap:3px;font:650 clamp(11px,3.1cqw,14px)/1.2 system-ui;color:#ffe09c;background:#061e29e0;clip-path:polygon(0 0,100% 0,100% 74%,91% 100%,0 100%)}
 .flightCost.low{color:#ffb199}
-.flightCost svg,.airHero svg,.airHint svg,.skyLeg svg{width:1em;height:1em;stroke:none;fill:currentColor}
-.airHint{font-size:13px;letter-spacing:.06em;color:var(--mist);justify-content:center;padding-bottom:8px}
-.airHint .cash{color:var(--gold)}
+.flightCost svg,.airHero svg,.skyLeg svg{width:1em;height:1em;stroke:none;fill:currentColor}
 #overlay[data-view=ticket]{background:#02151ccc}
 #panel[data-view=ticket]{width:90%;padding:0;background:linear-gradient(160deg,#184451,#0a2934 61%,#08242e);clip-path:var(--cut)}
 #panel[data-view=ticket] #menuBody{margin:0;padding:0 6% 5px}
@@ -454,3 +434,71 @@
 #panel[data-view=flight] .skyLeg>div{display:block;border-bottom:1px dashed #dbc39888}
 #panel[data-view=flight] .skyLeg svg{position:absolute;left:0;bottom:3px;animation:departPlane 1.75s ease-in-out both}
 @keyframes departPlane{0%{transform:rotate(-19deg)}50%{transform:translateY(-13px)}100%{left:calc(100% - 1em);transform:rotate(12deg)}}
+
+/* 普通航图与控制台共用缩略图，只有航图显示票价。 */
+.chartMap .chartList{--ch:clamp(58px,min(26cqw,13cqh),132px);--g:clamp(6px,2cqw,11px)}
+.chartMap .chartCoast h3,.warpHead{margin:clamp(9px,2cqh,17px) 0 0;font:650 clamp(14px,4.2cqw,20px)/1.3 var(--song)}
+.chartMap .inlet span{font-size:clamp(14px,4.1cqw,20px);letter-spacing:.16em;margin-bottom:9px}
+.chartMap .inlet i{width:auto;height:21px;color:#183232;font:650 11px system-ui;display:flex;gap:2px;filter:none;background:#ffdc93;padding:1px 7px 1px 4px;clip-path:polygon(0 0,100% 0,100% 76%,89% 100%,0 100%)}
+#panel .homePort{width:100%;height:clamp(72px,13cqh,145px);align-items:center;justify-content:space-between;padding-inline:5%}
+.homePort canvas{object-position:center 58%}
+.homePort:before{background:linear-gradient(100deg,#061725cf,transparent 70%),linear-gradient(270deg,#07252b66,transparent 26%)}
+.homePort span{order:-1;display:grid;text-align:left;margin:0!important;font-size:clamp(20px,6cqw,28px)!important}
+.homePort small{color:#f6e4bf;font-size:12px;letter-spacing:.2em}
+.homePort i,.homePort .flightCost{position:static;font-size:13px}
+.homePort .flightCost{padding:5px 9px;color:#ffe7ad}
+.homePort .flightCost.low{color:#ffb199}
+#panel[data-view=map] .bar,#panel[data-view=console] .bar{margin-bottom:10px}
+#panel[data-view=console] .bar,#panel[data-view=targets] .bar{height:clamp(44px,6.6cqh,55px)}
+#panel[data-view=console] .bar .cash{font-size:clamp(12px,3.6cqw,16px)}
+.toolsDesk{font-variant-numeric:tabular-nums}
+.coinSteps{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.coinStep{height:clamp(38px,5.5cqh,48px);background:linear-gradient(110deg,#705b35a6,#4b493982);box-shadow:inset 0 1px #f7d88766;color:#ffe0a1;clip-path:var(--cut);font-size:clamp(13px,3.8cqw,17px)}
+#creditForm,.targetSearch,.targetSearch label,.targetRow,.warpHead{display:flex;align-items:center;gap:9px}
+#creditForm{margin-top:9px}
+.toolsDesk input,.targetSearch input{appearance:none;border:none;background:none;color:var(--ivory);font:500 16px system-ui;flex:1;width:0;min-width:0;padding:4px 10px;outline:0;height:43px;touch-action:manipulation;user-select:text;-webkit-user-select:text}
+.toolsDesk input::placeholder,.targetSearch input::placeholder{color:var(--mist);font-size:14px}
+#coinAmount,.targetSearch label{background:#061d27a1;box-shadow:inset 0 -1px #a1cabe68}
+#coinAmount:focus,.targetSearch label:focus-within{box-shadow:inset 0 -2px var(--gold)}
+#creditForm .btn{min-height:43px}
+#coinFeedback{height:18px;color:var(--gold);font-size:12px;line-height:18px;padding-left:8px}
+.targetRow{min-height:clamp(60px,8cqh,82px);border-block:1px solid var(--hair);padding:2px 0}
+.fishSelect{justify-content:flex-start;flex:1;min-height:55px;gap:10px;text-align:left}
+#panel .fishSelect canvas[data-fish],.fishSelect>svg:first-child{width:20cqw;max-width:100px;color:var(--mist)}
+.fishSelect>svg:first-child{height:37px;stroke-width:1.4}
+.fishSelect>svg:last-child{margin-left:auto;color:var(--gold)}
+.fishSelect span{display:grid;gap:3px}
+.fishSelect strong{font:700 clamp(15px,4.3cqw,20px) var(--song);letter-spacing:.05em}
+.fishSelect small{font-size:12px;color:var(--mist);font-weight:450}
+.undoTarget{color:var(--gold);font-size:13px;padding:0 5px;height:44px}
+.warpHead{margin:13px 0 9px;color:var(--gold)}
+.warpHead svg{width:17px;height:17px}
+.toolsDesk .chartList{--ch:clamp(54px,8.9cqh,93px);--g:6px}
+#panel .toolsDesk .homePort{height:clamp(56px,8.6cqh,99px)}
+.toolsDesk .chartCoast h3{font-size:14px;margin-top:9px}
+.toolsDesk .inlet:not(.homePort) span{font-size:14px;margin-bottom:6px}
+.toolsDesk .homePort span{display:flex;font-size:18px!important;gap:10px;align-items:baseline}
+.toolsDesk .inlet i{color:var(--ink)}
+#panel[data-view=targets]{height:100%}
+.targetSearch{position:sticky;z-index:2;top:0;background:#102f39;padding-bottom:7px}
+.targetSearch label{flex:1;min-width:0;padding-left:10px;gap:0;color:var(--mist)}
+#targetList{--g:5px}
+#targetList .chartCoast{margin-bottom:13px}
+#targetList button{flex-direction:column;gap:0;font-size:clamp(12px,3.65cqw,16px);padding:4px 0 7px;clip-path:var(--cut);background:linear-gradient(150deg,#b5e7d610,#9edbc903)}
+#targetList button[aria-pressed=true]{background:#ffd68726;color:var(--gold);box-shadow:inset 0 -2px var(--gold)}
+#panel #targetList canvas[data-fish]{width:88%;max-width:142px}
+#targetList h3{margin-block:0 2px}
+@media(max-height:660px){
+ #overlay[data-view=settings] .shoreMark{max-height:14cqh}
+ #overlay[data-view=settings] .option{min-height:45px}
+ #panel[data-view=console] .bar{margin-bottom:5px}
+ #creditForm{margin-top:5px}
+ .toolsDesk .chartList{--g:4px;--ch:clamp(47px,8.2cqh,54px)}
+ .toolsDesk .chartCoast h3{margin-top:5px}
+ .toolsDesk .inlet:not(.homePort) span{margin-bottom:3px}
+ .targetRow{min-height:50px}
+ .fishSelect{min-height:46px}
+ .warpHead{margin:7px 0 5px}
+ #panel .toolsDesk .homePort{height:49px}
+ #panel[data-view=console] #coinFeedback:empty{height:8px}
+}

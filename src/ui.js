@@ -20,7 +20,7 @@ function showClimate(){
  const moon=part==='夜晚'&&sym==='sun';
  const sky=moon?'<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M18 17A11 11 0 0 1 7 2a10.5 10.5 0 1 0 14 14z"/></svg>':icon(sym);
  $('climate').innerHTML=sky+'<span>'+State.E.season+' · '+part+'</span>';
- $('location').setAttribute('aria-label',State.E.site+' · '+State.E.season+'季 · '+State.E.weather+' · '+part+'（中国时间 '+DayNight.clock()+'）· '+State.E.depth+' 米，切换钓场');
+ $('location').setAttribute('aria-label',State.E.site+' · '+State.E.season+'季 · '+State.E.weather+' · '+part+'（中国时间 '+DayNight.clock()+'）· '+State.E.depth+' 米，切换地图');
 }
 function showCue(key,value,label){
  let el=$('tip');
@@ -45,14 +45,14 @@ function sync(){
  spoolHUD();padHUD();dragHUD();
  if(catching){$('toast').hidden=true;$('rigHint').hidden=true;return}
  $('place').textContent=State.E.site;showClimate();
- $('coins').innerHTML=icon('coin')+State.P.coins;
+ $('coins').innerHTML=icon('coin')+hudBalance(State.P.coins);
  $('coins').setAttribute('aria-label','渔具店，余额 '+State.P.coins);
  $('settings').innerHTML=icon('cog');
  // 鱼篮图标上方不再显示数量数字；数量只保留在屏幕阅读器的 aria-label 里。
  $('basketBtn').setAttribute('aria-label','鱼篮，'+State.P.basket.length+' 条鱼');
  // 首次使用竹竿提醒长等待。装备提示只在抛竿前短暂出现。
  const hintEl=$('rigHint');
- const hint=ready?(reel?rigHint():!Rules.didCast?'约 12 分钟一口 · 背包可换竿':''):'';
+ const hint=ready?(State.targetFish!=null?'':reel?rigHint():!Rules.didCast?'约 12 分钟一口 · 背包可换竿':''):'';
  if(hintEl.textContent!==hint)hintEl.textContent=hint;
  hintEl.hidden=!hint;
  let b=ready?State.P.bait:State.S.castingBait;
@@ -65,9 +65,8 @@ function sync(){
  if(fight)battleHUD();
  const tags=[];
  const tag=(a,caption,svg)=>`<button data-act="${a}" aria-label="${caption}">${svg}</button>`;
- if(State.E.kind===1||b===3)tags.push(tag('map','有巡查风险',icon('shield')));
- if(State.E.kind===2)tags.push(tag('map','每分钟 5 币',icon('clock')+cash('−5')));
- if(State.E.kind===3)tags.push(tag('map','大鱼试钓场 · 鱼获不可售',icon('weight')));
+ if(ready&&State.targetFish!=null)tags.push(tag('console','目标鱼种，点击更换',icon('hook')+species[State.targetFish].name));
+ if(b===3)tags.push(tag('bag','活饵有巡查风险',icon('shield')));
  if(State.E.caught||State.E.perks.length)tags.push(tag('traits','鱼汛 '+State.E.caught%3+'/3，强化 '+State.E.perks.length,
    icon('fish')+`<span class="pips">${[0,1,2].map(i=>`<i class="${i<State.E.caught%3?'on':''}"></i>`).join('')}</span>`+(State.E.perks.length?icon('spark')+State.E.perks.length:'')));
  $('conditions').innerHTML=tags.join('');
@@ -163,7 +162,7 @@ function showLanded(f,record,flee){
  $('landed').removeAttribute('data-struggle');
  $('landed').innerHTML=`<div class="title"><div class="stars" role="img" aria-label="${rarity[sp.rarity]}">${icon('star').repeat(sp.rarity+1)}</div>
  <h1>${sp.name}</h1>${record&&!flee?'<div class="record">'+icon('trophy')+'新纪录</div>':''}</div>
- <div class="stats"><p class="holdWarn" aria-live="polite">${flee?'':'快入篮，鱼要跑了！'}</p><div class="values" data-size="${bodyTier(f)}"><b>${bodyLabel(f)}</b><span aria-label="重量 ${f.kg} 千克">${f.kg.toFixed(2)} <small>kg</small></span>${State.E.kind===3?'<span>试钓 · 不可售</span>':`<span aria-label="预计售价 ${f.price} 币">${cash(f.price)}</span>`}</div>
+ <div class="stats"><p class="holdWarn" aria-live="polite">${flee?'':'快入篮，鱼要跑了！'}</p><div class="values" data-size="${bodyTier(f)}"><b>${bodyLabel(f)}</b><span aria-label="重量 ${f.kg} 千克">${f.kg.toFixed(2)} <small>kg</small></span><span aria-label="预计售价 ${f.price} 币">${cash(f.price)}</span></div>
  <button class="primary hot" data-act="keep" aria-label="放入鱼篮" ${flee?'disabled':''}>${flee?icon('waves'):icon('stash')+'放入鱼篮'}</button></div>`
 }
 function showEscape(){

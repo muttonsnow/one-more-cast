@@ -1,4 +1,4 @@
-// rules.js — 下竿到上岸的流程规则：抛竿/等鱼/咬钩/上岸、天气鱼群、巡查与付费塘计时。
+// rules.js — 下竿到上岸的流程规则：抛竿/等鱼/咬钩/上岸、天气鱼群、活饵巡查。
 // createRules(fx) 只读写 State.S / State.E / State.P 与 Math.random；DOM、音效、HUD、菜单、
 // 存档刷新与战斗引擎全部经 fx 进出，因此可以在 Node 裸环境里直接单测（test/rules.test.cjs）。
 function createRules(fx){
@@ -6,7 +6,7 @@ const has=State.has,current=State.current;
 const fishLoad=f=>fx.fight().fishLoad(f);
 let didCast=false;
 // 上钩前等待：从抛竿到浮漂完全沉没平均约 7 秒。先按剩余时间等鱼，给最后一次试探留约 1.75 秒；
-// 活饵、聚鱼窝、空塘沿用原倍率，并限制在 2–35 秒内。
+// 活饵、聚鱼窝沿用原倍率，并限制在 2–35 秒内。
 const BITE_DELAY=7,APPROACH_LEAD=1.75;
 // 姜太公之杆“愿者上钩”：下竿后按指数分布采样这一竿的咬钩等待时长——默认平均 every=720 秒（12 分钟）一口，
 // 即 12 分钟内咬钩概率 1-e^-1≈63%，偶尔也会等更久；没有保底也不吃配件加成。biteWait 累计下竿后的
@@ -22,7 +22,7 @@ function nightMood(){
 }
 function biteDelay(){
  const {dark,twilight}=nightMood();
- const mult=(State.S.castingBait===3?.56:1)*(has(0)?.65:1)*(State.E.poor?3.7:1)*(1+.30*dark)*(1-.14*twilight);
+ const mult=(State.S.castingBait===3?.56:1)*(has(0)?.65:1)*(1+.30*dark)*(1-.14*twilight);
  return clamp(BITE_DELAY*mult,2,35);
 }
 
@@ -32,10 +32,11 @@ function resetState(aim=0){
  for(const k of Object.keys(State.S))delete State.S[k];
  Object.assign(State.S,{phase:'ready',age:0,aim,target:aim,fx:.5,dir:1,fish:null,distance:9,initial:9,tension:0,tries:0,limit:0,biteLeft:0,biteWait:0,biteAt:0,castingBait:0,feedAge:1,feedForce:0,follow:0,chased:false,hookFish:false});
 }
-function enter(kind,seed=randomSeed(),region=-1){
+// 保留旧入口的参数位置，水域只由 region 决定。
+function enter(_kind,seed=randomSeed(),region=-1){
  if(!waters[region])region=-1;
  let season=cnSeason();
- State.E={seed,season,kind,region,site:waters[region]?.site||(kind===0?'旧日湖':spots[kind][seed%5]),cloud:0,rain:0,weather:'晴',played:0,nextCheck:15,nextFee:60,caught:0,perks:[],poor:kind===2&&seeded(seed+11)<.09,depth:(1.6+seeded(seed+55)*4.7).toFixed(1)};
+ State.E={seed,season,kind:0,region,site:waters[region]?.site||'旧日湖',cloud:0,rain:0,weather:'晴',played:0,nextCheck:15,caught:0,perks:[],depth:(1.6+seeded(seed+55)*4.7).toFixed(1)};
  resetState();fx.refreshBack();fx.sync();
 }
 function phase(p,limit=0){
@@ -49,15 +50,20 @@ function weather(dt){
  let v=State.E.rain>.23?(State.E.season==='冬'?'小雪':'小雨'):State.E.cloud>.25?'多云':'晴';if(v!==State.E.weather){State.E.weather=v;fx.showClimate()}
 }
 function fishPool(){
- // 大鱼试钓场只出能得到大型体态（≥ 5 kg）的鱼种，最大体重不足 5 kg 的鲫鱼不会出现。
- if(State.E.kind===3)return species.map((sp,id)=>id).filter(i=>species[i].max>=SIZE_CUTS[1]);
  if(waters[State.E.region])return waters[State.E.region].ids.slice();
- return species.slice(0,8).map((sp,id)=>id).filter(i=>species[i].seasons.includes(State.E.season)&&species[i].sites.includes(State.E.kind))
+ return species.slice(0,8).map((sp,id)=>id).filter(i=>species[i].seasons.includes(State.E.season))
+}
+// 本次会话的指定鱼可跨水域，保留原鱼池用于图鉴和鱼饵提示。0 也是有效鱼种。
+function targetId(){
+ const id=State.targetFish;
+ return Number.isInteger(id)&&species[id]?id:null
 }
 function chooseFish(b){
+ const target=targetId();
+ if(target!==null)return target;
  const {dark,twilight}=nightMood();
  let ids=fishPool(),weights=ids.map(id=>{
- let f=species[id],scale=[[1,.59,.108,.013],[1,1.32,.85,.095],[1,1.06,.55,.06],[1,1,1,.35]][State.E.kind][f.rarity];
+ let f=species[id],scale=[1,.59,.108,.013][f.rarity];
  // 夜晚：常见鱼口变少、少见/稀有/传说鱼权重上升；清晨黄昏整体略好口。
  const mood=(f.rarity>0?1+.38*dark:1-.22*dark)*(1+.14*twilight);
  const active=waters[State.E.region]?activityWeight(f,State.E,DayNight.hour()):1;
@@ -66,12 +72,8 @@ function chooseFish(b){
  let n=Math.random()*weights.reduce((a,v)=>a+v,0);return ids.find((id,i)=>(n-=weights[i])<0)??ids[0];
 }
 function makeFish(id,min=0){
- let f=species[id],lo=Math.max(min,f.min),v;
- if(State.E.kind===3){
-  // 大鱼试钓场：只从大型重量下限（5 kg）起抽，体重在 [max(最小抽取重量, 5 kg), 鱼种上限] 内均匀分布。
-  lo=Math.min(f.max,Math.max(lo,SIZE_CUTS[1]));
-  v=lo+(f.max-lo)*Math.random()
- }else v=f.min+(f.max-f.min)*Math.random()**(has(7)?1.5:State.E.kind===2?2.25:3);
+ const f=species[id];
+ let v=f.min+(f.max-f.min)*Math.random()**(has(7)?1.5:3);
  v=+Math.min(f.max,Math.max(min,v)).toFixed(2);
  return {id,kg:v,price:Math.max(1,Math.round(v*f.price*(has(6)?1.3:1)))}
 }
@@ -83,7 +85,7 @@ function cast(){
  const rod=rodNow();
  State.S.target=State.S.aim;State.S.fx=.5+State.S.target*.28;State.S.distance=7+Number(State.E.depth)*.54;State.S.initial=State.S.distance;State.S.tries=0;State.S.biteLeft=biteDelay();
  // 竹竿每一竿独立采样愿者上钩的等待时长（指数分布逆变换）；手竿不消耗随机数。
- State.S.biteWait=0;State.S.biteAt=sampleBiteAt(rod);
+ State.S.biteWait=0;State.S.biteAt=targetId()===null?sampleBiteAt(rod):0;
  if(State.S.stow)State.S.stow.start=State.S.age;
  State.save();fx.audio('pickup');phase('casting',.82)
 }
@@ -91,7 +93,11 @@ function waitFish(){
  const rod=rodNow(),cur=current(),missed=cur==='submerged'||cur==='bite';
  State.S.landing=cur==='casting';
  State.S.resurface=Motion.floatDip(State.S);
- if(rod.bite!=null){
+ if(targetId()!==null){
+  // 落水或错过提竿后短等即出真口，保留原漂相、提竿判定和遛鱼过程。
+  State.S.willBite=false;
+  phase('waiting',.35)
+ }else if(rod.bite!=null){
   // 竹竿不出假口：安静等到 biteAt 才进入唯一一次真口（approach）。
   // 若这一口已经错过（超时未提竿或提竿 QTE 没钩稳），跑掉的鱼不会马上再咬，
   // 而是重新从 0 累计并重新采样下一次咬钩时刻（仍平均约 12 分钟、纯概率）。
@@ -112,7 +118,11 @@ function approach(){
  let id=chooseFish(State.S.castingBait),f=species[id],b=State.S.castingBait;
  const {dark,twilight}=nightMood();
  const gear=gearNow(),rod=rodNow();
- if(rod.bite!=null){
+ State.S.targeted=targetId()!==null;
+ if(State.S.targeted){
+  State.S.willBite=true;
+  State.S.tries++;
+ }else if(rod.bite!=null){
   // 姜太公之杆：愿者上钩，且只有真口。没到 biteAt 时直接回 waiting 安静等鱼，不播放任何假口漂相。
   State.S.willBite=State.S.biteAt>0&&State.S.biteWait>=State.S.biteAt;
   if(!State.S.willBite){waitFish();return}
@@ -157,7 +167,8 @@ function releaseLine(msg){
 // 鱼提在手里：1 分钟内不放入鱼篮，只有约千分之一的概率提前脱手；提满 1 分钟必定挣脱。
 // 正常鱼获提前 1.5 秒提示，随机挣脱时只表现鱼的挣扎。手竿遛鱼上岸与竹竿直接钓到共用这套展示。
 const HOLD_TIME=60,SLIP_ESCAPE=1.4,STRUGGLE_LEAD=1.5;
-function presentFish(flee){
+function presentFish(){
+ const flee=!State.S.targeted&&Math.random()<.001;
  State.S.distance=0;
  State.S.slip=flee;
  State.S.escapeAt=flee?SLIP_ESCAPE:HOLD_TIME;
@@ -170,17 +181,17 @@ function presentFish(flee){
 }
 function land(){
  if(current()!=='fight'||State.S.stamina!==0||!State.S.finished||State.S.finishTime<.66)return;
- presentFish(Math.random()<.001);
+ presentFish();
 }
 // 姜太公之杆：环形 QTE 命中并完成双手提竿动画后直接把鱼提上岸（不经过遛鱼/线轮）。
 function landDirect(){
  if((current()!=='bite'&&current()!=='hook')||!State.S.fish)return;
  State.S.q=null;
- presentFish(Math.random()<.001);
+ presentFish();
 }
-// 大鱼试钓场或稀有/传说鱼入篮时，按顺序送一件高级专用件（浮漂→钩→线杯→摩擦片）；集齐后不再掉。
+// 大型稀有/传说鱼入篮时，按顺序送一件高级专用件（浮漂→钩→线杯→摩擦片）；集齐后不再掉。
 function rareDrop(f){
- if(bodyTier(f)!==2||!(State.E.kind===3||species[f.id].rarity>=2))return null;
+ if(bodyTier(f)!==2||species[f.id].rarity<2)return null;
  State.P.parts=State.P.parts||[];
  State.P.gear=State.P.gear||{};
  for(const s of partSlots){
@@ -192,7 +203,8 @@ function rareDrop(f){
 }
 function keep(){
  if(current()!=='landed'||State.S.slip)return;
- let f=State.S.fish;State.P.records[f.id]=Math.max(State.P.records[f.id]||0,f.kg);State.P.basket.unshift(State.E.kind===3?{...f,trial:true}:f);State.P.total++;State.E.caught++;
+ let f=State.S.fish;State.P.records[f.id]=Math.max(State.P.records[f.id]||0,f.kg);State.P.basket.unshift(f);State.P.total++;State.E.caught++;
+ if(State.S.targeted&&State.targetFish===f.id)State.targetFish=null;
  const got=rareDrop(f);
  releaseLine();
  const offer=State.E.caught%3===0&&State.E.perks.length<traits.length;
@@ -200,19 +212,14 @@ function keep(){
  if(got)fx.toast(icon('gear')+' 新配件 '+got.name,1900);
 }
 function encounter(){
- if(State.E.kind===3)return;
- let live=State.S.castingBait===3&&current()!=='ready';
- if(current()==='landed'||current()==='escaped'||(State.E.kind!==1&&!live))return;
- let risk=(State.E.kind===1?clamp(.012+State.E.played*.00043,0,.135):0)+(live?.105:0);
- if(Math.random()>=risk)return;
- let count=State.P.basket.length,cost=Math.min(State.P.coins,live?55:35);
+ if(State.S.castingBait!==3||['ready','landed','escaped'].includes(current())||Math.random()>=.105)return;
+ const cost=Math.min(State.P.coins,55);
  // 巡查没收装在竿上的线组（线杯与钩）和制线材料；浮漂与摩擦片留在竿上。
  State.P.coins-=cost;State.P.gear=State.P.gear||{};State.P.gear.hook='';State.P.gear.spool='';State.P.bag['润滑油']=0;State.P.bag['韧线纤维']=0;
  State.P.drag=dragIndex();
- if(State.E.kind===1)State.P.basket=[];
- if(live)State.P.stock[3]=0;
+ State.P.stock[3]=0;
  State.P.bait=0;State.save();enter(0,undefined,State.E.region);fx.audio('snap');
- fx.openPage('notice',icon('shield')+' 巡查　'+cash('−'+cost)+'<br>'+icon('reel')+icon('hook')+(live?icon('worm'):'')+(count&&!State.P.basket.length?icon('basket')+' × '+count:'')+' 已没收')
+ fx.openPage('notice',icon('shield')+' 巡查　'+cash('−'+cost)+'<br>'+icon('reel')+icon('hook')+icon('worm')+' 已没收')
 }
 function tick(dt){
  if(fx.inPage())return;
@@ -236,10 +243,6 @@ function tick(dt){
  }
  if(current()==='escaped')return;
  State.E.played+=dt;weather(dt);
- if(State.E.kind===2&&State.E.played>=State.E.nextFee){
-  if(State.P.coins<5){enter(0,undefined,State.E.region);fx.openPage('notice','余额不足，已返回野钓区。');return}
-  State.E.nextFee+=60;State.P.coins-=5;State.save();fx.sync();fx.toast(icon('clock')+cash('−5'))
- }
  if(State.E.played>=State.E.nextCheck){State.E.nextCheck+=15;encounter();if(fx.inPage())return}
  if(current()==='fight'){fx.fight().tickFight(dt);return}
  if(current()==='approach'&&State.S.willBite){

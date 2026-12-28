@@ -449,7 +449,6 @@ function makeScene(H,pixel,env,token,N,card){
     shape(winter?'#e0f2ec':'#bdd759',-1,y-14,span*.43,y-9,span*.62,y-12,span-9,y-5,span*.48,y-6,-1,y-6)
     if(house){
       let x=span*.67
-      if(env.kind===2)cabin(x-42,y-10,.72)
       cabin(x,y-7,1)
       pine(x-30,y-4,36,2,winter)
       for(let j=0;j<4;j++)rect('#554133',span-26+j*12,y-7,1.9,7)

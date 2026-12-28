@@ -4,7 +4,7 @@
 const shopGoods=[
  ['玉米饵 × 6','鲤鱼、草鱼偏爱，直接挂钩。',8,'bait',1,6],
  ['鲜虾饵 × 5','适合鲈鱼、翘嘴鲌。',13,'bait',2,5],
- ['活饵 × 3','鱼更快咬钩。所有钓场均有巡查风险。',16,'bait',3,3],
+ ['活饵 × 3','鱼更快咬钩。所有水域均有巡查风险。',16,'bait',3,3],
  ['麦粉 × 5','和饵的基础原料。',3,'mat','麦粉',5],
  ['玉米粉 × 4','制作玉米饵。',4,'mat','玉米粉',4],
  ['虾粉 × 4','制作鲜虾饵。',8,'mat','虾粉',4],
@@ -47,7 +47,6 @@ function perkBody(i){
  const effect=['等候 −35%','松手 1 秒换钓','收线张力增幅 −25%',waters[State.E.region]?'稀有及以上 ×6':'金鲤 ×6','收线 +25%','提竿 +1.2 s','售价 +30%','大鱼 ↑'][i];
  return `<span class="menu-pic">${perkSymbol(i)}</span><span><strong>${traits[i][0]}</strong><small>${effect}</small></span>`
 }
-function siteBadge(i){return icon(['leaf','shield','clock','fish'][i])}
 function mapWeather(){return icon(State.E.weather==='晴'?'sun':State.E.weather==='多云'?'cloud':State.E.season==='冬'?'snow':'rain')}
 function shopSymbol(i){const g=shopGoods[i];return g[3]==='bait'?baitIcon(g[4]):g[3]==='part'?icon(slotMeta(parts[g[4]].slot).icon):matIcon(g[4])}
 
@@ -87,11 +86,11 @@ function routeStrip(trip){
   (trip.transfer?'厦门中转':trip.to===-1?'返程':'单程')+'</small></div>'+end(trip.dest)+'</div>'
 }
 function boardingPass(trip){
- const {origin,dest,fare,gate,coins,after,reserve,missing,short,transfer}=trip;
+ const {origin,dest,fare,coins,after,reserve,missing,short,transfer}=trip;
  const line=(name,value)=>'<div class="airLine"><span>'+name+'</span>'+cash(fareNumber(value))+'</div>';
  const amount=transfer?fareNumber(origin.fare)+' + '+fareNumber(dest.fare):'';
  const fareLabel=transfer?'机票 <small>'+amount+'</small>':'单程机票';
- const cost=line(fareLabel,fare)+(gate?line('钓场门票',gate):'');
+ const cost=line(fareLabel,fare);
  let note='',label='确认购票';
  if(short){
   note='还差 '+fareNumber(short)+' 金币，先在当地卖鱼。'+(reserve?'<br>另留 '+fareNumber(reserve)+' 金币买回程票。':'');
@@ -107,27 +106,31 @@ function boardingPass(trip){
  return routeStrip(trip)+'<div class="perforation"></div>'+
   line('当前余额',coins)+cost+(short?'':'<div class="airBalance">'+line('抵达后剩余',after)+'</div>')+
   (note?'<div role="status" class="airNote'+(alert?' caution':'')+'">'+icon(alert?'warn':'rewind')+'<span>'+note+'</span></div>':'')+
-  button('board',label+(short?'':cash(fareNumber(trip.total))),'wide', '',!!short)+
+  button('board',label+(short?'':cash(fareNumber(fare))),'wide', '',!!short)+
   button('itinerary','返回航图','airCancel')
 }
 function airHeader(trip){
  return '<div class="chartView airHero"><canvas width="640" height="248" data-chart="'+trip.to+'" aria-hidden="true"></canvas>'+
-  '<div><strong>'+planeMark+' 环球垂钓航空</strong><small>'+['野钓区','保护区','收费钓场'][trip.kind]+
-  (trip.kind===2?' · 每分钟 5 币':trip.kind===1?' · 巡查没收钓具、鱼获，罚 35 币':'')+'</small></div></div>'
+  '<div><strong>'+planeMark+' 环球垂钓航空</strong><small>'+(waters[trip.to]?.tale||'老朋友还在。黑鱼和金色鲤鱼都认得你。')+'</small></div></div>'
 }
 
-function waterPicker(current,book){
- const zone=waters[current],act=book?'browse':'zone';
+function waterPicker(current,book,warp=false){
+ const zone=waters[current],act=book?'browse':warp?'warp':'zone';
  function cell(i){
-  const v=waters[i],site=v?.site||'旧日湖',name=v?.name||'经典钓场',here=State.E.region===i;
-  const trip=book||here?null:Travel.quote(State.E.region,i,0,State.P.coins);
+  const v=waters[i],site=v?.site||'旧日湖',name=v?.name||'厦门',here=State.E.region===i;
+  const trip=book||warp||here?null:Travel.quote(State.E.region,i,State.P.coins);
   const price=trip?'<b class="flightCost'+(trip.short?' low':'')+'">'+planeMark+fareNumber(trip.fare)+'</b>':'';
   const count=book?chartIds(i).filter(id=>State.P.records[id]).length:0;
   const tally=book?'<small>'+count+'/'+chartIds(i).length+'</small>':'';
-  return `<button class="inlet" data-act="${act}" data-v="${i}" aria-pressed="${i===current}" aria-label="${site}，${name}${here?'，当前钓点':''}${trip?'，机票 '+trip.fare+' 币':''}${book?'，已收集 '+count+' 种':''}">
-   <canvas width="240" height="164" data-chart="${i}" aria-hidden="true"></canvas>
-   ${here?'<i>'+icon('pin')+'</i>':''}${i===current?'<em>'+icon('check')+'</em>':''}
-   ${price}<span>${site}${tally}</span></button>`
+  const home=!book&&i===-1;
+  const location=here?'<i>'+icon('pin')+(book?'':'当前')+'</i>':'';
+  const mark=book&&i===current?'<em>'+icon('check')+'</em>':'';
+  const sub=home?'<small>厦门</small>':tally;
+  const label=(warp&&!here?'免费传送到':'')+site+'，'+name+(here?'，当前地图':'')+
+    (trip?'，机票 '+trip.fare+' 币':'')+(book?'，已收集 '+count+' 种':'');
+  return `<button class="inlet${home?' homePort':''}" data-act="${act}" data-v="${i}" aria-pressed="${i===current}" aria-label="${label}">
+   <canvas width="${home?640:240}" height="${home?248:164}" data-chart="${i}" aria-hidden="true"></canvas>
+   ${location}${mark}${price}<span>${site}${sub}</span></button>`
  }
  const group=(start,label,symbol)=>'<section class="chartCoast"><h3>'+icon(symbol)+label+'</h3>'+
    waters.slice(start,start+6).map((_,j)=>cell(start+j)).join('')+'</section>';
@@ -135,34 +138,16 @@ function waterPicker(current,book){
  const old=cell(-1);
  if(book){
   const hero='<div class="chartView"><canvas width="640" height="248" data-chart="'+current+'" aria-hidden="true"></canvas><div>'+
-   '<strong>'+(zone?zone.site:'旧日湖')+'</strong><small>'+(zone?zone.name:'经典钓场')+'</small></div></div>';
+   '<strong>'+(zone?zone.site:'旧日湖')+'</strong><small>'+(zone?zone.name:'厦门')+'</small></div></div>';
   const prev=current===-1?waters.length-1:current-1,next=current>=waters.length-1?-1:current+1;
   return '<div class="fieldHead"><details><summary>'+hero+icon('down')+'</summary><div class="chartList">'+groups+
-   '<section class="chartCoast"><h3>'+icon('rewind')+'经典</h3>'+old+'</section></div></details>'+
+   '<section class="chartCoast"><h3>'+icon('rewind')+'故乡</h3>'+old+'</section></div></details>'+
    button('browse',icon('down'),'chartPrev',prev,false,'上个水域')+button('browse',icon('down'),'chartNext',next,false,'下个水域')+'</div>'
  }
- const tale=zone?zone.tale:'老朋友还在。黑鱼和金色鲤鱼都认得你。';
- return '<div class="chartList">'+groups+'<div class="chartHaul">'+old+
-  '<div><strong>'+(zone?zone.site:'旧日湖')+'</strong><small>'+(zone?zone.name:'经典钓场')+'</small><span>'+
-   chartIds(current).map(i=>smallFish(i)).join('')+'</span></div></div></div><div class="chartTale">'+tale+'</div>'
+ return '<div class="chartMap"><div class="chartList">'+old+groups+'</div>'+
+  (State.E.perks.length?'<div class="chartReset">'+icon('spark')+' 换图重置强化</div>':'')+'</div>'
 }
-function mapContent(region){
- const away=region!==State.E.region,zone=waters[region],modes=[
-  ['野钓区',zone?.range||'经典鱼种',away?'看机票':'出发'],
-  ['保护区','巡查没收钓具、鱼获 · 罚 35 币',icon('warn')+' 前往'],
-  ['收费钓场','每分钟 5 币 · 偶有空塘',cash(15)],
-  ['大鱼试钓场','本地试钓 · 鱼获不可售','试钓']
- ];
- const rows=modes.slice(0,away?3:4).map(([name,sub,label],i)=>{
-  const price=i===2?'入场 15 币，':'';
-  return button('travel','<i>'+siteBadge(i)+'</i><span><strong>'+name+'</strong><small>'+sub+'</small></span><b>'+label+'</b>',
-   'chartTrip trip'+i,i,!away&&i===2&&State.P.coins<15,'进入'+name+'，'+price+sub)
- }).join('');
- const trip=away&&Travel.quote(State.E.region,region,0,State.P.coins);
- const flight=trip?'<div class="airHint">'+planeMark+(trip.transfer?'经厦门中转':trip.to===-1?'返回旧日湖':'单程机票')+cash(fareNumber(trip.fare))+'</div>':'';
- return '<div class="chartMap">'+waterPicker(region,false)+flight+'<div class="chartRoutes">'+rows+'</div>'+
-  (State.E.perks.length?'<div class="chartReset">'+icon('spark')+' 换点重置强化</div>':'')+'</div>'
-}
+
 function bookContent(region){
  const ids=chartIds(region),pool=fishPool(),seen=species.filter((sp,i)=>sp.no&&State.P.records[i]).length;
  const count=ids.filter(id=>State.P.records[id]).length;
@@ -172,11 +157,11 @@ function bookContent(region){
   const time=f.no?f.period+' · '+f.seasonLabel:f.seasons;
   const title='<span><strong>'+f.name+'</strong>'+grade(f.rarity)+'</span>';
   const medal=record?'<small>'+icon('trophy')+record.toFixed(2)+' kg</small>':'';
-  const where=pool.includes(i)?'<i aria-label="当前钓场可见">'+icon('pin')+'</i>':'';
+  const where=pool.includes(i)?'<i aria-label="当前水域可见">'+icon('pin')+'</i>':'';
   const stats='<div class="fieldLine"><span>'+baitIcon(f.bait)+baitNames[f.bait]+'</span><span>'+icon('hook')+f.chance+'%</span><span>'+cash(f.price)+'/kg</span></div>';
   const materials='<div class="fieldMats">'+icon('split')+material(f.mat,2)+material(f.gear,1)+material(f.tool,1)+'<span>'+icon('spice')+' 20%</span></div>';
   return '<details class="species-row"><summary>'+smallFish(i)+title+where+medal+icon('down')+'</summary>'+
-    '<section><div class="fieldSeason">'+icon('clock')+time+'<span>'+(waters[region]?[0,1,2]:f.sites).map(siteBadge).join('')+'</span></div>'+
+    '<section><div class="fieldSeason">'+icon('clock')+time+'</div>'+
     (f.note?'<p>'+f.note+'</p>':'')+stats+sizeGuide(i)+materials+'</section></details>'
  }).join('');
  return '<div class="fieldBook">'+waterPicker(region,true)+stats+rows+'</div>'
@@ -189,7 +174,7 @@ function pageView(kind,arg,state){
  case 'ticket':title='机票';coins=false;html=boardingPass(arg);break;
  case 'flight':title='飞往'+arg.dest.site;coins=false;html=routeStrip(arg);break;
  case 'map':
- title='航图';html=mapContent(region);break;
+ title='航图';html=waterPicker(State.E.region,false);break;
  case 'bag':
  title='背包';
  html='<div id="trays"></div>';break;
@@ -221,12 +206,17 @@ function pageView(kind,arg,state){
  button('salvage',icon('split')+'确认拆解','wide',arg);break}
  case 'craft':
  title='制作台';coins=false;back='bag';html=craftHTML(state.mix,state.workshop);break;
- case 'notice':title='钓场通知';coins=false;html='<p class="news">'+arg+'</p>'+button('close',icon('check')+'知道了','wide');break;
+ case 'notice':title='水域通知';coins=false;html='<p class="news">'+arg+'</p>'+button('close',icon('check')+'知道了','wide');break;
+ case 'console':
+ title='控制台';back='settings';html=consoleView();break;
+ case 'targets':
+ title='指定鱼种';back='console';coins=false;html=targetView();break;
  case 'settings':
  title='设置';coins=false;
  html=toggleSetting('stamina','控竿轨道','leftRight',State.P.showStamina!==false,'显示顶部控竿轨道')+
  toggleSetting('sound','声音',audio.on?'sound':'mute',audio.on,'声音')+
  button('help',icon('book')+'玩法手册'+icon('arrow'),'option','',false,'查看玩法说明')+
+ button('console',icon('terminal')+'控制台'+icon('arrow'),'option','',current()!=='ready',current()==='ready'?'控制台':'收竿后使用控制台')+
  button('close','继续钓鱼','wide');break;
  case 'help':
  title='玩法手册';back='settings';coins=false;

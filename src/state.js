@@ -49,6 +49,8 @@ const State = (() => {
   get S() { return store.S },
   get E() { return store.E }, set E(v) { store.E = v },
   get saveOK() { return store.saveOK }, set saveOK(v) { store.saveOK = v },
+  // 控制台指定的目标只在当前游戏会话内有效，换图和重新抛竿不清空。
+  targetFish: null,
   blank,
   save() { try { localStorage.setItem('lake-v3', JSON.stringify(store.P)) } catch { store.saveOK = false } },
   has: i => store.E.perks.includes(i),
