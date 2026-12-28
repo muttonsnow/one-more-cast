@@ -1,41 +1,49 @@
-// 正面肖像共用 4×4 图集。坐标基于原画 1254×1254 的视口，眼罩一侧没有眼睑。
-// 眼中心 x、第二只眼 x、高度、半宽、眼皮色、嘴中心 x/y 和口宽。
-const facePoints=[
- [129,195,132,18,'#ef9b60',163,177,44],
- [439,495,119,18,'#bf6539',469,169,36],
- [817,null,123,20,'#f19b69',788,170,43],
- [1070,1127,119,18,'#c7753d',1098,165,40],
- [127,196,441,21,'#954b32',162,487,46],
- [441,502,421,17,'#a95430',472,465,40],
- [758,822,437,20,'#e99464',791,486,47],
+// 正面图集 1254 × 1254。眼睑沿各自的眼窝描边，笑眼、独眼和斜眼分开处理。
+// 每项分别是眼皮色、覆盖眼白的轮廓、闭眼时的睫线。共用原图的全局坐标。
+const keeperEyes=[
+ ['#ee995c','M112 132q20-20 41 7l-6-1q-15-9-31-4Z M184 138q17-25 36-9l-2 3q-20-1-31 7Z','M117 130q18-6 33 8 M187 137q12-12 29-8'],
+ ['#673823','M449 109l15-3 1 12-17 4Z M478 106l14 7-1 8-14-3Z','M450 116l13-2 M478 114l12 3'],
+ ['#cc7145','M804 129C811 95 847 91 854 124Q850 146 825 144Q809 140 804 129Z','M806 128Q824 143 853 124l4-3'],
+ ['#aa5b30','M1049 118l43-10-4 15-32 1Z M1106 110l46 5-9 8-32-2Z','M1051 118q21 6 39-3 M1109 114q16 7 38 2'],
+ ['#884327','M87 451Q120 428 144 463Q114 477 87 451Z M189 464Q211 429 245 450Q225 475 189 464Z','M90 452Q113 470 141 462 M191 462Q217 470 242 450'],
+ ['#bc6439','M496 431Q505 402 528 415Q534 436 496 431Z','M498 429Q515 434 528 419'],
+ ['#bb6d47','M732 442l27-10 21 5-16 9-27-1Z M805 432l25-2 20 11-37 3Z','M736 441l23 1 17-5 M809 437l14 4 20-3'],
  null,
- [130,191,732,18,'#bb6235',161,772,53],
- [441,506,749,21,'#e58b54',475,798,42],
- [762,822,746,18,'#e58f52',792,797,41],
- [1070,1135,733,19,'#b56035',1106,780,49],
- [127,195,1067,21,'#d6784b',162,1114,44]
+ ['#cb7139','M101 735q24-20 50 0l-7 4-36-1Z M180 735q20-21 41-1l-7 4h-33Z','M105 735q22-5 42 0 M182 735q17-6 36-3'],
+ ['#d7834c','M424 751Q453 733 474 766Q441 790 424 751Z M496 767Q515 736 537 748Q532 786 496 767Z','M426 752Q443 775 471 765 M499 765Q522 774 534 749'],
+ ['#c67a53','M732 756l50 4 5 15-48-4Z M809 763l45-8-4 15-42 5Z','M735 764q23 9 48 6 M811 770q24 2 41-7'],
+ ['#8f5036','M1041 736l47-6-2 14-33 1Z M1130 735q21-18 42 2l-9 12-23-1Z','M1049 740q22 5 38-3 M1132 738q18 8 36 1'],
+ ['#eb9052','M96 1064Q124 1046 146 1077l-37-7Z M182 1075q21-29 50-12l-4 4Z','M104 1064q20-2 38 10 M187 1073q21-11 40-9']
+];
+// 嘴角的方向、唇形和露齿程度来自各自的静态表情。笑着露齿的人物只动下唇和舌头。
+const keeperMouths=[
+ ['M144 188Q172 204 201 186Q197 204 172 204Q154 204 144 188Z','M155 198Q166 185 177 192Q188 188 194 196Q176 206 155 198Z'],
+ ['M458 209Q469 196 482 208Q478 216 459 211Z','M463 211q7-5 14 0Z'],
+ ['M778 199Q799 178 813 197Q807 201 797 202Z','M787 199q9-7 19 0Z'],
+ ['M1085 187Q1101 179 1118 186Q1106 197 1085 187Z','M1092 189q8-4 17 0Z'],
+ ['M130 511Q155 508 167 511L209 507Q173 541 130 511Z','M148 520Q165 510 190 518Q164 529 148 520Z'],
+ ['M441 496Q478 504 520 489Q492 521 441 496Z','M462 504Q479 492 505 499Q485 511 462 504Z'],
+ ['M778 518Q802 502 824 497L821 511Q805 509 778 518Z','M799 510l16-7 3 5Z'],
+ null,
+ ['M113 790Q164 846 216 790Q206 830 163 825Q132 826 113 790Z','M132 807Q149 792 166 801Q184 795 201 807Q172 826 132 807Z'],
+ ['M481 837Q490 830 499 836Q492 850 481 837Z','M486 841q6-5 9-1Z'],
+ ['M773 840Q795 833 817 840Q801 849 773 840Z','M785 843l11-3 10 3Z'],
+ ['M1052 816Q1109 776 1170 812Q1118 804 1052 816Z','M1092 808q20-9 36-2Z'],
+ ['M132 1114Q163 1121 195 1113Q170 1143 132 1114Z','M150 1125Q162 1117 180 1123Q165 1131 150 1125Z']
 ];
 function faceArt(id){
- const points=facePoints[id];
- if(!points){
+ const eyes=keeperEyes[id];
+ if(!eyes){
   return [1077.5,1134.4].map(cx=>`<g transform="translate(${cx} 462.3)">
    <circle fill="#101a1e" r="9"/>
    <g class="portLamp"><circle r="15" fill="#00ffd2" opacity=".09"/><circle r="7.6" fill="#2dfddd"/><circle r="4" fill="#affff2"/></g></g>`).join('')+
    '<g transform="translate(1106 486)"><g class="portVoice" stroke="#72ffdf" stroke-width="4" stroke-linecap="round"><path d="M-14 0v3M-7 -4v11M0 -7v16M7 -4v11M14 0v3"/></g></g>'
  }
- const [a,b,y,w,color,x,my,width]=points;
- const lids=[a,b].filter(Boolean).map(cx=>`<g transform="translate(${cx} ${y}) scale(${cx<x?1:-1} 1)">
-  <g class="portLid">
-   <path fill="${color}" d="M-${w+3} -7Q0 -13 ${w} -6l2 9 -6 5h-${w*1.45}l-9-5Z"/>
-   <path fill="#291312" d="M-${w} -2Q-3 8 ${w} 3Q-5 13 -${w} -2Z"/>
-  </g></g>`).join('');
- const mouth=`<g transform="translate(${x} ${my}) scale(${width/42} 1)">
-   <g class="portVoice">
-    <path d="M-21 -1Q0 1 21 -1Q16 10 1 11Q-14 11 -21 -1Z" fill="#411c1b"/>
-    <path d="M-11 8Q-1 4 10 8Q-1 13 -11 8Z" fill="#bc5540"/>
-    <path d="M-18 0Q0 1 18 0L14 3H-14Z" fill="#ffe5be"/>
-   </g></g>`;
- return lids+mouth
+ const [color,lid,lash]=eyes,[gap,tongue]=keeperMouths[id];
+ return `<g class="portLid"><path fill="${color}" d="${lid}"/>
+   <path d="${lash}" fill="none" stroke="#321917" stroke-width="3.1" stroke-linecap="round"/></g>
+  <g class="portVoice"><path d="${gap}" fill="#40191a"/>
+   <path d="${tongue}" fill="#bd5540"/></g>`
 }
 function shopDetails(id){
  // 玉坠、流苏和渔灯各自绕悬点运动，面部和背景始终保持原位。
@@ -46,18 +54,18 @@ function shopDetails(id){
  const glint=(x,y)=>`<g transform="translate(${x} ${y})"><path class="portGlint" fill="#fff9c3" d="M0 -13 2 -2 11 0 2 2 0 13 -2 2 -11 0 -2 -2Z"/></g>`;
  const flame=(x,y)=>`<g transform="translate(${x} ${y})"><g class="portFlame" fill="#ffb437"><circle r="26" opacity=".24"/><circle r="16" opacity=".43"/><circle r="8" fill="#fff3af"/></g></g>`;
  switch(id){
-  case 0:return flame(33,40)+glint(187,142)+swing(94,198,'#b72c1c');
+  case 0:return flame(33,40)+glint(193,142)+swing(60,222,'#b72c1c');
   case 1:return flame(345,45);
-  case 2:return glint(914,64)+swing(730,180,'#59d4c6');
-  case 3:return swing(997,137,'#ce4924',true)+glint(1184,134);
-  case 4:return swing(96,536,'#35c6bc')+swing(221,536,'#35c6bc')+flame(297,370);
-  case 5:return glint(420,363);
-  case 6:return glint(716,379);
+  case 2:return glint(914,64)+swing(726,215,'#59d4c6');
+  case 3:return swing(991,150,'#ce4924',true)+glint(1186,168);
+  case 4:return swing(77,561,'#35c6bc')+swing(251,566,'#35c6bc')+flame(297,370);
+  case 5:return glint(423,374);
+  case 6:return glint(721,382);
   case 7:return glint(1140,399);
   case 8:return flame(264,686);
-  case 9:return swing(410,834,'#efb643')+swing(536,834,'#efb643')+flame(605,687);
-  case 10:return swing(703,750,'#ca3020',true)+glint(717,719);
-  case 11:return glint(1090,895)+flame(1003,648);
+  case 9:return swing(404,864,'#efb643')+swing(531,864,'#efb643')+flame(605,687);
+  case 10:return swing(708,763,'#ca3020',true)+glint(717,719);
+  case 11:return glint(1144,707)+flame(1003,648);
   case 12:return flame(23,985)
  }
 }
@@ -66,7 +74,7 @@ function shopPortrait(shop){
  const air=id===7?'bubble':id===1||id===12?'snowflake':'ember';
  const motes=[8,17,87,93].map((x,i)=>`<i style="left:${x}%;animation-delay:-${i*1.31}s;animation-duration:${4.6+i*.7}s"></i>`).join('');
  return `<span class="keeperPic ${air}" data-portrait="${id}" role="img" aria-label="${shop.keeper}">
-  <span class="keeperSheet" style="background-position:${100*col/3}% ${100*row/3}%;--interval:${4.2+(id%4)*.37}s">
+  <span class="keeperSheet" style="background-position:${100*col/3}% ${100*row/3}%;--interval:${[5.2,4.4,3.1,6.3,4.1,3.6,5.6,4,5.1,3.25,6,4.8,4.3][id]}s">
    <svg viewBox="${col*side} ${row*side} ${side} ${side}" preserveAspectRatio="none" aria-hidden="true">${faceArt(id)}${shopDetails(id)}</svg>
   </span>${motes}</span>`
 }
