@@ -10,7 +10,7 @@ function toast(text,ms=1850){
  // 失败时只报原因，换装备的建议留给装配台。
  const lost=/断线了|钩被拉直|脱钩了|线杯见底|摩擦片过热/.test(text);
  el.dataset.tone=lost?'warn':'';
- el.innerHTML=lost?text.split(' · ')[0]:text.replace('提竿晚了，鱼跑了，继续等下一口','提竿晚了，等下一口');
+ el.innerHTML=lost?text.split(' · ')[0]:text;
  el.hidden=false;toastTimer=setTimeout(()=>el.hidden=true,ms)
 }
 function buzz(n){try{if(navigator.vibrate)navigator.vibrate(n)}catch{}}
@@ -26,7 +26,6 @@ function showCue(key,value,label){
  let el=$('tip');
  if(key==='distance')State.S.cueUntil=T+1.35;
  if(el.className!==key||key==='distance'){
- if(key==='watch')value=rodNow().reel?'看漂，等咬钩':'看竿尖，等线绷紧';
  el.className=key;el.innerHTML=value;el.setAttribute('aria-label',label)
  }
  el.hidden=!key;
@@ -207,9 +206,6 @@ function qteHUD(){
  $('qNeedle').setAttribute('transform','rotate('+(q.turn*360).toFixed(2)+' 50 50)');
  $('qClock').style.setProperty('--left',clamp(1-State.S.age/State.S.limit));
  $('qte').dataset.state=miss?'miss':win?'in':'seek';
- const between=q.hits>0&&q.hits<need;
- const txt=miss?'错过了，再找绿区':between?'入绿再点一下':'指针入绿，轻点';
- if($('qCaption').textContent!==txt)$('qCaption').textContent=txt;
  const lit=q.hits;
  [...steps.children].forEach((el,i)=>el.tagName==='I'&&el.classList.toggle('hit',i<lit));
  $('qPower').firstElementChild.style.transform='scaleX('+power.toFixed(2)+')';

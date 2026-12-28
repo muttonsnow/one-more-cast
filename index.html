@@ -1072,7 +1072,7 @@ button.choice.perk{clip-path:var(--cut);background:linear-gradient(100deg,#29605
 <body>
 <canvas id="backdrop" aria-hidden="true"></canvas>
 <main id="game" aria-label="我在钓鱼">
-<canvas id="scene" aria-label="点水面抛竿或收竿，观察浮漂：轻点后回稳是试探，真口出现水花时点击屏幕提竿，有鱼才会在圆环指针转进绿区时点屏幕提竿，小鱼一个绿区、中型鱼两个、大型鱼三个，手竿大型鱼要连续两次。左右拖动控竿，顺时针转动线轮收线，逆时针放线"></canvas>
+<canvas id="scene" aria-label="点水面抛竿或收竿，观察浮漂：轻点后回稳是试探，听见咕咚声或看到水花时点水面提竿，错过后重新抛竿，有鱼才会在圆环指针转进绿区时点屏幕提竿，小鱼一个绿区、中型鱼两个、大型鱼三个，手竿大型鱼要连续两次。左右拖动控竿，顺时针转动线轮收线，逆时针放线"></canvas>
 <div id="hud">
 <div id="top">
 <button class="coin" id="coins" data-act="shop" aria-label="渔具店"></button>
@@ -1107,7 +1107,7 @@ button.choice.perk{clip-path:var(--cut);background:linear-gradient(100deg,#29605
    </g>
   </svg>
  </div>
- <div id="qCaption" role="status"></div>
+
  <div id="qSteps"><i></i><b id="qPower" aria-hidden="true"><i></i></b></div>
 </div>
 <div id="fightHUD">
@@ -3932,7 +3932,16 @@ function play(id,g){
  else if(id==='bite'){tone(1160,450,.16,.18);tone(780,1350,.21,.15,.1);stream(1100,.9,'bandpass',.19,.19)}
  else if(id==='land'){[523,659,784,1046].forEach((v,i)=>tone(v,v,.55,.11,.095*i,'triangle'))}
  else if(id==='pickup'){stream(510,.6,'bandpass',.17,.14);tone(305,210,.08,.045,0,'triangle')}
- else if(id==='dip'){stream(1200,.78,'bandpass',.095,.14);tone(340,670,.092,.062)}
+ // 轻触只有短促的高频水点。吞钩用前重后轻的两次水响，和入水声分开。
+ else if(id==='dip'){stream(2150,.8,'bandpass',.048,.065);tone(620,940,.058,.034)}
+ else if(id==='gulp'){
+  stream(850,.68,'bandpass',.32,.28);
+  stream(3200,.75,'bandpass',.12,.105,.008);
+  tone(430,155,.16,.22,0,'triangle');
+  tone(195,360,.15,.15,.042);
+  stream(1250,.9,'bandpass',.15,.20,.105);
+  tone(290,510,.12,.085,.123)
+ }
  else if(id==='plop'){stream(1850,.7,'bandpass',.23,.34);tone(305,640,.115,.11);tone(470,880,.1,.045,.064)}
  else if(id==='cast'){stream(670,.5,'bandpass',.32,.5);tone(490,150,.24,.05)}
  else if(id==='snap'){tone(420,84,.33,.13,0,'triangle');stream(1800,.5,'highpass',.19,.14)}
@@ -5230,10 +5239,6 @@ function waitFish(){
   // 首次接触不迟于 30 秒，若游走后已经接近 45 秒，优先留出吞钩动作。
   phase('waiting',Math.min(lead,30-fromCast-.12,Math.max(.12,44.05-s.sinceBite)))
  }
- if(!State.P.total&&!s.tries){
-  if(!rod.reel)fx.showCue('watch','看竿尖，等线绷紧再提竿','鱼线绷紧时点水面提竿')
-  else fx.showCue('watch','先看浮漂','等真口的水花和声音，点水面提竿')
- }
 }
 function approach(){
  const s=State.S,rod=rodNow(),b=s.castingBait;
@@ -5267,9 +5272,7 @@ function takeFloat(){
  const windowTime=(rodNow().bite!=null?BAMBOO_WINDOW:Math.max(.28,base*kind.window))+(has(5)?1.2:0);
  State.S.sinceBite=0;State.S.refusals=0;
  phase('submerged',windowTime);
- fx.audio('plop');fx.buzz(24);
- const cue=rodNow().reel?kind.cue:'线绷紧了，点水面提竿！'
- fx.showCue('lift',icon('hook')+cue,cue)
+ fx.hideToast();fx.audio('gulp');fx.buzz(24);
 }
 // 真口伴随水花（submerged）时才能提竿，等鱼或试探阶段点水面只收竿。
 // 点中后不再先播浮漂上浮段，直接进环形提竿判定（bite）；QTE 命中后才播双手用力提竿动画（hook）。
@@ -5284,7 +5287,7 @@ function releaseLine(msg){
  if(rodNow().reel&&targetId()===null&&['waiting','approach'].includes(current())){
   State.E.waitCredit=Math.min(23,State.S.sinceBite*.55)
  }
- const stow=current()==='waiting'||current()==='approach'||current()==='hook'?
+ const stow=['waiting','approach','submerged','bite','hook'].includes(current())?
   {target:State.S.target,depth:.49+clamp((State.S.initial-State.S.distance)*.011,-.072,.082)}:null;
  resetState(State.S.aim);State.S.stow=stow;
  if(State.P.bait&&!State.P.stock[State.P.bait])State.P.bait=0;State.save();fx.sync();if(msg)fx.toast(msg)
@@ -5393,10 +5396,7 @@ function tick(dt){
  case 'approach':
   if(!State.S.willBite){State.S.refusals++;waitFish();break}
   takeFloat();break;
- case 'submerged':
-  // 漂太钝时窗口短，超时直接点明是漂的问题；竹竿无浮漂，超时说明鱼已跑掉、重新等下一口。
-  fx.fight().missBite(rodNow().bite!=null?'提竿晚了，鱼跑了，继续等下一口':gearNow().float.window<0?'漂太钝，错过一口 · 换灵敏漂':'提竿晚了，等下一口');break;
- case 'bite':fx.fight().missBite('没钩稳，等下一口');break;
+ case 'submerged':case 'bite':fx.fight().missBite();break;
  }
 }
 return {resetState,enter,phase,weather,fishPool,chooseFish,makeFish,cast,waitFish,approach,takeFloat,liftRod,releaseLine,land,landDirect,keep,encounter,tick,biteDelay,bambooRate,
@@ -5471,10 +5471,9 @@ function moveQTE(dt){
  q.turn=(q.turn+q.speed*dt)%1;
  fx.qteHUD()
 }
-function missBite(reason){
- S.q=null;
- fx.clearControls();fx.audio(current()==='bite'?'snap':'eddy');fx.buzz(36);fx.waitFish();
- fx.toast(icon('hook')+reason,1600)
+function missBite(){
+ if(current()!=='submerged'&&current()!=='bite')return;
+ fx.hideToast();fx.audio('eddy');fx.releaseLine()
 }
 // 指针到最近一个绿区中心的角距（单位：圈，0–0.5）。
 function zoneDist(q,t){
@@ -5510,15 +5509,13 @@ function tapQTE(){
  q.kickAt=S.age;q.kickPower=win?precision():.35;
  if(!win){
   q.miss++;q.blocked=S.age+.24;q.power=0;
-  if(q.miss>=3){missBite('提竿没抓准');return}
-  q.feedback='没点在绿区，等指针再进绿区再点';
+  if(q.miss>=3){missBite();return}
   fx.audio('tap');fx.buzz(22);fx.qteHUD();return
  }
  const p=precision();
  q.hits++;q.power=p;q.damage=(q.damage||0)+hookDamage(p);
  if(q.hits<q.need){
   newPass(q);
-  q.feedback='刺中了！等指针再进绿区，再点一下';
   fx.audio('dip');fx.buzz(24);fx.qteHUD();return
  }
  // QTE 最后一次命中：圆环收起，进入双手用力向上提竿动画；动画结束由 finishLift 接手。
@@ -5584,14 +5581,10 @@ function strike(power=0){
  if(fx.inPage()||(current()!=='bite'&&current()!=='hook'))return;
  if(current()==='bite'&&(!S.q||S.q.hits<S.q.need))return;
  const p=clamp(power,0,1),bonus=clamp((S.q&&S.q.damage)||hookDamage(p),0,100);
- // 起手反馈不报数值：按力度分档给震感、水纹与定性提示（越用力水花越大、震动越重）。
+ // 起手反馈不报数值：按力度分档给震感与水纹（越用力水花越大、震动越重）。
  fx.audio('strike');fx.buzz(p>=.8?[54,34,72]:p>=.5?[42,30,52]:[32,24,36]);
  S.initial=S.distance=clamp(S.distance,5.5,15);
  S.fx=clamp(.5+S.target*.27,.24,.76);S.age=0;setFish(S.fish,bonus);
- const grade=p>=.8?'完美':p>=.5?'有力':'';
- const lead=S.q&&S.q.need>1?(grade?grade+'补竿！':'补竿成功！'):(grade?grade+'提竿！':'提竿成功');
- S.notice=lead;
- S.noticeUntil=S.age+1.35;
  S.pulse=clamp(.45+.55*p,0,1);S.spark=clamp(.4+.6*p,0,1);
  fx.phase('fight')
 }
@@ -5889,7 +5882,7 @@ function toast(text,ms=1850){
  // 失败时只报原因，换装备的建议留给装配台。
  const lost=/断线了|钩被拉直|脱钩了|线杯见底|摩擦片过热/.test(text);
  el.dataset.tone=lost?'warn':'';
- el.innerHTML=lost?text.split(' · ')[0]:text.replace('提竿晚了，鱼跑了，继续等下一口','提竿晚了，等下一口');
+ el.innerHTML=lost?text.split(' · ')[0]:text;
  el.hidden=false;toastTimer=setTimeout(()=>el.hidden=true,ms)
 }
 function buzz(n){try{if(navigator.vibrate)navigator.vibrate(n)}catch{}}
@@ -5905,7 +5898,6 @@ function showCue(key,value,label){
  let el=$('tip');
  if(key==='distance')State.S.cueUntil=T+1.35;
  if(el.className!==key||key==='distance'){
- if(key==='watch')value=rodNow().reel?'看漂，等咬钩':'看竿尖，等线绷紧';
  el.className=key;el.innerHTML=value;el.setAttribute('aria-label',label)
  }
  el.hidden=!key;
@@ -6086,9 +6078,6 @@ function qteHUD(){
  $('qNeedle').setAttribute('transform','rotate('+(q.turn*360).toFixed(2)+' 50 50)');
  $('qClock').style.setProperty('--left',clamp(1-State.S.age/State.S.limit));
  $('qte').dataset.state=miss?'miss':win?'in':'seek';
- const between=q.hits>0&&q.hits<need;
- const txt=miss?'错过了，再找绿区':between?'入绿再点一下':'指针入绿，轻点';
- if($('qCaption').textContent!==txt)$('qCaption').textContent=txt;
  const lit=q.hits;
  [...steps.children].forEach((el,i)=>el.tagName==='I'&&el.classList.toggle('hit',i<lit));
  $('qPower').firstElementChild.style.transform='scaleX('+power.toFixed(2)+')';
@@ -6624,7 +6613,7 @@ function gameGuide(){
  const rows=[
  ['tap','抛竿与收竿','轻点水面。等鱼时再点一次即可收回。','空格'],
  ['bamboo','姜太公之杆','愿者上钩'],
- ['bobber','手竿看漂','轻点回稳先别动。下顿、上送、横移或黑漂伴随水花时点水面。抢提要重抛。'],
+ ['bobber','手竿看漂','轻响是试探。听见咕咚声或看见水花就点水面，抢提或错过都要重新抛竿。'],
  ['hook','提竿','指针进入绿区时轻点，越靠中心越稳。手竿遇到大鱼要命中两次，错过三次鱼会跑。','空格'],
  ['leftRight','控竿','跟着竿尖的箭头左右拖，亮绿时稳住。顶部轨道可在设置里关闭。','← →'],
  ['reel','收放线','沿线轮顺时针收线，逆时针放线。鱼蓄力时先停，猛冲时放线。鱼不再挣扎后持续收线。','D / A'],

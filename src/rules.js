@@ -205,10 +205,6 @@ function waitFish(){
   // 首次接触不迟于 30 秒，若游走后已经接近 45 秒，优先留出吞钩动作。
   phase('waiting',Math.min(lead,30-fromCast-.12,Math.max(.12,44.05-s.sinceBite)))
  }
- if(!State.P.total&&!s.tries){
-  if(!rod.reel)fx.showCue('watch','看竿尖，等线绷紧再提竿','鱼线绷紧时点水面提竿')
-  else fx.showCue('watch','先看浮漂','等真口的水花和声音，点水面提竿')
- }
 }
 function approach(){
  const s=State.S,rod=rodNow(),b=s.castingBait;
@@ -242,9 +238,7 @@ function takeFloat(){
  const windowTime=(rodNow().bite!=null?BAMBOO_WINDOW:Math.max(.28,base*kind.window))+(has(5)?1.2:0);
  State.S.sinceBite=0;State.S.refusals=0;
  phase('submerged',windowTime);
- fx.audio('plop');fx.buzz(24);
- const cue=rodNow().reel?kind.cue:'线绷紧了，点水面提竿！'
- fx.showCue('lift',icon('hook')+cue,cue)
+ fx.hideToast();fx.audio('gulp');fx.buzz(24);
 }
 // 真口伴随水花（submerged）时才能提竿，等鱼或试探阶段点水面只收竿。
 // 点中后不再先播浮漂上浮段，直接进环形提竿判定（bite）；QTE 命中后才播双手用力提竿动画（hook）。
@@ -259,7 +253,7 @@ function releaseLine(msg){
  if(rodNow().reel&&targetId()===null&&['waiting','approach'].includes(current())){
   State.E.waitCredit=Math.min(23,State.S.sinceBite*.55)
  }
- const stow=current()==='waiting'||current()==='approach'||current()==='hook'?
+ const stow=['waiting','approach','submerged','bite','hook'].includes(current())?
   {target:State.S.target,depth:.49+clamp((State.S.initial-State.S.distance)*.011,-.072,.082)}:null;
  resetState(State.S.aim);State.S.stow=stow;
  if(State.P.bait&&!State.P.stock[State.P.bait])State.P.bait=0;State.save();fx.sync();if(msg)fx.toast(msg)
@@ -368,10 +362,7 @@ function tick(dt){
  case 'approach':
   if(!State.S.willBite){State.S.refusals++;waitFish();break}
   takeFloat();break;
- case 'submerged':
-  // 漂太钝时窗口短，超时直接点明是漂的问题；竹竿无浮漂，超时说明鱼已跑掉、重新等下一口。
-  fx.fight().missBite(rodNow().bite!=null?'提竿晚了，鱼跑了，继续等下一口':gearNow().float.window<0?'漂太钝，错过一口 · 换灵敏漂':'提竿晚了，等下一口');break;
- case 'bite':fx.fight().missBite('没钩稳，等下一口');break;
+ case 'submerged':case 'bite':fx.fight().missBite();break;
  }
 }
 return {resetState,enter,phase,weather,fishPool,chooseFish,makeFish,cast,waitFish,approach,takeFloat,liftRod,releaseLine,land,landDirect,keep,encounter,tick,biteDelay,bambooRate,

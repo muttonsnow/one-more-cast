@@ -64,10 +64,9 @@ function moveQTE(dt){
  q.turn=(q.turn+q.speed*dt)%1;
  fx.qteHUD()
 }
-function missBite(reason){
- S.q=null;
- fx.clearControls();fx.audio(current()==='bite'?'snap':'eddy');fx.buzz(36);fx.waitFish();
- fx.toast(icon('hook')+reason,1600)
+function missBite(){
+ if(current()!=='submerged'&&current()!=='bite')return;
+ fx.hideToast();fx.audio('eddy');fx.releaseLine()
 }
 // 指针到最近一个绿区中心的角距（单位：圈，0–0.5）。
 function zoneDist(q,t){
@@ -103,15 +102,13 @@ function tapQTE(){
  q.kickAt=S.age;q.kickPower=win?precision():.35;
  if(!win){
   q.miss++;q.blocked=S.age+.24;q.power=0;
-  if(q.miss>=3){missBite('提竿没抓准');return}
-  q.feedback='没点在绿区，等指针再进绿区再点';
+  if(q.miss>=3){missBite();return}
   fx.audio('tap');fx.buzz(22);fx.qteHUD();return
  }
  const p=precision();
  q.hits++;q.power=p;q.damage=(q.damage||0)+hookDamage(p);
  if(q.hits<q.need){
   newPass(q);
-  q.feedback='刺中了！等指针再进绿区，再点一下';
   fx.audio('dip');fx.buzz(24);fx.qteHUD();return
  }
  // QTE 最后一次命中：圆环收起，进入双手用力向上提竿动画；动画结束由 finishLift 接手。
@@ -177,14 +174,10 @@ function strike(power=0){
  if(fx.inPage()||(current()!=='bite'&&current()!=='hook'))return;
  if(current()==='bite'&&(!S.q||S.q.hits<S.q.need))return;
  const p=clamp(power,0,1),bonus=clamp((S.q&&S.q.damage)||hookDamage(p),0,100);
- // 起手反馈不报数值：按力度分档给震感、水纹与定性提示（越用力水花越大、震动越重）。
+ // 起手反馈不报数值：按力度分档给震感与水纹（越用力水花越大、震动越重）。
  fx.audio('strike');fx.buzz(p>=.8?[54,34,72]:p>=.5?[42,30,52]:[32,24,36]);
  S.initial=S.distance=clamp(S.distance,5.5,15);
  S.fx=clamp(.5+S.target*.27,.24,.76);S.age=0;setFish(S.fish,bonus);
- const grade=p>=.8?'完美':p>=.5?'有力':'';
- const lead=S.q&&S.q.need>1?(grade?grade+'补竿！':'补竿成功！'):(grade?grade+'提竿！':'提竿成功');
- S.notice=lead;
- S.noticeUntil=S.age+1.35;
  S.pulse=clamp(.45+.55*p,0,1);S.spark=clamp(.4+.6*p,0,1);
  fx.phase('fight')
 }

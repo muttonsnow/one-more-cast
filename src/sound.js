@@ -117,7 +117,16 @@ function play(id,g){
  else if(id==='bite'){tone(1160,450,.16,.18);tone(780,1350,.21,.15,.1);stream(1100,.9,'bandpass',.19,.19)}
  else if(id==='land'){[523,659,784,1046].forEach((v,i)=>tone(v,v,.55,.11,.095*i,'triangle'))}
  else if(id==='pickup'){stream(510,.6,'bandpass',.17,.14);tone(305,210,.08,.045,0,'triangle')}
- else if(id==='dip'){stream(1200,.78,'bandpass',.095,.14);tone(340,670,.092,.062)}
+ // 轻触只有短促的高频水点。吞钩用前重后轻的两次水响，和入水声分开。
+ else if(id==='dip'){stream(2150,.8,'bandpass',.048,.065);tone(620,940,.058,.034)}
+ else if(id==='gulp'){
+  stream(850,.68,'bandpass',.32,.28);
+  stream(3200,.75,'bandpass',.12,.105,.008);
+  tone(430,155,.16,.22,0,'triangle');
+  tone(195,360,.15,.15,.042);
+  stream(1250,.9,'bandpass',.15,.20,.105);
+  tone(290,510,.12,.085,.123)
+ }
  else if(id==='plop'){stream(1850,.7,'bandpass',.23,.34);tone(305,640,.115,.11);tone(470,880,.1,.045,.064)}
  else if(id==='cast'){stream(670,.5,'bandpass',.32,.5);tone(490,150,.24,.05)}
  else if(id==='snap'){tone(420,84,.33,.13,0,'triangle');stream(1800,.5,'highpass',.19,.14)}
