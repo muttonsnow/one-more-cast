@@ -69,5 +69,7 @@ Object.assign(icons,{
    feather:'<path d="M20 4C11 4 5 10 4 19l5-2C18 16 20 11 20 4ZM4 19 14 9M9 15l1 3m3-6 3 1"/>',
    cork:'<rect x="4" y="7" width="16" height="10" rx="3"/><path d="M4 12h16M8 7v10m8-10v10M7 4q2-2 5 0t5 0"/>'
 });
-function baitIcon(i){return icon(['wheat','corn','shrimp','worm'][i])}
+function baitIcon(i){if(i===4)return sampleIcon(5);
+ if(i===5||i===6)return sampleIcon(5).replaceAll('#ecdfbc',i===5?'#b8c878':'#d17e65').replaceAll('#b34d32',i===5?'#62723d':'#661c30').replaceAll('#dba857',i===5?'#ffa533':'#b53433').replaceAll('#fde4a2',i===5?'#ffe097':'#ed805a');
+ return icon(['wheat','corn','shrimp','worm'][i])}
 function badge(symbol,label){return `<span role="img" aria-label="${label}">${icon(symbol)}</span>`}

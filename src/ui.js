@@ -42,7 +42,7 @@ function sync(){
  // QTE 只属于提竿判定阶段：竹竿命中后直接从 bite 上岸（landed/escaped 会提前 return），这里必须先收起圆环。
  $('qte').hidden=p!=='bite';
  if(!fight){wheel.dataset.heat='';$('hudDrag').dataset.heat=''}
- spoolHUD();padHUD();dragHUD();
+ spoolHUD();padHUD();demoWheel();dragHUD();
  if(catching){$('toast').hidden=true;$('rigHint').hidden=true;return}
  $('place').textContent=State.E.site;showClimate();
  $('coins').innerHTML=icon('coin')+hudBalance(State.P.coins);
@@ -52,7 +52,7 @@ function sync(){
  $('basketBtn').setAttribute('aria-label','鱼篮，'+State.P.basket.length+' 条鱼');
  // 首次使用竹竿提醒长等待。装备提示只在抛竿前短暂出现。
  const hintEl=$('rigHint');
- const hint=ready?(State.targetFish!=null?'':reel?rigHint():!Rules.didCast?'约 12 分钟一口 · 背包可换竿':''):'';
+ const hint=ready?(State.targetFish!=null?'':reel?rigHint():!Rules.didCast?'愿者上钩':''):'';
  if(hintEl.textContent!==hint)hintEl.textContent=hint;
  hintEl.hidden=!hint;
  let b=ready?State.P.bait:State.S.castingBait;
@@ -115,7 +115,7 @@ function padHUD(){
 // 钓鱼界面底部正中的摩擦片图标：画的就是当前装的这片（颜色随装配变），下方圆点表示它在自己档位里的第几档；
 // 点一下换到这片能覆盖的下一档。打滑发烫时边框转黄再转红，和摇轮旁的垫片同步。
 function padDisc(color){
- return '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.6" fill="none" stroke="currentColor" stroke-width="1" opacity=".5"/><circle cx="12" cy="12" r="7.9" fill="'+color+'" stroke="#1d140c" stroke-width="1.5"/><circle cx="12" cy="12" r="5.1" fill="none" stroke="#ffffff2e" stroke-width="1.1"/><circle cx="12" cy="12" r="2.7" fill="#081f29" stroke="#ffffff40" stroke-width=".8"/></svg>';
+ return '<svg viewBox="-18 -18 36 36" aria-hidden="true"><circle r="17" stroke="currentColor" fill="#102734"/>'+washerArt(rodNow().reel&&choice('pad')===1)+'</svg>'
 }
 function dragHUD(){
  const i=dragIndex(),dl=dragLevels[i],L=dragLevelsFor(),ni=nextDragIndex(),next=dragLevels[ni],color=gearNow().pad.look.color||'#b98a4e',pos=L.indexOf(i);

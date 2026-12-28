@@ -1,5 +1,5 @@
 // data.js — 静态玩法数据：稀有度、鱼饵名、钓点、强化词条、卸力档位与钓竿四部件。只读。
-const rarity = ['常见', '少见', '稀有', '传说'], baitNames = ['麦香饵', '玉米饵', '鲜虾饵', '活饵'];
+const rarity = ['常见', '少见', '稀有', '传说'], baitNames = ['麦香饵', '玉米饵', '鲜虾饵', '活饵','麦雪','醉谷','血潮'];
 // 真口漂相（四种）：weight 为出现权重；window 为读口窗口倍率（顿口短、黑漂最长）；
 // dip 为浮漂下沉量（负数=送漂上浮，1=整支没入）；drift 为走漂时的横向漂移。
 const biteKinds = {
@@ -85,7 +85,7 @@ const traits = [
  ['丰收', '本钓点新钓到的鱼估价提高 30%。'],
  ['深水钓法', '更容易遇到体型大的鱼。']
 ];
-// —— 钓竿：姜太公之杆是默认竹竿（愿者上钩：平均约 12 分钟一口，命中直接钓到；不能装配件、没有线轮）；
+// —— 钓竿：姜太公之杆，愿者上钩。
 // 手竿带线轮与摩擦片，可装配件并进入遛鱼。rodNow() 在调用时读 State.P.rod ——
 const rods = {
  bamboo: { key: 'bamboo', name: '姜太公之杆', reel: false, rig: false, bite: { every: 720 } },
@@ -96,20 +96,20 @@ function rodNow() { return rods[State.P.rod] || rods[rodDefault] }
 // —— 部件查询：全部在调用时读 State.P，空槽或无效存档一律回退到对应基础件 ——
 const slotMeta = key => partSlots.find(s => s.key === key);
 function basePart(slot) { return parts[slot + '0'] }
-function gearPart(slot) {
- const id = ((State.P.gear || {})[slot]), p = parts[id];
+function gearPart(slot,gear=State.P.gear) {
+ const id = ((gear || {})[slot]), p = parts[id];
  return p && p.slot === slot ? p : basePart(slot)
 }
 // 手竿四槽（装配台与提示用，不看当前拿着哪根竿）。
-function handGear() { return { float: gearPart('float'), hook: gearPart('hook'), spool: gearPart('spool'), pad: gearPart('pad') } }
+function handGear(gear=State.P.gear) { return { float: gearPart('float',gear), hook: gearPart('hook',gear), spool: gearPart('spool',gear), pad: gearPart('pad',gear) } }
 // 当前生效的四件：竹竿不能装配件，一律用基础件兜底；手竿才吃装配加成。
 function gearNow() {
  if (!rodNow().rig) return { float: basePart('float'), hook: basePart('hook'), spool: basePart('spool'), pad: basePart('pad') };
- return handGear()
+ return fittedGear(handGear())
 }
 function ownsPart(id) {
  const p = parts[id]; if (!p) return false;
- return (State.P.parts || []).includes(id) || partSlots.some(s => (State.P.gear || {})[s.key] === id)
+ return Object.values(State.P.rigs).some(r=>Object.values(r.gear).includes(id)) || (State.P.parts || []).includes(id) || partSlots.some(s => (State.P.gear || {})[s.key] === id)
 }
 // 当前摩擦片能覆盖的卸力档位；不在覆盖范围里的存档档位就近落到允许档。
 // 可传入指定四件套（装配台里编辑手竿时传 handGear()，不受当前拿着的竹竿影响）。
@@ -123,7 +123,7 @@ function nextDragIndex() { const L = dragLevelsFor(), i = dragIndex(); return L[
 function gearSound() { const G = gearNow(); return { reel: G.spool.look.snd || 1, click: G.pad.look.snd || 1 } }
 // 抛竿前的一句话提醒：竹竿给一句愿者上钩的说明；手竿只在搭配里出现明显冲突或取舍时给一句，均衡搭配保持安静。
 function rigHintFor(G) {
- const line = G.spool.line, cap = G.spool.cap;
+ const line = G.spool.line/(G.rod?.limit||1), cap = G.spool.cap;
  const hard = G.pad.levels.includes(4), loose = G.pad.levels.includes(0);
  const lightLine = line < .95, heavyLine = line > 1.15, lightHook = G.hook.rating <= 3, heavyHook = G.hook.rating >= 12;
  const dull = G.float.window < 0;
@@ -131,14 +131,13 @@ function rigHintFor(G) {
  if (heavyLine && lightHook) return '粗线配小钩，线还结实钩先被拉直';
  if (lightLine && lightHook) return '细线小钩，轻口清晰，碰到大鱼别恋战';
  if (lightLine && cap < 0) return '浅杯细线，大鱼一冲线杯先见底';
- if (heavyLine && heavyHook && !loose) return '深杯大钩很稳，拉不直也难断线，收线会慢些';
- if (heavyLine && heavyHook) return '深杯大钩很稳，最低卸力仍偏松，小鱼也能出线';
+ if (heavyLine && heavyHook && cap>0 && G.spool.speed<1) return '深杯重钩，回鱼时多收几圈';
  if (lightHook && dull) return '漂钝钩小，轻口鱼容易错过一口';
  if (heavyHook && dull) return '大钩配钝漂，入口慢还容易错过一口';
  if (dull) return '粗尾漂醒目但偏钝，提竿要更快';
  return '';
 }
 function rigHint() {
- if (!rodNow().rig) return '姜太公之杆愿者上钩，想正常钓鱼换上手竿';
+ if (!rodNow().rig) return '愿者上钩';
  return rigHintFor(gearNow())
 }

@@ -4,14 +4,14 @@
 const State = (() => {
  // rod 存当前拿着的钓竿 id（默认姜太公之杆）；gear 存手竿四个槽位装着的部件 id（空串=基础件兜底）；parts 是背包里备用的部件 id 列表。
  const blank = () => ({
-  coins: 100, region: -1, stock: [0, 4, 2, 1], bait: 0,
+  coins: 100, region: -1, stock: [0, 4, 2, 1, 0, 0, 0], bait: 0,
   bag: { '麦粉': 3, '玉米粉': 2, '虾粉': 1, '秘制香料': 0, '韧线纤维': 0, '润滑油': 0, '鱼骨': 0, '羽毛': 0, '软木': 0 },
-  drag: 2, rod: rodDefault, gear: { float: '', hook: '', spool: '', pad: '' }, parts: [],
+  drag: 2, rigs:{rod:profile()}, handKey:"rod", unlocks:{}, rod: "hand", gear: { float: '', hook: '', spool: '', pad: '' }, parts: [],
   basket: [], records: {}, total: 0, muted: false, showStamina: true, gridV: 2, qteSpeed: 1
  });
  const store = { P: blank(), S: {}, E: null, saveOK: true };
  try {
-  const p = JSON.parse(localStorage.getItem('lake-v3'));
+  const p = JSON.parse(localStorage.getItem('lake-v3') ?? localStorage.getItem('lake-rig-prototype-v1'));
   if (p && Array.isArray(p.basket) && p.bag && p.stock) {
    const merged = { ...store.P, ...p, bag: { ...store.P.bag }, gear: { ...store.P.gear }, parts: [] };
    // 只恢复现有材料与对应槽位的配件，避免旧存档里的重复物品挤满网格。
@@ -31,13 +31,14 @@ const State = (() => {
    // 新字段 rod 存钓竿 id（bamboo/hand）；旧存档的数字 rod 或未知值一律回落到默认的姜太公之杆。
    if (typeof p.rod !== 'string' || !rods[p.rod]) merged.rod = rodDefault;
    delete merged.hook;
-   const equipped = Object.values(merged.gear);
+   const equipped=[...readRigs(merged,p)];
    if (Array.isArray(p.parts)) merged.parts = [...new Set(p.parts)].filter(id =>
     typeof id === 'string' && parts[id]?.tier > 0 && !equipped.includes(id));
    if (!merged.slots || typeof merged.slots !== 'object' || Array.isArray(merged.slots)) merged.slots = {};
    merged.basket = p.basket.filter(f => f && Number.isInteger(f.id) && species[f.id] &&
     Number.isFinite(f.kg) && f.kg > 0 && Number.isFinite(f.price) && f.price >= 0);
    merged.stock = store.P.stock.map((n,i) => Number.isSafeInteger(p.stock?.[i]) && p.stock[i]>=0 ? p.stock[i] : n);
+   if(!p.rigs&&((p.sampleMask|p.streamFit|p.lakeFit)&32)){merged.stock[4]+=5;if(p.rod==='hand'&&(p.sampleMask&32))merged.bait=4}
    if (!Number.isInteger(merged.bait) || !merged.stock[merged.bait]) merged.bait = 0;
    merged.records = Object.fromEntries(Object.entries(p.records || {}).filter(([id,kg]) =>
     Number.isInteger(+id) && species[id] && Number.isFinite(kg) && kg > 0));

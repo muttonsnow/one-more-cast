@@ -4,6 +4,7 @@ function act(a,v){
  if(page==='flight')return;
  let i=Number(v);
  switch(a){
+
  case 'study':return previewBody(i);
  case 'unstudy':return endPreview();
  case 'close':return closePage();
@@ -38,13 +39,14 @@ function act(a,v){
   return depart(trip)}
  case 'craft':return openPage('craft',i);
  case 'talk':return keeperTalk();
+ case 'rack':if(page==='shop'&&onShelf(i))openPage('shop',{product:i});return;
  case 'inspect':if(page==='shop'&&onShelf(i))updateShop(i);return;
  case 'workshop':if(page==='craft'){workshop=i;openPage('craft');$('menuBody').scrollTop=0}return;
  case 'buy':{
   if(page!=='shop'||!onShelf(i))return;
   const pack=i===localSku()?localShop().special:null;
   const [name,,price,kind,key,amount]=pack?[pack.name,'',pack.price,'pack']:shopGoods[i];
-  if(State.P.coins<price)return;
+  if(!Number.isSafeInteger(price)||price<=0||State.P.coins<price)return;
   let receipt;
   if(pack){
    for(const [item,n] of pack.items){
@@ -52,6 +54,10 @@ function act(a,v){
     bag[item]+=n
    }
    receipt=packLabel(pack.items)
+   }else if(kind==='rod'||kind==='kit'){
+   if(bought(kind,key))return;
+   if(kind==='rod')State.P.rigs[key]=profile();else State.P.unlocks[key]=true;
+   receipt=icon(kind==='rod'?'rod':'gear')+' '+name
   }else if(kind==='part'){
    if(ownsPart(key))return;
    State.P.parts=State.P.parts||[];State.P.parts.push(key);

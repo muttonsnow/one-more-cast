@@ -1,0 +1,198 @@
+// 商店解锁的款式可供所有手竿使用，旧版可拆配件仍是背包实物。
+const rodModels={
+ rod:{name:'湖畔手竿',control:1,work:1,limit:1},
+ stream:{name:'溪羽 66',cost:323,spec:'1.98 m · UL',note:'轻竿缓冲 · 抗拉容错 +6%',control:1,work:1,limit:1.06},
+ mist:{name:'岚影 72',cost:680,spec:'2.19 m · ML',note:'控竿 +20% · 消耗体力 +5% · 承重 +10%',control:1.2,work:1.05,limit:1.1},
+ abyss:{name:'沉渊 90',cost:2860,spec:'2.74 m · XH',note:'控竿 −18% · 消耗体力 +28% · 承重 +65%',control:.82,work:1.28,limit:1.65}
+};
+const rodSlots=['reel','spool','line','hook','pad'];
+const slotLabels={reel:'渔轮',spool:'线杯',line:'鱼线',hook:'鱼钩',pad:'摩擦片'};
+const slotIcon={reel:1,spool:2,line:3,hook:4,pad:6};
+const rated=(name,cost,spec,note,attrs)=>({...attrs,name,cost,spec,note});
+const models={
+ reel:[
+  {name:'基础渔轮',speed:1,power:1,drag:10,color:'#e6ae61'},
+  rated('潮汐 2500',524,'6.2:1 · 91 cm/圈','收线 +16%',{speed:1.16,power:1,drag:10,color:'#b1c4cc'}),
+  rated('疾风 2000',580,'7.2:1 · 102 cm/圈 · 卸力 6 kg','收线 +30% · 力量 −12%',{speed:1.30,power:.88,drag:6,color:'#87d7cf'}),
+  rated('镇海 6000',1680,'4.8:1 · 83 cm/圈 · 卸力 18 kg','收线 −12% · 力量 +35%',{speed:.88,power:1.35,drag:18,color:'#ecad58'})
+ ],
+ spool:[
+  null,
+  rated('浅滩 25',111,'2500 · 镂空铝杯','减重浅杯 · 余线 −2 m',{cap:-2,speed:1,smooth:1,color:'#ed9152'}),
+  rated('蜂巢 S20',230,'镂空浅杯 · 100 m','余线 −4 m · 收线 +15% · 顺滑 +18%',{cap:-4,speed:1.15,smooth:1.18,color:'#e6cb78'}),
+  rated('深井 D60',460,'深杯 · 300 m','余线 +12 m · 收线 −10% · 顺滑 −8%',{cap:12,speed:.90,smooth:.92,color:'#84a4e7'})
+ ],
+ line:[
+  {name:'普通鱼线',line:1,buffer:1,chance:0},
+  rated('青芒 PE',56,'1 号 · 4 编 · 150 m','抗拉 +15%',{line:1.15,buffer:1,chance:0,color:'#c3db6d'}),
+  rated('月隐 FC',120,'2 号 · 透明碳线 · 4 kg','咬钩 +12% · 缓冲 +15%',{line:.8,kg:4,buffer:1.15,chance:12,color:'#d7f6ff'}),
+  rated('鲸筋 PE',380,'5 号 · 8 编 · 28 kg','咬钩 −8% · 缓冲 −10%',{line:1.72,kg:28,buffer:.90,chance:-8,color:'#70c6ee'})
+ ],
+ hook:[
+  null,
+  rated('白锋 4',7,'短柄 · 承重 7 kg','咬钩 −2%',{...parts.hookB,name:'白锋 4',look:{scale:1.1,wire:1.8},color:'#fff8dc'}),
+  rated('银针 2',35,'细条小钩 · 3 kg','咬钩 +18% · 绿区 +15% · 脱钩 +8%',{...parts.hook0,name:'银针 2',rating:3,chance:18,zone:1.15,risk:1.08,look:{scale:.78,wire:1.15},color:'#b9ecff'}),
+  rated('鬼牙 12',120,'粗条倒刺 · 25 kg','咬钩 −12% · 绿区 −10% · 脱钩 −30%',{...parts.hookC,name:'鬼牙 12',rating:25,chance:-12,qte:0,zone:.9,risk:.7,slack:0,look:{scale:1.32,wire:2.3},color:'#f3a273'})
+ ],
+ pad:[
+  null,
+  rated('玄岩 S',115,'碳布 · 16.4 mm','积热 −35% · 五档卸力',{...parts.padB,name:'玄岩 S',levels:[0,1,2,3,4],heat:.65,slip:1.04,look:{color:'#496171',snd:1.18}}),
+  rated('云母 F',160,'复合毛毡 · 1–4 档','顺滑 +30% · 积热 +15% · 冲击 −25%',{...parts.pad0,name:'云母 F',levels:[0,1,2,3],heat:1.15,slip:1.3,shock:.75,look:{color:'#d4b899',snd:.96}}),
+  rated('黑曜 X',580,'碳纤维 · 2–5 档','顺滑 −10% · 积热 −55% · 冲击 −5%',{...parts.padC,name:'黑曜 X',levels:[1,2,3,4],heat:.45,slip:.9,shock:.95,look:{color:'#8468a9',snd:1.21}})
+ ]
+};
+const specials={
+ 4:{name:'麦雪',cost:28,spec:'麦蛋白饵',note:'麦香偏好鱼咬钩 +21%',likes:[0],bonus:21,large:0,rare:0},
+ 5:{name:'醉谷',cost:25,spec:'发酵谷物 · 草食、杂食',note:'偏好 +25% · 大鱼 +5% · 稀有 +3%',likes:[0,1],bonus:25,large:.05,rare:.03},
+ 6:{name:'血潮',cost:120,spec:'深海腥饵 · 肉食、掠食',note:'偏好 +30% · 大鱼 +25% · 稀有 +12%',likes:[2,3],bonus:30,large:.25,rare:.12}
+};
+const likesBait=(fish,id)=>specials[id]?specials[id].likes.includes(fish.bait):fish.bait===id;
+const isHandItem=k=>Object.hasOwn(rodModels,k);
+const lastHandKey=()=>State.P.handKey;
+const equippedKey=()=>rodNow().reel?lastHandKey():'bamboo';
+const hasRod=k=>isHandItem(k)&&!!State.P.rigs[k];
+const rodGear=k=>k===lastHandKey()?State.P.gear:State.P.rigs[k].gear;
+const choice=(slot,k=lastHandKey())=>State.P.rigs[k]?.fit[slot]||0;
+function rodMask(k){
+ let n=k==='stream'?1:0;
+ for(const s of rodSlots)if(choice(s,k))n|=1<<slotIcon[s];
+ return n
+}
+function currentMask(){return rodNow().reel?rodMask(lastHandKey()):null}
+const demoOn=i=>!!(currentMask()&(1<<i));
+function profile(){return {fit:{},gear:{},drag:2}}
+function readRigs(out,p){
+ const old=!p.rigs&&Number.isInteger(p.sampleMask),active=old?(p.sampleMask&1?'stream':'rod'):p.handKey;
+ out.rigs={rod:profile()};out.unlocks={};
+ for(const k of Object.keys(rodModels)){
+  if(k!=='rod'&&!(old?k==='stream':p.rigs?.[k]))continue;
+  const r=out.rigs[k]=profile(),src=p.rigs?.[k];
+  r.drag=Number.isInteger(src?.drag)?src.drag:old?(p.reserveDrag??2):2;
+  const mask=k===active?p.sampleMask:k==='stream'?(p.streamFit??127):(p.lakeFit??0);
+  for(const slot of rodSlots){
+   const n=old?(mask&(1<<slotIcon[slot])?1:0):src?.fit?.[slot];
+   if(n&&models[slot][n]&&(old||p.unlocks?.[slot+n]===true))r.fit[slot]=n
+  }
+ }
+ out.handKey=out.rigs[active]&&isHandItem(active)?active:'rod';
+ for(const slot of rodSlots)for(let i=1;i<models[slot].length;i++)if(old?i===1:p.unlocks?.[slot+i]===true)out.unlocks[slot+i]=true;
+ const used=new Set(Object.values(out.gear));
+ for(const [key,r] of Object.entries(out.rigs)){
+  if(key===out.handKey)continue;
+  const other=old?p.reserveGear:p.rigs?.[key]?.gear;
+  for(const {key:s} of partSlots){
+   const id=other?.[s];
+   if(parts[id]?.slot===s&&parts[id].tier>0&&!used.has(id)){r.gear[s]=id;used.add(id)}
+  }
+ }
+ for(const k of ['sampleMask','streamFit','lakeFit','reserveGear','reserveDrag','savedBait'])delete out[k];
+ return used
+}
+function takeHandRod(key){
+ if(!hasRod(key))return;
+ const p=State.P,r=p.rigs[key],prev=p.rigs[p.handKey];
+ if(prev!==r){
+  prev.gear=p.gear;prev.drag=p.drag;p.gear=r.gear;r.gear={};p.drag=r.drag;p.handKey=key
+ }
+ p.rod='hand';p.drag=dragIndex();State.save();sync()
+}
+function editFit(key,v){
+ if(!hasRod(key))return;
+ const p=State.P,fit=p.rigs[key].fit;
+ for(const slot of rodSlots){
+  const owned=ownedChoices(slot);
+  if(v==='base')delete fit[slot];
+  else if(v==='all'&&owned.length>1)fit[slot]=owned.at(-1);
+  else if(v===slot)fit[slot]=owned[(owned.indexOf(fit[slot]||0)+1)%owned.length]
+ }
+ if(key===equippedKey())p.drag=dragIndex();
+ State.save();sync()
+}
+function ownedChoices(slot){return [0,...[1,2,3].filter(i=>State.P.unlocks[slot+i])]}
+function fittedGear(g,key=lastHandKey()){
+ const f=State.P.rigs[key].fit,rod=rodModels[key];
+ const reel=models.reel[f.reel||0],line=models.line[f.line||0],cup=models.spool[f.spool],s=cup?parts.spool0:g.spool;
+ g.key=key;g.rod=rod;g.reel=reel;g.line=line;g.cup=cup;
+ if(f.hook)g.hook=models.hook[f.hook];
+ if(f.pad)g.pad=models.pad[f.pad];
+ g.spool={...s,cap:cup?.cap??s.cap,speed:(cup?.speed??s.speed)*reel.speed,line:(f.line?line.line:s.line)*rod.limit,
+  look:{...s.look,...(cup?{full:cup.cap>0?27:21.5,thin:cup.cap>0?2.8:2}:{}),...(f.line?{line:line.color,coil:'#425e59'}:{}),snd:f.reel?1.16:s.look.snd}};
+ return g
+}
+function rodButton(key){
+ return equippedKey()===key?'<button class="popAct worn" disabled>使用中</button>':'<button class="popAct hot" data-op="takeRod">换竿</button>'
+}
+function loopMarks(n,fn){return Array.from({length:n},(_,i)=>'<g transform="rotate('+360*i/n+')">'+fn+'</g>').join('')}
+function washerArt(carbon){
+ return carbon?`<circle r="14" fill="#182633" stroke="#b6c8c7" stroke-width="1.3"/>${loopMarks(20,'<path d="M-1-13L1-8" stroke="#69818a" stroke-width="1.7"/><path d="M1-13L-1-8" stroke="#293945" stroke-width="1.3"/>')}<circle r="7" fill="#14232a" stroke="#f0b570" stroke-width="2"/><path d="M-4-4H4V4H-4Z" fill="#060f17"/>`:
+ '<circle r="14" fill="'+gearNow().pad.look.color+'" stroke="#f3d5a3"/><circle r="10" stroke="#342318" stroke-dasharray="1 2" stroke-width="4" opacity=".42" fill="none"/><circle r="6" stroke="#fee3ae" fill="#14242a"/>'
+}
+function demoWheel(){
+ const high=demoOn(1),shallow=demoOn(2),carbon=rodNow().reel&&choice('pad')===1;
+ const gear=gearNow(),rim=gear.reel?.color||'#d9a557',body=gear.reel?.drag===18?'#422d44':high?'#253444':'#17484d',trim=gear.cup?.color||rim;
+ const key=[rim,trim,carbon,gearNow().pad.look.color].join('/');
+ if(wheel.dataset.sample===key)return;
+ wheel.dataset.sample=key;
+ $('caseRim').setAttribute('fill',rim);
+ $('caseFace').setAttribute('fill',body);
+ $('trimKit').innerHTML=`<g transform="translate(80 80)">
+  <circle r="51" fill="none" stroke="${rim}" stroke-width="4"/>
+  ${loopMarks(high?6:8,high?'<path d="M-8-52H7L11-48H-6Z" fill="#384e61"/><circle cy="-50" r="1.3" fill="#ecf4ea"/>':'<circle cy="-50" r="1.8" fill="#654021"/>')}
+  <circle r="45.3" fill="none" stroke="${trim}" stroke-width="${shallow?6:2}"/>
+  ${shallow?loopMarks(18,'<path d="M-4-45.5L4-45.5" stroke="#4e3026" stroke-width="3" stroke-linecap="round"/>'):''}
+ </g>`;
+ $('driveKit').innerHTML=`<g transform="translate(80 80)">
+ <path d="M-5 5L24 35L36 24L5-5Z" fill="#162e39" stroke="#0a171d" stroke-width="2"/>
+ <path d="M0 1L30 29" stroke="${rim}" stroke-width="10"/><path d="M8 6L29 26" stroke="#fff3d1" stroke-width="1.7"/>
+ <circle r="19" fill="${body}" stroke="${rim}" stroke-width="2"/>${washerArt(carbon)}
+ <g transform="translate(30 24) rotate(40)">${high?'<rect x="-9" y="-17" width="19" height="34" rx="7" fill="#192838" stroke="#b8cdd1" stroke-width="2"/><path d="M-5-10H5M-5-5H5M-5 0H5M-5 5H5M-5 10H5" stroke="#577181" stroke-width="2"/>':'<circle r="12" fill="url(#grip)" stroke="#fff0b3" stroke-width="2"/>'}</g>
+ </g>`
+}
+function sampleIcon(i){
+ const ink='#172b32',silver='#c0d2d0',gold='#e6b471',pe='#b9d668';
+ const paths=[
+ '<g transform="rotate(-42 32 32)"><path d="M3 29H62V32L3 35Z" fill="#8b3225"/><path stroke="#f69a5e" stroke-width="2" d="M12 30H62"/><path d="M-2 26H17V37H-2Z" fill="#e3b075"/><path d="M11 26V37M19 28V35M32 29V34M51 29V32" stroke="#253847" stroke-width="4"/><path d="M34 33l4 7h-5Zm17-1 4 5h-5Z" stroke="#dae7dc" fill="none" stroke-width="2"/></g>',
+ '<path d="M7 8h28l-4 5h-6l6 14-5 6-10-20H7Z" fill="#b3cacc"/><path d="M12 26l15-6 15 9v17l-19 7L9 43Z" fill="#526e7f" stroke="#bdd2d5" stroke-width="2"/><path d="M36 23h17v23H36Z" fill="#e7b869"/><path d="M37 20v28m16-28v28" stroke="#f8dfad" stroke-width="4"/><path d="M24 36l4 19h17" fill="none" stroke="#d8e5dc" stroke-width="4"/><rect x="40" y="50" width="14" height="10" rx="4" fill="#183345" stroke="#849ca3"/><circle cx="23" cy="36" r="6" fill="#132834" stroke="#ffa466" stroke-width="2"/>',
+ '<path d="M12 16h40v31H12Z" fill="#344961"/><ellipse cx="32" cy="45" rx="23" ry="10" fill="#d97845"/><path d="M9 37v10q22 14 46 0V37Z" fill="#e29757"/><path d="M14 42v6m7-4v6m7-5v6m8-6v6m7-7v6m7-8v6" stroke="#542d26" stroke-width="4"/><ellipse cx="32" cy="19" rx="23" ry="9" fill="#ffc788"/><ellipse cx="32" cy="19" rx="16" ry="6" fill="#253543"/><path d="M13 29q19 9 38 0" stroke="#99afbd" stroke-width="3" fill="none"/>',
+ '<g transform="rotate(27 32 32)"><ellipse cx="32" cy="39" rx="24" ry="18" fill="#152637" stroke="#9db1ad" stroke-width="2"/><ellipse cx="32" cy="33" rx="21" ry="17" fill="'+pe+'"/><ellipse cx="32" cy="23" rx="24" ry="17" fill="'+ink+'" stroke="#c0d6d5" stroke-width="2"/><ellipse cx="32" cy="23" rx="16" ry="11" fill="none" stroke="'+pe+'" stroke-width="6"/><ellipse cx="32" cy="23" rx="5" ry="4" fill="#647e88"/></g><path d="M19 45Q31 64 60 53" stroke="'+pe+'" fill="none" stroke-width="2"/>',
+ '<g transform="rotate(18 32 32)"><path d="M43 13v26c0 25-35 19-29-2l4-12" stroke="'+silver+'" stroke-width="5" fill="none"/><path d="M43 13v26c0 20-30 20-29-2" stroke="#fffde7" stroke-width="1.5" fill="none"/><path d="M20 17L11 33L18 30L22 34Z" fill="#fffade"/><circle cx="43" cy="10" r="5" stroke="'+gold+'" fill="none" stroke-width="3"/></g>',
+ '<path d="M9 6h38l-3 38 3 10H8l3-11Z" fill="#ecdfbc"/><path d="M9 10h38l-2 15-34 6Z" fill="#b34d32"/><path d="M12 48l29-14 4 17H10Z" fill="#b9915a"/><path d="M29 16l-6 5 6 5 6-5Z" fill="#fff3cd"/><path fill="#dba857" d="M27 50l5-14 12-5 12 5 5 12-7 10H35Z"/><path fill="#fde4a2" d="M29 45l5-9 10-4 9 5-7 9Z"/><path d="M36 48l4 3m6-12 4 2m2 9 3-2" stroke="#956537" stroke-width="3"/>',
+ '<g transform="translate(32 32) scale(1.8)">'+washerArt(true)+'</g>'
+ ];
+ return '<svg viewBox="0 0 64 64" aria-hidden="true">'+paths[i]+'</svg>'
+}
+
+
+// 数值以同一槽位的基础款作参照。
+function rodChoices(key){
+ const stock=handGear(rodGear(key)),fit=State.P.rigs[key].fit;
+ const meter=(k,value,base=1,unit=.15)=>({k,n:clamp(Math.round(3+(value-base)/unit),1,5),d:Math.sign(value-base)});
+ return ['reel','spool','line','hook','float','pad'].map(slot=>{
+  const i=fit[slot]||0,base=stock[slot]||models[slot][0],active=models[slot]?.[i]||base;
+  const owned=ownedChoices(slot),next=owned[(owned.indexOf(i)+1)%owned.length];
+  const alt=next?models[slot][next]:base;
+  let metrics;
+  switch(slot){
+   case 'reel':metrics=[meter('收线',active.speed),meter('力量',active.power),meter('卸力',active.drag,10,4)];break;
+   case 'spool':metrics=[meter('余线',active.cap,0,3),meter('收线',active.speed,1,.08),meter('顺滑',active.smooth??1,1,.09)];break;
+   case 'line':metrics=[meter('抗拉',i?active.line:stock.spool.line),meter('缓冲',active.buffer,1,.08),meter('咬钩',active.chance,0,6)];break;
+   case 'hook':metrics=[meter('入口',active.chance,0,8),meter('绿区',active.zone??1+active.qte*6,1,.08),meter('承重',active.rating,4,4),meter('防脱',1/(active.risk||1)+(active.slack||0),1,.08)];break;
+   case 'pad':metrics=[meter('顺滑',active.slip),meter('耐热',1-active.heat,0,.25)];break;
+   default:metrics=partBars(active)
+  }
+  return {slot,i,label:slotLabels[slot]||'漂座',active,metrics,alt:owned.length>1?alt:null}
+ })
+}
+function gearIcon(slot,i){
+ const item=models[slot][i],tint=item?.color||item?.look?.color||'#c4c5b5';
+ let svg=sampleIcon(slotIcon[slot]);
+ if(slot==='pad')return '<svg viewBox="-18 -18 36 36" aria-hidden="true">'+washerArt(i===1).replaceAll(gearNow().pad.look.color,tint)+'</svg>';
+ if(slot==='line')return svg.replaceAll('#b9d668',tint);
+ if(slot==='hook')return svg.replaceAll('#c0d2d0',tint).replace('stroke-width="5"','stroke-width="'+(i===2?3:6)+'"');
+ if(slot==='spool')return svg.replace(/#(ffc788|e77a42|d75d31|f79a52|99afbd)/g,tint);
+ return svg.replaceAll('#b3cacc',tint).replaceAll('#bdd2d5',tint).replaceAll('#526e7f',i===3?'#462f42':i===2?'#226664':'#526e7f')
+}
+function rodIcon(k){
+ const [main,shine,grip]=k==='mist'?['#4673a1','#abe2ff','#f5f1dc']:k==='abyss'?['#392948','#ac81bd','#241e31']:['#8b3225','#f69a5e','#435563'];
+ return sampleIcon(0).replace('#8b3225',main).replace('#f69a5e',shine).replace('#e3b075',grip).replace('stroke-width="2" d="M12','stroke-width="3" d="M12')
+}

@@ -69,8 +69,9 @@ function openPage(kind,arg){
   // 通过“补货”进店时，直接选中缺少的原料或正在使用的饵料。
   selected=localSku();
   if(prev==='craft')selected=!State.P.bag['麦粉']?3:mix.id===1?4:5;
-  if(prev==='bait')selected=Math.max(0,State.P.bait-1);
+  if(prev==='bait')selected=equipmentIndex[State.P.bait]??Math.max(0,State.P.bait-1);
  }
+ if(kind==='shop'&&onShelf(arg?.product))selected=arg.product;
  if(kind==='craft'&&prev!=='craft')workshop=arg===1?1:0;
  const view=pageView(kind,arg,{mix,offers,selected,workshop});
  if(!view)return closePage();
@@ -107,7 +108,7 @@ function updateShop(i,bought=false){
  for(const el of panel.querySelectorAll('.stock')){
   const active=Number(el.dataset.v)===i;
   el.setAttribute('aria-pressed',active);
-  if(bought&&active&&shopGoods[i]?.[3]==='part'){
+  if(bought&&active&&['part','kit','rod'].includes(shopGoods[i]?.[3])){
    el.querySelector('small').innerHTML=icon('check');
    el.setAttribute('aria-label',shopGoods[i][0]+'，已拥有')
   }

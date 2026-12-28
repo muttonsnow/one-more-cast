@@ -10,7 +10,7 @@ function consoleView(){
  const P=State.P, blank=State.blank();
  const sel=(opts,cur)=>opts.map(([v,label])=>'<option value="'+v+'"'+(String(v)===String(cur)?' selected':'')+'>'+label+'</option>').join('');
  const seasonSel=sel(['春','夏','秋','冬'].map(k=>[k,k]),State.E.season);
- const rodOpts=sel(Object.keys(rods).map(k=>[k,rods[k].name+'（'+k+'）']),P.rod);
+ const rodOpts=sel([['bamboo',rods.bamboo.name],...Object.keys(P.rigs).map(k=>[k,rodModels[k].name])],equippedKey());
  const dragOpts=sel(dragLevels.map((d,i)=>[i,i+' '+d.name+' '+d.cap+'%']),P.drag);
  const baitOpts=sel(baitNames.map((n,i)=>[i,i+' '+n]),P.bait);
  const zones=[-1,...waters.map((_,i)=>i)];
@@ -25,7 +25,7 @@ function consoleView(){
    '<label class="chk"><input type="checkbox" data-part="'+id+'"'+((P.parts||[]).includes(id)?' checked':'')+'><span>'+parts[id].name+'</span></label>').join('');
   return '<label class="fld"><span>'+s.name+'</span>'+items+'</label>'
  }).join('');
- const stockRows=[0,1,2,3].map(i=>'<label class="fld"><span>'+baitNames[i]+'</span><input type="number" inputmode="numeric" min="0" max="9999" step="1" data-stock="'+i+'" value="'+(P.stock[i]??0)+'"></label>').join('');
+ const stockRows=baitNames.map((_,i)=>'<label class="fld"><span>'+baitNames[i]+'</span><input type="number" inputmode="numeric" min="0" max="9999" step="1" data-stock="'+i+'" value="'+(P.stock[i]??0)+'"></label>').join('');
  const bagRows=Object.keys(blank.bag).map(k=>'<label class="fld"><span>'+k+'</span><input type="number" inputmode="numeric" min="0" max="99999" step="1" data-bag="'+k+'" value="'+(P.bag[k]??0)+'"></label>').join('');
  const basket=P.basket.length?P.basket.slice(0,6).map(f=>species[f.id]?.name+' '+f.kg.toFixed(2)+'kg').join('、')+(P.basket.length>6?'…':''):'（空）';
  const records=Object.keys(P.records||{}).length;
@@ -41,7 +41,7 @@ function consoleView(){
   '<div class="ln"><span class="k">开关</span><label class="chk"><input type="checkbox" id="staminaChk"'+(P.showStamina!==false?' checked':'')+'><span>顶部仪表</span></label><label class="chk"><input type="checkbox" id="soundChk"'+(!P.muted?' checked':'')+'><span>声音</span></label><label class="fld"><span>总鱼获</span><input id="totalNum" type="number" inputmode="numeric" min="0" max="999999999" step="1" value="'+(P.total||0)+'"></label></div>'+
   '<div class="ln"><span class="k">鱼饵库存</span>'+stockRows+'</div>'+
   '<div class="ln"><span class="k">背包材料</span>'+bagRows+'</div>'+
-  '<div class="ln"><span class="k">手竿四槽</span>'+gearRow+'</div>'+
+  '<div class="ln"><span class="k">经典散件</span>'+gearRow+'</div>'+
   '<div class="ln"><span class="k">备用配件</span>'+partRows+'<span class="note">勾选 = 拥有；已装到竿上的不占备用</span></div>'+
   '<div class="ln"><span class="k">鱼篮</span><span class="note">'+P.basket.length+' / 32 条：'+basket+'</span><button class="rawBtn" id="basketClear" type="button">清空鱼篮</button></div>'+
   '<div class="ln"><span class="k">图鉴</span><span class="note">已记录 '+records+' 种</span><button class="rawBtn" id="recordsClear" type="button">清空记录</button></div>'+
@@ -102,8 +102,8 @@ function bindConsole(){
    const next=JSON.parse(JSON.stringify(State.P));
    next.coins=intOf(byId('coinAmount'),'金币',0,999999999);
    next.total=intOf(byId('totalNum'),'总鱼获',0,999999999);
-   next.rod=byId('rodSel').value;
-   if(!rods[next.rod])throw Error('钓竿选项无效');
+   const key=byId('rodSel').value;
+   if(key!=='bamboo'&&!hasRod(key))throw Error('钓竿选项无效');
    next.drag=intOf(byId('dragSel'),'卸力',0,dragLevels.length-1);
    next.bait=intOf(byId('baitSel'),'鱼饵',0,baitNames.length-1);
    const qteRaw=String(byId('qteSpeedInput').value).trim();
@@ -131,8 +131,8 @@ function bindConsole(){
     if(!el.checked||!parts[id])return;
     if(!Object.values(worn).includes(id))spare.push(id)
    });
-   next.parts=spare;
-   State.P=next;State.save();sync();consoleNote='已保存修改';openPage('console')
+   next.parts=spare.filter(id=>!Object.values(next.rigs).some(r=>Object.values(r.gear).includes(id)));
+   State.P=next;if(key==='bamboo')State.P.rod='bamboo';else takeHandRod(key);State.save();sync();consoleNote='已保存修改';openPage('console')
   }catch(e){say(e.message)}
  };
  byId('basketClear').onclick=()=>{

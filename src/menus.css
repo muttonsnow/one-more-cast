@@ -571,3 +571,76 @@
 .intake svg{width:18px;height:18px}
 
 #trays .trayWrap:has(.aquatic){max-width:max(250px,calc(100cqh - 272px));margin-inline:auto}
+
+/* 一排六件，属性只跟随当前选中的配件。 */
+#overlay.bench #trays .trayWrap{max-width:max(224px,calc((100cqh - 336px)*1.4));margin-inline:auto}
+
+#overlay.bench #trays .caseInfo{min-height:0;padding-top:7px}
+#trayPop .shortHead{display:flex;align-items:center;gap:8px;height:40px}
+#trayPop .shortHead strong{font:700 18px var(--song);letter-spacing:.04em}
+#trayPop .shortHead .popAct{min-height:34px;font-size:13px}
+#trayPop .shortHead #turnSlot{font-size:0;gap:0;margin-left:auto;width:35px}
+#trayPop .shortHead .popAct.hot{margin-left:1px;padding-inline:16px}
+#trayPop .shortHead .all{font-size:12px;color:var(--gold);padding:0 4px;min-height:36px}
+#trayPop .strip{display:grid;grid-template-columns:repeat(6,1fr);position:relative;gap:2px;padding-block:2px}
+#trayPop .strip button{position:relative;display:flex;gap:6px;align-items:center;justify-content:center;height:42px;background:linear-gradient(0deg,#79cdb918,transparent);color:var(--mist);font-size:12px;white-space:nowrap}
+#trayPop .strip button svg{width:26px;height:26px;filter:drop-shadow(0 2px 1px #031514)}
+#trayPop .strip .lit{background:linear-gradient(0deg,#f1ba5444,#c0994d0d);box-shadow:inset 0 -2px var(--gold);color:var(--gold)}
+#trayPop .strip .lit:after{content:'';position:absolute;bottom:-3px;left:calc(50% - 3px);width:6px;height:6px;background:var(--gold);transform:rotate(45deg)}
+#trayPop .chosen{display:flex;align-items:center;gap:8px;height:36px;font-size:12px;color:var(--mist)}
+#trayPop .chosen b{font-size:14px;color:var(--ivory)}
+#trayPop .chosen .swap{margin-left:auto;display:flex;gap:5px;color:var(--gold);font-size:13px;align-items:center}
+#trayPop .swap svg{width:14px;height:14px}
+#trayPop .rigBars{margin:0 2px 3px;gap:6px 23px}
+#trayPop .rigStat i{color:#b2ccc4}
+#trayPop .rigStat s.on{background:#a7d7ca}
+#trayPop .rigStat s{height:5px}
+
+#trayPop .shortHead .worn{margin-left:0;padding-inline:7px}
+#trayPop .shortHead .fitFloat{height:36px;width:34px}
+#trayPop .fitFloat svg{width:22px;height:22px}
+#trayPop .fitFloat[aria-pressed=true]{box-shadow:inset 0 -2px var(--gold)}
+#trayPop [data-op=slot]:is(.want,.drop){background:#d7aa494a;box-shadow:inset 0 0 0 1px var(--gold)}
+#trayPop [data-op=slot].drop{background:#6c784e}
+#trayPop .chosen .swap{min-height:36px;white-space:nowrap}
+#trayPop .chosen .rigUnload{padding-inline:2px}
+#trayPop .chosen b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#trayPop .fitStats{padding-top:1px}
+#trayPop .fitStats .rigCard{padding-top:7px}
+#trayPop .rigStat{gap:8px}
+#trayPop .rigStat b{gap:3px}
+#trayPop .rigBars:has(.rigStat:only-child){grid-template-columns:1fr}
+@media(max-width:365px){
+ #trayPop .shortHead{gap:4px}
+ #trayPop .shortHead strong{font-size:16px}
+ #trayPop .shortHead .popAct.hot{padding-inline:11px}
+ #trayPop .chosen{gap:5px}
+ #trayPop .chosen :is(.swap,b){font-size:12px}
+}
+@media(max-height:670px){
+ #overlay.bench #trays .trayWrap{max-width:max(220px,calc((100cqh - 371px)*1.4))}
+ #overlay.bench #trays .caseInfo{padding-top:3px}
+ #trayPop .rigRange{margin-top:4px}
+ #trayPop .rigRange button{height:32px}
+}
+
+.rackNav{display:flex;flex-shrink:0;justify-content:space-around;align-items:center;flex:none}
+.rackNav button{flex:1;min-height:38px;color:var(--mist);font-size:14px;letter-spacing:.14em}
+.rackNav [aria-pressed=true]{color:var(--gold);box-shadow:inset 0 -2px var(--gold);background:linear-gradient(transparent,#e4bc6c14)}
+.market .cols3>div{grid-template-columns:repeat(3,minmax(0,1fr))}
+.market .stock b{color:var(--ivory);font-size:12px;font-weight:500}
+.market .stock[aria-pressed=true] b{color:var(--gold)}
+#panel[data-view=shop] .trade p{line-height:1.35;margin-top:3px}
+#panel[data-view=shop] .trade small{line-height:1.3}
+#panel[data-view=shop] .trade strong{font-size:16px}
+#trayPop .chosen .swap{min-width:62px}
+@media(max-height:690px){
+ .market .stock b,.market .stock small{font-size:11px}
+ .market .stock i svg{height:28px;width:28px}
+ .market .stock{gap:0}
+ .rackNav button{min-height:33px}
+}
+
+#panel[data-view=shop] .shopScene{--portrait:min(60cqw,29cqh)}
+#panel .market .cols3 .stock i svg{width:min(12cqw,5.4cqh);height:min(12cqw,5.4cqh)}
+@media(max-height:710px){#panel[data-view=shop] .shopScene{--portrait:23cqh}#panel .market .cols3 .stock i svg{width:25px;height:25px}}

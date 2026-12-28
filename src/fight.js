@@ -29,7 +29,7 @@ function beginBite(){
  };
  // 钩位配件加宽绿区（中号韧钩约 +12%）；指针角速度仍按鱼重。竹竿不吃配件加成。
  // 绿区越多每个区段越窄（按 √数量 摊薄），总绿区随体重略增但不至于大鱼闭眼点都中。
- q.half=clamp(((starter?.095:.082)-.012*load+(gearNow().hook.qte||0)*.55)/Math.sqrt(q.count),.035,.16);
+ q.half=clamp(((starter?.095:.082)-.012*load+(gearNow().hook.qte||0)*.55)*(gearNow().hook.zone||1)/Math.sqrt(q.count),.035,.16);
  // 控制台可调 QTE 转速倍率（State.P.qteSpeed，1 = 原速），在开始咬钩时一并读入。
  q.speed=1.35/((starter?1.62:1.48)-.16*load)*(State.P.qteSpeed||1);
  fx.hideToast();
@@ -285,10 +285,13 @@ function checkLine(dt){
  const high=S.tension>=97,low=S.tension<9;
  // The rod flexes at peak load. Actively paying out line relieves it immediately.
  // 线杯配件决定断线阈值（基础 1.20 × 线强：细线 0.85 倍、韧线 1.10 倍、粗线 1.25 倍）。
- const G=gearNow(),tolerance=1.20*G.spool.line,hook=G.hook;
+ const G=gearNow(),hook=G.hook;
+ // 超过标称拉力时，张力持续顶格会更快耗尽容错。
+ const overload=G.line?.kg?clamp((S.fish.kg/G.line.kg-1)*.15,0,.65):0;
+ const tolerance=1.20*G.spool.line/(1+overload);
  const relieving=S.command<-.25&&S.power<-.10;
  S.danger=Math.max(0,S.danger+dt*(relieving?-3:high?1:-2.4));
- S.slack=clamp(S.slack+dt*(low?1:-1.4),0,1.5);
+ S.slack=clamp(S.slack+dt*(low?(hook.risk||1):-1.4),0,1.5);
  if(S.danger>=tolerance){loseFish('断线了 · 张力过高，换粗线或松卸力');return false}
  // 钩条承受极限：鱼比钩的标称重量大、张力又长期顶在 88 以上，钩会被慢慢拉直。
  if(S.fish&&S.fish.kg>hook.rating&&S.tension>=88){
@@ -303,8 +306,8 @@ function checkLine(dt){
 const DRAG_SLIP=.022;
 // 实际卸力上限：当前档位 × 摩擦片热衰减（发烫时按 fade 比例线性下降）。
 function dragCap(){
- const pd=gearNow().pad,i=dragIndex(),cap=dragLevels[i].cap,heat=clamp(S.padHeat||0,0,1);
- return cap*(1-pd.fade*heat)
+ const gear=gearNow(),pd=gear.pad,i=dragIndex(gear),cap=dragLevels[i].cap,heat=clamp(S.padHeat||0,0,1);
+ const maxDrag=gear.reel?.drag??10;return Math.min(93,cap*(1+(maxDrag-10)*.018))*(1-pd.fade*heat)
 }
 // 遛鱼节奏：体力消耗 ×.45、回复/反击收益 ×.60（相对原版），小鱼约 17–28 秒、
 // 中型约 26–34 秒、大鱼约 37–50 秒；两档同比例缩放以保留原有的出线与控竿博弈。
@@ -320,7 +323,9 @@ function pullFish(dt){
  // A sustained hard wind, a sudden run and a slack return have distinct risks.
  let force=rush?(50+13*Math.sin(S.paceAge*5.4))*S.runForce:relief?-24*S.relief:S.swim==='warn'?5:0;
  const leverage=held?1:1.45+.45*S.heavy;
- let slope=force+pull*(20*leverage+13*size)*gear-feed*(rush?74:56);
+ if(force>0)force*=pd.shock??1;
+ let slope=force+pull*(20*leverage+13*size)*gear-feed*(rush?74:56)*(G.cup?.smooth||1);
+ if(slope>0)slope/=G.line?.buffer||1;
  if(!rush){
   slope+=(29-S.tension)*.51+(held?-3:4)+Math.sin(S.age*3+S.drift)*4;
  }else slope+=held?-6-3*S.heavy:8*S.heavy;
@@ -339,14 +344,14 @@ function pullFish(dt){
   S.tension=capped?cap:Math.max(cap,S.tension+Math.min(0,slope*dt)-dt*30);
   // 摩擦片打滑：软片出线更顺（slip 1.15），硬片出线更涩（0.8）；滑得越猛、片越薄越容易发烫。
   // 发热还随档位上限放大（绷得越紧摩擦越热），所以过热时「松一档」或换耐热硬片都管用。
-  S.distance+=Math.min(over,4)*DRAG_SLIP*pd.slip;
+  S.distance+=Math.min(over,4)*DRAG_SLIP*pd.slip*(G.cup?.smooth||1);
   S.padHeat=clamp((S.padHeat||0)+Math.max(0,over)/240*pd.heat*(dragLevels[dragIndex()].cap/62),0,1);
   if(S.padHeat>=1){loseFish('摩擦片过热 · 换耐热硬片或松一档');return}
  }else{
   S.padHeat=Math.max(0,(S.padHeat||0)-dt*.2);
   S.tension=raw;
  }
- let gained=pull*(has(4)?1.25:1)*sp.speed*(held?2.15:.62)/Math.pow(size,.8);
+ let gained=pull*(has(4)?1.25:1)*sp.speed*(1+((G.reel?.power||1)-1)*S.load)*(held?2.15:.62)/Math.pow(size,.8);
  // A controlled burst spends line and fish energy together. On the turn,
  // recover the paid-out line by winding while the fish swims in.
  const returnSpeed=.78+(S.dashSolved?1.25*S.load*(1-S.heavy*.6):0);
@@ -390,7 +395,7 @@ function pullFish(dt){
  // landed with one steady wind before the first burst.
  const floor=Math.max(0,(S.requiredRuns-S.heldRuns)*8,rush?3:0);
  if(work>0&&S.stamina>floor){
-  S.stamina=Math.max(floor,S.stamina-dt*work*.45/size);
+  S.stamina=Math.max(floor,S.stamina-dt*work*.45*(gearNow().rod?.work||1)/size);
   S.spark=.8
  }
  if(S.stamina<.01){
@@ -448,7 +453,7 @@ function tickFight(dt){
   // 力竭后张力按指数曲线缓慢回落/回升到安全区间（约 1 秒半回到 40 上下），
   // 不会像以前那样一两帧从七八十掉到二三十。
   S.tension=lerp(S.tension,34,1-Math.exp(-1.15*dt));S.fx=lerp(S.fx,.5,dt*.92);
-  const rate=S.power>=0?(7.5-2.6*S.load)*(has(4)?1.25:1):1.85;
+  const rate=S.power>=0?(7.5-2.6*S.load)*(has(4)?1.25:1)*gearNow().spool.speed:1.85;
   S.distance=clamp(S.distance-dt*S.power*rate,.6,S.maxDistance);
   if(S.distance<=.6&&S.command>0)beginLift();
  }else if(!followFish(dt)){

@@ -99,7 +99,7 @@ function drag(e){
  if(p.phase==='fight'){
   // The reel owns line length. Vertical drift of the steering thumb is ignored.
   if(Math.abs(dx)>4||Math.abs(p.aim-State.S.aim)>.05){
-   let value=p.aim+dx/p.range;
+   let value=p.aim+dx/p.range*(gearNow().rod?.control||1);
    if(Math.abs(value)>1){p.startX=e.clientX;p.aim=Math.sign(value)}
    moveRod(value)
   }
@@ -150,7 +150,7 @@ window.addEventListener('keydown',e=>{
 function advanceKeys(dt){
  reelDriving=false;
  const keys=heldKeys,dx=+keys.has('ArrowRight')- +keys.has('ArrowLeft');
- if(!finger&&dx&&['fight','ready','waiting'].includes(current()))moveRod(State.S.aim+dx*dt*2.85);
+ if(!finger&&dx&&['fight','ready','waiting'].includes(current()))moveRod(State.S.aim+dx*dt*2.85*(gearNow().rod?.control||1));
  if(wheel.hidden||current()==='submerged')return;
  let drive=0;
  if(reelFinger){
