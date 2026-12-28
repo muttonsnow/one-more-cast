@@ -703,12 +703,27 @@ function waterContact(h,s,t){
  const splash=s.phase==='submerged'||(s.phase==='waiting'&&s.landing);
  // 静水和假口不产生持续波纹。落水只保留短促的冲击波。
  const power=(s.phase==='submerged'?.32+.5*Math.abs(dip):
-  s.phase==='approach'&&s.willBite?.5*Math.abs(dip):0)+(splash?1.6*clamp(1-age/.53):0);
+  s.phase==='approach'&&s.willBite&&!s.visit?.5*Math.abs(dip):0)+(splash?1.6*clamp(1-age/.53):0);
  return {x,y,power,dip,phase:t*10,depth:floatDepth(s)}
 }
 // 湖面涟漪与水花：在湖面层绘制（前景岸线/水草/木台在它们之上），全部走同一套湖面透视——
 // depth 是浮漂的纵深缩放（hit.depth），半径、线宽、水花、竖向压扁都由它和湖面高度算出。
+// 鱼群动静放在浮漂之外的远岸，既不提示鱼种，也不冒充提竿水花。
+function shoalWater(w,h,t,env){
+ const strength=Math.max(env.shoal||0,env.odd||0);
+ if(strength<.08)return;
+ const odd=env.odd>.15,z=w/396;
+ for(let j=0;j<3;j++){
+  const u=((t+j*.29)%(odd?6.3:3.7))/1.24;
+  if(u>=1)continue;
+  const x=w*(.51+.23*Math.sin(Math.floor((t+j*.29)/(odd?6.3:3.7))*2.3+env.seed)+.04*j);
+  const y=h*(.385+j*.008);
+  const r=(5+18*(odd?1-u:u))*z;
+  ripple(x,y,r,.18*r,strength*Math.sin(Math.PI*u)*.72,z*.83,j+u)
+ }
+}
 function waterFx(w,h,s,t,hit){
+ if(s.phase==='waiting'||s.phase==='ready')shoalWater(w,h,t,State.E);
  const fx=w*hit.x,fy=h*hit.y,fight=s.phase==='fight',age=s.age,scale=w/396,depth=hit.depth||1,dive=clamp(s.dive||0),squash=surfaceSquash(fy/h);
  if(s.finished){c.save();c.globalAlpha*=hit.fade}
  if(fight||s.phase==='submerged'||s.phase==='hook'||s.phase==='bite')
@@ -717,7 +732,7 @@ function waterFx(w,h,s,t,hit){
  // 双手用力提竿把线拽紧、鱼被拉离水面时炸开一团水花（跟着起竿发力点稍滞后半拍）。
  const sk=(age-.06)/.44;
  if(s.phase==='hook'&&sk>0&&sk<1)splashAt(fx,fy,scale*depth*.88,sk,squash);
- if(s.phase==='approach'&&s.willBite){
+ if(s.phase==='approach'&&s.willBite&&!s.visit){
   for(const at of Motion.dipBeats){
    const k=(age/s.limit-at)/.29;
    if(k>=0&&k<1){const rx=(9+38*k)*scale*depth;ripple(fx,fy,rx,rx*squash,1-k,1.25*scale*depth,k*1.5)}
@@ -789,7 +804,7 @@ function rod(w,h,s,t,hit){
  const waterline=fy,dip=hit.dip||0,bamboo=!rodNow().reel;
  // 真口漂相由 dip 决定浮漂露多少：顿口半沉、送漂上浮、走漂斜沉横移、黑漂 dip=1 整支没入（不画）。
  const depth=hit.depth,tip=bamboo?0:gearNow().float.look.tip||27,z=scale*depth;
- // The two dips are fractions of the projected tip, even at maximum line-out.
+ // 触漂幅度随水面距离缩放。
  const liftU=s.phase==='hook'?clamp(age/Math.max(.2,s.limit||.72),0,1):0;
  const tug=s.phase==='hook'?1-ease(clamp((liftU-.52)/.48)):s.phase==='submerged'||s.phase==='bite'?1:
   s.phase==='approach'?Math.min(.55,Math.abs(dip)):0;

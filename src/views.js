@@ -274,7 +274,7 @@ function gameGuide(){
  const rows=[
  ['tap','抛竿与收竿','轻点水面。等鱼时再点一次即可收回。','空格'],
  ['bamboo','姜太公之杆','愿者上钩'],
- ['bobber','手竿看漂','等浮漂明显下顿、上送、横移或没入水里，出现提示再点水面。提前点会收竿。'],
+ ['bobber','手竿看漂','轻点回稳先别动。下顿、上送、横移或黑漂伴随水花时点水面。抢提要重抛。'],
  ['hook','提竿','指针进入绿区时轻点，越靠中心越稳。手竿遇到大鱼要命中两次，错过三次鱼会跑。','空格'],
  ['leftRight','控竿','跟着竿尖的箭头左右拖，亮绿时稳住。顶部轨道可在设置里关闭。','← →'],
  ['reel','收放线','沿线轮顺时针收线，逆时针放线。鱼蓄力时先停，猛冲时放线。鱼不再挣扎后持续收线。','D / A'],
@@ -306,7 +306,7 @@ function wareArt(i){
  if(i===9)return pic('<path fill="#162e3c" stroke="#76a99c" stroke-width="2" d="M12 19h56v9h-6v24h6v9H12v-9h6V28h-6Z"/><ellipse cx="40" cy="60" rx="28" ry="7" fill="#497474"/><path fill="#db9d49" d="M16 27h48v28Q40 63 16 55Z"/><path fill="none" stroke="#ffdf8c" stroke-width="3" d="M16 32q24 9 48 0M16 38q24 9 48 0M16 44q24 9 48 0M16 50q24 9 48 0"/><ellipse cx="40" cy="19" rx="28" ry="10" fill="#8bb5a5" stroke="#d8d893" stroke-width="2"/><ellipse cx="40" cy="19" rx="16" ry="6" fill="#133340"/>',-24)
  return pic('<circle cx="40" cy="43" r="21" fill="none" stroke="#0c1923" stroke-width="18"/><circle cx="40" cy="39" r="22" fill="none" stroke="#95adad" stroke-width="16"/><circle cx="40" cy="39" r="21" fill="none" stroke="#546777" stroke-width="11" stroke-dasharray="20 2"/><circle cx="40" cy="39" r="14" fill="none" stroke="#f7b85f" stroke-width="3"/>')
 }
-const shopNotes=['鲤鱼、草鱼偏爱','鲈鱼、翘嘴鲌偏爱','上钩更快','和饵用','制作玉米饵','制作鲜虾饵','每碗饵料多 4 份','提竿 +0.18 秒','绿区 +12%','余线 +2 米 · 强度 +10%','热衰减 −30%'];
+const shopNotes=['等候 −10% · 偏好 +15%','等候 −15% · 偏好 +18%','等候 −40% · 偏好 +25%','和饵用','制作玉米饵','制作鲜虾饵','每碗饵料多 4 份','提竿 +0.18 秒','绿区 +12%','余线 +2 米 · 强度 +10%','热衰减 −30%'];
 const tradeOff={2:'被查没收钓具和活饵，罚 55 币',7:'咬钩率 −1%',8:'咬钩率 −2%',9:'收线速度 −4%',10:'出线 −8% · 最高偏紧'};
 function marketTrade(shop,id){
  if(id===localSku()){

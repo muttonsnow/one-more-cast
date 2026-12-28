@@ -229,7 +229,7 @@ function drawFrame(now){
  // 收竿待机或抛竿等鱼、且手/线轮/方向键都没在操作时才算空置，交给音频层慢放纯音乐。
  // 竹竿没有假口，等鱼全程处于 waiting，只有真口（approach/submerged）才中断闲置音乐。
  const ph=current(),musicIdle=(ph==='ready'||ph==='waiting')&&!finger&&!reelFinger&&!heldKeys.size;
- audio.update(T,State.E.rain,musicIdle);
+ audio.update(T,State.E.rain,musicIdle,State.E.shoal||0,State.E.odd||0);
  // 白天/黑夜按中国时间实时走：跨过时段边界时刷新左上角的气候标签。
  if(T-lastClimate>2){lastClimate=T;if(!$('hud').hidden&&!page)showClimate()}
  if(!page||bookPreview||refreshBack||now-mainTimer>=160){

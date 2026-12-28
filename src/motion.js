@@ -3,11 +3,46 @@
 const Motion = (() => {
  // Share the two low points between the antenna, its wake and the sound.
  const dipBeats = [.17, .535];
+ // 试探之间浮漂完全回稳，末次真口才持续受力。
+ function probe(s){
+  const beats=s.visit.beats;
+  for(let i=beats.length-1;i>=0;i--)if(s.age>=beats[i].start)return beats[i];
+  return beats[0]
+ }
+ function progress(s,b){return clamp((s.age-b.start)/b.duration)}
+ function offset(s){
+  if(s.phase==='waiting')return (s.returnX||0)*clamp(1-s.age/.32)**2;
+  if(!s.visit)return 0;
+  const side=s.visit.side;
+  if(s.phase==='submerged'&&s.visit.person==='strange')return -.032*side;
+  if(s.phase!=='approach')return 0;
+  const beat=probe(s),u=progress(s,beat);
+  const trail=Math.sin(Math.PI*u)**2;
+  if(beat.style==='glide')return side*.022*trail;
+  if(beat.style==='reverse')return -side*.038*trail;
+  if(beat.style==='strike'&&s.visit.person==='strange')return -side*.032*u*u*(3-2*u);
+  return 0
+ }
+ function probeDip(s,target){
+  const b=probe(s),u=progress(s,b),pulse=Math.sin(Math.PI*u)**2;
+  switch(b.style){
+   case 'strike':return target*(s.visit.person==='fierce'?u**2.65:u*u*(3-2*u));
+   case 'jitter':return b.amplitude*pulse*(.15+.16*Math.sin(u*5*Math.PI)**2);
+   case 'scratch':return .66*b.amplitude*pulse**2;
+   case 'pause':return b.amplitude*.25*pulse**.6;
+   case 'glide':return .22*b.amplitude*pulse;
+   case 'reverse':return -.34*b.amplitude*pulse;
+   default:return .30*b.amplitude*pulse
+  }
+ }
  function floatDip(s) {
   const kind = biteKinds[s.biteKind];
   if (s.phase === 'submerged' || s.phase === 'bite') return kind ? kind.dip : 1;
   if (s.phase === 'waiting') return (s.resurface || 0) * clamp(1 - s.age / .26) ** 2;
   if (s.phase !== 'approach') return 0;
+  // 真口判定生效前保留一小截漂尖，避免已经黑漂却被算成提前收竿。
+  const target=Math.min(.84,kind?.dip??1);
+  if(s.visit)return probeDip(s,target);
   const u = clamp(s.age / s.limit);
   const dip = (center, width) => Math.sin(Math.PI * clamp((u - center) / width + .5)) ** 2;
   if (!s.willBite) {
@@ -17,7 +52,6 @@ const Motion = (() => {
    return .21 * dip(.47, .82)
   }
   // 真口：先轻顿两次（试探），末尾转成对应漂相——顿口半沉 / 黑漂全没 / 送漂上浮 / 走漂下沉并横移。
-  const target = kind ? kind.dip : 1;
   return .38 * dip(dipBeats[0], .30) + .61 * dip(dipBeats[1], .33) + target * clamp((u - .79) / .21) ** 1.65
  }
 // 湖面统一透视（方案一）：远岸水线（地平线）在画面 .318 处，画面 .56 处作为近端基准（缩放 1）。
@@ -61,8 +95,8 @@ function fightLayout(s,h){
  function lineContact(s,t){
   const kind=biteKinds[s.biteKind];
   const u=clamp(s.age/Math.max(.15,s.limit||1));
-  const drift=s.phase==='submerged'&&kind?.drift?kind.drift*u*u*(3-2*u):0;
-  return {x:.46+s.target*.28+drift,y:.49+clamp((s.initial-s.distance)*.011,-.072,.082),bob:2*Math.sin(t*2.6),dip:floatDip(s)}
+  const drift=s.phase==='submerged'&&kind?.drift?kind.drift*u*u*(3-2*u)*(s.visit?.person==='strange'?-s.visit.side:(s.visit?.side||1)):0;
+  return {x:.46+s.target*.28+drift+offset(s),y:.49+clamp((s.initial-s.distance)*.011,-.072,.082),bob:2*Math.sin(t*2.6),dip:floatDip(s)}
  }
  return { lineContact, dipBeats, floatDip, fightLayout, guideTrend, lakeRow, lakeScale };
 })();

@@ -42,9 +42,9 @@ const models={
  ]
 };
 const specials={
- 4:{name:'麦雪',cost:28,spec:'麦蛋白饵',note:'麦香偏好鱼咬钩 +21%',likes:[0],bonus:21,large:0,rare:0},
- 5:{name:'醉谷',cost:25,spec:'发酵谷物 · 草食、杂食',note:'偏好 +25% · 大鱼 +5% · 稀有 +3%',likes:[0,1],bonus:25,large:.05,rare:.03},
- 6:{name:'血潮',cost:120,spec:'深海腥饵 · 肉食、掠食',note:'偏好 +30% · 大鱼 +25% · 稀有 +12%',likes:[2,3],bonus:30,large:.25,rare:.12}
+ 4:{name:'麦雪',cost:28,spec:'麦蛋白饵',note:'等候 −20% · 偏好 +21%',likes:[0],bonus:21,large:0,rare:0},
+ 5:{name:'醉谷',cost:25,spec:'发酵谷物 · 草食、杂食',note:'等候 −10% · 偏好 +25% · 大鱼 +5% · 稀有 +3%',likes:[0,1],bonus:25,large:.05,rare:.03},
+ 6:{name:'血潮',cost:120,spec:'深海腥饵 · 肉食、掠食',note:'等候 +15% · 偏好 +30% · 大鱼 +25% · 稀有 +12%',likes:[2,3],bonus:30,large:.25,rare:.12}
 };
 const likesBait=(fish,id)=>specials[id]?specials[id].likes.includes(fish.bait):fish.bait===id;
 const isHandItem=k=>Object.hasOwn(rodModels,k);

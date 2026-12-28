@@ -1,13 +1,101 @@
 // rules.js — 下竿到上岸的流程规则：抛竿/等鱼/咬钩/上岸、天气鱼群、活饵巡查。
 // createRules(fx) 只读写 State.S / State.E / State.P 与 Math.random；DOM、音效、HUD、菜单、
 // 存档刷新与战斗引擎全部经 fx 进出，因此可以在 Node 裸环境里直接单测（test/rules.test.cjs）。
+// 一次来鱼只生成一个个体。等鱼、接触和吞钩共用这条鱼，只有离开或错过后才换鱼。
+const Feeding=(()=>{
+ const waits=[[.10,1,3],[.35,3,6],[.70,6,10],[.90,10,15],[.98,15,25],[1,25,35]];
+ const delayScale=[1,.90,.85,.60,.80,.90,1.15],preference=[10,15,18,25];
+ const caps=[95,92,85,75];
+ const temper={
+  eager:  {gap:[.60,1.28],duration:.36,styles:['jitter','nibble','nibble'],bites:['hei','dun','dun','song']},
+  wary:   {gap:[1.24,2.50],duration:.57,styles:['nibble','nibble','pause'],bites:['song','dun','song','hei']},
+  fierce: {gap:[.60,1.16],duration:.32,styles:['scratch','jitter'],bites:['hei','xie','hei','xie']},
+  sly:    {gap:[.82,2.16],duration:.52,styles:['scratch','scratch','pause'],bites:['xie','dun','hei']},
+  steady: {gap:[1.16,2.50],duration:.81,styles:['glide','pause'],bites:['hei','song','hei','xie']},
+  strange:{gap:[.70,2.45],duration:.69,styles:['reverse','reverse','glide'],bites:['song','xie','song']}
+ };
+ const sample=a=>a[Math.floor(Math.random()*a.length)];
+ function baseWait(){
+  const p=Math.random(),[,lo,hi]=waits.find(row=>p<row[0])||waits[5];
+  return lerp(lo,hi,Math.random())
+ }
+ function contacts(p=Math.random()){
+  return p<.25?1:p<.60?2:p<.85?3:p<.97?4:5
+ }
+ // 每个钓点的鱼群独立变化，每 150 秒切换一次，交界处用 24 秒过渡。
+ const phases=[
+  {wait:1,bonus:0,shoal:0,odd:0},
+  {wait:.52,bonus:12,shoal:1,odd:0},
+  {wait:1.45,bonus:-12,shoal:-1,odd:0},
+  {wait:1.12,bonus:-3,shoal:-.38,odd:1}
+ ];
+ function cycle(seed,period){
+  if(period<=0)return phases[0];
+  const roll=seeded(seed+period*1789+723);
+  return phases[roll<.49?0:roll<.72?1:roll<.91?2:3]
+ }
+ function activity(e){
+  const time=e.played||0,period=Math.floor(time/150);
+  const a=cycle(e.seed,period),b=cycle(e.seed,period+1);
+  let t=clamp((time%150-126)/24);
+  if(!t||a===b)return a;
+  t=t*t*(3-2*t);
+  return {wait:lerp(a.wait,b.wait,t),bonus:lerp(a.bonus,b.bonus,t),shoal:lerp(a.shoal,b.shoal,t),odd:lerp(a.odd,b.odd,t)}
+ }
+ function conditions(e,mood){
+  const a=activity(e),night=mood.dark,dawn=mood.twilight;
+  const wet=e.rain||0,cloud=clamp((e.cloud||0)/.64);
+  const snow=e.season==='冬',heavy=clamp((wet-.58)/.32),rain=clamp(wet/.45);
+  const factor=lerp(1-.10*cloud,snow?1.25:lerp(.8,1.1,heavy),rain);
+  const bonus=lerp(5*cloud,snow?-10:lerp(10,-5,heavy),rain);
+  return {wait:factor*(1+.30*night-.20*dawn)*a.wait,bonus:bonus+10*(dawn-night)+a.bonus,odd:a.odd}
+ }
+ function delay(fish,bait,env,nest,starter){
+  const size=fish?[.90,1,1.14][bodyTier(fish)]:1;
+  const seconds=baseWait()*size*delayScale[bait]*env.wait*(nest?.65:1);
+  return clamp(seconds,1,starter?8:30)
+ }
+ function chance(f,bait,g,env,unusual,refusals,starter,nest){
+  const preferred=likesBait(f,bait)?(specials[bait]?.bonus??preference[bait]):0;
+  const kit=(g.line?.chance||0)+g.float.chance+g.hook.chance;
+  const score=(unusual?25:f.chance)+preferred+kit+env.bonus+(nest?9:0)+(starter?12:0)+(refusals>=2?30:0);
+  return clamp(score,5,unusual?60:caps[f.rarity])/100
+ }
+ function personality(f,fish,unusual){
+  if(unusual)return 'strange';
+  if(/鲫鱼|罗非鱼/.test(f.name))return 'eager';
+  if(/青鱼|鲟鱼|格陵兰鲨/.test(f.name)&&bodyTier(fish)===2)return 'steady';
+  if(/鲤鱼|草鱼/.test(f.name))return 'wary';
+  if(/黑鱼|狗鱼/.test(f.name))return 'fierce';
+  if(/鳜鱼|鲈/.test(f.name))return 'sly';
+  if(fish.kg>=12)return 'steady';
+  return ['eager','wary','steady','sly','sly','fierce','fierce','steady'][f.style??fish.id]||'wary'
+ }
+ // 时刻以接触开始计。前 n-1 次都回到水面，最后一次才可能沉漂。
+ function visit(person,swallow,remaining){
+  const p=temper[person],count=contacts(),pace=.87+Math.random()*.26;
+  const beats=[];
+  let start=0;
+  for(let i=0;i<count;i++){
+   const duration=p.duration*pace*(.92+Math.random()*.16);
+   beats.push({start,duration,style:sample(p.styles),amplitude:.82+Math.random()*.33});
+   start+=clamp(Math.max(duration+.09,lerp(...p.gap,Math.random())*pace),.6,2.5)
+  }
+  // 给最后一次提竿信号留足时间。临近保底时只省略尚未发生的试探。
+  const strike=clamp(p.duration*.73*pace,.24,.62);
+  const finish=beats.at(-1).start+(swallow?strike:beats.at(-1).duration);
+  if(remaining<finish+1.2)swallow=true;
+  while(beats.length>1&&beats.at(-1).start+strike>remaining-.14)beats.pop();
+  const last=beats.at(-1);
+  if(swallow){last.style='strike';last.duration=strike}
+  return {person,beats,swallow,kind:sample(p.bites),duration:last.start+last.duration,side:Math.random()<.5?-1:1}
+ }
+ return {baseWait,contacts,activity,conditions,delay,chance,personality,visit};
+})();
 function createRules(fx){
 const has=State.has,current=State.current;
 const fishLoad=f=>fx.fight().fishLoad(f);
 let didCast=false;
-// 上钩前等待：从抛竿到浮漂完全沉没平均约 7 秒。先按剩余时间等鱼，给最后一次试探留约 1.75 秒；
-// 活饵、聚鱼窝沿用原倍率，并限制在 2–35 秒内。
-const BITE_DELAY=7,APPROACH_LEAD=1.75;
 // 竹竿只在 biteAt 时出真口，错过后重新采样等待时长。
 const BAMBOO_WINDOW=2.4;
 function bambooRate(rod){ return 1/rod.bite.every }
@@ -17,23 +105,21 @@ function nightMood(){
  const n=DayNight.night(),twilight=Math.sin(Math.PI*n);
  return {night:n,twilight,dark:n*(1-twilight)}
 }
-function biteDelay(){
- const {dark,twilight}=nightMood();
- const mult=(State.S.castingBait===3?.56:1)*(has(0)?.65:1)*(1+.30*dark)*(1-.14*twilight);
- return clamp(BITE_DELAY*mult,2,35);
+function biteDelay(fish=null){
+ return Feeding.delay(fish,State.S.castingBait,Feeding.conditions(State.E,nightMood()),has(0),State.P.total<3)
 }
 
 // 原地清空 State.S 再重填，保持对象身份，战斗引擎在 createFight 时取的引用长期有效。
 function resetState(aim=0){
  fx.clearControls();
  for(const k of Object.keys(State.S))delete State.S[k];
- Object.assign(State.S,{phase:'ready',age:0,aim,target:aim,fx:.5,dir:1,fish:null,distance:9,initial:9,tension:0,tries:0,limit:0,biteLeft:0,biteWait:0,biteAt:0,castingBait:0,feedAge:1,feedForce:0,follow:0,chased:false,hookFish:false});
+ Object.assign(State.S,{phase:'ready',age:0,aim,target:aim,fx:.5,dir:1,fish:null,distance:9,initial:9,tension:0,tries:0,limit:0,sinceBite:0,refusals:0,visit:null,biteWait:0,biteAt:0,castingBait:0,feedAge:1,feedForce:0,follow:0,chased:false,hookFish:false});
 }
 // 保留旧入口的参数位置，水域只由 region 决定。
 function enter(_kind,seed=randomSeed(),region=-1){
  if(!waters[region])region=-1;
  let season=cnSeason();
- State.E={seed,season,kind:0,region,site:waters[region]?.site||'旧日湖',cloud:0,rain:0,weather:'晴',played:0,nextCheck:15,caught:0,perks:[],depth:(1.6+seeded(seed+55)*4.7).toFixed(1)};
+ State.E={seed,season,kind:0,region,site:waters[region]?.site||'旧日湖',cloud:0,rain:0,weather:'晴',played:0,nextCheck:15,waitCredit:0,caught:0,perks:[],depth:(1.6+seeded(seed+55)*4.7).toFixed(1)};
  resetState();fx.refreshBack();fx.sync();
 }
 function phase(p,limit=0){
@@ -44,7 +130,9 @@ function weather(dt){
  const sample=j=>{if(!j)return 0;let n=seeded(State.E.seed+j*307);if(j===1)return n>.4?2:1;if(j%4===0)return 0;return n<.23?0:n<({春:.52,夏:.48,秋:.68,冬:.6}[State.E.season])?1:2};
  let l=sample(i),r=sample(i+1);
  State.E.cloud=lerp([0,.64,1][l],[0,.64,1][r],f);State.E.rain=lerp(l===2?1:0,r===2?1:0,f);
- let v=State.E.rain>.23?(State.E.season==='冬'?'小雪':'小雨'):State.E.cloud>.25?'多云':'晴';if(v!==State.E.weather){State.E.weather=v;fx.showClimate()}
+ const shoal=Feeding.activity(State.E);
+ State.E.shoal=shoal.shoal;State.E.odd=shoal.odd;
+ let v=State.E.rain>.23?(State.E.season==='冬'?'小雪':State.E.rain>.78?'大雨':'小雨'):State.E.cloud>.25?'多云':'晴';if(v!==State.E.weather){State.E.weather=v;fx.showClimate()}
 }
 function fishPool(){
  if(waters[State.E.region])return waters[State.E.region].ids.slice();
@@ -59,12 +147,13 @@ function chooseFish(b){
  const target=targetId();
  if(target!==null)return target;
  const {dark,twilight}=nightMood();
+ const odd=rodNow().reel?Feeding.activity(State.E).odd:0;
  let ids=fishPool(),weights=ids.map(id=>{
  let f=species[id],scale=[1,.59,.108,.013][f.rarity];
  // 夜晚：常见鱼口变少、少见/稀有/传说鱼权重上升；清晨黄昏整体略好口。
  const mood=(f.rarity>0?1+.38*dark:1-.22*dark)*(1+.14*twilight);
  const active=waters[State.E.region]?activityWeight(f,State.E,DayNight.hour()):1;
- return active*scale*(likesBait(f,b)?2.1:1)*(f.rarity>=2?1+(specials[b]?.rare||0):1)*(has(3)&&(waters[State.E.region]?f.rarity>=2:id===7)?6:1)*(State.E.depth>4&&f.rarity>0?1.15:1)*mood
+ return active*scale*(f.rarity>=2?1+2*odd:f.rarity===0?1-.45*odd:1)*(likesBait(f,b)?2.1:1)*(f.rarity>=2?1+(specials[b]?.rare||0):1)*(has(3)&&(waters[State.E.region]?f.rarity>=2:id===7)?6:1)*(State.E.depth>4&&f.rarity>0?1.15:1)*mood
  });
  let n=Math.random()*weights.reduce((a,v)=>a+v,0);return ids.find((id,i)=>(n-=weights[i])<0)??ids[0];
 }
@@ -88,73 +177,76 @@ function cast(){
  if(State.P.bait&&State.P.stock[State.P.bait]<=0)State.P.bait=0;
  fx.hideToast();didCast=true;State.S.castingBait=State.P.bait;if(State.P.bait)State.P.stock[State.P.bait]--;if(State.P.bait)State.save();
  const rod=rodNow();
- State.S.target=State.S.aim;State.S.fx=.5+State.S.target*.28;State.S.distance=7+Number(State.E.depth)*.54;State.S.initial=State.S.distance;State.S.tries=0;State.S.biteLeft=biteDelay();
+ State.S.target=State.S.aim;State.S.fx=.5+State.S.target*.28;State.S.distance=7+Number(State.E.depth)*.54;State.S.initial=State.S.distance;State.S.tries=0;
+ State.S.sinceBite=rod.reel&&targetId()===null?(State.E.waitCredit||0):0;
+ State.S.refusals=0;State.E.waitCredit=0;
  // 竹竿每一竿独立采样愿者上钩的等待时长（指数分布逆变换）；手竿不消耗随机数。
  State.S.biteWait=0;State.S.biteAt=targetId()===null?sampleBiteAt(rod):0;
  if(State.S.stow)State.S.stow.start=State.S.age;
  State.save();fx.audio('pickup');phase('casting',.82)
 }
 function waitFish(){
- const rod=rodNow(),cur=current(),missed=cur==='submerged'||cur==='bite';
- State.S.landing=cur==='casting';
- State.S.resurface=Motion.floatDip(State.S);
+ const s=State.S,rod=rodNow(),cur=current(),missed=cur==='submerged'||cur==='bite';
+ s.landing=cur==='casting';
+ s.resurface=Motion.floatDip(s);
+ s.returnX=missed&&s.visit?(s.liftPoint||Motion.lineContact(s,fx.now())).x-(.46+s.target*.28):0;
+ s.fish=null;s.visit=null;s.willBite=false;s.hookFish=false;s.liftPoint=null;
  if(targetId()!==null){
-  // 落水或错过提竿后短等即出真口，保留原漂相、提竿判定和遛鱼过程。
-  State.S.willBite=false;
   phase('waiting',.35)
  }else if(rod.bite!=null){
-  // 竹竿不出假口：安静等到 biteAt 才进入唯一一次真口（approach）。
-  // 若这一口已经错过（超时未提竿或提竿 QTE 没钩稳），跑掉的鱼不会马上再咬，
-  // 而是重新从 0 累计并重新采样下一次咬钩时刻。
-  if(missed||!(State.S.biteAt>0)){State.S.biteWait=0;State.S.biteAt=sampleBiteAt(rod)}
-  State.S.willBite=false;
-  State.S.biteLeft=biteDelay();
-  phase('waiting',Math.max(.12,State.S.biteAt-State.S.biteWait))
+  if(missed||!(s.biteAt>0)){s.biteWait=0;s.biteAt=sampleBiteAt(rod)}
+  phase('waiting',Math.max(.12,s.biteAt-s.biteWait))
  }else{
-  if(!(State.S.biteLeft>0))State.S.biteLeft=biteDelay();
-  phase('waiting',Math.max(.12,State.S.biteLeft-APPROACH_LEAD))
+  if(missed){s.sinceBite=0;s.refusals=0}
+  const id=chooseFish(s.castingBait);
+  s.encounterFish=makeFish(id,0,s.castingBait);
+  const fromCast=s.landing?.82:0;
+  const lead=Math.max(.32,biteDelay(s.encounterFish)-fromCast);
+  // 首次接触不迟于 30 秒，若游走后已经接近 45 秒，优先留出吞钩动作。
+  phase('waiting',Math.min(lead,30-fromCast-.12,Math.max(.12,44.05-s.sinceBite)))
  }
- if(!State.P.total&&!State.S.tries){
+ if(!State.P.total&&!s.tries){
   if(!rod.reel)fx.showCue('watch','看竿尖，等线绷紧再提竿','鱼线绷紧时点水面提竿')
-  else fx.showCue('watch','先看浮漂，浮漂完全沉没时点水面','浮漂完全沉没时点击屏幕提竿')
+  else fx.showCue('watch','先看浮漂','等真口的水花和声音，点水面提竿')
  }
 }
 function approach(){
- let id=chooseFish(State.S.castingBait),f=species[id],b=State.S.castingBait;
- const {dark,twilight}=nightMood();
- const gear=gearNow(),rod=rodNow();
- State.S.targeted=targetId()!==null;
- if(State.S.targeted){
-  State.S.willBite=true;
-  State.S.tries++;
- }else if(rod.bite!=null){
-  // 姜太公之杆：愿者上钩，且只有真口。没到 biteAt 时直接回 waiting 安静等鱼，不播放任何假口漂相。
-  State.S.willBite=State.S.biteAt>0&&State.S.biteWait>=State.S.biteAt;
-  if(!State.S.willBite){waitFish();return}
-  State.S.tries++;
- }else{
-  State.S.tries++;
-  const chance=(f.chance+(likesBait(f,b)?(specials[b]?.bonus??13):0)+(gear.line?.chance||0)+(b===3?20:0)+(has(0)?9:0)+gear.hook.chance+gear.float.chance)/100*(1-.20*dark)*(1+.14*twilight);
-  State.S.willBite=(!State.P.total&&State.S.tries===1)||State.S.tries>=3||Math.random()<chance;
+ const s=State.S,rod=rodNow(),b=s.castingBait;
+ s.targeted=targetId()!==null;
+ if(s.targeted||rod.bite!=null){
+  if(!s.targeted&&s.biteWait<s.biteAt){waitFish();return}
+  s.fish=makeFish(chooseFish(b),0,b);
+  s.tries++;s.willBite=true;
+  s.biteKind=pickKind(biteKinds);
+  phase('approach',1.87+Math.random()*.34-.35*fishLoad(s.fish));
+  return
  }
- State.S.fish=makeFish(id,0,b);
- // 每次试探/咬钩随机一种漂相：真口 4 种（顿口/黑漂/送漂/走漂），假口 3 种（试饵轻顿/蹭线/杂鱼急点）。
- State.S.biteKind=pickKind(biteKinds);State.S.falseKind=pickKind(falseKinds);
- phase('approach',State.S.willBite?1.87+Math.random()*.34-.35*fishLoad(State.S.fish):.73)
+ const fish=s.encounterFish||makeFish(chooseFish(b),0,b),f=species[fish.id];
+ s.encounterFish=null;s.fish=fish;s.tries++;
+ const env=Feeding.conditions(State.E,nightMood());
+ // 现有图鉴没有单列异种。异常期内，部分稀有及以上个体会出现逆向漂相。
+ const odd=f.rarity>=2&&Math.random()<env.odd*.55;
+ const odds=Feeding.chance(f,b,gearNow(),env,odd,s.refusals,State.P.total<3,has(0));
+ const swallow=(!State.P.total&&s.tries===1)||Math.random()<odds;
+ const person=Feeding.personality(f,fish,odd);
+ const v=s.visit=Feeding.visit(person,swallow,45-s.sinceBite);
+ s.willBite=v.swallow;s.biteKind=v.kind;
+ phase('approach',v.duration)
 }
 function takeFloat(){
  // 漂座配件决定读口窗口：细尾漂 +0.35 秒，粗尾夜光漂 −0.18 秒（保底 0.4 秒）。
  // 不同漂相窗口不同：顿口短（要快），黑漂最长，送漂/走漂居中。
  // 竹竿没有浮漂，咬钩时统一给固定提竿窗口（BAMBOO_WINDOW），不吃漂相倍率与漂座配件。
  const kind=biteKinds[State.S.biteKind]||biteKinds.hei;
- const base=Math.max(.4,(State.P.total?1.07-.36*fishLoad(State.S.fish):1.4)+gearNow().float.window);
+ const base=Math.max(.4,(State.P.total>=3?1.07-.36*fishLoad(State.S.fish):1.4)+gearNow().float.window);
  const windowTime=(rodNow().bite!=null?BAMBOO_WINDOW:Math.max(.28,base*kind.window))+(has(5)?1.2:0);
+ State.S.sinceBite=0;State.S.refusals=0;
  phase('submerged',windowTime);
  fx.audio('plop');fx.buzz(24);
  const cue=rodNow().reel?kind.cue:'线绷紧了，点水面提竿！'
  fx.showCue('lift',icon('hook')+cue,cue)
 }
-// 点水面提竿：只有浮漂完全沉没（submerged）时点水面才是提竿；等鱼/试探阶段点水面只是收竿。
+// 真口伴随水花（submerged）时才能提竿，等鱼或试探阶段点水面只收竿。
 // 点中后不再先播浮漂上浮段，直接进环形提竿判定（bite）；QTE 命中后才播双手用力提竿动画（hook）。
 function liftRod(){
  if(fx.inPage()||current()!=='submerged')return;
@@ -164,6 +256,9 @@ function liftRod(){
  fx.fight().beginBite();
 }
 function releaseLine(msg){
+ if(rodNow().reel&&targetId()===null&&['waiting','approach'].includes(current())){
+  State.E.waitCredit=Math.min(23,State.S.sinceBite*.55)
+ }
  const stow=current()==='waiting'||current()==='approach'||current()==='hook'?
   {target:State.S.target,depth:.49+clamp((State.S.initial-State.S.distance)*.011,-.072,.082)}:null;
  resetState(State.S.aim);State.S.stow=stow;
@@ -234,7 +329,7 @@ function tick(dt){
   State.S.biteWait=(State.S.biteWait||0)+dt;
   if(current()==='waiting'&&State.S.biteAt>0&&State.S.biteWait>=State.S.biteAt)State.S.limit=Math.min(State.S.limit,State.S.age+.05);
  }
- if(State.S.biteLeft>0&&['casting','waiting','approach'].includes(current()))State.S.biteLeft=Math.max(0,State.S.biteLeft-dt);
+ if(rodNow().reel&&targetId()===null&&['casting','waiting','approach'].includes(current()))State.S.sinceBite+=dt;
  State.S.crankGrip=clamp((State.S.crankGrip||0)+dt*(fx.now()<State.S.crankUntil?8:-5));
  if(current()==='casting'&&State.S.age>=.34&&State.S.age-dt<.34)fx.audio('cast');
  if(current()==='landed'){
@@ -250,7 +345,13 @@ function tick(dt){
  State.E.played+=dt;weather(dt);
  if(State.E.played>=State.E.nextCheck){State.E.nextCheck+=15;encounter();if(fx.inPage())return}
  if(current()==='fight'){fx.fight().tickFight(dt);return}
- if(current()==='approach'&&State.S.willBite){
+ if(current()==='approach'&&State.S.visit){
+  for(const beat of State.S.visit.beats){
+   const at=beat.start+beat.duration*.45;
+   if(beat.style!=='strike'&&State.S.age-dt<at&&State.S.age>=at)fx.audio('dip')
+  }
+  if(State.S.sinceBite>=45){State.S.willBite=true;takeFloat();return}
+ }else if(current()==='approach'&&State.S.willBite){
   for(const at of Motion.dipBeats)if(State.S.age-dt<at*State.S.limit&&State.S.age>=at*State.S.limit)fx.audio('dip')
  }
  if(current()==='bite')fx.fight().moveQTE(dt);
@@ -265,7 +366,7 @@ function tick(dt){
  case 'casting':State.S.stow=null;fx.audio('plop');waitFish();break;
  case 'waiting':approach();break;
  case 'approach':
-  if(!State.S.willBite){waitFish();break}
+  if(!State.S.willBite){State.S.refusals++;waitFish();break}
   takeFloat();break;
  case 'submerged':
   // 漂太钝时窗口短，超时直接点明是漂的问题；竹竿无浮漂，超时说明鱼已跑掉、重新等下一口。

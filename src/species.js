@@ -3,14 +3,14 @@
 // tool 是拆解时额外得到的配件材料：软木削浮漂，鱼骨与羽毛做钩和漂。
 (() => {
   window.species = [
-    {name:'鲫鱼',     min:0.08, max:1.50,  bait:0, chance:93, price:11, seasons:'春夏秋冬', rarity:0, mat:'麦粉',   gear:'韧线纤维', tool:'软木'},
-    {name:'鲤鱼',     min:0.35, max:12.00, bait:1, chance:84, price:8,  seasons:'春夏秋冬', rarity:0, mat:'玉米粉', gear:'润滑油',   tool:'鱼骨'},
-    {name:'草鱼',     min:0.65, max:18.00, bait:1, chance:78, price:9,  seasons:'春夏秋', rarity:1, mat:'玉米粉', gear:'韧线纤维', tool:'软木'},
-    {name:'大口黑鲈', min:0.25, max:5.50,  bait:2, chance:75, price:21, seasons:'春夏秋冬', rarity:1, mat:'虾粉',   gear:'润滑油',   tool:'羽毛'},
-    {name:'鳜鱼',     min:0.40, max:6.00,  bait:3, chance:56, price:37, seasons:'夏秋',   rarity:2, mat:'虾粉',   gear:'韧线纤维', tool:'鱼骨'},
-    {name:'翘嘴鲌',   min:0.45, max:9.00,  bait:2, chance:62, price:24, seasons:'春夏秋冬', rarity:2, mat:'虾粉',   gear:'润滑油',   tool:'羽毛'},
-    {name:'黑鱼',     min:0.50, max:7.50,  bait:3, chance:61, price:25, seasons:'春夏秋',   rarity:2, mat:'虾粉',   gear:'韧线纤维', tool:'鱼骨'},
-    {name:'金色鲤鱼', min:1.20, max:15.00, bait:0, chance:35, price:64, seasons:'春夏秋冬', rarity:3, mat:'玉米粉', gear:'润滑油',   tool:'羽毛'}
+    {name:'鲫鱼',     min:0.08, max:1.50,  bait:0,  price:11, seasons:'春夏秋冬', rarity:0, mat:'麦粉',   gear:'韧线纤维', tool:'软木'},
+    {name:'鲤鱼',     min:0.35, max:12.00, bait:1,  price:8,  seasons:'春夏秋冬', rarity:0, mat:'玉米粉', gear:'润滑油',   tool:'鱼骨'},
+    {name:'草鱼',     min:0.65, max:18.00, bait:1,  price:9,  seasons:'春夏秋', rarity:1, mat:'玉米粉', gear:'韧线纤维', tool:'软木'},
+    {name:'大口黑鲈', min:0.25, max:5.50,  bait:2,  price:21, seasons:'春夏秋冬', rarity:1, mat:'虾粉',   gear:'润滑油',   tool:'羽毛'},
+    {name:'鳜鱼',     min:0.40, max:6.00,  bait:3,  price:37, seasons:'夏秋',   rarity:2, mat:'虾粉',   gear:'韧线纤维', tool:'鱼骨'},
+    {name:'翘嘴鲌',   min:0.45, max:9.00,  bait:2,  price:24, seasons:'春夏秋冬', rarity:2, mat:'虾粉',   gear:'润滑油',   tool:'羽毛'},
+    {name:'黑鱼',     min:0.50, max:7.50,  bait:3,  price:25, seasons:'春夏秋',   rarity:2, mat:'虾粉',   gear:'韧线纤维', tool:'鱼骨'},
+    {name:'金色鲤鱼', min:1.20, max:15.00, bait:0,  price:64, seasons:'春夏秋冬', rarity:3, mat:'玉米粉', gear:'润滑油',   tool:'羽毛'}
   ];
 })();
 
@@ -163,12 +163,14 @@ for(const [no,zone,name,period,seasonLabel,note,form,depth,color,fin,pattern,min
   id=all.length;
   const seasons=({'春—秋':'春夏秋','春末—秋':'春夏秋','夏—秋':'夏秋','春—夏':'春夏','冬—春':'冬春','秋—冬':'秋冬','全年':'春夏秋冬','雨季（南半球夏）':'夏'})[seasonLabel]||seasonLabel;
   const price=Math.round([15,26,48,78][rarity]/Math.max(.18,Math.sqrt(max/6)));
-  all.push({name,min,max,rarity,bait,price,seasons,chance:[91,77,59,43][rarity],
+  all.push({name,min,max,rarity,bait,price,seasons,
    mat:['麦粉','玉米粉','虾粉','虾粉'][bait],gear:style%2?'润滑油':'韧线纤维',tool:['软木','鱼骨','羽毛'][no%3]});
  }
  Object.assign(all[id],{no,zone,period,seasonLabel,note,form,depth,color:'#'+color,fin:'#'+fin,pattern,style:id<8?id:style});
  waters[zone].ids.push(id)
 }
+// 图鉴和吞钩判定共享基础概率，天气与装备只在判定时结算。
+for(const f of window.species)f.chance=[80,70,55,40][f.rarity];
 function activityWeight(f,e,h){
  const label=f.seasonLabel,wet=label.startsWith('雨季');
  const warm=e.season==='夏'&&label.includes('春')&&label.includes('秋');

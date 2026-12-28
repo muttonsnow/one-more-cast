@@ -70,7 +70,7 @@ function lakeTap(){
  case 'escaped':releaseLine();break;
  }
 }
-// 点水面提竿：等鱼/试探时点水面只是收竿；浮漂完全沉没（submerged）时点水面（键盘空格/回车）直接进环形提竿判定（bite），
+// 点水面提竿：等鱼/试探时点水面只是收竿；真口出水花（submerged）时点水面（键盘空格/回车）直接进环形提竿判定（bite），
 // QTE 命中后播双手用力提竿动画（hook），动画结束再进遛鱼或上岸。
 game.addEventListener('pointerdown',e=>{
  swallowClick=false;
@@ -120,7 +120,8 @@ function endPointer(e){
  if(e.type!=='pointerup'||page)return;
  if(p.drag||performance.now()-p.start>490)return;
  if(Math.hypot(e.clientX-p.startX,e.clientY-p.startY)>9)return;
- if(p.phase===current()||p.phase==='waiting'&&current()==='approach'){swallowClick=true;lakeTap()}
+ const waiting=phase=>phase==='waiting'||phase==='approach';
+ if(p.phase===current()||waiting(p.phase)&&waiting(current())){swallowClick=true;lakeTap()}
 }
 for(let ev of ['pointerup','pointercancel','lostpointercapture'])game.addEventListener(ev,endPointer);
 // 捕获阶段先于鱼/按钮自己的 onclick 执行，才能真的把这次补发的 click 拦下来。

@@ -124,12 +124,12 @@ function play(id,g){
  else if(id==='flop'){stream(1500,.8,'bandpass',.2,.11);tone(220,120,.095,.07,0,'triangle');stream(2700,.9,'bandpass',.06,.07,.03)}
  else tone(540,780,.095,.055)
 }
-function update(t,rain,idle=false){
+function update(t,rain,idle=false,shoal=0,odd=0){
  if(!enabled)return;
  const dt=lastT<0?0:Math.max(0,Math.min(.25,t-lastT));lastT=t;elapsed+=dt;
  if(ac&&ac.state==='running'){
-  if(t>=nextAmb){nextAmb=t+.4;volume(wind,.0035+.0012*Math.sin(t*.31)+rain*.0045,1.1)}
-  if(t>=nextBird){nextBird=t+5+Math.random()*11;if(rain<.55){let f=1800+Math.random()*1000;for(let j=0;j<3;j++){tone(f*.89,f*1.33,.14,.018,.24*j);tone(f*1.33,f,.15,.013,.24*j+.095)}}}
+  if(t>=nextAmb){nextAmb=t+.4;volume(wind,.0035+.0012*Math.sin(t*.31)+rain*.0045+odd*.0028,1.1)}
+  if(t>=nextBird){nextBird=t+(5+Math.random()*11)*(1-.38*shoal);if(rain<.55&&odd<.5){let f=1800+Math.random()*1000;for(let j=0;j<3;j++){tone(f*.89,f*1.33,.14,.018,.24*j);tone(f*1.33,f,.15,.013,.24*j+.095)}}}
  }
  if(mediaSleep)return;
  // 湖畔水声：开启声音后缓慢淡入，循环播放轻柔拍岸。

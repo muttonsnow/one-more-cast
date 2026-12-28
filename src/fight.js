@@ -21,7 +21,7 @@ function beginBite(){
  // 正常流程由 liftRod 在 submerged 直接调用；同时兼容旧的 hook 动画结束入口。
  if(p!=='submerged'&&!(p==='hook'&&S.age>=S.limit))return;
  fx.clearControls();
- const starter=!State.P.total,load=fishLoad(S.fish),rod=rodNow();
+ const starter=rodNow().reel?State.P.total<3:!State.P.total,load=fishLoad(S.fish),rod=rodNow();
  const need=rod.reel&&bodyTier(S.fish)===2?2:1;
  const q=S.q={
   hits:0,need,damage:0,miss:0,timer:0,count:zoneCount(S.fish),zones:[],half:0,turn:0,speed:1,feedback:'',
@@ -34,7 +34,8 @@ function beginBite(){
  q.speed=1.35/((starter?1.62:1.48)-.16*load)*(State.P.qteSpeed||1);
  fx.hideToast();
  newPass(q);
- fx.phase('bite',(starter?4.3:3.45)-.32*load+(need>1?.9:0));
+ const qteWindow=rod.reel?[2,3,4][bodyTier(S.fish)]+(starter?.55:0):(starter?4.3:3.45)-.32*load;
+ fx.phase('bite',qteWindow);
  fx.buzz([32,45,48]);fx.audio('cast')
 }
 // 每次进入新一轮（或补竿）时把绿区随机摆到环上：数量不变，均匀分布并留一点抖动，互不重叠。
@@ -149,6 +150,7 @@ function setFish(f,bonus=0){
  const tier=bodyTier(f),style=species[f.id].style??f.id,profile=behavior[style],load=fishLoad(f);
  S.tier=tier;S.profile=profile;S.load=load;S.heavy=clamp((load-.30)/.57);
  S.effort=(.34+1.88*load)*[.89,1,1.05,.96,1.02,.95,1.09,1.12][style];
+ S.endurance=1+.16*clamp((f.kg-.65)/1.6)+.42*clamp((f.kg-2)/4)+.12*clamp((f.kg-6)/12);
  S.tempo=profile[2]*(.79+.50*load);
  S.runGap=profile[0]*(1.4-.62*load);
  S.requiredRuns=f.kg<1.5?0:f.kg<7?1:2;
@@ -162,7 +164,7 @@ function setFish(f,bonus=0){
  S.swim='pull';S.paceAge=0;S.runs=0;
  S.danger=0;S.slack=0;S.controlled=0;S.noControl=0;S.follow=0;S.spark=0;S.pulse=0;
  S.aimCenter=-S.dir*.49;S.aimGoal=.49;S.drift=Math.random()*5;
- S.band=.94*(.416-.20*load-.028*tier)-.012*S.heavy;
+ S.band=.94*(.416-.20*load-.028*tier)-.012*S.heavy+(State.P.total<3?.035:0);
  S.dashSolved=false;S.heldRuns=0;S.given=0;S.rodWork=0;
  S.braceTime=0;S.turnWork=0;S.countered=false;S.counterFlash=0;
  S.notice='';
@@ -309,8 +311,7 @@ function dragCap(){
  const gear=gearNow(),pd=gear.pad,i=dragIndex(gear),cap=dragLevels[i].cap,heat=clamp(S.padHeat||0,0,1);
  const maxDrag=gear.reel?.drag??10;return Math.min(93,cap*(1+(maxDrag-10)*.018))*(1-pd.fade*heat)
 }
-// 遛鱼节奏：体力消耗 ×.45、回复/反击收益 ×.60（相对原版），小鱼约 17–28 秒、
-// 中型约 26–34 秒、大鱼约 37–50 秒；两档同比例缩放以保留原有的出线与控竿博弈。
+// 体重只增加耗尽体力所需的有效操作量，不设强制等待时间。
 function pullFish(dt){
  const held=braced(),rush=S.rushing,relief=S.swim==='return';
  const pull=Math.max(0,S.power),feed=Math.max(0,-S.power);
@@ -395,7 +396,7 @@ function pullFish(dt){
  // landed with one steady wind before the first burst.
  const floor=Math.max(0,(S.requiredRuns-S.heldRuns)*8,rush?3:0);
  if(work>0&&S.stamina>floor){
-  S.stamina=Math.max(floor,S.stamina-dt*work*.45*(gearNow().rod?.work||1)/size);
+  S.stamina=Math.max(floor,S.stamina-dt*work*.45*(gearNow().rod?.work||1)/(size*S.endurance));
   S.spark=.8
  }
  if(S.stamina<.01){
