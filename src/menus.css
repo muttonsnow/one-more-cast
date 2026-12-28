@@ -227,29 +227,7 @@
 #trays #slotPages{margin:0;gap:0}
 #trays #slotPages button{width:36px;height:42px;color:var(--ivory);background:none}
 #trays #slotPages b{min-width:28px;font-size:13px;letter-spacing:.03em}
-/* 背包单独着色，鱼篮沿用木框、青色细网格和金色选中光。 */
-:where([data-view=bag]) #trays .trayWrap{margin:3px 0 0}
-:where([data-view=bag]) #trays .trayCase{padding:0;border-radius:0;box-shadow:none;background:none}
-:where([data-view=bag]) #trays .trayCase:before{inset:-3px;background:
- linear-gradient(var(--gold) 0 0) left top / 13px 1px,
- linear-gradient(var(--gold) 0 0) left top / 1px 13px,
- linear-gradient(var(--gold) 0 0) right top / 13px 1px,
- linear-gradient(var(--gold) 0 0) right top / 1px 13px,
- linear-gradient(var(--gold) 0 0) left bottom / 13px 1px,
- linear-gradient(var(--gold) 0 0) left bottom / 1px 13px,
- linear-gradient(var(--gold) 0 0) right bottom / 13px 1px,
- linear-gradient(var(--gold) 0 0) right bottom / 1px 13px;
- background-repeat:no-repeat;opacity:.86;border-radius:0}
-:where([data-view=bag]) #trays #gridTray{--seam:#a7cfc533;border-radius:0;box-shadow:inset 1px 1px #a7cfc52e,inset 0 0 44px #010c1266;
- background:linear-gradient(152deg,#10313aab,#071b23ce),repeating-linear-gradient(135deg,#cffff50a 0 1px,transparent 1px 6px)}
-:where([data-view=bag]) #gridTray i.occupied{box-shadow:none}
-:where([data-view=bag]) #gridTray .piece{--base:#19505b;background:linear-gradient(150deg,#ffffff09,#0000001f),color-mix(in srgb,var(--base) 49%,#0d2129);box-shadow:inset -1px -1px #02171c,inset 1px 1px #b1d7ca2e}
-:where([data-view=bag]) #gridTray .piece.supply{--base:#434b42;color:#e9d1a5}
-:where([data-view=bag]) #gridTray .piece.tool{--base:#394c48}
-:where([data-view=bag]) #gridTray .piece.lure{--base:#225150}
-:where([data-view=bag]) #gridTray .piece:hover{background-color:#315550}
-:where([data-view=bag]) #gridTray .piece[aria-pressed=true]{background:linear-gradient(145deg,#62583a,#3c4335);box-shadow:inset 0 0 0 1.5px var(--gold),inset 0 0 12px #ffdc823b}
-:where([data-view=bag]) #gridTray .piece[aria-pressed=true]>:is(canvas,svg){filter:drop-shadow(0 3px 3px #0b141988)}
+/* 两种收纳共用木框、网格和选中光。 */
 #gridTray .piece[data-qty]:before{content:attr(data-qty);position:absolute;bottom:2px;right:4px;color:#f4ebda;z-index:1;text-shadow:0 1px 2px #011821,1px 0 2px #011821;font:600 clamp(10px,2.9cqw,13px)/1.2 system-ui;pointer-events:none}
 #gridTray .piece.held:after,#gridTray .piece.baitOn:after{content:"";position:absolute;left:5px;top:5px;transform:rotate(45deg);width:6px;height:6px;border-radius:0;background:#ffe29c;box-shadow:0 0 0 2px #182723,0 0 0 3px #f6d99587;pointer-events:none}
 #gridTray .piece.dragging{background:none;box-shadow:none;z-index:10}
@@ -376,6 +354,8 @@
 #panel .fieldBook .species-row summary{padding:4px 2px;min-height:67px;gap:7px;color:var(--ivory)}
 #panel .fieldBook .species-row[open] summary{color:var(--gold)}
 #panel .fieldBook .species-row summary canvas[data-fish]{width:27%;max-width:120px;height:auto;filter:drop-shadow(0 3px 2px #031721a6)}
+.fieldUnknown{display:flex;align-items:center;min-height:67px;gap:10px;color:#91a9a7;letter-spacing:.2em}
+#panel .fieldUnknown canvas[data-fish]{width:27%;max-width:120px;height:auto;filter:drop-shadow(0 1px 1px #7ca09a66)}
 .fieldBook .species-row summary>span{flex:1;display:grid;justify-items:start;gap:5px}
 .fieldBook .species-row summary i{color:var(--mist);font-size:12px}
 .fieldBook .species-row summary small{display:flex;gap:3px;align-items:center;font-size:12px;color:#edd29a}
@@ -510,10 +490,24 @@
 #panel[data-view=shop] .bar .cash{font-size:clamp(12px,3.65cqw,16px)}
 #panel[data-view=shop] .pageTabs{min-width:0}
 #panel[data-view=shop] .pageTabs button{flex-shrink:1;white-space:nowrap}
-.shopScene{--portrait:min(63cqw,32cqh);position:relative;isolation:isolate;flex:none;display:block;width:100%;height:calc(var(--portrait) + 24px);overflow:hidden;background:linear-gradient(#10232b55,#071f28aa),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 220' preserveAspectRatio='none'%3E%3Cpath fill='%23587174' d='M0 0H400V220H0Z'/%3E%3Cpath fill='%23bcab84' d='M0 103L40 80L80 90L200 83L322 58L400 86V138H0Z'/%3E%3Cpath fill='%23384751' d='M0 132L24 101L45 105L67 83L113 129L261 96L299 110L356 72L371 92L400 103V148H0Z'/%3E%3Cpath fill='%23152e36' d='M0 93L73 144L127 150L345 137L400 109V220H0Z'/%3E%3Cpath fill='%230e181f' d='M0 0H400V19L0 12ZM0 0H20V220H0ZM380 0H400V220H380ZM0 145H400V154H0ZM54 0H60V154H54ZM340 0H346V154H340ZM0 177H400V220H0Z'/%3E%3Cpath fill='none' stroke='%23132229' stroke-width='3' d='M300 0Q380 96 405 12M359 0V66'/%3E%3Cpath fill='%231b2527' d='M349 64L359 55L369 64V83H349Z'/%3E%3Cpath fill='%23ffcd78' d='M351 66H367V80H351Z'/%3E%3C/svg%3E") center/100% 100%;text-shadow:0 1px 4px #061116;touch-action:pan-y}
+.shopScene{--portrait:min(63cqw,32cqh);position:relative;isolation:isolate;flex:none;display:block;width:100%;height:calc(var(--portrait) + 24px);overflow:hidden;background:#10262b;text-shadow:0 1px 4px #061116;touch-action:pan-y}
+.shopScene:before{content:"";position:absolute;inset:-2% -2% 17px;background:url(../assets/shops/interiors.webp) var(--room) /400% 400% no-repeat;filter:saturate(.49) brightness(.76)}
+.keeperPic[data-portrait="0"] .keeperSheet{clip-path:polygon(0% 91%,16% 78%,16% 72%,14% 66%,20% 60%,23% 49%,13% 58%,17% 48%,11% 49%,24% 41%,31% 26%,40% 17%,35% 12%,39% 5%,48% 1%,57% 3%,62% 12%,68% 20%,76% 24%,85% 44%,89% 51%,85% 51%,88% 64%,92% 68%,88% 78%,100% 91%,100% 100%,0 100%)}
+.keeperPic[data-portrait="1"] .keeperSheet{clip-path:polygon(0% 76%,7% 62%,14% 51%,10% 45%,16% 36%,13% 30%,20% 15%,29% 10%,25% 6%,38% 6%,42% 1%,55% 3%,65% 1%,73% 7%,83% 6%,79% 11%,90% 20%,86% 21%,92% 33%,91% 42%,100% 74%,100% 100%,0 100%)}
+.keeperPic[data-portrait="2"] .keeperSheet{clip-path:polygon(0% 96%,15% 87%,10% 77%,3% 73%,12% 61%,3% 60%,0% 45%,13% 37%,9% 31%,18% 22%,35% 14%,36% 6%,55% 1%,63% 14%,69% 11%,79% 17%,78% 27%,91% 26%,99% 43%,87% 42%,93% 50%,96% 61%,85% 58%,89% 67%,81% 77%,79% 88%,94% 93%,100% 100%,0 100%)}
+.keeperPic[data-portrait="3"] .keeperSheet{clip-path:polygon(0% 100%,36% 76%,32% 59%,24% 52%,0% 37%,0% 33%,49% 0%,100% 32%,100% 37%,76% 51%,68% 61%,65% 77%,100% 100%,0 100%)}
+.keeperPic[data-portrait="4"] .keeperSheet{clip-path:polygon(0% 94%,14% 85%,34% 86%,32% 71%,30% 81%,21% 79%,18% 68%,23% 57%,9% 38%,6% 21%,18% 9%,34% 0%,69% 0%,85% 9%,91% 29%,82% 58%,88% 71%,84% 81%,76% 82%,76% 67%,70% 74%,72% 84%,91% 87%,100% 100%,0 100%)}
+.keeperPic[data-portrait="5"] .keeperSheet{clip-path:polygon(0% 85%,16% 73%,21% 63%,14% 51%,18% 42%,11% 39%,17% 28%,14% 24%,25% 16%,28% 8%,39% 6%,43% 0%,64% 0%,72% 6%,82% 7%,87% 17%,82% 20%,88% 27%,94% 32%,87% 42%,84% 52%,89% 58%,83% 67%,90% 78%,100% 84%,100% 100%,0 100%)}
+.keeperPic[data-portrait="6"] .keeperSheet{clip-path:polygon(0% 100%,23% 77%,15% 62%,20% 53%,9% 61%,26% 39%,0% 35%,0% 29%,31% 22%,35% 8%,42% 0%,69% 0%,75% 7%,79% 23%,100% 29%,100% 33%,78% 37%,92% 66%,81% 62%,77% 80%,100% 100%,0 100%)}
+.keeperPic[data-portrait="7"] .keeperSheet{clip-path:polygon(0% 86%,13% 74%,10% 64%,12% 38%,22% 29%,32% 23%,37% 18%,29% 6%,36% 4%,42% 11%,47% 0%,53% 4%,54% 9%,67% 5%,69% 11%,60% 14%,56% 23%,72% 24%,83% 36%,91% 40%,91% 62%,80% 74%,100% 100%,0 100%)}
+.keeperPic[data-portrait="8"] .keeperSheet{clip-path:polygon(0% 76%,14% 60%,18% 56%,20% 41%,26% 36%,36% 17%,36% 7%,43% 0%,60% 0%,68% 8%,65% 15%,78% 32%,84% 42%,83% 48%,91% 58%,100% 72%,100% 100%,0 100%)}
+.keeperPic[data-portrait="9"] .keeperSheet{clip-path:polygon(0% 91%,30% 78%,27% 63%,22% 65%,12% 52%,16% 38%,8% 18%,21% 4%,42% 0%,64% 5%,72% 12%,89% 9%,84% 18%,95% 24%,82% 41%,87% 52%,77% 63%,76% 75%,67% 74%,68% 83%,100% 100%,0 100%)}
+.keeperPic[data-portrait="10"] .keeperSheet{clip-path:polygon(12% 100%,41% 87%,35% 69%,22% 62%,15% 53%,16% 42%,20% 35%,14% 28%,20% 0%,27% 11%,42% 0%,48% 10%,62% 4%,57% 10%,77% 8%,68% 15%,88% 35%,82% 35%,91% 65%,80% 55%,75% 66%,70% 61%,61% 80%,64% 88%,88% 100%,100% 100%,0 100%)}
+.keeperPic[data-portrait="11"] .keeperSheet{clip-path:polygon(0% 95%,15% 78%,11% 68%,19% 53%,17% 44%,23% 36%,19% 32%,23% 21%,35% 7%,48% 1%,62% 0%,77% 10%,84% 24%,81% 36%,90% 47%,85% 55%,90% 70%,87% 79%,100% 100%,0 100%)}
+.keeperPic[data-portrait="12"] .keeperSheet{clip-path:polygon(0% 78%,4% 60%,0% 55%,6% 45%,3% 40%,12% 30%,8% 23%,19% 17%,15% 13%,25% 12%,29% 6%,36% 7%,40% 1%,46% 4%,50% 0%,56% 4%,66% 2%,69% 8%,83% 10%,81% 16%,92% 22%,89% 27%,98% 33%,94% 39%,100% 47%,96% 52%,100% 60%,98% 69%,100% 76%,100% 100%,0 100%)}
 .shopScene:after{content:"";position:absolute;inset:auto 0 0;height:1px;background:linear-gradient(90deg,transparent,#d6b47d99,transparent)}
 #panel button.shopScene:active{transform:none;filter:brightness(1.06)}
-.keeperPic{position:absolute;display:block;top:0;left:50%;transform:translateX(-50%);width:var(--portrait);height:var(--portrait);filter:saturate(.55) contrast(.94);mask-image:linear-gradient(90deg,transparent,black 18% 82%,transparent)}
+.keeperPic{position:absolute;display:block;top:0;left:50%;transform:translateX(-50%);width:var(--portrait);height:var(--portrait);filter:saturate(.55) contrast(.94);}
 .keeperSheet{position:absolute;inset:-1.1%;background-image:url(../assets/shops/faces.webp);background-size:400% 400%;background-repeat:no-repeat}
 .keeperSheet svg{position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none}
 .shopScene .keeperPic i,.shopScene .portGlint,.shopScene .portFlame{display:none}
@@ -552,8 +546,8 @@
  #panel[data-view=shop] .trade strong{font-size:16px}
 }
 @media(max-width:380px){
- #panel[data-view=shop] .pageTabs button svg{display:none}
- #panel[data-view=shop] .pageTabs button{width:14cqw}
+ #panel .pageTabs button svg{display:none}
+ #panel .pageTabs button{width:14cqw;white-space:nowrap}
  .trade .btn{font-size:14px;padding-inline:8px}
 }
 @media(max-height:640px){

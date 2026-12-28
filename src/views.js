@@ -39,6 +39,11 @@ function paintPreview(cv){
  if(kg==null&&cv.dataset.tier!=null){const r=sizeTierRange(id,tier);if(r)kg=(r[0]+r[1])/2}
  const f=kg==null?null:{id,kg},length=cv.width*(f?bodyLength(f)*.8:.91),shape=f?bodyShape(f):tier;
  drawFish(cv.getContext('2d'),id,cv.width/2,cv.height/2,fishIconLength(id,cv.width,cv.height,length),0,false,false,shape)
+ if(cv.closest('.fieldUnknown')){
+  const ink=cv.getContext('2d');
+  ink.save();ink.globalCompositeOperation='source-in';ink.fillStyle='#020d13';
+  ink.fillRect(0,0,cv.width,cv.height);ink.restore()
+ }
 }
 const grade=r=>`<span class="grade" role="img" aria-label="${rarity[r]}">${icon('star').repeat(1+r)}</span>`;
 function perkSymbol(i){return icon(['waves','fish','line','star','reel','clock','coin','weight'][i])}
@@ -153,6 +158,7 @@ function bookContent(region){
  const stats='<div class="fieldStats"><span>'+icon('book')+seen+' / '+catchList.length+'</span><span>'+icon('basket')+State.P.total+'</span><span>'+icon('fish')+count+' / '+ids.length+'</span></div>';
  const rows=ids.map(i=>{
   const f=species[i],record=State.P.records[i];
+  if(!record)return `<div class="fieldUnknown" role="img" aria-label="未收录"><canvas width="180" height="110" data-fish="${i}" aria-hidden="true"></canvas><span aria-hidden="true">???</span></div>`;
   const time=f.no?f.period+' · '+f.seasonLabel:f.seasons;
   const title='<span><strong>'+f.name+'</strong>'+grade(f.rarity)+'</span>';
   const medal=record?'<small>'+icon('trophy')+record.toFixed(2)+' kg</small>':'';

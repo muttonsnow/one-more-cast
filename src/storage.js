@@ -155,7 +155,7 @@ function mountStorage(fish){
     ${fish?'':'<button data-act="craft" data-v="">'+icon('bowl')+'制作</button>'}
    </div>
    <div id="trayWrap" class="trayWrap"><div class="trayCase">
-    ${fish?'<i class="brass tl"></i><i class="brass tr"></i><i class="brass bl"></i><i class="brass br"></i>':''}
+    <i class="brass tl"></i><i class="brass tr"></i><i class="brass bl"></i><i class="brass br"></i>
     <div id="gridTray" class="${fish?'aquatic':''}" style="--cols:${cols};--rows:${rows}">
     ${Array.from({length:rows*cols},(_,k)=>'<i style="grid-area:'+area(k%cols,Math.floor(k/cols),1,1)+'"></i>').join('')}
     <div id="dropSlot" hidden></div></div></div>

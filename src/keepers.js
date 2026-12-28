@@ -80,7 +80,7 @@ function shopPortrait(shop){
 }
 function shopSign(shop){
  const site=Travel.airport(State.E.region).site;
- return `<button class="shopScene" data-act="talk" style="--enamel:${shop.color}" aria-label="和${shop.keeper}交谈">
+ return `<button class="shopScene" data-act="talk" style="--room:${shop.portrait%4*100/3}% ${Math.floor(shop.portrait/4)*100/3}%" aria-label="和${shop.keeper}交谈">
   ${shopPortrait(shop)}<span class="shopStory">
    <span class="storeSite">${icon('pin')}${site}</span>
    <strong class="shopName">${shop.name}</strong>
