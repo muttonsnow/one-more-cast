@@ -58,7 +58,7 @@ function offerTraits(){
  openPage('offer')
 }
 function openPage(kind,arg){
- if((kind==='console'||kind==='targets')&&current()!=='ready')return toast(badge('recall','先收竿'));
+ if(kind==='console'&&current()!=='ready')return toast(badge('recall','先收竿'));
  if(current()==='hook'||(kind!=='help'&&['fight','bite','approach','submerged','casting'].includes(current())))return;
  if(current()==='waiting'&&['bag','bait','shop','map','craft','book','traits'].includes(kind))return toast(badge('recall','先收竿'));
  releaseMenu?.();releaseMenu=null;
@@ -93,9 +93,8 @@ function openPage(kind,arg){
  panel.innerHTML=top+'<div id="menuBody">'+html+'</div>';
  if(prevKey!==kind||prev!==kind)panel.animate?.([{opacity:.3,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:175,easing:'ease-out'});
  panel.querySelectorAll('[data-fish]').forEach(paintPreview);
- if(kind==='map'||kind==='book'||kind==='ticket'||kind==='console')paintCharts(panel,previous);
+ if(kind==='map'||kind==='book'||kind==='ticket')paintCharts(panel,previous);
  if(kind==='console')bindConsole();
- if(kind==='targets')releaseMenu=bindTargets();
  if(kind==='basket'||kind==='bag')mountStorage(kind==='basket');
  if(kind==='craft'&&$('bowl'))bindBowl();
  $('menuBody').scrollTop=prev===kind?old:0

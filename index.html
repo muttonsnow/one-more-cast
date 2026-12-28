@@ -775,7 +775,7 @@ button.choice.perk{clip-path:var(--cut);background:linear-gradient(100deg,#29605
 
 /* 普通航图与控制台共用缩略图，只有航图显示票价。 */
 .chartMap .chartList{--ch:clamp(58px,min(26cqw,13cqh),132px);--g:clamp(6px,2cqw,11px)}
-.chartMap .chartCoast h3,.warpHead{margin:clamp(9px,2cqh,17px) 0 0;font:650 clamp(14px,4.2cqw,20px)/1.3 var(--song)}
+.chartMap .chartCoast h3{margin:clamp(9px,2cqh,17px) 0 0;font:650 clamp(14px,4.2cqw,20px)/1.3 var(--song)}
 .chartMap .inlet span{font-size:clamp(14px,4.1cqw,20px);letter-spacing:.16em;margin-bottom:9px}
 .chartMap .inlet i{width:auto;height:21px;color:#183232;font:650 11px system-ui;display:flex;gap:2px;filter:none;background:#ffdc93;padding:1px 7px 1px 4px;clip-path:polygon(0 0,100% 0,100% 76%,89% 100%,0 100%)}
 #panel .homePort{width:100%;height:clamp(72px,13cqh,145px);align-items:center;justify-content:space-between;padding-inline:5%}
@@ -786,59 +786,30 @@ button.choice.perk{clip-path:var(--cut);background:linear-gradient(100deg,#29605
 .homePort i,.homePort .flightCost{position:static;font-size:13px}
 .homePort .flightCost{padding:5px 9px;color:#ffe7ad}
 .homePort .flightCost.low{color:#ffb199}
-#panel[data-view=map] .bar,#panel[data-view=console] .bar{margin-bottom:10px}
-#panel[data-view=console] .bar,#panel[data-view=targets] .bar{height:clamp(44px,6.6cqh,55px)}
-#panel[data-view=console] .bar .cash{font-size:clamp(12px,3.6cqw,16px)}
-.toolsDesk{font-variant-numeric:tabular-nums}
-.coinSteps{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
-.coinStep{height:clamp(38px,5.5cqh,48px);background:linear-gradient(110deg,#705b35a6,#4b493982);box-shadow:inset 0 1px #f7d88766;color:#ffe0a1;clip-path:var(--cut);font-size:clamp(13px,3.8cqw,17px)}
-#creditForm,.targetSearch,.targetSearch label,.targetRow,.warpHead{display:flex;align-items:center;gap:9px}
-#creditForm{margin-top:9px}
-.toolsDesk input,.targetSearch input{appearance:none;border:none;background:none;color:var(--ivory);font:500 16px system-ui;flex:1;width:0;min-width:0;padding:4px 10px;outline:0;height:43px;touch-action:manipulation;user-select:text;-webkit-user-select:text}
-.toolsDesk input::placeholder,.targetSearch input::placeholder{color:var(--mist);font-size:14px}
-#coinAmount,.targetSearch label{background:#061d27a1;box-shadow:inset 0 -1px #a1cabe68}
-#coinAmount:focus,.targetSearch label:focus-within{box-shadow:inset 0 -2px var(--gold)}
-#creditForm .btn{min-height:43px}
-#coinFeedback{height:18px;color:var(--gold);font-size:12px;line-height:18px;padding-left:8px}
-.targetRow{min-height:clamp(60px,8cqh,82px);border-block:1px solid var(--hair);padding:2px 0}
-.fishSelect{justify-content:flex-start;flex:1;min-height:55px;gap:10px;text-align:left}
-#panel .fishSelect canvas[data-fish],.fishSelect>svg:first-child{width:20cqw;max-width:100px;color:var(--mist)}
-.fishSelect>svg:first-child{height:37px;stroke-width:1.4}
-.fishSelect>svg:last-child{margin-left:auto;color:var(--gold)}
-.fishSelect span{display:grid;gap:3px}
-.fishSelect strong{font:700 clamp(15px,4.3cqw,20px) var(--song);letter-spacing:.05em}
-.fishSelect small{font-size:12px;color:var(--mist);font-weight:450}
-.undoTarget{color:var(--gold);font-size:13px;padding:0 5px;height:44px}
-.warpHead{margin:13px 0 9px;color:var(--gold)}
-.warpHead svg{width:17px;height:17px}
-.toolsDesk .chartList{--ch:clamp(54px,8.9cqh,93px);--g:6px}
-#panel .toolsDesk .homePort{height:clamp(56px,8.6cqh,99px)}
-.toolsDesk .chartCoast h3{font-size:14px;margin-top:9px}
-.toolsDesk .inlet:not(.homePort) span{font-size:14px;margin-bottom:6px}
-.toolsDesk .homePort span{display:flex;font-size:18px!important;gap:10px;align-items:baseline}
-.toolsDesk .inlet i{color:var(--ink)}
-#panel[data-view=targets]{height:100%}
-.targetSearch{position:sticky;z-index:2;top:0;background:#102f39;padding-bottom:7px}
-.targetSearch label{flex:1;min-width:0;padding-left:10px;gap:0;color:var(--mist)}
-#targetList{--g:5px}
-#targetList .chartCoast{margin-bottom:13px}
-#targetList button{flex-direction:column;gap:0;font-size:clamp(12px,3.65cqw,16px);padding:4px 0 7px;clip-path:var(--cut);background:linear-gradient(150deg,#b5e7d610,#9edbc903)}
-#targetList button[aria-pressed=true]{background:#ffd68726;color:var(--gold);box-shadow:inset 0 -2px var(--gold)}
-#panel #targetList canvas[data-fish]{width:88%;max-width:142px}
-#targetList h3{margin-block:0 2px}
+#panel[data-view=map] .bar{margin-bottom:10px}
+#panel[data-view=console] .bar{height:clamp(44px,6.6cqh,55px);margin-bottom:10px}
+/* 纯文字控制台：只有标签、输入框与文字按钮，不做卡片和装饰。 */
+.rawDesk{font:13px/1.7 ui-monospace,SFMono-Regular,Consolas,"Courier New",monospace;color:#e8e0cc;font-variant-numeric:tabular-nums;padding:2px 0 6px}
+.rawDesk .ln{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:7px 0;border-bottom:1px solid rgba(233,222,196,.12)}
+.rawDesk .k{min-width:52px;color:#8fa6a0}
+.rawDesk .note{color:#7f9993;font-size:11.5px;line-height:1.5}
+.rawDesk .msg{min-height:19px;font-size:12px;line-height:19px;color:#e0a48a}
+.rawDesk .msg.ok{color:#d8b878}
+.rawDesk input,.rawDesk select{font:inherit;color:#f1ead8;background:#04141a;border:1px solid rgba(233,222,196,.3);border-radius:0;padding:4px 6px;outline:none;min-width:0}
+.rawDesk input{width:120px}
+.rawDesk input[type=number]{width:68px}
+.rawDesk select{max-width:100%}
+.rawDesk input:focus,.rawDesk select:focus{border-color:#d8b878}
+.rawDesk input[type=checkbox]{width:15px;height:15px;padding:0;accent-color:#d8b878}
+.rawDesk .fld{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.rawDesk .chk{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;cursor:pointer}
+.rawDesk .rawBtn{font:inherit;color:#f1ead8;background:#102a31;border:1px solid rgba(233,222,196,.34);border-radius:0;padding:4px 10px;cursor:pointer;min-height:30px}
+.rawDesk .rawBtn:active{background:#1a3d45}
 @media(max-height:660px){
  #overlay[data-view=settings] .shoreMark{max-height:14cqh}
  #overlay[data-view=settings] .option{min-height:45px}
- #panel[data-view=console] .bar{margin-bottom:5px}
- #creditForm{margin-top:5px}
- .toolsDesk .chartList{--g:4px;--ch:clamp(47px,8.2cqh,54px)}
- .toolsDesk .chartCoast h3{margin-top:5px}
- .toolsDesk .inlet:not(.homePort) span{margin-bottom:3px}
- .targetRow{min-height:50px}
- .fishSelect{min-height:46px}
- .warpHead{margin:7px 0 5px}
- #panel .toolsDesk .homePort{height:49px}
- #panel[data-view=console] #coinFeedback:empty{height:8px}
+ #panel[data-view=console] .bar{height:42px;margin-bottom:4px}
+ .rawDesk .ln{padding:4px 0}
 }
 
 /* 地方商店。头像独立于货架，切换物品不会打断交谈。 */
@@ -5805,9 +5776,7 @@ function pageView(kind,arg,state){
  title='制作台';coins=false;back='bag';html=craftHTML(state.mix,state.workshop);break;
  case 'notice':title='水域通知';coins=false;html='<p class="news">'+arg+'</p>'+button('close',icon('check')+'知道了','wide');break;
  case 'console':
- title='控制台';back='settings';html=consoleView();break;
- case 'targets':
- title='指定鱼种';back='console';coins=false;html=targetView();break;
+ title='控制台';back='settings';coins=false;html=consoleView();break;
  case 'settings':
  title='设置';coins=false;
  html=toggleSetting('stamina','控竿轨道','leftRight',State.P.showStamina!==false,'显示顶部控竿轨道')+
@@ -5928,93 +5897,147 @@ function paintBowl(mix){
 
 ;
 // console
-// 手机端控制台只接收金额和游戏内已有的鱼种、地图编号。
-// 金币与所在地写入常规存档，指定鱼种保留至入篮、取消或刷新。
+// 纯文字控制台：用下拉选项和填空改属性，不写 JSON，避免类型写错。
+// 金币、时段、季节、目标鱼、传送是点了立即生效；其余属性统一点「保存修改」一次性校验后写入。
 function hudBalance(n){
  if(n>=1e8)return +(n/1e8).toFixed(2)+'亿';
  if(n>=1e6)return +(n/1e4).toFixed(1)+'万';
  return n
 }
+let consoleNote='';
 function consoleView(){
- const id=State.targetFish,fish=species[id];
- const amount=[1000,10000,100000].map(n=>button('credit','+'+fareNumber(n),'coinStep',n,false,'增加 '+n+' 金币')).join('');
- const pick=button('targets',(fish?smallFish(id):icon('fish'))+
-  '<span><strong>'+(fish?fish.name:'指定鱼种')+'</strong><small>'+(fish?'入篮后恢复随机':'下一条 · 随机')+'</small></span>'+icon('arrow'),'fishSelect');
- return '<div class="toolsDesk">'+
-  '<div class="coinSteps">'+amount+'</div>'+
-  '<form id="creditForm" autocomplete="off"><input id="coinAmount" type="text" inputmode="numeric" enterkeyhint="done" placeholder="自定义金币" aria-label="增加金币数量">'+
-  '<button class="btn" type="submit">'+icon('plus')+' 加金币</button></form>'+
-  '<div id="coinFeedback" role="status"></div>'+
-  '<div class="targetRow">'+pick+(fish?button('randomFish','取消指定','undoTarget'):'')+'</div>'+
-  '<h3 class="warpHead">'+icon('pin')+'免费传送</h3>'+waterPicker(State.E.region,false,true)+'</div>'
+ const P=State.P, blank=State.blank();
+ const sel=(opts,cur)=>opts.map(([v,label])=>'<option value="'+v+'"'+(String(v)===String(cur)?' selected':'')+'>'+label+'</option>').join('');
+ const seasonSel=sel(['春','夏','秋','冬'].map(k=>[k,k]),State.E.season);
+ const rodOpts=sel(Object.keys(rods).map(k=>[k,rods[k].name+'（'+k+'）']),P.rod);
+ const dragOpts=sel(dragLevels.map((d,i)=>[i,i+' '+d.name+' '+d.cap+'%']),P.drag);
+ const baitOpts=sel(baitNames.map((n,i)=>[i,i+' '+n]),P.bait);
+ const zones=[-1,...waters.map((_,i)=>i)];
+ const warpOpts=sel(zones.map(i=>[i,(i<0?'旧日湖':waters[i].site)+'（'+i+'）']),State.E.region);
+ const fishList=species.map((f,i)=>'<option value="'+f.name+'">'+i+' '+f.name+'</option>').join('');
+ const gearRow=partSlots.map(s=>{
+  const opts=sel([['','不装（基础件）'],...Object.keys(parts).filter(id=>parts[id].slot===s.key&&parts[id].tier>0).map(id=>[id,parts[id].name])],(P.gear||{})[s.key]||'');
+  return '<label class="fld"><span>'+s.name+'</span><select data-gear="'+s.key+'">'+opts+'</select></label>'
+ }).join('');
+ const partRows=partSlots.map(s=>{
+  const items=Object.keys(parts).filter(id=>parts[id].slot===s.key&&parts[id].tier>0).map(id=>
+   '<label class="chk"><input type="checkbox" data-part="'+id+'"'+((P.parts||[]).includes(id)?' checked':'')+'><span>'+parts[id].name+'</span></label>').join('');
+  return '<label class="fld"><span>'+s.name+'</span>'+items+'</label>'
+ }).join('');
+ const stockRows=[0,1,2,3].map(i=>'<label class="fld"><span>'+baitNames[i]+'</span><input type="number" inputmode="numeric" min="0" max="9999" step="1" data-stock="'+i+'" value="'+(P.stock[i]??0)+'"></label>').join('');
+ const bagRows=Object.keys(blank.bag).map(k=>'<label class="fld"><span>'+k+'</span><input type="number" inputmode="numeric" min="0" max="99999" step="1" data-bag="'+k+'" value="'+(P.bag[k]??0)+'"></label>').join('');
+ const basket=P.basket.length?P.basket.slice(0,6).map(f=>species[f.id]?.name+' '+f.kg.toFixed(2)+'kg').join('、')+(P.basket.length>6?'…':''):'（空）';
+ const records=Object.keys(P.records||{}).length;
+ return '<div class="rawDesk" id="rawDesk">'+
+  '<div class="msg" id="consoleMsg" role="status"></div>'+
+  '<div class="ln"><span class="k">金币</span><input id="coinAmount" type="number" inputmode="numeric" min="0" max="999999999" step="1" aria-label="金币"><button class="rawBtn" id="coinSet" type="button">设置</button><span class="note">0–999999999 的整数</span></div>'+
+  '<div class="ln"><span class="k">时段</span><input id="hourInput" type="text" inputmode="decimal" placeholder="跟随真实时间" aria-label="时段"><button class="rawBtn" id="hourSet" type="button">设置</button><span class="note">0–24 可小数，留空跟随真实时间（现在 '+DayNight.clock()+' '+DayNight.phase()+'）</span></div>'+
+  '<div class="ln"><span class="k">季节</span><select id="seasonSel" aria-label="季节">'+seasonSel+'</select><span class="note">立即影响鱼口、天气与湖景</span></div>'+
+  '<div class="ln"><span class="k">目标鱼</span><input id="targetInput" list="fishList" autocomplete="off" placeholder="留空 = 随机" aria-label="目标鱼"><datalist id="fishList">'+fishList+'</datalist><button class="rawBtn" id="targetSet" type="button">设置</button><span class="note">填鱼名或编号；指定后下一口必出</span></div>'+
+  '<div class="ln"><span class="k">传送</span><select id="warpSel" aria-label="传送目的地">'+warpOpts+'</select><button class="rawBtn" id="warpGo" type="button">传送</button><span class="note">免费；关闭面板并重开该水域</span></div>'+
+  '<div class="ln"><span class="k">钓竿</span><select id="rodSel" aria-label="钓竿">'+rodOpts+'</select><span class="k">卸力</span><select id="dragSel" aria-label="卸力">'+dragOpts+'</select><span class="k">鱼饵</span><select id="baitSel" aria-label="鱼饵">'+baitOpts+'</select><span class="note">鱼饵 0 麦香饵常备不耗库存</span></div>'+
+  '<div class="ln"><span class="k">开关</span><label class="chk"><input type="checkbox" id="staminaChk"'+(P.showStamina!==false?' checked':'')+'><span>顶部仪表</span></label><label class="chk"><input type="checkbox" id="soundChk"'+(!P.muted?' checked':'')+'><span>声音</span></label><label class="fld"><span>总鱼获</span><input id="totalNum" type="number" inputmode="numeric" min="0" max="999999999" step="1" value="'+(P.total||0)+'"></label></div>'+
+  '<div class="ln"><span class="k">鱼饵库存</span>'+stockRows+'</div>'+
+  '<div class="ln"><span class="k">背包材料</span>'+bagRows+'</div>'+
+  '<div class="ln"><span class="k">手竿四槽</span>'+gearRow+'</div>'+
+  '<div class="ln"><span class="k">备用配件</span>'+partRows+'<span class="note">勾选 = 拥有；已装到竿上的不占备用</span></div>'+
+  '<div class="ln"><span class="k">鱼篮</span><span class="note">'+P.basket.length+' / 32 条：'+basket+'</span><button class="rawBtn" id="basketClear" type="button">清空鱼篮</button></div>'+
+  '<div class="ln"><span class="k">图鉴</span><span class="note">已记录 '+records+' 种</span><button class="rawBtn" id="recordsClear" type="button">清空记录</button></div>'+
+  '<div class="ln"><button class="rawBtn" id="saveAll" type="button">保存修改</button><button class="rawBtn" id="stateReset" type="button">还原默认存档</button><span class="note">逐项校验，类型不对会提示且不写入</span></div>'+
+ '</div>'
 }
 function bindConsole(){
- $('creditForm').onsubmit=e=>{
-  e.preventDefault();
-  creditCoins($('coinAmount').value)
+ const byId=id=>document.getElementById(id);
+ const say=(text,ok)=>{const m=byId('consoleMsg');if(m){m.textContent=text;m.className='msg'+(ok?' ok':'')}};
+ byId('coinAmount').value=State.P.coins;
+ byId('targetInput').value=State.targetFish!=null&&species[State.targetFish]?species[State.targetFish].name:'';
+ if(consoleNote){say(consoleNote,true);consoleNote=''}
+ const intOf=(el,label,min,max)=>{
+  const raw=String(el.value).trim();
+  if(!/^\d+$/.test(raw))throw Error(label+'需为整数');
+  const n=Number(raw);
+  if(!Number.isSafeInteger(n)||n<min||n>max)throw Error(label+'需在 '+min+'–'+max+' 之间');
+  return n
+ };
+ // 金币：直接设为绝对值
+ byId('coinSet').onclick=()=>{
+  try{
+   const n=intOf(byId('coinAmount'),'金币',0,999999999);
+   State.P.coins=n;State.save();sync();byId('coinAmount').value=n;say('金币 → '+n,true)
+  }catch(e){say(e.message)}
+ };
+ // 时段：写昼夜覆盖值，留空恢复真实时间
+ byId('hourSet').onclick=()=>{
+  const raw=byId('hourInput').value.trim();
+  if(!raw){DayNight.setHour(null);sync();return say('时段 → 跟随真实时间',true)}
+  const n=Number(raw);
+  if(!Number.isFinite(n)||n<0||n>=24)return say('时段需为 0 到 24 之间的数');
+  DayNight.setHour(n);sync();say('时段 → '+n+' 点（'+DayNight.phase()+'）',true)
+ };
+ // 季节：改环境，天气与湖景随后刷新
+ byId('seasonSel').onchange=e=>{
+  State.E.season=e.target.value;weather(0);sync();say('季节 → '+State.E.season,true)
+ };
+ // 目标鱼：鱼名或编号；空 = 随机
+ byId('targetSet').onclick=()=>{
+  const raw=byId('targetInput').value.trim();
+  if(!raw){State.targetFish=null;sync();return say('目标鱼 → 随机',true)}
+  let id=species.findIndex(f=>f.name===raw);
+  if(id<0&&/^\d+$/.test(raw)&&species[Number(raw)])id=Number(raw);
+  if(id<0)return say('找不到鱼种：'+raw+'（可填名称或编号）');
+  State.targetFish=id;sync();say('目标鱼 → '+species[id].name+'（'+id+'）',true)
+ };
+ // 传送：走游戏内同一条换图路径
+ byId('warpGo').onclick=()=>{
+  const to=Number(byId('warpSel').value);
+  if(to===State.E.region)return say('已经在 '+State.E.site);
+  if(to!==-1&&!Travel.airport(to))return say('没有这个水域：'+to);
+  moveToRegion(to)
+ };
+ // 其余属性：先把表单值收进一份新存档，全部合法才替换并保存
+ byId('saveAll').onclick=()=>{
+  try{
+   const next=JSON.parse(JSON.stringify(State.P));
+   next.coins=intOf(byId('coinAmount'),'金币',0,999999999);
+   next.total=intOf(byId('totalNum'),'总鱼获',0,999999999);
+   next.rod=byId('rodSel').value;
+   if(!rods[next.rod])throw Error('钓竿选项无效');
+   next.drag=intOf(byId('dragSel'),'卸力',0,dragLevels.length-1);
+   next.bait=intOf(byId('baitSel'),'鱼饵',0,baitNames.length-1);
+   next.showStamina=byId('staminaChk').checked;
+   next.muted=!byId('soundChk').checked;
+   byId('rawDesk').querySelectorAll('[data-stock]').forEach(el=>{
+    const i=Number(el.dataset.stock);next.stock[i]=intOf(el,baitNames[i]+'数量',0,9999)
+   });
+   byId('rawDesk').querySelectorAll('[data-bag]').forEach(el=>{
+    next.bag[el.dataset.bag]=intOf(el,el.dataset.bag+'数量',0,99999)
+   });
+   const worn={float:'',hook:'',spool:'',pad:''};
+   byId('rawDesk').querySelectorAll('[data-gear]').forEach(el=>{
+    const key=el.dataset.gear,id=el.value;
+    if(id&&!(parts[id]&&parts[id].slot===key&&parts[id].tier>0))throw Error('装备选项无效：'+id);
+    worn[key]=id
+   });
+   next.gear=worn;
+   const spare=[];
+   byId('rawDesk').querySelectorAll('[data-part]').forEach(el=>{
+    const id=el.dataset.part;
+    if(!el.checked||!parts[id])return;
+    if(!Object.values(worn).includes(id))spare.push(id)
+   });
+   next.parts=spare;
+   State.P=next;State.save();sync();consoleNote='已保存修改';openPage('console')
+  }catch(e){say(e.message)}
+ };
+ byId('basketClear').onclick=()=>{
+  State.P.basket=[];State.save();sync();consoleNote='鱼篮已清空';openPage('console')
+ };
+ byId('recordsClear').onclick=()=>{
+  State.P.records={};State.save();sync();consoleNote='图鉴记录已清空';openPage('console')
+ };
+ byId('stateReset').onclick=()=>{
+  State.P=State.blank();State.save();sync();consoleNote='已还原默认存档';openPage('console')
  }
- $('coinAmount').oninput=()=>{$('coinFeedback').textContent=''}
-}
-function creditCoins(value){
- if(page!=='console'||current()!=='ready')return;
- const raw=String(value).trim(),n=Number(raw),feedback=$('coinFeedback');
- if(!/^\d+$/.test(raw)||!Number.isSafeInteger(n)||n<=0||n>999999999){
-  feedback.textContent='请输入 1 到 999,999,999 的整数';return
- }
- if(!Number.isSafeInteger(State.P.coins+n)){
-  feedback.textContent='金币已达上限';return
- }
- State.P.coins+=n;State.save();sync();
- $('coinAmount').value='';$('coinAmount').blur();
- $('panel').querySelector('.bar .cash').outerHTML=cash(fareNumber(State.P.coins));
- feedback.textContent='+'+fareNumber(n)+(State.saveOK?'':' · 仅本次生效');
- feedback.animate?.([{opacity:.3},{opacity:1}],{duration:200})
-}
-function targetView(){
- return '<div class="targetSearch"><label>'+icon('search')+
-  '<input id="targetSearch" type="search" enterkeyhint="search" autocomplete="off" placeholder="搜鱼名或地图" aria-label="搜鱼名或地图"></label>'+
-  button('randomFish','恢复随机','undoTarget','',State.targetFish==null)+'</div><div id="targetList"></div>'
-}
-// 当前水域排在前面。旧日湖与其他水域共有的鱼，只展示一次。
-function targetList(text){
- const query=text.trim(),here=State.E.region;
- const order=[here,...Array.from({length:waters.length+1},(_,i)=>i-1).filter(i=>i!==here)];
- const shown=new Set();
- const sections=order.map(region=>{
-  const zone=waters[region],name=zone?.site||'旧日湖',local=name.includes(query)||zone?.name.includes(query);
-  const tiles=chartIds(region).map(id=>{
-   const f=species[id];
-   if(shown.has(id)||(!local&&!f.name.includes(query)))return '';
-   shown.add(id);
-   return '<button data-act="target" data-v="'+id+'" aria-pressed="'+(id===State.targetFish)+'">'+
-    smallFish(id)+'<span>'+f.name+'</span></button>'
-  }).join('');
-  return tiles?'<section class="chartCoast"><h3>'+(region===here?icon('pin'):'')+name+'</h3>'+tiles+'</section>':''
- }).join('');
- return sections||'<p class="quiet">没有匹配的鱼种</p>'
-}
-function bindTargets(){
- const list=$('targetList'),field=$('targetSearch'),body=$('menuBody');
- // 仅绘制屏幕内和即将滑入的鱼。离开列表时解除观察，释放预览画布。
- const observer=typeof IntersectionObserver==='undefined'?null:new IntersectionObserver(entries=>{
-  for(const {target,isIntersecting} of entries)if(isIntersecting){
-   observer.unobserve(target);paintPreview(target)
-  }
- },{root:body,rootMargin:'160px 0px'});
- let lastQuery;
- function refresh(){
-  if(field.value===lastQuery)return;
-  lastQuery=field.value;
-  observer?.disconnect();
-  list.innerHTML=targetList(field.value);
-  body.scrollTop=0;
-  list.querySelectorAll('[data-fish]').forEach(cv=>observer?observer.observe(cv):paintPreview(cv))
- }
- field.oninput=e=>{if(!e.isComposing)refresh()};
- field.oncompositionend=refresh;
- field.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)field.blur()};
- refresh();
- return ()=>observer?.disconnect()
 }
 
 ;
@@ -6079,7 +6102,7 @@ function offerTraits(){
  openPage('offer')
 }
 function openPage(kind,arg){
- if((kind==='console'||kind==='targets')&&current()!=='ready')return toast(badge('recall','先收竿'));
+ if(kind==='console'&&current()!=='ready')return toast(badge('recall','先收竿'));
  if(current()==='hook'||(kind!=='help'&&['fight','bite','approach','submerged','casting'].includes(current())))return;
  if(current()==='waiting'&&['bag','bait','shop','map','craft','book','traits'].includes(kind))return toast(badge('recall','先收竿'));
  releaseMenu?.();releaseMenu=null;
@@ -6114,9 +6137,8 @@ function openPage(kind,arg){
  panel.innerHTML=top+'<div id="menuBody">'+html+'</div>';
  if(prevKey!==kind||prev!==kind)panel.animate?.([{opacity:.3,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:175,easing:'ease-out'});
  panel.querySelectorAll('[data-fish]').forEach(paintPreview);
- if(kind==='map'||kind==='book'||kind==='ticket'||kind==='console')paintCharts(panel,previous);
+ if(kind==='map'||kind==='book'||kind==='ticket')paintCharts(panel,previous);
  if(kind==='console')bindConsole();
- if(kind==='targets')releaseMenu=bindTargets();
  if(kind==='basket'||kind==='bag')mountStorage(kind==='basket');
  if(kind==='craft'&&$('bowl'))bindBowl();
  $('menuBody').scrollTop=prev===kind?old:0
@@ -6191,17 +6213,6 @@ function act(a,v){
   if(!trip||!trip.flight)return;
   if(trip.short||trip.coins!==pageArg.coins||trip.fare!==pageArg.fare)return openPage('ticket',trip);
   return depart(trip)}
- case 'credit':if(page==='console')creditCoins(v);return;
- case 'target':{
-  if(page!=='targets'||!Number.isInteger(i)||!species[i])return;
-  State.targetFish=i;sync();return openPage('console')}
- case 'randomFish':{
-  if(page!=='console'&&page!=='targets')return;
-  State.targetFish=null;sync();return openPage('console')}
- case 'warp':{
-  if(page!=='console'||current()!=='ready'||!Travel.airport(i))return;
-  if(i===State.E.region)return closePage();
-  moveToRegion(i);toast(icon('pin')+' '+State.E.site);return}
  case 'craft':return openPage('craft',i);
  case 'talk':return keeperTalk();
  case 'inspect':if(page==='shop'&&onShelf(i))updateShop(i);return;

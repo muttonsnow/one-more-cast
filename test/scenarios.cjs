@@ -512,14 +512,13 @@ function qte(seed) {
     phase: S.phase, qteHidden: qteEl.hidden };
 }
 
-// 由控制台指定鲸鲨，免费换图后通过竹竿提竿和 QTE 真正钓到，入篮即恢复随机。
+// 由纯文字控制台改金币、指定鲸鲨、免费换图后通过竹竿提竿和 QTE 真正钓到，入篮即恢复随机。
 function bigfish(seed) {
  audio.play=()=>{};
  State.P=State.blank();
  State.P.rod='bamboo';
  enter(0,seed);
- const click=(name,value)=>document.querySelector('#panel [data-act="'+name+'"]'+
-  (value===undefined?'':'[data-v="'+value+'"]')).click();
+ const click=(name,value)=>document.querySelector('#panel [data-act="'+name+'"]'+(value===undefined?'':'[data-v="'+value+'"]')).click();
  $('location').click();
  const maps=document.querySelectorAll('#panel [data-act="zone"]').length;
  const noFields=!/野钓|试钓|保护区|收费钓场|门票/.test($('panel').innerText);
@@ -527,22 +526,43 @@ function bigfish(seed) {
  const direct=page==='ticket'&&!$('panel').innerText.includes('门票');
  click('itinerary');click('zone',-1);
  $('settings').click();click('console');
- const warps=document.querySelectorAll('#panel [data-act="warp"]').length;
- click('credit',10000);
- const add=v=>{$('coinAmount').value=v;$('creditForm').requestSubmit()};
- for(const invalid of ['-80','3.5','1e4','NaN','0','99999999999999'])add(invalid);
- add('425');
- click('targets');
- const ids=Array.from(document.querySelectorAll('#targetList button'),b=>Number(b.dataset.v));
- const complete=ids.length===species.length&&species.every((_,i)=>ids.includes(i));
- click('target',0);
- const zero=State.targetFish;
- click('randomFish');
+ // 纯文字控制台：下拉选传送、输入框改金币与目标鱼、文本域改整份存档；没有旧卡片/鱼图 UI
+ const warps=document.querySelectorAll('#warpSel option').length;
+ const hasTextUi=!/toolsDesk|coinStep|fishSelect|stateJson/.test($('panel').innerHTML)&&!$('panel').querySelector('textarea')&&!!$('rodSel')&&!!$('dragSel')&&!!$('baitSel')&&!!$('coinAmount')&&!!$('targetInput')&&!!$('rawDesk').querySelector('[data-bag="麦粉"]');
+ // 金币：先输非法值看文字提示，再设为 10525
+ const coinMsg=v=>{$('coinAmount').value=v;$('coinSet').click();return $('consoleMsg').textContent};
+ const badCoin=coinMsg('abc');
+ const badKeep=State.P.coins;
+ const okCoin=coinMsg('10525');
+ const coins=State.P.coins;
+ // 目标鱼：编号或鱼名都能指定，留空恢复随机，填错鱼名不改变当前目标
+ const setTarget=v=>{$('targetInput').value=v;$('targetSet').click();return State.targetFish};
+ const zero=setTarget('0')===0;
+ const picked=setTarget('鲸鲨')===species.findIndex(f=>f.name==='鲸鲨');
+ const target=State.targetFish;
+ $('targetInput').value='不存在的鱼';$('targetSet').click();
+ const missing=State.targetFish===target&&$('consoleMsg').textContent.includes('找不到');
+ setTarget('');
  const cleared=State.targetFish===null;
- click('targets');
- $('targetSearch').value='鲸鲨';$('targetSearch').dispatchEvent(new Event('input'));
- const target=species.findIndex(f=>f.name==='鲸鲨');
- click('target',target);click('warp',9);
+ setTarget('鲸鲨');
+ // 表单属性：钓竿/卸力用下拉选项，材料数量用填空，备用配件用勾选；点保存修改后统一生效
+ const saveAll=()=>{$('saveAll').click();return $('consoleMsg').textContent};
+ const field=(sel)=>$('rawDesk').querySelector(sel);
+ $('rodSel').value='hand';$('dragSel').value='4';
+ field('[data-bag="麦粉"]').value='7';field('[data-part="floatA"]').checked=true;
+ const saveNote=saveAll();
+ const formOk=State.P.rod==='hand'&&State.P.drag===4&&State.P.bag['麦粉']===7&&State.P.parts.includes('floatA')&&State.P.coins===10525&&page==='console';
+ // 类型不对：数量填空清空后保存，只给文字提示且整份都不写入
+ field('[data-bag="麦粉"]').value='';
+ const badForm=saveAll();
+ const badFormKeep=State.P.bag['麦粉']===7&&State.P.drag===4;
+ // 改回原值：手竿→姜太公之杆、卸力 2、麦粉 3、取消勾选
+ $('rodSel').value='bamboo';$('dragSel').value='2';
+ field('[data-bag="麦粉"]').value='3';field('[data-part="floatA"]').checked=false;
+ saveAll();
+ const formBack=State.P.rod==='bamboo'&&State.P.drag===2&&State.P.bag['麦粉']===3&&!State.P.parts.includes('floatA');
+ // 传送：选择 9 号水域再点传送
+ $('warpSel').value='9';$('warpGo').click();
  const snapshot={site:State.E.site,page,coins:State.P.coins,region:State.P.region,selected:State.targetFish===target};
  art.paint(ctx,400,700,1,State.S,.5,State.E);
  const renderLen=scene.toDataURL().length;
@@ -556,7 +576,7 @@ function bigfish(seed) {
  until('landed',65);
  const hooked=species[s.fish.id].name;
  keep();
- return {maps,noFields,direct,warps,complete,zero,cleared,snapshot,renderLen,hooked,
+ return {maps,noFields,direct,warps,hasTextUi,badCoin,badKeep,okCoin,coins,zero,picked,missing,cleared,saveNote,formOk,badForm,badFormKeep,formBack,snapshot,renderLen,hooked,
   success:State.P.basket[0].id===target&&State.targetFish===null&&current()==='ready'};
 }
 

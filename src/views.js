@@ -213,9 +213,7 @@ function pageView(kind,arg,state){
  title='制作台';coins=false;back='bag';html=craftHTML(state.mix,state.workshop);break;
  case 'notice':title='水域通知';coins=false;html='<p class="news">'+arg+'</p>'+button('close',icon('check')+'知道了','wide');break;
  case 'console':
- title='控制台';back='settings';html=consoleView();break;
- case 'targets':
- title='指定鱼种';back='console';coins=false;html=targetView();break;
+ title='控制台';back='settings';coins=false;html=consoleView();break;
  case 'settings':
  title='设置';coins=false;
  html=toggleSetting('stamina','控竿轨道','leftRight',State.P.showStamina!==false,'显示顶部控竿轨道')+

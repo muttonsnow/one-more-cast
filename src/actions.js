@@ -36,17 +36,6 @@ function act(a,v){
   if(!trip||!trip.flight)return;
   if(trip.short||trip.coins!==pageArg.coins||trip.fare!==pageArg.fare)return openPage('ticket',trip);
   return depart(trip)}
- case 'credit':if(page==='console')creditCoins(v);return;
- case 'target':{
-  if(page!=='targets'||!Number.isInteger(i)||!species[i])return;
-  State.targetFish=i;sync();return openPage('console')}
- case 'randomFish':{
-  if(page!=='console'&&page!=='targets')return;
-  State.targetFish=null;sync();return openPage('console')}
- case 'warp':{
-  if(page!=='console'||current()!=='ready'||!Travel.airport(i))return;
-  if(i===State.E.region)return closePage();
-  moveToRegion(i);toast(icon('pin')+' '+State.E.site);return}
  case 'craft':return openPage('craft',i);
  case 'talk':return keeperTalk();
  case 'inspect':if(page==='shop'&&onShelf(i))updateShop(i);return;
