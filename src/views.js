@@ -14,7 +14,6 @@ const shopGoods=[
  ['韧线中杯','通用款配件：余线 +2 米，断线阈值 +10%。',45,'part','spoolB'],
  ['石墨中片','通用款配件：耐热好，热衰减 −30%。',40,'part','padB']
 ];
-const shopOrder=[7,8,9,10,0,1,2,3,4,5,6];
 
 function button(action,label,cls='btn',arg='',off=false,aria=''){
  return `<button class="${cls}" data-act="${action}" data-v="${arg}" ${aria?'aria-label="'+aria+'" title="'+aria+'"':''} ${off?'disabled':''}>${label}</button>`
@@ -179,7 +178,7 @@ function pageView(kind,arg,state){
  title='背包';
  html='<div id="trays"></div>';break;
  case 'shop':
- title='商店';html=marketView(state.selected);break;
+ title=localShop().name;html=marketView(state.selected);break;
  case 'bait':
  title='挂饵';back='bag';
  baitNames.forEach((name,i)=>{
@@ -266,19 +265,32 @@ function wareArt(i){
 }
 const shopNotes=['鲤鱼、草鱼偏爱','鲈鱼、翘嘴鲌偏爱','上钩更快','和饵用','制作玉米饵','制作鲜虾饵','每碗饵料多 4 份','提竿 +0.18 秒','绿区 +12%','余线 +2 米 · 强度 +10%','热衰减 −30%'];
 const tradeOff={2:'被查没收钓具和活饵，罚 55 币',7:'咬钩率 −1%',8:'咬钩率 −2%',9:'收线速度 −4%',10:'出线 −8% · 最高偏紧'};
-function marketView(selected){
- const [title,note,cost,type,key]=shopGoods[selected],own=type==='part'&&ownsPart(key),short=State.P.coins<cost;
- const held=type==='part'?'手竿专用':'持有 '+(type==='bait'?State.P.stock[key]:State.P.bag[key]);
- function shelf(label,ids){
-  return '<section class="rack"><h3>'+label+'</h3><div>'+ids.map(i=>{
-   const [name,,price,kind,k,amount]=shopGoods[i],owned=kind==='part'&&ownsPart(k);
-   return `<button class="stock" data-act="inspect" data-v="${i}" aria-pressed="${selected===i}" aria-label="${name}，${owned?'已拥有':price+' 币'}"><i>${wareArt(i)}</i>${amount?'<sup>×'+amount+'</sup>':''}<small>${owned?icon('check'):cash(price)}</small></button>`
-  }).join('')+'</div></section>'
+function marketTrade(shop,id){
+ if(id===localSku()){
+  const {name,price,items}=shop.special,short=State.P.coins<price;
+  const rewards=items.map(([key,n])=>typeof key==='number'?
+   '<span>'+baitIcon(key)+baitNames[key]+' × '+n+'</span>':
+   '<span>'+matIcon(key)+matShort(key)+' × '+n+'</span>').join('');
+  return '<div><small class="signature">'+icon('spark')+' 本店独售</small><strong>'+name+'</strong><p class="packList">'+rewards+'</p></div>'+
+    button('buy',short?'金币不足':'购买 '+cash(price),'btn',id,short,'购买'+name+'，'+price+' 币，含'+packLabel(items))
  }
- return '<div class="market">'+shelf('钓具',shopOrder.slice(0,4))+shelf('饵料',shopOrder.slice(4,7))+shelf('原料',shopOrder.slice(7))+'</div>'+
- `<div class="trade"><div><strong>${title}</strong> <small>${held}</small><p>${shopNotes[selected]}</p>${tradeOff[selected]?'<small class="warning">'+tradeOff[selected]+'</small>':''}</div>`+
- button('buy',own?icon('check')+'已拥有':short?'金币不足':'购买 '+cash(cost),'btn',selected,own||short,own?'已拥有':'购买'+title+'，'+cost+' 币。'+note)+'</div>'
+ const [title,note,cost,type,key]=shopGoods[id],own=type==='part'&&ownsPart(key),short=State.P.coins<cost;
+ const held=type==='part'?'手竿专用':'持有 '+(type==='bait'?State.P.stock[key]:State.P.bag[key]);
+ return `<div><strong>${title}</strong><small>${held}</small><p>${shopNotes[id]}</p>${tradeOff[id]?'<small class="warning">'+tradeOff[id]+'</small>':''}</div>`+
+  button('buy',own?icon('check')+'已拥有':short?'金币不足':'购买 '+cash(cost),'btn',id,own||short,own?'已拥有':'购买'+title+'，'+cost+' 币。'+note)
 }
+function marketView(selected){
+ const shop=localShop(),sku=localSku();
+ const shelf=(label,ids)=>'<section class="rack"><h3>'+label+'</h3><div>'+ids.map(i=>{
+  const pack=i===sku;
+  const [name,,price,kind,k,amount]=pack?[shop.special.name,'',shop.special.price]:shopGoods[i];
+  const owned=kind==='part'&&ownsPart(k);
+  return `<button class="stock" data-act="inspect" data-v="${i}" aria-pressed="${selected===i}" aria-label="${name}，${owned?'已拥有':price+' 币'}"><i>${pack?packIcon(shop):wareArt(i)}</i>${pack?'<sup class="portStar">'+icon('spark')+'</sup>':amount?'<sup>×'+amount+'</sup>':''}<small>${owned?icon('check'):cash(price)}</small></button>`
+ }).join('')+'</div></section>';
+ return shopSign(shop)+'<div class="market">'+shelf('补给',[sku,0,1,2])+shelf('钓具',[7,8,9,10])+shelf('原料',[3,4,5,6])+'</div>'+
+  '<div class="trade">'+marketTrade(shop,selected)+'</div>'
+}
+
 function workbench(){
  return Object.keys(partRecipes).map((id,i)=>{
   const p=parts[id],r=partRecipes[id],own=ownsPart(id),ok=r.mats.every(([m,n])=>State.P.bag[m]>=n);

@@ -46,7 +46,7 @@ function sync(){
  if(catching){$('toast').hidden=true;$('rigHint').hidden=true;return}
  $('place').textContent=State.E.site;showClimate();
  $('coins').innerHTML=icon('coin')+hudBalance(State.P.coins);
- $('coins').setAttribute('aria-label','渔具店，余额 '+State.P.coins);
+ $('coins').setAttribute('aria-label',localShop().name+'，余额 '+State.P.coins);
  $('settings').innerHTML=icon('cog');
  // 鱼篮图标上方不再显示数量数字；数量只保留在屏幕阅读器的 aria-label 里。
  $('basketBtn').setAttribute('aria-label','鱼篮，'+State.P.basket.length+' 条鱼');

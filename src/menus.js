@@ -65,9 +65,9 @@ function openPage(kind,arg){
  let prev=page,panel=$('panel'),old=$('menuBody')?.scrollTop||0;page=kind;pageArg=arg;
  $('toast').hidden=true;
  if(kind==='craft'&&prev!=='craft')mix={id:1,step:0,spice:false,amount:0};
- if(kind==='shop'&&prev!=='shop'){
+ if(kind==='shop'&&(prev!=='shop'||!onShelf(selected))){
   // 通过“补货”进店时，直接选中缺少的原料或正在使用的饵料。
-  selected=shopOrder[0];
+  selected=localSku();
   if(prev==='craft')selected=!State.P.bag['麦粉']?3:mix.id===1?4:5;
   if(prev==='bait')selected=Math.max(0,State.P.bait-1);
  }
@@ -85,7 +85,7 @@ function openPage(kind,arg){
  const backBtn=back?button(back,icon('back'),'back','',false,'返回'):'';
  const exitBtn=kind==='offer'?'':button('close',icon('x'),'x','',false,'关闭');
  const head=modal?shoreMark()+'<div class="bar">'+backBtn+heading+exitBtn+'</div>':
-  '<div class="bar">'+backBtn+heading+'<span class="space"></span>'+(coins?cash(fareNumber(State.P.coins)):'')+exitBtn+'</div>';
+  '<div class="bar">'+backBtn+heading+'<span class="space"></span>'+(coins?cash(kind==='shop'?shopBalance():fareNumber(State.P.coins)):'')+exitBtn+'</div>';
  // 在图鉴里切换水域时复用缩略图。
  const previous=new Map();
  if(prev===kind&&kind==='book')panel.querySelectorAll('.chartList[data-painted] canvas[data-chart]').forEach(cv=>previous.set(cv.dataset.chart,cv));
@@ -99,6 +99,22 @@ function openPage(kind,arg){
  if(kind==='basket'||kind==='bag')mountStorage(kind==='basket');
  if(kind==='craft'&&$('bowl'))bindBowl();
  $('menuBody').scrollTop=prev===kind?old:0
+}
+
+// 保留店主的交谈与局部动画，只更新商品详情和购买状态。
+function updateShop(i,bought=false){
+ selected=i;$('toast').hidden=true;
+ const panel=$('panel');
+ for(const el of panel.querySelectorAll('.stock')){
+  const active=Number(el.dataset.v)===i;
+  el.setAttribute('aria-pressed',active);
+  if(bought&&active&&shopGoods[i]?.[3]==='part'){
+   el.querySelector('small').innerHTML=icon('check');
+   el.setAttribute('aria-label',shopGoods[i][0]+'，已拥有')
+  }
+ }
+ if(bought)panel.querySelector('.bar .cash').outerHTML=cash(shopBalance());
+ panel.querySelector('.trade').innerHTML=marketTrade(localShop(),i)
 }
 
 function stir(v){

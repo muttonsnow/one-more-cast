@@ -48,16 +48,33 @@ function act(a,v){
   if(i===State.E.region)return closePage();
   moveToRegion(i);toast(icon('pin')+' '+State.E.site);return}
  case 'craft':return openPage('craft',i);
- case 'inspect':if(page==='shop'&&shopGoods[i]){selected=i;openPage('shop')}return;
+ case 'talk':return keeperTalk();
+ case 'inspect':if(page==='shop'&&onShelf(i))updateShop(i);return;
  case 'workshop':if(page==='craft'){workshop=i;openPage('craft');$('menuBody').scrollTop=0}return;
  case 'buy':{
- let [name,,price,kind,key,amount]=shopGoods[i];if(State.P.coins<price)return;
- if(kind==='part'){
-  if(ownsPart(key))return;
-  State.P.coins-=price;State.P.parts=State.P.parts||[];State.P.parts.push(key);State.save();openPage('shop');sync();
-  toast(icon(slotMeta(parts[key].slot).icon)+' '+name+'　'+cash('−'+price));return
- }
- State.P.coins-=price;if(kind==='bait')State.P.stock[key]+=amount;else State.P.bag[key]+=amount;State.save();openPage('shop');sync();toast(shopSymbol(i)+' +'+amount+'　'+cash('−'+price));return}
+  if(page!=='shop'||!onShelf(i))return;
+  const pack=i===localSku()?localShop().special:null;
+  const [name,,price,kind,key,amount]=pack?[pack.name,'',pack.price,'pack']:shopGoods[i];
+  if(State.P.coins<price)return;
+  let receipt;
+  if(pack){
+   for(const [item,n] of pack.items){
+    const bag=typeof item==='number'?State.P.stock:State.P.bag;
+    bag[item]+=n
+   }
+   receipt=packLabel(pack.items)
+  }else if(kind==='part'){
+   if(ownsPart(key))return;
+   State.P.parts=State.P.parts||[];State.P.parts.push(key);
+   receipt=icon(slotMeta(parts[key].slot).icon)+' '+name
+  }else{
+   const bag=kind==='bait'?State.P.stock:State.P.bag;
+   bag[key]+=amount;receipt=shopSymbol(i)+' +'+amount
+  }
+  State.P.coins-=price;State.save();sync();
+  updateShop(i,true);keeperTalk(true);
+  toast(receipt+'　'+cash('−'+price));return}
+
  case 'build':{
  // 制作台做进阶配件：扣材料、放回背包；每件只做一次。
  const r=partRecipes[v],p=parts[v];if(!r||!p||ownsPart(v)||!r.mats.every(([m,n])=>State.P.bag[m]>=n))return;

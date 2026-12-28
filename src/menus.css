@@ -502,3 +502,101 @@
  #panel .toolsDesk .homePort{height:49px}
  #panel[data-view=console] #coinFeedback:empty{height:8px}
 }
+
+/* 地方商店。头像独立于货架，切换物品不会打断交谈。 */
+#overlay:not(.compact) #panel[data-view=shop]{height:min(195cqw,calc(100% - var(--safe) - var(--foot) - 7.5cqh));padding-bottom:0}
+#panel[data-view=shop] .bar{height:clamp(45px,7cqh,63px);margin-bottom:1.2cqh}
+#panel[data-view=shop] #menuBody{display:flex;flex:1;flex-direction:column}
+#panel[data-view=shop] .bar .cash{font-size:clamp(12px,3.65cqw,16px)}
+#panel[data-view=shop] .pageTabs{min-width:0}
+#panel[data-view=shop] .pageTabs button{flex-shrink:1;white-space:nowrap}
+.shopScene{--portrait:min(43cqw,22cqh);position:relative;isolation:isolate;flex:none;text-align:left;justify-content:start;gap:0;width:100%;clip-path:var(--cut);background:linear-gradient(115deg,#122830 33%,#112e38 69%,#0a2029);text-shadow:0 1px 4px #07161f;overflow:hidden}
+.shopScene:before{content:"";position:absolute;z-index:-1;inset:0;background:radial-gradient(ellipse at 56% 0%,var(--enamel),transparent 80%);opacity:.32}
+.shopScene:after{content:"";position:absolute;inset:auto 0 0;height:1px;background:linear-gradient(90deg,transparent,#e1bd7770,transparent)}
+#panel button.shopScene:active{transform:none;filter:brightness(1.06)}
+.keeperPic{position:relative;display:block;width:var(--portrait);height:var(--portrait);overflow:hidden;flex:none;mask-image:linear-gradient(90deg,black 81%,transparent 100%)}
+.keeperSheet{position:absolute;inset:-1.1%;background-image:url(../assets/shops/faces.webp);background-size:400% 400%;background-repeat:no-repeat}
+.keeperSheet svg{position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none}
+.shopStory{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:5px 2.5% 5px 2%;min-width:0;gap:0}
+.storeSite,.merchantName,.keeperWords{display:flex;align-items:center}
+.storeSite{gap:4px;font:500 clamp(11px,3cqw,15px) system-ui;color:#bbd5ce;letter-spacing:.13em}
+.storeSite svg{width:1.05em;height:1.05em}
+.shopName{margin-top:4px;font:700 clamp(19px,5.65cqw,31px)/1.23 var(--song);letter-spacing:.11em;color:#fff0c9}
+.merchantName{margin-top:clamp(8px,1.65cqh,18px);font-size:clamp(13px,3.65cqw,19px);color:var(--gold);letter-spacing:.1em;gap:6px}
+.merchantName svg{width:1.12em;height:1em;opacity:.85}
+.keeperWords{margin-top:4px;min-height:2.94em;align-items:flex-start;line-height:1.47;font-size:clamp(12px,3.48cqw,17px);letter-spacing:.025em;font-weight:450;text-wrap:pretty;color:#f4ebd9}
+.market{display:flex;flex:1 0 auto;justify-content:space-evenly;flex-direction:column;padding:1.15cqh 0 .5cqh}
+.market .rack{margin:0}
+.market .rack h3{font:600 clamp(13px,3.6cqw,18px) var(--song);color:var(--mist);margin-bottom:.4cqh}
+.market .stock{padding:.7cqh 0;gap:.42cqh;min-height:60px}
+.market .stock i svg{height:clamp(36px,min(6.9cqh,14cqw),77px);width:clamp(36px,min(6.9cqh,14cqw),77px)}
+.portStar{color:var(--gold)}
+#game:has(#overlay[data-view=shop]:not([hidden])) #toast{bottom:var(--foot);font-size:clamp(12px,3.4cqw,15px);padding:1px 10px}
+.trade .signature{color:var(--gold);margin:0 0 5px;font-size:12px}
+.signature svg{width:1.05em;height:1.05em;vertical-align:-.13em}
+#panel[data-view=shop] .trade{flex:none;min-height:clamp(90px,13.3cqh,134px);padding:8px 0 6px;gap:6px}
+#panel[data-view=shop] .trade p{line-height:1.45}
+.packList{display:flex;align-items:center;gap:2px 9px;flex-wrap:wrap;margin-top:5px}
+.packList span{display:flex;align-items:center;gap:3px;white-space:nowrap;font-size:clamp(12px,3.2cqw,16px)}
+.packList svg{height:1.12em;width:1.12em}
+#panel[data-view=shop] .trade .btn{min-width:26cqw}
+@media(max-height:700px){
+ .shopScene{--portrait:min(42cqw,21.6cqh)}
+ .market .stock{padding:3px 0}
+ .market .rack h3{font-size:12px;margin-bottom:1px}
+ .market .rack+.rack{margin-top:2px}
+ .market .stock i svg{width:6.5cqh;height:6.5cqh}
+ .merchantName{margin-top:7px}
+ .shopName{margin-top:3px;font-size:19px}
+ .keeperWords{font-size:12px}
+ #panel[data-view=shop] .trade strong{font-size:16px}
+}
+@media(max-width:380px){
+ #panel[data-view=shop] .pageTabs button svg{display:none}
+ #panel[data-view=shop] .pageTabs button{width:14cqw}
+ .trade .btn{font-size:14px;padding-inline:8px}
+}
+@media(max-height:640px){
+ #panel[data-view=shop] .bar{margin-bottom:3px}
+ .market{padding-top:4px;padding-bottom:1px}
+ .market .stock{min-height:52px}
+ #panel[data-view=shop] .trade{min-height:80px;padding-block:5px 4px}
+ #panel[data-view=shop] .trade small{margin-block:3px}
+}
+/* 动画只影响手绘的局部图层。眼睛约四秒一眨，口型说完台词即停。 */
+.portVoice,.portLid{opacity:0;transform-box:fill-box;transform-origin:50% 12%}
+.portLamp,.portGlint,.portFlame{transform-box:fill-box;transform-origin:center}
+.portPendant{transform-origin:0 0}
+.keeperPic i{position:absolute;width:1.2%;height:1.2%;opacity:0;border-radius:50%;background:#ffce70;bottom:0}
+.keeperPic.bubble i{width:3.5%;height:3.5%;background:none;border:1px solid #b7ffff}
+.keeperPic.snowflake i{bottom:100%;background:#fffceb}
+@media(prefers-reduced-motion:no-preference){
+ .portLid{animation:portBlink var(--interval) ease-in-out infinite}
+ .portVoice{animation:portSayLine 1.56s .12s ease-in-out both}
+ .portLamp{animation:portLight 2.8s ease-in-out infinite,portSayLight 1.56s ease-in-out both}
+ .portPendant{animation:portSwing 2.2s ease-in-out alternate infinite}
+ .portGlint{animation:portShine 4.5s ease-in-out infinite}
+ .portFlame{animation:portFlicker 1.83s ease-in-out infinite alternate}
+ .keeperWords{animation:portSayWords .3s ease-out both}
+ .keeperPic i{animation:portRise linear infinite}
+ .keeperPic.snowflake i{animation-name:portSnow}
+}
+@keyframes portBlink{
+ 0%,61%,66%,100%{opacity:0;transform:scaleY(.04)}
+ 61.35%,65.65%{opacity:1;transform:scaleY(.35)}
+ 62.7%,64.1%{opacity:1;transform:scaleY(1)}
+}
+@keyframes portSayLine{
+ 0%,18%,36%,58%,62%,82%,100%{opacity:0;transform:scaleY(.035)}
+ 9%,47%,73%{opacity:1;transform:scaleY(1.05)}
+ 25%,90%{opacity:1;transform:scaleY(.7)}
+}
+@keyframes portSayWords{from{opacity:.42;transform:translateY(3px)}to{opacity:1;transform:none}}
+@keyframes portSayLight{0%,38%,73%,100%{opacity:1}22%,58%,84%{opacity:.4}}
+@keyframes portLight{50%{transform:scale(.79);opacity:.62}}
+@keyframes portSwing{0%{transform:rotate(-12deg)}100%{transform:rotate(14deg)}}
+@keyframes portShine{0%,65%,88%,100%{opacity:0;transform:scale(.1) rotate(0deg)}75%{opacity:.94;transform:scale(1) rotate(44deg)}}
+@keyframes portFlicker{0%,65%{opacity:.32;transform:scale(.82)}33%,100%{opacity:.92;transform:scale(1.13)}}
+@keyframes portRise{0%,100%{opacity:0}30%,80%{opacity:.79}0%{transform:translate(0,3px)}42%{transform:translate(6px,calc(var(--portrait)*-.43))}100%{transform:translate(-3px,calc(var(--portrait)*-.97))}}
+@keyframes portSnow{0%,100%{opacity:0}16%,68%{opacity:.86}0%{transform:translate(0,-1px)}63%{transform:translate(10px,calc(var(--portrait)*.63))}100%{transform:translate(0,var(--portrait))}}
+

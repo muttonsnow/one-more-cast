@@ -1242,5 +1242,66 @@ function bamboo() {
   }
 }
 
-module.exports = { controls, play, menus, miss, sites, boot, gauge, resume, qte, bigfish, settings, trend, drag, rig, ripple, tapfull, rod, bamboo };
+// Visit each shop, including after browsing a different water in the field guide.
+function shops() {
+  audio.play = () => {};
+  const panel = $('panel');
+  const query = selector => panel.querySelector(selector);
+  const buy = () => query('[data-act="buy"]');
+  const chosen = () => Number(buy().dataset.v);
+  const pack = ({coins, stock, bag, parts}) => ({coins, stock:[...stock], bag:{...bag}, parts:[...parts]});
+  const visits = [];
+  for (let region = -1; region < waters.length; region++) {
+    closePage();
+    State.P = State.blank();
+    State.P.region = region;
+    enter(0, 4242, region);
+    const {name, keeper, portrait, special} = localShop(region);
+    const sku = 12 + region;
+    State.P.coins = special.price - 1;
+    if (region === -1) openPage('book', 3);
+    openPage('shop');
+    const visit = {
+      region, name, keeper, portrait, special,
+      label: query('.shopName').textContent.trim(),
+      merchant: query('.merchantName').textContent.trim(),
+      picture: query('.keeperPic[data-portrait]').dataset.portrait,
+      shelf: Array.from(panel.querySelectorAll('[data-act="inspect"]'), el => Number(el.dataset.v)).sort((a,b) => a-b),
+      featured: chosen(), unaffordable: buy().disabled, before: pack(State.P)
+    };
+    act('buy', sku);
+    visit.afterShort = pack(State.P);
+    State.P.coins = 10000;
+    act('inspect', 0);
+    visit.funded = pack(State.P);
+    for (const id of [region === -1 ? 12 : 11, 999]) {
+      act('inspect', id);
+      act('buy', id);
+    }
+    visit.afterInvalid = pack(State.P);
+    visit.retained = chosen();
+    act('inspect', sku);
+    visit.reselected = chosen();
+    buy().click();
+    visit.awarded = pack(State.P);
+    if (State.saveOK) visit.saved = pack(JSON.parse(localStorage.getItem('lake-v3')));
+    visits.push(visit);
+  }
+  State.P = State.blank();
+  State.P.region = State.E.region;
+  State.P.bait = 2;
+  openPage('bait'); openPage('shop');
+  const bait = chosen();
+  buy().click();
+  State.P.bag['麦粉'] = 0;
+  openPage('craft'); openPage('shop');
+  const flour = chosen();
+  buy().click();
+  act('inspect', 7); buy().click();
+  const disabled = buy().disabled;
+  act('buy', 7);
+  return {visits, bait, flour, disabled, basics: pack(State.P)};
+}
+
+module.exports = { controls, play, menus, miss, sites, boot, gauge, resume, qte, bigfish, settings, trend, drag, rig, ripple, tapfull, rod, bamboo, shops };
 
