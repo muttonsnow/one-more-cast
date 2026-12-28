@@ -38,7 +38,8 @@ function sync(){
  if(!catching)$('landed').removeAttribute('data-struggle');
  // 只有带线轮的手竿才显示线轮与摩擦片；姜太公之杆（竹竿）没有线轮，整局都不出现这两样 UI。
  wheel.hidden=!reel||!(fight||p==='waiting'||p==='approach'||p==='submerged');
- $('hudDrag').hidden=!reel;
+ $('hudDrag').hidden=!reel||ready;
+ $('hudBait').hidden=ready;
  // QTE 只属于提竿判定阶段：竹竿命中后直接从 bite 上岸（landed/escaped 会提前 return），这里必须先收起圆环。
  $('qte').hidden=p!=='bite';
  if(!fight){wheel.dataset.heat='';$('hudDrag').dataset.heat=''}
@@ -56,6 +57,11 @@ function sync(){
  if(hintEl.textContent!==hint)hintEl.textContent=hint;
  hintEl.hidden=!hint;
  let b=ready?State.P.bait:State.S.castingBait;
+ const quick=$('hudBait');
+ quick.disabled=!ready&&p!=='waiting';
+ quick.innerHTML=baitIcon(b);
+ quick.setAttribute('aria-label','挂饵 · '+baitNames[b]+(b?'，剩余 '+State.P.stock[b]:''));
+
  $('pressure').hidden=!fight;
  $('advice').hidden=!fight;
  $('conditions').hidden=!ready;
@@ -162,7 +168,7 @@ function showLanded(f,record,flee){
  $('landed').removeAttribute('data-struggle');
  $('landed').innerHTML=`<div class="title"><div class="stars" role="img" aria-label="${rarity[sp.rarity]}">${icon('star').repeat(sp.rarity+1)}</div>
  <h1>${sp.name}</h1>${record&&!flee?'<div class="record">'+icon('trophy')+'新纪录</div>':''}</div>
- <div class="stats"><p class="holdWarn" aria-live="polite">${flee?'':'快入篮，鱼要跑了！'}</p><div class="values" data-size="${bodyTier(f)}"><b>${bodyLabel(f)}</b><span aria-label="重量 ${f.kg} 千克">${f.kg.toFixed(2)} <small>kg</small></span><span aria-label="${species[f.id].reward?"放流奖励":"本地售价"} ${FishTrade.quote(f)} 币">${species[f.id].reward?"<small>放流</small>":""}${cash(FishTrade.quote(f))}</span></div>
+ <div class="stats"><p class="holdWarn" aria-live="polite">${flee?'':'快入篮，鱼要跑了！'}</p><div class="values" data-size="${bodyTier(f)}"><b>${FishTrade.label(f)}</b><span aria-label="重量 ${f.kg} 千克">${f.kg.toFixed(2)} <small>kg</small></span><span aria-label="${species[f.id].reward?"放流奖励":"本地售价"} ${FishTrade.quote(f)} 币">${species[f.id].reward?"<small>放流</small>":""}${cash(FishTrade.quote(f))}</span></div>
  <button class="primary hot" data-act="keep" aria-label="放入鱼篮" ${flee?'disabled':''}>${flee?icon('waves'):icon('stash')+'放入鱼篮'}</button></div>`
 }
 function showEscape(){

@@ -4,7 +4,7 @@
 const State = (() => {
  // rod 存当前拿着的钓竿 id（默认姜太公之杆）；gear 存手竿四个槽位装着的部件 id（空串=基础件兜底）；parts 是背包里备用的部件 id 列表。
  const blank = () => ({
-  coins: 100, region: -1, stock: [0, 4, 2, 1, 0, 0, 0], bait: 0,
+  carry:{bag:'moss',basket:'reed'}, coins: 100, region: -1, stock: [0, 4, 2, 1, 0, 0, 0], bait: 0,
   bag: { '麦粉': 3, '玉米粉': 2, '虾粉': 1, '秘制香料': 0, '韧线纤维': 0, '润滑油': 0, '鱼骨': 0, '羽毛': 0, '软木': 0 },
   drag: 2, rigs:{rod:profile()}, handKey:"rod", unlocks:{}, rod: "hand", gear: { float: '', hook: '', spool: '', pad: '' }, parts: [],
   basket: [], records: {}, total: 0, muted: false, showStamina: true, gridV: 2, qteSpeed: 1

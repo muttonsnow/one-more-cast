@@ -60,11 +60,12 @@ function offerTraits(){
 function openPage(kind,arg){
  if(kind==='console'&&current()!=='ready')return toast(badge('recall','先收竿'));
  if(current()==='hook'||(kind!=='help'&&['fight','bite','approach','submerged','casting'].includes(current())))return;
- if(current()==='waiting'&&['bag','bait','shop','map','craft','book','traits'].includes(kind))return toast(badge('recall','先收竿'));
+ if(current()==='waiting'&&!(kind==='bait'&&arg?.quick)&&['bag','bait','shop','map','craft','book','traits'].includes(kind))return toast(badge('recall','先收竿'));
  releaseMenu?.();releaseMenu=null;
  let prev=page,panel=$('panel'),old=$('menuBody')?.scrollTop||0;page=kind;pageArg=arg;
  $('toast').hidden=true;
  if(kind==='craft'&&prev!=='craft')mix={id:1,step:0,spice:false,amount:0};
+ if(kind==='shop'&&prev!=='shop'&&shopChats.has(localShop()))keeperLine(localShop(),true);
  if(kind==='shop'&&(prev!=='shop'||!onShelf(selected))){
   // 通过“补货”进店时，直接选中缺少的原料或正在使用的饵料。
   selected=localSku();
@@ -98,6 +99,7 @@ function openPage(kind,arg){
  if(kind==='console')bindConsole();
  if(kind==='basket'||kind==='bag')mountStorage(kind==='basket');
  if(kind==='craft'&&$('bowl'))bindBowl();
+ if(kind==='bait')bindBaitRow(panel.querySelector('.baitChoices'));
  $('menuBody').scrollTop=prev===kind?old:0
 }
 
@@ -128,4 +130,43 @@ function bindBowl(){
  cv.onpointerdown=e=>{p=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)};
  cv.onpointermove=e=>{if(!p||!cv.hasPointerCapture(e.pointerId))return;stir(Math.hypot(e.clientX-p[0],e.clientY-p[1])/43);p=[e.clientX,e.clientY]};
  cv.onpointerup=cv.onpointercancel=()=>p=null
+}
+
+function bindBaitRow(row){
+ const current=row.querySelector(':disabled');
+ if(current)row.scrollLeft=current.getBoundingClientRect().left-row.getBoundingClientRect().left+(current.offsetWidth-row.clientWidth)/2;
+ const left=row.previousElementSibling,right=row.nextElementSibling;
+ function updateArrows(){
+  left.disabled=row.scrollLeft<1;
+  right.disabled=row.scrollWidth-row.clientWidth-row.scrollLeft<1
+ }
+ function shift(direction){
+  const step=row.firstElementChild.offsetWidth;
+  row.scrollLeft+=direction*step*Math.max(1,Math.floor(row.clientWidth/step)-1);
+  updateArrows()
+ }
+ left.onclick=()=>shift(-1);right.onclick=()=>shift(1);
+ row.onscroll=updateArrows;
+ const observer=new ResizeObserver(updateArrows);
+ observer.observe(row);
+ const release=releaseMenu;
+ releaseMenu=()=>{observer.disconnect();release?.()};
+ updateArrows();
+ // 触屏由浏览器原生滚动，鼠标也可以按住拖动。
+ let start=null,moved=false;
+ row.onpointerdown=e=>{
+  moved=false;
+  if(e.pointerType==='mouse'&&e.button===0)start={x:e.clientX,left:row.scrollLeft}
+ };
+ row.onpointermove=e=>{
+  if(!start||!(e.buttons&1))return;
+  const dx=e.clientX-start.x;
+  if(!moved&&Math.abs(dx)<5)return;
+  if(!moved)row.setPointerCapture(e.pointerId);
+  moved=true;row.scrollLeft=start.left-dx
+ };
+ row.onpointerup=row.onpointercancel=()=>start=null;
+ row.addEventListener('click',e=>{
+  if(moved&&e.detail){e.stopPropagation();e.preventDefault()}
+ },true)
 }

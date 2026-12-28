@@ -1,9 +1,9 @@
 // 商店解锁的款式可供所有手竿使用，旧版可拆配件仍是背包实物。
 const rodModels={
  rod:{name:'湖畔手竿',control:1,work:1,limit:1},
- stream:{name:'溪羽 66',cost:323,spec:'1.98 m · UL',note:'轻竿缓冲 · 抗拉容错 +6%',control:1,work:1,limit:1.06},
- mist:{name:'岚影 72',cost:680,spec:'2.19 m · ML',note:'控竿 +20% · 消耗体力 +5% · 承重 +10%',control:1.2,work:1.05,limit:1.1},
- abyss:{name:'沉渊 90',cost:2860,spec:'2.74 m · XH',note:'控竿 −18% · 消耗体力 +28% · 承重 +65%',control:.82,work:1.28,limit:1.65}
+ stream:{name:'虾兵借的竿',cost:323,spec:'轻巧，虾兵还没来讨',note:'轻竿缓冲 · 抗拉容错 +6%',control:1,work:1,limit:1.06},
+ mist:{name:'捞月竿',cost:680,spec:'轻拨一下，月影就散',note:'控竿 +20% · 消耗体力 +5% · 承重 +10%',control:1.2,work:1.05,limit:1.1},
+ abyss:{name:'海底敲门棍',cost:2860,spec:'敲两下，别等它敲回来',note:'控竿 −18% · 消耗体力 +28% · 承重 +65%',control:.82,work:1.28,limit:1.65}
 };
 const rodSlots=['reel','spool','line','hook','pad'];
 const slotLabels={reel:'渔轮',spool:'线杯',line:'鱼线',hook:'鱼钩',pad:'摩擦片'};
@@ -12,33 +12,33 @@ const rated=(name,cost,spec,note,attrs)=>({...attrs,name,cost,spec,note});
 const models={
  reel:[
   {name:'基础渔轮',speed:1,power:1,drag:10,color:'#e6ae61'},
-  rated('潮汐 2500',524,'6.2:1 · 91 cm/圈','收线 +16%',{speed:1.16,power:1,drag:10,color:'#b1c4cc'}),
-  rated('疾风 2000',580,'7.2:1 · 102 cm/圈 · 卸力 6 kg','收线 +30% · 力量 −12%',{speed:1.30,power:.88,drag:6,color:'#87d7cf'}),
-  rated('镇海 6000',1680,'4.8:1 · 83 cm/圈 · 卸力 18 kg','收线 −12% · 力量 +35%',{speed:.88,power:1.35,drag:18,color:'#ecad58'})
+  rated('招潮蟹',524,'双钳轮 · 横着也能摇','收线 +16%',{speed:1.16,power:1,drag:10,color:'#b1c4cc'}),
+  rated('急性子',580,'飞叶轮 · 收线飞快','收线 +30% · 力量 −12%',{speed:1.30,power:.88,drag:6,color:'#87d7cf'}),
+  rated('锚不住',1680,'铁锚轮 · 专拽大家伙','收线 −12% · 力量 +35%',{speed:.88,power:1.35,drag:18,color:'#ecad58'})
  ],
  spool:[
   null,
-  rated('浅滩 25',111,'2500 · 镂空铝杯','减重浅杯 · 余线 −2 m',{cap:-2,speed:1,smooth:1,color:'#ed9152'}),
-  rated('蜂巢 S20',230,'镂空浅杯 · 100 m','余线 −4 m · 收线 +15% · 顺滑 +18%',{cap:-4,speed:1.15,smooth:1.18,color:'#e6cb78'}),
-  rated('深井 D60',460,'深杯 · 300 m','余线 +12 m · 收线 −10% · 顺滑 −8%',{cap:12,speed:.90,smooth:.92,color:'#84a4e7'})
+  rated('漏勺杯',111,'浅杯 · 只漏水，不漏线','减重浅杯 · 余线 −2 m',{cap:-2,speed:1,smooth:1,color:'#ed9152'}),
+  rated('蜂窝糖',230,'镂空浅杯 · 有点粘手','余线 −4 m · 收线 +15% · 顺滑 +18%',{cap:-4,speed:1.15,smooth:1.18,color:'#e6cb78'}),
+  rated('鲸肚杯',460,'深杯 · 吞得下一湾水','余线 +12 m · 收线 −10% · 顺滑 −8%',{cap:12,speed:.90,smooth:.92,color:'#84a4e7'})
  ],
  line:[
   {name:'普通鱼线',line:1,buffer:1,chance:0},
-  rated('青芒 PE',56,'1 号 · 4 编 · 150 m','抗拉 +15%',{line:1.15,buffer:1,chance:0,color:'#c3db6d'}),
-  rated('月隐 FC',120,'2 号 · 透明碳线 · 4 kg','咬钩 +12% · 缓冲 +15%',{line:.8,kg:4,buffer:1.15,chance:12,color:'#d7f6ff'}),
-  rated('鲸筋 PE',380,'5 号 · 8 编 · 28 kg','咬钩 −8% · 缓冲 −10%',{line:1.72,kg:28,buffer:.90,chance:-8,color:'#70c6ee'})
+  rated('水草辫',56,'水草编线 · 结实','抗拉 +15%',{line:1.15,buffer:1,chance:0,color:'#c3db6d'}),
+  rated('月光丝',120,'半透明 · 承重 4 kg','咬钩 +12% · 缓冲 +15%',{line:.8,kg:4,buffer:1.15,chance:12,color:'#d7f6ff'}),
+  rated('拴鲸绳',380,'粗编绳 · 承重 28 kg','咬钩 −8% · 缓冲 −10%',{line:1.72,kg:28,buffer:.90,chance:-8,color:'#70c6ee'})
  ],
  hook:[
   null,
-  rated('白锋 4',7,'短柄 · 承重 7 kg','咬钩 −2%',{...parts.hookB,name:'白锋 4',look:{scale:1.1,wire:1.8},color:'#fff8dc'}),
-  rated('银针 2',35,'细条小钩 · 3 kg','咬钩 +18% · 绿区 +15% · 脱钩 +8%',{...parts.hook0,name:'银针 2',rating:3,chance:18,zone:1.15,risk:1.08,look:{scale:.78,wire:1.15},color:'#b9ecff'}),
-  rated('鬼牙 12',120,'粗条倒刺 · 25 kg','咬钩 −12% · 绿区 −10% · 脱钩 −30%',{...parts.hookC,name:'鬼牙 12',rating:25,chance:-12,qte:0,zone:.9,risk:.7,slack:0,look:{scale:1.32,wire:2.3},color:'#f3a273'})
+  rated('小虎牙',7,'短柄 · 承重 7 kg','咬钩 −2%',{...parts.hookB,name:'小虎牙',look:{scale:1.1,wire:1.8},color:'#fff8dc'}),
+  rated('绣花针',35,'细条小钩 · 3 kg','咬钩 +18% · 绿区 +15% · 脱钩 +8%',{...parts.hook0,name:'绣花针',rating:3,chance:18,zone:1.15,risk:1.08,look:{scale:.78,wire:1.15},color:'#b9ecff'}),
+  rated('深海倒牙',120,'粗条倒刺 · 25 kg','咬钩 −12% · 绿区 −10% · 脱钩 −30%',{...parts.hookC,name:'深海倒牙',rating:25,chance:-12,qte:0,zone:.9,risk:.7,slack:0,look:{scale:1.32,wire:2.3},color:'#f3a273'})
  ],
  pad:[
   null,
-  rated('玄岩 S',115,'碳布 · 16.4 mm','积热 −35% · 五档卸力',{...parts.padB,name:'玄岩 S',levels:[0,1,2,3,4],heat:.65,slip:1.04,look:{color:'#496171',snd:1.18}}),
-  rated('云母 F',160,'复合毛毡 · 1–4 档','顺滑 +30% · 积热 +15% · 冲击 −25%',{...parts.pad0,name:'云母 F',levels:[0,1,2,3],heat:1.15,slip:1.3,shock:.75,look:{color:'#d4b899',snd:.96}}),
-  rated('黑曜 X',580,'碳纤维 · 2–5 档','顺滑 −10% · 积热 −55% · 冲击 −5%',{...parts.padC,name:'黑曜 X',levels:[1,2,3,4],heat:.45,slip:.9,shock:.95,look:{color:'#8468a9',snd:1.21}})
+  rated('火山饼',115,'熔岩纹 · 耐热','积热 −35% · 五档卸力',{...parts.padB,name:'火山饼',levels:[0,1,2,3,4],heat:.65,slip:1.04,look:{color:'#496171',snd:1.18}}),
+  rated('云朵垫',160,'蓬松毛毡 · 1–4 档','顺滑 +30% · 积热 +15% · 冲击 −25%',{...parts.pad0,name:'云朵垫',levels:[0,1,2,3],heat:1.15,slip:1.3,shock:.75,look:{color:'#d4b899',snd:.96}}),
+  rated('黑潮甲',580,'甲壳纹 · 2–5 档','顺滑 −10% · 积热 −55% · 冲击 −5%',{...parts.padC,name:'黑潮甲',levels:[1,2,3,4],heat:.45,slip:.9,shock:.95,look:{color:'#8468a9',snd:1.21}})
  ]
 };
 const specials={
@@ -186,13 +186,30 @@ function rodChoices(key){
 function gearIcon(slot,i){
  const item=models[slot][i],tint=item?.color||item?.look?.color||'#c4c5b5';
  let svg=sampleIcon(slotIcon[slot]);
+ if(i&&slot==='reel'){
+  const crest=['','M8 29L1 21L3 11L8 18L13 12L15 24ZM37 25L40 10L46 17L51 9L50 22L43 29Z','M14 32L1 16L30 23L19 27L8 26ZM13 42L2 31L21 35Z','M21 21H25V42L32 35L30 34L38 32L36 41L34 39L23 49L10 39L8 41L7 32L15 34L13 35L21 42Z'][i];
+  svg=svg.replace('</svg>','<path d="'+crest+'" fill="'+['','#ff9557','#9beacc','#ffcd76'][i]+'" stroke="#243544" stroke-width="1.4"/></svg>')
+ }
+ if(slot==='hook'&&i===3)svg=svg.replace('</svg>','<path d="M12 25L20 28L18 17L25 30L17 34Z" fill="#f59e76" stroke="#432031"/></svg>');
+ if(slot==='line'&&i===2)svg=svg.replace('</svg>','<path fill="#fffad3" d="M48 6a10 10 0 1 0 11 13Q46 20 48 6Z"/></svg>');
  if(slot==='pad')return '<svg viewBox="-18 -18 36 36" aria-hidden="true">'+washerArt(i===1).replaceAll(gearNow().pad.look.color,tint)+'</svg>';
  if(slot==='line')return svg.replaceAll('#b9d668',tint);
  if(slot==='hook')return svg.replaceAll('#c0d2d0',tint).replace('stroke-width="5"','stroke-width="'+(i===2?3:6)+'"');
- if(slot==='spool')return svg.replace(/#(ffc788|e77a42|d75d31|f79a52|99afbd)/g,tint);
- return svg.replaceAll('#b3cacc',tint).replaceAll('#bdd2d5',tint).replaceAll('#526e7f',i===3?'#462f42':i===2?'#226664':'#526e7f')
+ if(slot==='spool'){
+  const rim=svg.replace(/#(ffc788|e29757|99afbd)/g,tint).replace('#d97845',['#805330','#aa572e','#a18137','#375a9b'][i]);
+  if(i===2)return rim.replace('</svg>','<path d="M17 36H47M22 31H42" stroke="#101d27" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 7"/></svg>');
+  return i===3?rim.replace('</svg>','<path d="M13 33q19 9 38 0M13 37q19 9 38 0" stroke="#7f9dd9" stroke-width="2" fill="none"/></svg>'):rim
+ }
+ return svg.replaceAll('#e7b869',tint).replaceAll('#b3cacc',tint).replaceAll('#bdd2d5',tint).replaceAll('#526e7f',i===3?'#462f42':i===2?'#226664':'#526e7f')
 }
+// 同一枚竿徽用在商店、背包和湖面。
+const poleMarks={
+ stream:['#ff985d','M-7-5L-1-2L-4-8L3-5L6 0L3 5L-5 8L-1 2L-7 4Z'],
+ mist:['#a9edff','M3-8A8 8 0 1 0 8 3A7 7 0 0 1 3-8M5-7L6-4L9-3L6-2L5 1L4-2L1-3L4-4Z'],
+ abyss:['#ffcd76','M-10 0Q0-12 10 0Q0 12-10 0ZM0-4L-2 0L0 4L2 0Z']
+};
 function rodIcon(k){
+ const [tone,path]=poleMarks[k]||poleMarks.stream;
  const [main,shine,grip]=k==='mist'?['#4673a1','#abe2ff','#f5f1dc']:k==='abyss'?['#392948','#ac81bd','#241e31']:['#8b3225','#f69a5e','#435563'];
- return sampleIcon(0).replace('#8b3225',main).replace('#f69a5e',shine).replace('#e3b075',grip).replace('stroke-width="2" d="M12','stroke-width="3" d="M12')
+ return sampleIcon(0).replace('</svg>','<g transform="translate(23 40)"><circle r="10" fill="#16252c" stroke="'+tone+'" stroke-width="1.4"/><path fill="'+tone+'" fill-rule="evenodd" d="'+path+'"/></g></svg>').replace('#8b3225',main).replace('#f69a5e',shine).replace('#e3b075',grip).replace('stroke-width="2" d="M12','stroke-width="3" d="M12')
 }

@@ -36,21 +36,21 @@ const partSlots = [
 ];
 const parts = {
  float0: { slot: 'float', name: '基础漂', tier: 0, source: '基础件', gain: '兜底不占背包，随时能钓', cost: '普通漂尾，读口与窗口都没加成', window: 0, chance: 0, look: { tip: 27, tailW: 2.3, c1: '#ffb347', c2: '#fff8d7' } },
- floatA: { slot: 'float', name: '细尾灵敏漂', tier: 1, source: '制作台', gain: '漂尾细长，提竿窗口 +0.35 秒', cost: '浪里漂相乱，咬钩率 −4%', window: .35, chance: -4, look: { tip: 31, tailW: 1.6, c1: '#ffd24d', c2: '#5a2a1a' } },
- floatB: { slot: 'float', name: '巴尔杉中尾漂', tier: 1, source: '商店', gain: '提竿窗口 +0.18 秒', cost: '漂尾中粗，轻口时咬钩率 −1%', window: .18, chance: -1, look: { tip: 27, tailW: 2.5, c1: '#ffb347', c2: '#fff8d7' } },
- floatC: { slot: 'float', name: '粗尾夜光漂', tier: 2, source: '大鱼掉落', gain: '漂尾粗壮夜光，咬钩率 +6%', cost: '漂身重钝，提竿窗口 −0.18 秒', window: -.18, chance: 6, look: { tip: 22, tailW: 3.6, c1: '#b7f56a', c2: '#254a20', glow: true } },
+ floatA: { slot: 'float', name: '听风漂', tier: 1, source: '制作台', gain: '漂尾细长，提竿窗口 +0.35 秒', cost: '浪里漂相乱，咬钩率 −4%', window: .35, chance: -4, look: { tip: 31, tailW: 1.6, c1: '#ffd24d', c2: '#5a2a1a' } },
+ floatB: { slot: 'float', name: '半颗橘子', tier: 1, source: '商店', gain: '提竿窗口 +0.18 秒', cost: '漂尾中粗，轻口时咬钩率 −1%', window: .18, chance: -1, look: { tip: 27, tailW: 2.5, c1: '#ffb347', c2: '#fff8d7' } },
+ floatC: { slot: 'float', name: '夜猫眼', tier: 2, source: '大鱼掉落', gain: '漂尾粗壮夜光，咬钩率 +6%', cost: '漂身重钝，提竿窗口 −0.18 秒', window: -.18, chance: 6, look: { tip: 22, tailW: 3.6, c1: '#b7f56a', c2: '#254a20', glow: true } },
  hook0: { slot: 'hook', name: '普通钩', tier: 0, source: '基础件', gain: '兜底不占背包，入口轻', cost: '钩条一般，4 kg 以上大鱼易拉直', chance: 0, qte: 0, dmg: 0, rating: 4, slack: 0, look: { scale: 1, wire: 1.5 } },
- hookA: { slot: 'hook', name: '细刃小钩', tier: 1, source: '制作台', gain: '入口轻，咬钩率 +9%', cost: '钩条细，超过 3 kg 的鱼容易拉直', chance: 9, qte: .006, dmg: 0, rating: 3, slack: .08, look: { scale: .82, wire: 1.15 } },
- hookB: { slot: 'hook', name: '中号韧钩', tier: 1, source: '商店', gain: '提竿绿区宽 12%，补竿更从容', cost: '钩门中规中矩，咬钩率 −2%', chance: -2, qte: .018, dmg: 1, rating: 7, slack: 0, look: { scale: 1, wire: 1.55 } },
- hookC: { slot: 'hook', name: '粗条大钩', tier: 2, source: '大鱼掉落', gain: '钩条粗壮，12 kg 内拉不直', cost: '钩重入口差，咬钩率 −6%', chance: -6, qte: -.006, dmg: 2, rating: 12, slack: -.04, look: { scale: 1.22, wire: 2 } },
+ hookA: { slot: 'hook', name: '蚊子牙', tier: 1, source: '制作台', gain: '入口轻，咬钩率 +9%', cost: '钩条细，超过 3 kg 的鱼容易拉直', chance: 9, qte: .006, dmg: 0, rating: 3, slack: .08, look: { scale: .82, wire: 1.15 } },
+ hookB: { slot: 'hook', name: '弯月钩', tier: 1, source: '商店', gain: '提竿绿区宽 12%，补竿更从容', cost: '钩门中规中矩，咬钩率 −2%', chance: -2, qte: .018, dmg: 1, rating: 7, slack: 0, look: { scale: 1, wire: 1.55 } },
+ hookC: { slot: 'hook', name: '海怪门牙', tier: 2, source: '大鱼掉落', gain: '钩条粗壮，12 kg 内拉不直', cost: '钩重入口差，咬钩率 −6%', chance: -6, qte: -.006, dmg: 2, rating: 12, slack: -.04, look: { scale: 1.22, wire: 2 } },
  spool0: { slot: 'spool', name: '基础线杯', tier: 0, source: '基础件', gain: '兜底不占背包，容量标准', cost: '细线普通，断线阈值不加成', line: 1, cap: 0, speed: 1, look: { full: 24.5, thin: 2.5, line: '#ffe9ae', coil: '#8a6a34', snd: 1 } },
- spoolA: { slot: 'spool', name: '细线浅杯', tier: 1, source: '制作台', gain: '出线轻快，收线速度 +12%', cost: '细线浅杯：余线 −3 米，断线阈值 −15%', line: .85, cap: -3, speed: 1.12, look: { full: 21.5, thin: 2, line: '#f6f9df', coil: '#98a077', snd: 1.12 } },
- spoolB: { slot: 'spool', name: '韧线中杯', tier: 1, source: '商店', gain: '余线 +2 米，断线阈值 +10%', cost: '线身偏重，收线速度 −4%', line: 1.1, cap: 2, speed: .96, look: { full: 24.5, thin: 2.6, line: '#ffe9ae', coil: '#8a6a34', snd: .95 } },
- spoolC: { slot: 'spool', name: '粗线深杯', tier: 2, source: '大鱼掉落', gain: '余线 +5 米，断线阈值 +25%', cost: '粗线水阻大，收线速度 −10%', line: 1.25, cap: 5, speed: .9, look: { full: 26, thin: 2.8, line: '#dbe8b3', coil: '#6f6a3d', snd: .84 } },
+ spoolA: { slot: 'spool', name: '半勺浪', tier: 1, source: '制作台', gain: '出线轻快，收线速度 +12%', cost: '半勺浪：余线 −3 米，断线阈值 −15%', line: .85, cap: -3, speed: 1.12, look: { full: 21.5, thin: 2, line: '#f6f9df', coil: '#98a077', snd: 1.12 } },
+ spoolB: { slot: 'spool', name: '潮汐罐', tier: 1, source: '商店', gain: '余线 +2 米，断线阈值 +10%', cost: '线身偏重，收线速度 −4%', line: 1.1, cap: 2, speed: .96, look: { full: 24.5, thin: 2.6, line: '#ffe9ae', coil: '#8a6a34', snd: .95 } },
+ spoolC: { slot: 'spool', name: '无底壶', tier: 2, source: '大鱼掉落', gain: '余线 +5 米，断线阈值 +25%', cost: '粗线水阻大，收线速度 −10%', line: 1.25, cap: 5, speed: .9, look: { full: 26, thin: 2.8, line: '#dbe8b3', coil: '#6f6a3d', snd: .84 } },
  pad0: { slot: 'pad', name: '基础摩擦片', tier: 0, source: '基础件', gain: '兜底不占背包，偏松到偏紧三档通用', cost: '松不到头也紧不到头，用不了 松/紧 档', levels: [1, 2, 3], slip: 1, heat: 1, fade: .06, look: { color: '#b98a4e', snd: 1 } },
- padA: { slot: 'pad', name: '软薄摩擦片', tier: 1, source: '制作台', gain: '出线顺滑，猛冲不顿（打滑出线 +15%）', cost: '片薄易热，久顶易过热（热衰减 −8%）', levels: [0, 1, 2], slip: 1.15, heat: 1.45, fade: .08, look: { color: '#d0855e', snd: .86 } },
- padB: { slot: 'pad', name: '石墨中片', tier: 1, source: '商店', gain: '耐热好，热衰减 −30%', cost: '出线略涩（打滑出线 −8%），只到 偏紧', levels: [1, 2, 3], slip: .92, heat: .7, fade: .045, look: { color: '#7d8c95', snd: 1.05 } },
- padC: { slot: 'pad', name: '碳纤硬片', tier: 2, source: '大鱼掉落', gain: '能锁到 紧 86%，耐热（热衰减 −45%）', cost: '片硬不顺（打滑出线 −20%），最低只到 适中', levels: [2, 3, 4], slip: .8, heat: .55, fade: .03, look: { color: '#3d5566', snd: 1.18 } }
+ padA: { slot: 'pad', name: '软饼片', tier: 1, source: '制作台', gain: '出线顺滑，猛冲不顿（打滑出线 +15%）', cost: '片薄易热，久顶易过热（热衰减 −8%）', levels: [0, 1, 2], slip: 1.15, heat: 1.45, fade: .08, look: { color: '#d0855e', snd: .86 } },
+ padB: { slot: 'pad', name: '锅巴片', tier: 1, source: '商店', gain: '耐热好，热衰减 −30%', cost: '出线略涩（打滑出线 −8%），只到 偏紧', levels: [1, 2, 3], slip: .92, heat: .7, fade: .045, look: { color: '#7d8c95', snd: 1.05 } },
+ padC: { slot: 'pad', name: '龙鳞片', tier: 2, source: '大鱼掉落', gain: '能锁到 紧 86%，耐热（热衰减 −45%）', cost: '片硬不顺（打滑出线 −20%），最低只到 适中', levels: [2, 3, 4], slip: .8, heat: .55, fade: .03, look: { color: '#3d5566', snd: 1.18 } }
 };
 // 制作台配方：四件进阶配件用鱼获拆出的材料做（韧线纤维做线杯、润滑油做摩擦片、鱼骨/羽毛/软木做钩和漂）。
 const partRecipes = {

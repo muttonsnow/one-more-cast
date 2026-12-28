@@ -291,11 +291,42 @@ const FishTrade=(()=>{
   [100,121,100],[94,119,90],[97,112,115],[91,116,75],[104,125,105],[99,109,120],[107,106,85],
   [115,94,125],[118,97,110],[112,101,80],[110,99,95],[122,91,70],[126,104,130]
  ];
+ // 店主的长期偏好。按地区编号排列，与地图和报价表顺序一致。
+ const orders=[
+  '鲫鱼 草鱼 鲮鱼 攀鲈 罗非鱼 黄鳝 带鱼 大黄鱼',
+  '真鲷 黑鲷 红鲷 新西兰真鲷 红鳍笛鲷 蓝点马鲛',
+  '孔雀鲈 尼罗尖吻鲈 金鲈 花鲈 北美狗鱼 雀鳝 匙吻鲟 墨累鳕',
+  '秋刀鱼 南非沙丁鱼 毛鳞鱼 牙鲆 蓝鳕 北极鳕',
+  '黄鳍金枪鱼 大西洋蓝鳍金枪鱼 南方蓝鳍金枪鱼 鬼头刀 鲸鲨 蝠鲼 象鼻鱼',
+  '胡子鲶 江鳕 多鳍鱼 非洲肺鱼 电鳗 电鲶 红尾鸭嘴 巨型虎鱼 巨骨舌鱼',
+  '青鱼 鲤鱼 鳜鱼 翘嘴鲌 白斑狗鱼 虹鳟 美洲红点鲑',
+  '小丑鱼 七彩神仙 女王神仙鱼 非洲慈鲷 虹银汉鱼 银龙鱼 金色鲤鱼 蓝鳃太阳鱼',
+  '蓝枪鱼 大西洋旗鱼 拿骚石斑鱼 红鳍东方鲀 淡水锯鳐 夏威夷扳机鱼 褐斑扳机鱼 澳洲肺鱼',
+  '弓鳍鱼 尼罗罗非鱼 黄金河虎 老虎斑 鹦嘴鱼 狮子鱼',
+  '大西洋鳕 红鼓鱼 澳洲鲑 格陵兰比目鱼 巴塔哥尼亚齿鱼 北极红点鲑 银鲈 澳洲龙鱼',
+  '大口黑鲈 小口黑鲈 玻璃梭鲈 线鳢 黑鱼 印度鲃 南极冰鱼 南极犬牙鱼',
+  '湄公河巨鲶 红腹食人鲳 苏眉 大魣 黑鳍礁鲨 大西洋大海鲢 大白鲨 格陵兰鲨'
+ ].map(line=>line.split(' '));
+ const preference=new Map(orders.flatMap((names,i)=>names.map(name=>[name,i-1])));
+ const favorite=(id,region=State.E.region)=>preference.get(window.species[id]?.name)===region;
+ const extra=40;
+ // 体价按鱼种自身范围分档。用整数毫克比较边界，不改变画面、格子、遛鱼用的绝对体重。
+ const ranks=['小型','中型','大型','巨物','近纪录'];
+ const factors=[1,1.2,1.8,3,5];
+ function gradeOf(f){
+  const sp=window.species[f.id],mg=x=>Math.round(x*1e6);
+  const span=mg(sp.max)-mg(sp.min),weight=(mg(f.kg)-mg(sp.min))*100;
+  return span<=0?0:weight>=95*span?4:weight>=75*span?3:weight>=50*span?2:weight>=25*span?1:0
+ }
+ function label(f){
+  const i=gradeOf(f);
+  return ranks[i]+(i?' ×'+factors[i]:'')
+ }
  function rate(id,region=State.E.region){
   const sp=window.species[id],i=bids[region+1]?region+1:0;
   const family=sp.reward?2:sp.zone>=6?1:0;
   const local=i>0&&sp.zone===i-1&&!sp.reward;
-  const value=sp.price*(bids[i][family]-(local?7.5:0))/100;
+  const value=sp.price*(bids[i][family]-(local?7.5:0))/100*(favorite(id,region)?1+extra/100:1);
   return sp.reward?Math.round(value):+value.toFixed(2)
  }
  function quote(f,region=State.E.region){
@@ -305,8 +336,8 @@ const FishTrade=(()=>{
   // 旧存档没有加成字段，仅在售价明确匹配旧加成且与普通价不同的情况下恢复。
   const old=sp.legacyRate*f.kg;
   const bonus=f.premium??(f.price===Math.round(old*1.3)&&f.price!==Math.max(1,Math.round(old)));
-  return Math.max(1,Math.round(rate(f.id,region)*(sp.reward?1:f.kg)*(bonus?1.3:1)))
+  return Math.max(1,Math.round(rate(f.id,region)*(sp.reward?1:f.kg)*factors[gradeOf(f)]*(bonus?1.3:1)))
  }
  function total(list,region=State.E.region){return list.reduce((n,f)=>n+quote(f,region),0)}
- return {quote,rate,total}
+ return {quote,rate,total,gradeOf,label,favorite,orders,extra}
 })();

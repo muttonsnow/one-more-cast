@@ -157,7 +157,7 @@
 #trayPop.rig .pop-links{margin-top:8px;padding-top:6px}
 /* 装配台打开时背包面板向上展开：托盘与四槽装配台同屏，面板高度随浮窗内容过渡 */
 #trays{transition:padding-bottom .16s ease-out}
-#overlay.bench #panel{max-height:calc(100% - var(--safe))}
+
 
 /* 背包里当前拿着的钓竿：左上角一粒古金圆点；姜太公之杆浮窗与手竿装配台的换竿条。 */
 #gridTray .piece.held:after{content:"";position:absolute;left:7px;top:7px;width:5px;height:5px;border-radius:50%;background:#e6c88e;box-shadow:0 0 6px #e6c88eaa;pointer-events:none}
@@ -573,7 +573,7 @@
 #trays .trayWrap:has(.aquatic){max-width:max(250px,calc(100cqh - 272px));margin-inline:auto}
 
 /* 一排六件，属性只跟随当前选中的配件。 */
-#overlay.bench #trays .trayWrap{max-width:max(224px,calc((100cqh - 336px)*1.4));margin-inline:auto}
+
 
 #overlay.bench #trays .caseInfo{min-height:0;padding-top:7px}
 #trayPop .shortHead{display:flex;align-items:center;gap:8px;height:40px}
@@ -618,7 +618,7 @@
  #trayPop .chosen :is(.swap,b){font-size:12px}
 }
 @media(max-height:670px){
- #overlay.bench #trays .trayWrap{max-width:max(220px,calc((100cqh - 371px)*1.4))}
+
  #overlay.bench #trays .caseInfo{padding-top:3px}
  #trayPop .rigRange{margin-top:4px}
  #trayPop .rigRange button{height:32px}
@@ -644,3 +644,52 @@
 #panel[data-view=shop] .shopScene{--portrait:min(60cqw,29cqh)}
 #panel .market .cols3 .stock i svg{width:min(12cqw,5.4cqh);height:min(12cqw,5.4cqh)}
 @media(max-height:710px){#panel[data-view=shop] .shopScene{--portrait:23cqh}#panel .market .cols3 .stock i svg{width:25px;height:25px}}
+
+#gridTray .piece.part>svg.ware{width:87%;height:87%}
+#trayPop .rigCardHead .rigIco svg.ware{width:22px;height:22px}
+#trayPop .strip button svg.ware{width:30px;height:30px}
+#toast svg.ware{width:24px;height:24px}
+.shopStory .keeperWords{min-width:0;overflow-wrap:anywhere;line-height:1.35}
+
+#overlay.compact #panel[data-view=bait]{width:min(88%,360px);padding:0 3.5% 18px}
+#panel[data-view=bait] .shoreMark{display:none}
+#overlay.compact #panel[data-view=bait] .bar{height:54px;margin:0}
+#panel[data-view=bait] #menuBody{padding:0;flex:none}
+#panel .baitRail{display:grid;grid-template-columns:36px minmax(0,1fr) 36px;align-items:center;margin:0 -6px}
+#panel .baitArrow{height:62px;justify-content:center;background:none;color:var(--gold)}
+#panel .baitArrow svg{width:24px;height:24px;stroke-width:2.6;filter:drop-shadow(0 2px 2px #02191c)}
+#panel .baitArrow:last-child svg{transform:rotate(180deg)}
+#panel .baitArrow:disabled{opacity:.28}
+#panel .baitRail:has(.baitArrow:first-child:disabled):has(.baitArrow:last-child:disabled) .baitArrow{visibility:hidden}
+#panel .baitChoices{display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x;overscroll-behavior-x:contain;cursor:grab}
+#panel .baitChoices::-webkit-scrollbar{display:none}
+#panel .baitChoice:first-child{margin-left:auto}
+#panel .baitChoice:last-child{margin-right:auto}
+#panel .baitChoice>*{pointer-events:none}
+#panel .baitChoice{flex:0 0 clamp(65px,23%,80px);touch-action:pan-x;white-space:nowrap;flex-direction:column;gap:5px;padding:8px 0;color:var(--ivory);background:none}
+#panel .baitChoice svg{width:36px;height:36px;filter:drop-shadow(0 3px 2px #03181f)}
+#panel .baitChoice b{font-size:14px;font-weight:500}
+#panel .baitChoice:disabled{color:var(--gold);opacity:1;background:radial-gradient(ellipse,#dca55030,transparent 72%)}
+#trays:not(:has(.aquatic)) .caseInfo:has(#trayPop[hidden]){display:none}
+
+/* 帆布包的滚边与皮扣，藤篮的编织边与绑带。 */
+.trayCase[data-material]{--rim:clamp(9px,3cqw,14px);padding:var(--rim);border-radius:12px;background:var(--case-base);box-shadow:0 7px 13px #00131785,0 0 0 2px var(--case-shade),inset 0 1px 1px var(--case-light)}
+.trayCase[data-material] #gridTray{box-shadow:0 0 0 2px var(--case-shade),0 1px 0 2px var(--case-light),inset 0 2px 9px #03181cd9}
+.trayCase[data-material=canvas]{background:repeating-linear-gradient(43deg,transparent 0 2px,#091a1226 2px 3px),linear-gradient(155deg,var(--case-light),var(--case-base) 26%,var(--case-base) 82%,var(--case-shade))}
+.trayCase[data-material=canvas]:before{inset:4px;border:1px dashed var(--case-metal);border-radius:8px;background:none}
+.trayCase[data-material] .brass{inset:auto;position:absolute;width:calc(var(--rim)*1.55);height:calc(var(--rim)*1.4);border-radius:3px;background:linear-gradient(90deg,var(--case-trim),var(--case-edge) 40%,var(--case-trim));box-shadow:0 1px 2px #09160db3,inset 0 0 0 1px var(--case-shade)}
+.trayCase[data-material] .brass:before{content:"";position:absolute;inset:24% 13%;border:2px solid var(--case-metal);box-shadow:0 1px 1px #442c16;border-radius:2px}
+.trayCase[data-material] .brass:is(.tl,.bl){left:11%}
+.trayCase[data-material] .brass:is(.tr,.br){right:11%}
+.trayCase[data-material] .brass:is(.tl,.tr){top:-4px}
+.trayCase[data-material] .brass:is(.bl,.br){bottom:-4px}
+.trayCase[data-material] .brass:is(.bl,.br):before{inset:34% 37%;border:none;background:var(--case-metal);border-radius:50%}
+.trayCase[data-material=wicker]{background:repeating-linear-gradient(112deg,transparent 0 6px,#502d1755 6px 7px),repeating-linear-gradient(23deg,var(--case-base) 0 2px,var(--case-edge) 2px 4px,var(--case-light) 4px 6px,var(--case-shade) 6px 7px);border-radius:16px}
+.trayCase[data-material=wicker]:before{inset:2px;border:2px solid var(--case-metal);box-shadow:0 1px 0 var(--case-shade);border-radius:14px;background:none}
+.trayCase[data-material=wicker] .brass{background:repeating-linear-gradient(85deg,var(--case-trim) 0 3px,var(--case-shade) 3px 4px);width:12px}
+.trayCase[data-material=wicker] .brass:before{inset:33% 31%;border:none;border-radius:50%;background:var(--case-metal)}
+@media(max-height:670px){
+ #overlay:not(.compact) #panel[data-view=bag]{height:calc(100% - var(--safe) - var(--foot));max-height:calc(100% - var(--safe) - var(--foot))}
+ #panel[data-view=bag] #trays .caseTools{min-height:36px}
+ #panel[data-view=bag] .caseTools>button{min-height:36px}
+}

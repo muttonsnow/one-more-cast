@@ -1,53 +1,69 @@
+// 主页实物与格子外框共用款式。新款注册在对应类别，存档只保存款式名。
+const carryLooks={
+ bag:{moss:{material:'canvas',base:'#4b694e',light:'#93a66a',shade:'#304140',trim:'#ba6c36',edge:'#e2a354',metal:'#ffda8d'}},
+ basket:{reed:{material:'wicker',base:'#cd843e',light:'#ffca75',shade:'#754221',trim:'#91441c',edge:'#edaf57',metal:'#ffd68b'}}
+};
+function carryStyle(kind){
+ const key=State.P.carry?.[kind],options=carryLooks[kind];
+ return Object.hasOwn(options,key)?options[key]:options[kind==='bag'?'moss':'reed']
+}
+function styleTray(el,kind){
+ const look=carryStyle(kind);
+ el.dataset.material=look.material;
+ for(const name of ['base','light','shade','trim','edge','metal'])el.style.setProperty('--case-'+name,look[name])
+}
 const art=(()=>{
 let c,deck,deckKey='';
 function poly(fill,...p){c.fillStyle=fill;c.beginPath();c.moveTo(p[0],p[1]);for(let j=2;j<p.length;j+=2)c.lineTo(p[j],p[j+1]);c.closePath();c.fill()}
 function line(col,w,...p){c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(p[0],p[1]);for(let j=2;j<p.length;j+=2)c.lineTo(p[j],p[j+1]);c.stroke()}
 function oval(x,y,a,b,col,edge,width=1,r=0){c.beginPath();c.ellipse(x,y,a,b,r,0,TAU);if(col){c.fillStyle=col;c.fill()}if(edge){c.lineWidth=width;c.strokeStyle=edge;c.stroke()}}
 function bag(){
+ const skin=carryStyle('bag');
  c.save();c.translate(62,-3);c.rotate(-.095);
  oval(0,34,54,11,'#3a23167a');
  line('#482e24',8,-13,-38,-10,-49,9,-49,13,-38);line('#bc8a4e',3,-13,-40,-10,-51,9,-51,13,-40);
- poly('#304140',-36,-21,-31,-37,-17,-45,21,-44,34,-33,41,24,32,37,-32,36,-41,23);
+ poly(skin.shade,-36,-21,-31,-37,-17,-45,21,-44,34,-33,41,24,32,37,-32,36,-41,23);
  poly('#88704a',-43,-16,-29,-19,-28,24,-41,26,-47,20,-47,-10);
  poly('#556345',-40,-10,-30,-13,-31,21,-42,24,-45,12);
  poly('#d48b48',-43,-23,-35,-30,-29,-28,-29,-5,-44,-4);
  line('#fff2ca',3,-42,-9,-47,-36);oval(-47,-35,4,9,'#d34429');
  poly('#7c9a69',-30,-32,-12,-42,25,-37,34,-23,37,26,30,33,-28,32,-35,22);
- poly('#4b694e',-29,-21,28,-20,32,25,23,32,-26,30,-33,15);
+ poly(skin.base,-29,-21,28,-20,32,25,23,32,-26,30,-33,15);
  poly('#39503f',29,-29,38,-13,40,25,27,32,22,0);
- poly('#93a66a',-35,-30,-21,-41,15,-43,29,-38,31,-23,22,-12,-23,-11,-33,-17);
+ poly(skin.light,-35,-30,-21,-41,15,-43,29,-38,31,-23,22,-12,-23,-11,-33,-17);
  poly('#b9be7e',-35,-30,-21,-41,15,-43,29,-38,-4,-34);
  poly('#79905d',-35,-30,2,-22,29,-38,31,-23,22,-12,-23,-11,-33,-17);
  line('#f7db93',1.5,-32,-19,-26,-14,22,-15,28,-21);
- poly('#ba6c36',-26,7,-17,-1,17,-1,23,3,24,24,16,29,-18,28,-25,25);
- poly('#e2a354',-26,6,-19,-1,17,-1,23,4,15,11,-21,12);
+ poly(skin.trim,-26,7,-17,-1,17,-1,23,3,24,24,16,29,-18,28,-25,25);
+ poly(skin.edge,-26,6,-19,-1,17,-1,23,4,15,11,-21,12);
  poly('#754321',-26,6,-18,13,22,9,16,13,-21,16);
  for(let i of [-20,16]){
  poly('#744125',i-4,-39,i+4,-40,i+6,-4,i+1,0,i-3,-3);poly('#ca8743',i-3,-39,i+2,-40,i+4,-7,i-1,-6);
- c.strokeStyle='#ffda8d';c.lineWidth=2;c.strokeRect(i-4,-19,9,9)}
+ c.strokeStyle=skin.metal;c.lineWidth=2;c.strokeRect(i-4,-19,9,9)}
  poly('#ffe6a2',-8,-29,0,-35,9,-29,1,-22);poly('#395840',-5,-29,0,-33,5,-29,0,-26);
  line('#f5cf7d',3,-6,9,4,9);c.restore()
 }
 function basket(){
+ const skin=carryStyle('basket');
  c.save();c.translate(334,0);c.rotate(.09);oval(0,32,54,12,'#3824196f');
  line('#523521',6,-43,-14,-40,-35,-25,-49,0,-53,25,-50,40,-36,43,-14);
  line('#f3ba6b',3,-43,-14,-40,-35,-25,-49,0,-53,25,-50,40,-36,43,-14);
- poly('#754221',-46,-14,46,-14,34,30,22,37,-22,37,-34,30);
+ poly(skin.shade,-46,-14,46,-14,34,30,22,37,-22,37,-34,30);
  for(let j=0;j<6;j++){let y=-14+j*7.5,w=46-j*2;
  for(let i=0;i<12;i++){let a=i/6-1,b=(i+1)/6-1;
  let yy=y+12*(1-a*a),zz=y+12*(1-b*b);
- poly([['#cd843e','#edaf57'],['#e4a250','#ffca75'],['#b46a33','#d58e45']][i<2||i>8?2:i<6?1:0][(i+j)%2],a*w,yy,b*w,zz,b*(w-2),zz+6.9,a*(w-2),yy+6.9)}}
- oval(0,-14,47,19,'#815234','#583c27',1);oval(0,-16,45,17,'#173d3d','#ffd68b',5);
+ poly([[skin.base,skin.edge],['#e4a250',skin.light],['#b46a33','#d58e45']][i<2||i>8?2:i<6?1:0][(i+j)%2],a*w,yy,b*w,zz,b*(w-2),zz+6.9,a*(w-2),yy+6.9)}}
+ oval(0,-14,47,19,'#815234','#583c27',1);oval(0,-16,45,17,'#173d3d',skin.metal,5);
  oval(0,-13,40,11,'#306868');oval(0,-16,41.5,14,null,'#87522c',2);
  for(let i=0;i<22;i++){let a=i*TAU/22;line('#ad692d',2,Math.cos(a)*43,-16+Math.sin(a)*15,Math.cos(a)*48,-16+Math.sin(a)*20)}
  line('#fff4ba',1,-26,-15,-16,-15);line('#a4ded2',1,8,-11,24,-11);
  line('#734224',3,-42,1,-21,11,11,13,41,2);line('#ffe08d',2,-42,-1,-21,9,11,11,41,0);
- poly('#91441c',-6,10,6,10,5,24,0,27,-5,23);oval(0,16,2.5,2.5,'#ffde74');c.restore();
+ poly(skin.trim,-6,10,6,10,5,24,0,27,-5,23);oval(0,16,2.5,2.5,'#ffde74');c.restore();
 }
 // 木台按昼夜档位缓存：夜里把木台整体压暗，只在重建缓存时算一次，不逐帧套滤镜。
 function pier(w,h,ratio,n){
  n=n||0;
- let key=[w,h,ratio,n.toFixed(3)].join('-');if(deckKey!==key){
+ let key=[w,h,ratio,n.toFixed(3),State.P.carry?.bag,State.P.carry?.basket].join('-');if(deckKey!==key){
  deckKey=key;const cv=document.createElement('canvas');deck=cv;cv.width=Math.round(w*ratio);cv.height=Math.ceil(h*.245*ratio);
  cv.addEventListener('contextlost',()=>{if(deck===cv){deck=null;deckKey=''}});
  let prev=c;c=cv.getContext('2d');c.scale(ratio,ratio);c.translate(0,cv.height/ratio);
@@ -325,6 +341,15 @@ function drawPole(w,h,z,tx,ty,load,side,pose,s,hand,mask=rodNow().reel?currentMa
   oval(0,0,1.6,1.45,'#ffe0a1','#803822',.7);
   c.restore();
  }else{
+  // 给店里买到的竿嵌上相同的虾尾、月牙或深海眼。
+  const mark=poleMarks[gear.key];
+  if(mark){
+   const p=point(.27),u=p.r/8;
+   c.save();c.translate(p.x,p.y);c.rotate(Math.atan2(p.ny,p.nx));c.scale(u,u);
+   poly('#142832',0,-16,10,-6,10,6,0,16,-10,6,-10,-6);
+   line(mark[0],1.4,0,-16,10,-6,10,6,0,16,-10,6,-10,-6,0,-16);
+   c.fillStyle=mark[0];c.fill(mark[2]??=new Path2D(mark[1]),'evenodd');c.restore()
+  }
   // Thread the line through the eyes on the water side.
   const eyes=[.14,.41,.65,.84,.985].map(point);
   c.beginPath();c.moveTo(bx+z*(spoolX*Math.cos(angle)-spoolY*Math.sin(angle)),by+z*(spoolY*Math.cos(angle)+spoolX*Math.sin(angle)));

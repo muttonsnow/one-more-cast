@@ -9,10 +9,10 @@ const shopGoods=[
  ['玉米粉 × 4','制作玉米饵。',4,'mat','玉米粉',4],
  ['虾粉 × 4','制作鲜虾饵。',8,'mat','虾粉',4],
  ['秘制香料 × 2','一碗可多做 4 份饵。',10,'mat','秘制香料',2],
- ['巴尔杉中尾漂','通用款配件：提竿窗口 +0.18 秒，轻口时咬钩率 −1%。',45,'part','floatB'],
- ['中号韧钩','通用款配件：提竿绿区宽 12%，补竿更从容。',40,'part','hookB'],
- ['韧线中杯','通用款配件：余线 +2 米，断线阈值 +10%。',45,'part','spoolB'],
- ['石墨中片','通用款配件：耐热好，热衰减 −30%。',40,'part','padB']
+ ['半颗橘子','通用款配件：提竿窗口 +0.18 秒，轻口时咬钩率 −1%。',45,'part','floatB'],
+ ['弯月钩','通用款配件：提竿绿区宽 12%，补竿更从容。',40,'part','hookB'],
+ ['潮汐罐','通用款配件：余线 +2 米，断线阈值 +10%。',45,'part','spoolB'],
+ ['锅巴片','通用款配件：耐热好，热衰减 −30%。',40,'part','padB']
 ];
 
 
@@ -46,7 +46,7 @@ function goodsArt(i){
  if(type==='rod')return rodIcon(k);
  if(type==='kit')return gearIcon(k.slice(0,-1),+k.at(-1));
  if(type==='bait')return baitIcon(k);
- if(type==='part')return wareArt(7+partSlots.findIndex(s=>s.key===parts[k].slot));
+ if(type==='part')return spareArt(parts[k]);
  return wareArt(i)
 }
 function rackNav(selected){
@@ -59,7 +59,7 @@ function button(action,label,cls='btn',arg='',off=false,aria=''){
 }
 function row(title,desc,actions='',pic=''){return `<div class="row">${pic?'<span class="menu-pic">'+pic+'</span>':''}<div><strong>${title}</strong>${desc?'<small>'+desc+'</small>':''}</div>${actions}</div>`}
 function tile(act,ico,title){return button(act,icon(ico)+`<b>${title}</b>`,'tile','',false,title)}
-const matIcon=m=>icon({'麦粉':'flour','玉米粉':'corn','虾粉':'shrimp','秘制香料':'spice','韧线纤维':'line','润滑油':'oil','鱼骨':'bone','羽毛':'feather','软木':'cork'}[m]||'gear');
+const matIcon=m=>['麦粉','玉米粉','虾粉','秘制香料'].includes(m)?wareArt(3+['麦粉','玉米粉','虾粉','秘制香料'].indexOf(m)):icon({'麦粉':'flour','玉米粉':'corn','虾粉':'shrimp','秘制香料':'spice','韧线纤维':'line','润滑油':'oil','鱼骨':'bone','羽毛':'feather','软木':'cork'}[m]||'gear');
 const matShort=m=>({'秘制香料':'香料','韧线纤维':'韧线'}[m]||m);
 function material(m,n){return `<span class="item-pill" aria-label="${m} × ${n}">${matIcon(m)}${matShort(m)} <b>${n}</b></span>`}
 function smallFish(id,tier,kg){
@@ -91,7 +91,7 @@ function perkBody(i){
  return `<span class="menu-pic">${perkSymbol(i)}</span><span><strong>${traits[i][0]}</strong><small>${effect}</small></span>`
 }
 function mapWeather(){return icon(State.E.weather==='晴'?'sun':State.E.weather==='多云'?'cloud':State.E.season==='冬'?'snow':'rain')}
-function shopSymbol(i){const g=shopGoods[i];return g[3]==='bait'?baitIcon(g[4]):g[3]==='part'?icon(slotMeta(parts[g[4]].slot).icon):matIcon(g[4])}
+function shopSymbol(i){const g=shopGoods[i];return g[3]==='bait'?baitIcon(g[4]):g[3]==='part'?spareArt(parts[g[4]]):matIcon(g[4])}
 
 // 每种页面返回 {title, html, coins?, back?}；未知页面返回 null，由路由层关闭菜单。
 // state 携带菜单层的临时数据：{mix: 制饵进度, offers: 强化候选}。
@@ -124,9 +124,9 @@ function chartIds(region){
 const planeMark='<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" stroke="none"><path d="M2 4.5h2l3.4 5 4.1-.3L7 1h3l7.1 8 4 .5q3 2.5 0 5l-4 .5-7.1 8H7l4.5-8.2-4.1-.3-3.4 5H2L3.6 12Z"/></svg>';
 const fareNumber=n=>n.toLocaleString('en-US');
 function routeStrip(trip){
- const end=a=>'<div><b>'+a.site+'</b><small>'+a.code+' · '+a.city+'</small></div>';
+ const end=a=>'<div><b>'+a.site+'</b></div>';
  return '<div class="airRoute">'+end(trip.origin)+'<div class="skyLeg"><div>'+planeMark+'</div><small>'+
-  (trip.transfer?'厦门中转':trip.to===-1?'返程':'单程')+'</small></div>'+end(trip.dest)+'</div>'
+  (trip.transfer?'旧日湖中转':trip.to===-1?'返程':'单程')+'</small></div>'+end(trip.dest)+'</div>'
 }
 function boardingPass(trip){
  const {origin,dest,fare,coins,after,reserve,missing,short,transfer}=trip;
@@ -160,7 +160,7 @@ function airHeader(trip){
 function waterPicker(current,book,warp=false){
  const zone=waters[current],act=book?'browse':warp?'warp':'zone';
  function cell(i){
-  const v=waters[i],site=v?.site||'旧日湖',name=v?.name||'厦门',here=State.E.region===i;
+  const v=waters[i],site=v?.site||'旧日湖',name=v?.type||'故乡',here=State.E.region===i;
   const trip=book||warp||here?null:Travel.quote(State.E.region,i,State.P.coins);
   const price=trip?'<b class="flightCost'+(trip.short?' low':'')+'">'+planeMark+fareNumber(trip.fare)+'</b>':'';
   const count=book?chartIds(i).filter(id=>State.P.records[id]).length:0;
@@ -168,7 +168,7 @@ function waterPicker(current,book,warp=false){
   const home=!book&&i===-1;
   const location=here?'<i>'+icon('pin')+(book?'':'当前')+'</i>':'';
   const mark=book&&i===current?'<em>'+icon('check')+'</em>':'';
-  const sub=home?'<small>厦门</small>':tally;
+  const sub=tally;
   const label=(warp&&!here?'免费传送到':'')+site+'，'+name+(here?'，当前地图':'')+
     (trip?'，机票 '+trip.fare+' 币':'')+(book?'，已收集 '+count+' 种':'');
   return `<button class="inlet${home?' homePort':''}" data-act="${act}" data-v="${i}" aria-pressed="${i===current}" aria-label="${label}">
@@ -181,7 +181,7 @@ function waterPicker(current,book,warp=false){
  const old=cell(-1);
  if(book){
   const hero='<div class="chartView"><canvas width="640" height="248" data-chart="'+current+'" aria-hidden="true"></canvas><div>'+
-   '<strong>'+(zone?zone.site:'旧日湖')+'</strong><small>'+(zone?zone.name:'厦门')+'</small></div></div>';
+   '<strong>'+(zone?zone.site:'旧日湖')+'</strong><small>'+(zone?zone.type:'故乡')+'</small></div></div>';
   const prev=current===-1?waters.length-1:current-1,next=current>=waters.length-1?-1:current+1;
   return '<div class="fieldHead"><details><summary>'+hero+icon('down')+'</summary><div class="chartList">'+groups+
    '<section class="chartCoast"><h3>'+icon('rewind')+'故乡</h3>'+old+'</section></div></details>'+
@@ -224,14 +224,17 @@ function pageView(kind,arg,state){
  html='<div id="trays"></div>';break;
  case 'shop':
  title=localShop().name;html=marketView(state.selected);break;
- case 'bait':
- title='挂饵';back='bag';
- baitNames.forEach((name,i)=>{
- const on=State.P.bait===i;
- const fans=fishPool().filter(id=>likesBait(species[id],i)).slice(0,3).map(id=>smallFish(id)).join('');
- html+=button('equip',baitIcon(i)+'<b>'+name+'</b><small>'+(i?'×'+State.P.stock[i]:'∞')+'</small><span class="bait-fans">'+fans+'</span>'+icon(on?'check':'hook'),'option baitPick',i,on||i&&!State.P.stock[i],(on?'已装备':'挂钩')+name)
- });
- html+='<div class="shade">'+icon('warn')+' 活饵被查将没收钓具、活饵 '+cash('−55')+'</div><div class="columns">'+button('craft',icon('bowl')+' 制饵','sub')+button('shop',icon('store')+' 补货')+'</div>';break;
+ case 'bait':{
+  title='换饵';back=arg?.quick?'':'bag';
+  const options=baitNames.flatMap((name,i)=>{
+   const on=State.P.bait===i;
+   if(i&&!on&&!State.P.stock[i])return [];
+   return [button('equip',baitIcon(i)+'<b>'+name+'</b>','baitChoice',i,on,(on?'已挂':'换成')+name)]
+  });
+  const arrow=dir=>'<button type="button" class="baitArrow" aria-label="向'+dir+'浏览鱼饵">'+icon('back')+'</button>';
+  html='<div class="baitRail">'+arrow('左')+'<div class="baitChoices">'+options.join('')+'</div>'+arrow('右')+'</div>';
+  break
+ }
  case 'book':
  title='图鉴';coins=false;html=bookContent(region);break;
  case 'traits':
@@ -242,7 +245,7 @@ function pageView(kind,arg,state){
  title='选择强化';coins=false;
  html=state.offers.map(i=>button('pick',perkBody(i)+icon('plus'),'choice perk',i,false,i===3&&waters[State.E.region]?'黄金水色，稀有及以上鱼种权重乘六':traits[i].join('，'))).join('');break;
  case 'basket':
- title='鱼篮 · '+localShop().keeper;html='<div id="trays"></div>';break;
+ title='鱼篮';html='<div id="trays"></div>';break;
  case 'split':{
  const f=State.P.basket[arg],sp=species[f.id];title='拆解';back='basket';coins=false;
  html='<div class="splitCatch">'+smallFish(f.id,bodyTier(f),f.kg)+'<strong>'+sp.name+'</strong><small>'+f.kg.toFixed(2)+' kg</small></div>'+
@@ -279,7 +282,7 @@ function gameGuide(){
  ['leftRight','控竿','跟着竿尖的箭头左右拖，亮绿时稳住。顶部轨道可在设置里关闭。','← →'],
  ['reel','收放线','沿线轮顺时针收线，逆时针放线。鱼蓄力时先停，猛冲时放线。鱼不再挣扎后持续收线。','D / A'],
  ['gear','装配','点背包里的手竿换配件。断线或断钩只损失对应配件。点摩擦片调卸力。'],
- ['pin','出行','跨区需买单程票，返程同价。外区之间经厦门中转。记得留足回程票钱。'],
+ ['pin','出行','跨区需买单程票，返程同价。外区之间经旧日湖中转。记得留足回程票钱。'],
  ['fish','鱼获','在鱼篮里出售或拆解。每收下 3 条鱼可选一次强化，换钓点后重置。']
  ];
  return '<div class="logbook">'+rows.map(([s,title,tip,key])=>'<details><summary>'+icon(s)+title+(key?'<kbd>'+key+'</kbd>':'')+icon('down')+'</summary><p>'+tip+'</p></details>').join('')+
@@ -288,6 +291,16 @@ function gameGuide(){
 }
 
 // 货架实物。与背包相同的几种配色，单独画出线杯、垫片和原料。
+// 背包、装配栏和店铺使用同一幅散件图，按实际型号匹配涂装。
+function spareArt(p){
+ const l=p.look;
+ const model=p===parts[p.slot+'A']?1:p===parts[p.slot+'B']?2:p===parts[p.slot+'C']?3:0;
+ let svg=wareArt({float:7,hook:8,spool:9,pad:10}[p.slot]);
+ if(p.slot==='float')return svg.replace('#ffc454',['#90572f','#62c5dc','#ffc454','#b7f56a'][model]).replaceAll('#fc6a32',l.c1).replaceAll('#f8753f',l.c1).replaceAll('#fff5c9',l.c2).replace('stroke-width="5"','stroke-width="'+(l.tailW*2.4)+'"');
+ if(p.slot==='hook')return svg.replace('#f49045',['#ab8052','#64baba','#f49045','#d0523f'][model]).replace('stroke-width="8"','stroke-width="'+(l.wire*4.7)+'"');
+ if(p.slot==='spool')return svg.replaceAll('#ffdf8c',l.line).replaceAll('#db9d49',l.coil).replace('#8bb5a5',['#7e999c','#8bc2c1','#c4a775','#587395'][model]);
+ return svg.replace('#546777',l.color).replace('20 2',['10 4','5 3','20 2','3 1'][model])
+}
 function wareArt(i){
  const pic=(body,deg=0)=>'<svg class="ware" viewBox="0 0 80 80" aria-hidden="true"><g transform="rotate('+deg+' 40 40)">'+body+'</g></svg>';
  if(i<=2)return shopSymbol(i);
@@ -345,7 +358,7 @@ function workbench(){
   const p=parts[id],r=partRecipes[id],own=ownsPart(id),ok=r.mats.every(([m,n])=>State.P.bag[m]>=n);
   const supply=r.mats.map(([m,n])=>'<span class="'+(State.P.bag[m]<n?'missing':'')+'">'+matIcon(m)+matShort(m)+' '+State.P.bag[m]+'/'+n+'</span>').join('');
   const hint=['提竿 +0.35 秒 · 咬钩率 −4%','咬钩率 +9% · 承重 3 kg','收线 +12% · 余线 −3 米 · 强度 −15%','出线 +15% · 易过热'][i];
-  return '<div class="buildSlot">'+wareArt(i+7)+'<div><strong>'+p.name+'</strong><p>'+hint+'</p><div class="needs">'+supply+'</div></div>'+button('build',own?icon('check'):'制作','btn',id,own||!ok,own?'已拥有':'制作'+p.name)+'</div>'
+  return '<div class="buildSlot">'+spareArt(p)+'<div><strong>'+p.name+'</strong><p>'+hint+'</p><div class="needs">'+supply+'</div></div>'+button('build',own?icon('check'):'制作','btn',id,own||!ok,own?'已拥有':'制作'+p.name)+'</div>'
  }).join('')
 }
 function craftHTML(mix,bench){

@@ -78,6 +78,47 @@ function shopPortrait(shop){
    <svg viewBox="${col*side} ${row*side} ${side} ${side}" preserveAspectRatio="none" aria-hidden="true">${faceArt(id)}${shopDetails(id)}</svg>
   </span>${motes}</span>`
 }
+// 每家店各自轮换闲聊和消息，翻商品页不会重新抽取。
+const shopChats=new Map();
+function keeperLine(shop,advance=false){
+ const r=State.E.region,stock=FishTrade.orders[r+1],bonus=FishTrade.extra;
+ let chat=shopChats.get(shop);
+ if(!chat){
+  chat={step:Math.random()<.3?1:0,fish:Math.floor(Math.random()*stock.length),tip:Math.floor(Math.random()*8)};
+  shopChats.set(shop,chat)
+ }else if(advance)chat.step++;
+ const n=chat.step;
+ if(n%2===0)return shop.lines[(n/2+Math.floor(n/6))%shop.lines.length];
+ const turn=Math.floor(n/2);
+ if(turn%3===0){
+  const name=stock[(chat.fish+turn/3)%stock.length];
+  const f=species.find(f=>f.name===name);
+  return f.reward?name+'放回水里，我多奖'+bonus+'%。':
+   ['灶上缺','今儿收','灯塔那头要','船上缺','午饭就等','伙计们馋','帮我找','捎条','醒了想吃','码头要','今晚缺','给我留','炉子上缺'][r+1]+name+'，多给你'+bonus+'%。'
+ }
+ const bag=State.P.basket.filter(f=>!f.trial);
+ if(turn%3===2&&bag.length){
+  const f=bag[Math.floor(turn/3)%bag.length],sp=species[f.id];
+  const item=sp.name+'（'+f.kg+'kg）';
+  const here=FishTrade.quote(f,r),dest=FishTrade.orders.findIndex(row=>row.includes(sp.name))-1;
+  const best=FishTrade.quote(f,dest);
+  if(best>here)return item+'，'+(dest<0?'旧日湖':waters[dest].site)+(sp.reward?'放流奖':'出')+best+'币。';
+  return item+'，我这儿'+(sp.reward?'放流奖':'给')+here+'币。'
+ }
+ const pool=fishPool(),local=species[pool[Math.floor(turn/3)%pool.length]];
+ const tips=[
+ '同种鱼，中型算1.2倍，大型算1.8倍。',
+ '巨物给三倍，快摸到同种上限就给五倍。',
+ '漂轻轻一抖先别提，等水花起来。',
+ '线绷红了，逆时针松点，别跟鱼硬拽。',
+ '鱼回头了，顺时针摇轮，趁机收线。',
+ '活饵招鱼，也招巡查。小心了。',
+ '买机票前，记得留一份回程钱。',
+ '摩擦片热了，放点线，让它缓缓。'
+ ];
+ if(turn%3===2)return local.name+'爱吃'+baitNames[local.bait]+'，带点去。';
+ return tips[(chat.tip+Math.floor(turn/3))%tips.length]
+}
 function shopSign(shop){
  const site=Travel.airport(State.E.region).site;
  return `<button class="shopScene" data-act="talk" style="--room:${shop.portrait%4*100/3}% ${Math.floor(shop.portrait/4)*100/3}%" aria-label="和${shop.keeper}交谈">
@@ -85,16 +126,14 @@ function shopSign(shop){
    <span class="storeSite">${icon('pin')}${site}</span>
    <strong class="shopName">${shop.name}</strong>
    <span class="merchantName">${shop.keeper}<svg viewBox="0 0 24 20" aria-hidden="true"><path fill="currentColor" d="M2 1h20v14H9l-5 4v-4H2Z"/><path stroke="#14323d" stroke-width="2.5" d="M6 8h2m3 0h2m3 0h2"/></svg></span>
-   <span class="keeperWords" aria-live="polite">${shop.lines[0]}</span>
+   <span class="keeperWords" aria-live="polite">${keeperLine(shop)}</span>
   </span></button>`
 }
 function keeperTalk(purchase=false){
  const head=$('panel').querySelector('.shopScene');
  if(!head||page!=='shop')return;
  const shop=localShop();
- let n=Number(head.dataset.line||0);
- if(!purchase)head.dataset.line=n=(n+1)%shop.lines.length;
- head.querySelector('.keeperWords').textContent=purchase?shop.thanks:shop.lines[n];
+ head.querySelector('.keeperWords').textContent=purchase?shop.thanks:keeperLine(shop,true);
  // 单次说话，快速再点从新的台词开始。浏览商品不会重建头像。
  for(const node of head.querySelectorAll('.portVoice,.portLamp,.keeperWords')){
   for(const animation of node.getAnimations?.()||[])if(animation.animationName?.startsWith('portSay')){animation.currentTime=0;animation.play()}

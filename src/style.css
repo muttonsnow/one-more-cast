@@ -348,3 +348,19 @@ button.choice.perk{clip-path:var(--cut);background:linear-gradient(100deg,#29605
  #tip.intro:after,#tipFree{animation:none;transform:translate(-50%,-50%)}
  #rigHint,#tip.intro,#tip.watch,#hud[data-phase=waiting] #location{animation-timing-function:steps(1,end)}
 }
+
+/* 共用线轮的轴心和直径，保留手机上的触摸面积。 */
+#hud{--reel-size:min(37cqw,21cqh)}
+#wheel{width:var(--reel-size)}
+.wheelTools{position:absolute;bottom:calc(29cqh + var(--reel-size)/2 + 6px);right:calc(4.5% + var(--reel-size)/2);transform:translateX(50%);display:flex;align-items:center;gap:clamp(9px,3cqw,16px);z-index:3}
+#deck .wheelTools #hudDrag,#deck #hudBait{position:relative;left:auto;bottom:auto;width:clamp(44px,11.2cqw,50px);height:clamp(44px,11.2cqw,50px);border-radius:50%;border:1px solid #ffe4ac9c;justify-content:center;background:radial-gradient(circle at 50% 30%,#143b40,#03212bdd 72%);box-shadow:0 3px 8px #01171a70}
+#deck .wheelTools #hudDrag[data-heat=warm]{border-color:#e0b25e;box-shadow:0 0 10px #e0b25e66}
+#deck .wheelTools #hudDrag[data-heat=hot]{border-color:#e2704a;box-shadow:0 0 12px #e2704a99}
+#hudBait>svg{width:62%;height:62%;filter:drop-shadow(0 2px 1px #03171c)}
+#hudBait small{position:absolute;bottom:-3px;right:-2px;background:#07252c;color:#ffe2a3;padding:0 4px;border-radius:8px;font:700 11px/15px system-ui}
+#hudBait:disabled{opacity:.8;pointer-events:none}
+#hud[data-phase=ready] .wheelTools{bottom:16cqh;right:50%;gap:14cqw}
+#hud[data-rod=bamboo] .wheelTools{right:calc(4.5% + var(--reel-size)/2)}
+#hud:not([data-phase=ready]):not([data-phase=waiting]):not([data-phase=approach]):not([data-phase=fight]) .wheelTools{display:none}
+#hud[data-phase=waiting] #tip.watch{top:55%}
+#landed .values b{letter-spacing:0;white-space:nowrap}

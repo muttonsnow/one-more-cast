@@ -11,7 +11,7 @@ function act(a,v){
  case 'sound':audio.init();audio.set(!audio.on);State.P.muted=!audio.on;State.save();sync();if(page==='settings')openPage('settings');return;
  case 'stamina':State.P.showStamina=State.P.showStamina===false;State.save();openPage('settings');sync();return;
  case 'drag':{
- // 钓鱼界面底部正中的摩擦片图标：只在当前摩擦片能覆盖的档位里换下一档，立即存档并刷新图标。
+ // 钓鱼界面线轮旁的摩擦片图标：只在当前摩擦片能覆盖的档位里换下一档，立即存档并刷新图标。
  if(!rodNow().reel)return;
  const i=nextDragIndex();
  State.P.drag=i;State.save();audio.play('tick',gearSound());dragHUD();
@@ -61,7 +61,7 @@ function act(a,v){
   }else if(kind==='part'){
    if(ownsPart(key))return;
    State.P.parts=State.P.parts||[];State.P.parts.push(key);
-   receipt=icon(slotMeta(parts[key].slot).icon)+' '+name
+   receipt=spareArt(parts[key])+' '+name
   }else{
    const bag=kind==='bait'?State.P.stock:State.P.bag;
    bag[key]+=amount;receipt=shopSymbol(i)+' +'+amount
@@ -75,8 +75,11 @@ function act(a,v){
  const r=partRecipes[v],p=parts[v];if(!r||!p||ownsPart(v)||!r.mats.every(([m,n])=>State.P.bag[m]>=n))return;
  for(const [m,n] of r.mats)State.P.bag[m]-=n;
  State.P.parts=State.P.parts||[];State.P.parts.push(v);State.save();openPage('craft');sync();
- toast(icon(slotMeta(p.slot).icon)+' 做好 '+p.name+'，已放回背包');return}
- case 'equip':if(!i||State.P.stock[i]){State.P.bait=i;State.save();closePage();toast(baitIcon(i)+icon('check'))}return;
+ toast(spareArt(p)+' 做好 '+p.name+'，已放回背包');return}
+ case 'quickBait':if(['ready','waiting'].includes(current()))openPage('bait',{quick:true});return;
+ case 'equip':if(!i||State.P.stock[i]){
+  if(current()==='waiting'&&page==='bait'&&pageArg?.quick)Rules.releaseLine();
+  State.P.bait=i;State.save();closePage();toast(baitIcon(i)+icon('check'))}return;
  case 'pick':if(page==='offer'&&offers.includes(i)&&!has(i)){State.E.perks.push(i);page='';closePage();toast(icon('spark')+' '+traits[i][0])}return;
  case 'sell':case 'sellAll':{
  const fish=State.P.basket;

@@ -10,7 +10,7 @@ function storageItems(fish,slots){
  if(fish)State.P.basket.forEach((f,i)=>{
   const tier=bodyTier(f),sp=species[f.id];
   const w=(2+tier)*CELL,h=(tier===2||tier===1&&![2,5,6].includes(f.id)&&!(sp.depth<52)?2:1)*CELL;
-  items.push({owner:f,key:'slot',w,h,name:bodyLabel(f)+sp.name,type:'catch r'+sp.rarity,i,
+  items.push({owner:f,key:'slot',w,h,name:FishTrade.label(f)+" "+sp.name,type:'catch r'+sp.rarity,i,
    art:'<canvas aria-hidden="true"></canvas>'})
  });
  else{
@@ -24,7 +24,7 @@ function storageItems(fish,slots){
   });
   for(let [m,n] of Object.entries(State.P.bag))if(n)add(m,1,m,matIcon(m),'supply',n);
   for(const id of State.P.parts||[]){
-   const p=parts[id];if(p)add(id,1,p.name,icon(slotMeta(p.slot).icon),'part '+p.slot)
+   const p=parts[id];if(p)add(id,1,p.name,spareArt(p),'part '+p.slot)
   }
  }
  return items
@@ -95,8 +95,7 @@ function mountStorage(fish){
  const resting=fish?
    (basket.length?`<span class="caseWeight">${icon('weight')}${weight.toFixed(2)} kg</span>
     ${sellable.length?`<button class="popAct hot" data-act="sellAll" aria-label="${sellLabel}，共 ${total} 币">${sellLabel} ${cash(total)}</button>`:'<span>试钓鱼可拆解</span>'}`:''):
-   `<button data-op="currentRod" aria-label="查看当前钓竿">${icon(rodNow().reel?'rod':'bamboo')}${rodNow().reel?rodModels[lastHandKey()].name:'姜太公之杆'}</button>
-    <button data-act="bait" data-v="" aria-label="更换鱼饵">${baitIcon(State.P.bait)}${baitNames[State.P.bait]}${icon('arrow')}</button>`;
+   '';
  host.innerHTML=`<div class="caseTools">
     <span>${loadout}</span>
     <div id="slotPages"${board.count<2?' hidden':''}>${nav('prevSlot',icon('back'),'上一页')}<b id="slotPage"></b>${nav('nextSlot',icon('arrow'),'下一页')}</div>
@@ -111,26 +110,10 @@ function mountStorage(fish){
     <div id="trayEmpty" role="status"${board.items.length?' hidden':''}>${icon('basket')}<span>${fish?'鱼篮空空':'暂无物品'}</span></div>
    </div>
    <div class="caseInfo">${resting?'<div id="trayRest">'+resting+'</div>':''}<div id="trayPop" role="group" hidden></div></div>`;
+ styleTray(host.querySelector('.trayCase'),fish?'basket':'bag');
  const tray=$('gridTray'),preview=$('dropSlot'),wrap=$('trayWrap'),pop=$('trayPop'),empty=$('trayEmpty'),prev=$('prevSlot'),next=$('nextSlot');
  const rotBtn=a=>a.w!==a.h?`<button class="popAct" data-op="rotate" id="turnSlot" aria-label="旋转${a.name}">${icon('turn')}旋转</button>`:'';
  const srcIcon={'基础件':'shield','制作台':'bowl','商店':'store','大鱼掉落':'fish'};
- // 槽位右侧的小样：漂尾配色与长短、钩形大小、缠线厚薄与线色、垫片颜色都按外观参数画，换件一眼看得出。
- function slotSwatch(p){
-  const l=p.look;
-  if(p.slot==='float'){
-   const w=Math.max(1.6,l.tailW*1.05),tail=Math.max(4,l.tip*.34),mid=Math.max(6.5,11-tail);
-   return `<svg class="rigSw" viewBox="0 0 24 24" aria-hidden="true">${l.glow?`<circle cx="12" cy="16" r="9.4" fill="#b7f56a" opacity=".24"/>`:''}<line x1="12" y1="2" x2="12" y2="${mid.toFixed(1)}" stroke="${l.c2}" stroke-width="${w.toFixed(1)}" stroke-linecap="round"/><line x1="12" y1="${mid.toFixed(1)}" x2="12" y2="11" stroke="${l.c1}" stroke-width="${w.toFixed(1)}" stroke-linecap="round"/><ellipse cx="12" cy="16" rx="5.2" ry="6.2" fill="#ff5a2a"/><path d="M6.9 14.6h10.2" stroke="#ffe4a4" stroke-width="2"/></svg>`
-  }
-  if(p.slot==='hook'){
-   const s=(l.scale||1)*1.05,w=Math.max(1.1,(l.wire||1.5)*.85);
-   return `<svg class="rigSw" viewBox="0 0 24 24" aria-hidden="true"><g transform="translate(13.4 4.6) scale(${s})" fill="none" stroke-linecap="round"><path d="M0 0v6.4a3.7 3.7 0 0 1-7.4 0V4.2" stroke="#dff5ec" stroke-width="${w}"/><circle cx="0" cy="0" r="1.7" fill="#eab66b" stroke="none"/></g></svg>`
-  }
-  if(p.slot==='spool'){
-   const r=Math.max(4.6,(l.full||24.5)*.3);
-   return `<svg class="rigSw" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#10363b" stroke="#e9b35f" stroke-width="1.7"/><circle cx="12" cy="12" r="${r.toFixed(1)}" fill="none" stroke="${l.line}" stroke-width="2.3"/><circle cx="12" cy="12" r="2.1" fill="${l.coil}"/></svg>`
-  }
-  return `<svg class="rigSw" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6" fill="${l.color}" stroke="#261a0d" stroke-width="1.6"/><circle cx="12" cy="12" r="3.2" fill="#0b2d38"/><circle cx="12" cy="12" r="8.6" fill="none" stroke="#ffffff30" stroke-width="1"/></svg>`
- }
  const tierPips=t=>t?`<span class="rigTier" aria-label="${t===2?'高级部件':'进阶部件'}">${'<i></i>'.repeat(t)}</span>`:'';
  // 图形化指标：一格一个读数（1–5），高于基础件为绿、低于基础件为橙、持平为灰；完整收益/代价留在 aria-label 里。
  function barsHTML(p,metrics=partBars(p)){
@@ -150,12 +133,12 @@ function mountStorage(fish){
   const live=selected?.key===equippedKey()&&p.slot==='pad'&&(from==='slot'||from==='base');
   const range=rangeHTML(p,live);
   const note=from==='spare'?`<div class="pop-acts">${board.items.filter(r=>isHandItem(r.key)).map(r=>`<button data-op="fit" data-v="${r.key}" class="popAct ${r.key===lastHandKey()?'hot':''}" aria-label="装到${r.name}">${icon('rod')}${r.name}</button>`).join('')}</div>`:'';
-  return `<div class="rigCard${p.tier===0?' base':''}" aria-label="${p.name}：${p.gain}；${p.cost}"><div class="rigCardHead"><span class="rigIco p-${p.slot}">${icon(slotMeta(p.slot).icon)}</span><b>${p.name}</b>${tierPips(p.tier)}<span class="rigSrc" role="img" aria-label="${p.source}" title="${p.source}">${icon(srcIcon[p.source]||'shield')}</span>${unload}</div>${range}${barsHTML(p)}${note}</div>`
+  return `<div class="rigCard${p.tier===0?' base':''}" aria-label="${p.name}：${p.gain}；${p.cost}"><div class="rigCardHead"><span class="rigIco p-${p.slot}">${spareArt(p)}</span><b>${p.name}</b>${tierPips(p.tier)}<span class="rigSrc" role="img" aria-label="${p.source}" title="${p.source}">${icon(srcIcon[p.source]||'shield')}</span>${unload}</div>${range}${barsHTML(p)}${note}</div>`
  }
  function rigHTML(a){
   const slots=rodChoices(a.key),focus=rig.slot;
   const slotHTML=slots.map(({slot,label,active,i})=>{
-   const art=i||!active.look?gearIcon(slot,i):slotSwatch(active);
+   const art=i||!active.look?gearIcon(slot,i):spareArt(active);
    const lit=focus===slot;
    return `<button class="${lit?'lit':''}${rig.part&&lit?' want':''}" data-op="slot" data-v="${slot}" aria-label="${label} ${active.name}" aria-pressed="${lit}" title="${label} · ${active.name}">${art}</button>`
   }).join('');
@@ -191,7 +174,7 @@ function mountStorage(fish){
   if(fish){
    const f=basket[a.i],sp=species[f.id],offer=FishTrade.quote(f),verb=sp.reward?'放流':'出售';
    return `<div class="pop-head"><strong>${sp.name}</strong>${grade(sp.rarity)}</div>
-    <small class="pop-meta">${bodyLabel(f)} · ${f.kg.toFixed(2)} kg · ${f.trial?'试钓不可售':localShop().keeper+(sp.reward?'放流奖励':'收购')}</small>
+    <small class="pop-meta">${FishTrade.label(f)} · ${f.kg.toFixed(2)} kg · ${f.trial?'试钓不可售':(sp.reward?'放流':'收购')+(FishTrade.favorite(f.id)?' +'+FishTrade.extra+'%':'')}</small>
     <div class="pop-acts">${rotBtn(a)}<button class="popAct" data-act="split" data-v="${a.i}" aria-label="拆解${a.name}">${icon('split')}拆解</button>${f.trial?'':`<button class="popAct hot" data-act="sell" data-v="${a.i}" aria-label="${verb}${a.name}，${offer} 币">${verb} ${cash(offer)}</button>`}</div>`
   }
   if(a.type==='tool')return a.key==='bamboo'?bambooHTML(a):rigHTML(a);
@@ -202,9 +185,10 @@ function mountStorage(fish){
    const fans=fishPool().filter(i=>likesBait(species[i],id)).map(i=>species[i].name);
    const active=fans.slice(0,3).join('、')+(fans.length>3?'等':'');
    const info=specials[id];
-   const equip=on?`<button class="popAct worn" disabled>${icon('check')}已挂</button>`:button('equip',icon('hook')+'挂钩','popAct hot',id,id&&!State.P.stock[id],'挂'+a.name);
-   return prefix+`<small class="pop-meta" title="${fans.join('、')}">${info?info.spec+' · '+info.note+'<br>':''}${id===3?'<b>巡查风险</b> ':''}${active?'本地 · '+active:'本地无偏好鱼种'}</small>
-    <div class="pop-acts">${rotBtn(a)}<button class="popAct" data-act="bait" data-v="">${icon('bait')}换饵</button>${equip}</div>`
+   const usage=info?info.spec+' · '+info.note:['常备饵 · 偏好 +10%',...shopNotes.slice(0,3)][id];
+   const equip=on?`<button class="popAct worn" disabled>${icon('check')}已挂</button>`:button('equip',icon('hook')+'换饵','popAct hot',id,id&&!State.P.stock[id],'换成'+a.name);
+   return prefix+`<small class="pop-meta" title="${fans.join('、')}">${usage}<br>${id===3?'<b>巡查风险</b> ':''}${active?'本地 · '+active:'本地无偏好鱼种'}</small>
+    <div class="pop-acts">${rotBtn(a)}${equip}</div>`
   }
   const pm=partMats[a.key];
   return prefix+`<small class="pop-meta">${pm||'制饵材料'}</small>
@@ -220,7 +204,10 @@ function mountStorage(fish){
   if(!show){pop.innerHTML='';return}
   pop.setAttribute('aria-label',selected.name);
   pop.innerHTML=popHTML(selected);
-  if(bench&&!drag){const body=$('menuBody');body.scrollTop=Math.max(0,body.scrollHeight-body.clientHeight)}
+  if(!drag){
+   const body=$('menuBody'),over=pop.getBoundingClientRect().bottom-body.getBoundingClientRect().bottom;
+   if(over>0)body.scrollTop+=Math.ceil(over)+4
+  }
  }
  function clearPending(){if(pending){pending.el.setAttribute('aria-pressed','false');pending=null}}
  function markSelected(a){
@@ -254,8 +241,7 @@ function mountStorage(fish){
    else editFit(selected.key,b.dataset.v);
    audio.play('tick',gearSound());afterGear();return
   }
-  if(op==='currentRod'){const item=board.items.find(a=>a.key===equippedKey());if(item)show(item.z,item)}
-  else if(op==='fit'&&selected&&parts[selected.key]&&isHandItem(b.dataset.v)){
+  if(op==='fit'&&selected&&parts[selected.key]&&isHandItem(b.dataset.v)){
    const id=selected.key,rod=board.items.find(a=>a.key===b.dataset.v);
    if(rod){show(rod.z,rod);install(id)}
   }
@@ -363,7 +349,7 @@ function setDrag(i){
   commitGear();
   rig={slot:p.slot,part:null};
   afterGear();
-  toast(icon(slotMeta(p.slot).icon)+' 已装上 '+p.name+(prev?'，'+parts[prev].name+' 放回背包':''),1500);
+  toast(spareArt(p)+' 已装上 '+p.name+(prev?'，'+parts[prev].name+' 放回背包':''),1500);
  }
  function unload(slot){
   const id=chosenGear()[slot];if(drag||!id||!isHandItem(selected?.key))return;
@@ -371,7 +357,7 @@ function setDrag(i){
   commitGear();
   rig={slot,part:null};
   afterGear();
-  toast(icon(slotMeta(slot).icon)+' 已卸下 '+parts[id].name+'，放回背包',1400);
+  toast(spareArt(parts[id])+' 已卸下 '+parts[id].name+'，放回背包',1400);
  }
  function slotTap(key){
   if(drag||!isHandItem(selected?.key))return;
