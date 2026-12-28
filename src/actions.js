@@ -78,7 +78,7 @@ function act(a,v){
  const sold=a==='sell'?fish.splice(i,1):fish.filter(f=>!f.trial);
  if(!sold.length)return;
  if(a==='sellAll')State.P.basket=fish.filter(f=>f.trial);
- const value=sold.reduce((s,f)=>s+f.price,0);
+ const value=FishTrade.total(sold);
  State.P.coins+=value;State.save();sync();openPage('basket');toast(cash('+'+value));return}
  case 'split':return openPage('split',i);
  case 'salvage':{

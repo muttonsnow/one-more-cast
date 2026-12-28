@@ -139,8 +139,8 @@ function mountStorage(fish){
  const {cols,rows}=board;
  const nav=(id,label,aria)=>'<button id="'+id+'" aria-label="'+aria+'">'+label+'</button>';
  const basket=fish?State.P.basket:[];
- const sellable=basket.filter(f=>!f.trial),sellLabel=sellable.length===basket.length?'全部出售':'卖出非试钓鱼';
- const total=sellable.reduce((sum,f)=>sum+f.price,0);
+ const sellable=basket.filter(f=>!f.trial),sellLabel=sellable.some(f=>species[f.id].reward)?'全部结算':sellable.length===basket.length?'全部出售':'卖出非试钓鱼';
+ const total=FishTrade.total(sellable);
  const weight=basket.reduce((sum,f)=>sum+f.kg,0);
  const loadout=fish?icon('fish')+basket.length+' / 32':icon('pack')+board.items.length+' 件';
  const resting=fish?
@@ -230,10 +230,10 @@ function mountStorage(fish){
  }
  function popHTML(a){
   if(fish){
-   const f=basket[a.i],sp=species[f.id];
+   const f=basket[a.i],sp=species[f.id],offer=FishTrade.quote(f),verb=sp.reward?'放流':'出售';
    return `<div class="pop-head"><strong>${sp.name}</strong>${grade(sp.rarity)}</div>
-    <small class="pop-meta">${bodyLabel(f)} · ${f.kg.toFixed(2)} kg${f.trial?' · 试钓不可售':''}</small>
-    <div class="pop-acts">${rotBtn(a)}<button class="popAct" data-act="split" data-v="${a.i}" aria-label="拆解${a.name}">${icon('split')}拆解</button>${f.trial?'':`<button class="popAct hot" data-act="sell" data-v="${a.i}" aria-label="出售${a.name}，${f.price} 币">出售 ${cash(f.price)}</button>`}</div>`
+    <small class="pop-meta">${bodyLabel(f)} · ${f.kg.toFixed(2)} kg · ${f.trial?'试钓不可售':localShop().keeper+(sp.reward?'放流奖励':'收购')}</small>
+    <div class="pop-acts">${rotBtn(a)}<button class="popAct" data-act="split" data-v="${a.i}" aria-label="拆解${a.name}">${icon('split')}拆解</button>${f.trial?'':`<button class="popAct hot" data-act="sell" data-v="${a.i}" aria-label="${verb}${a.name}，${offer} 币">${verb} ${cash(offer)}</button>`}</div>`
   }
   if(a.type==='tool')return a.key==='bamboo'?bambooHTML(a):rigHTML(a);
   if(a.type.startsWith('part')&&parts[a.key])return partCard(parts[a.key],'spare',parts[a.key].slot);

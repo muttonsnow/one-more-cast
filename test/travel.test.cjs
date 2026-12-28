@@ -53,7 +53,7 @@ assert.deepEqual(State.E,{kind:0,region:9});
 // 返程单独付费，旧存档里的试钓鱼不计入可售金额。
 ctx.openPage('map');act('zone',-1);act('board');assert.equal(State.E.region,9);
 assert.equal(ctx.pageArg.short,3100);act('itinerary');ctx.openPage('basket');
-State.P.basket=[{trial:true,price:5000},{price:3100}];
+State.P.basket=[{trial:true,price:5000},{id:66,kg:16.48,price:313,premium:false}];
 act('sell',0);assert.equal(State.P.coins,700);
 act('sellAll');assert.equal(State.P.coins,3800);assert.equal(State.P.basket.length,1);assert.ok(State.P.basket[0].trial);
 ctx.openPage('map');act('zone',-1);act('board');

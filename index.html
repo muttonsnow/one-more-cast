@@ -923,6 +923,12 @@ button.choice.perk{clip-path:var(--cut);background:linear-gradient(100deg,#29605
 @keyframes portRise{0%,100%{opacity:0}30%,80%{opacity:.79}0%{transform:translate(0,3px)}42%{transform:translate(6px,calc(var(--portrait)*-.43))}100%{transform:translate(-3px,calc(var(--portrait)*-.97))}}
 @keyframes portSnow{0%,100%{opacity:0}16%,68%{opacity:.86}0%{transform:translate(0,-1px)}63%{transform:translate(10px,calc(var(--portrait)*.63))}100%{transform:translate(0,var(--portrait))}}
 
+
+.counterHead{position:relative;flex:none}
+#panel .counterHead .intake{position:absolute;right:0;top:0;min-height:44px;padding:0 11px 0 20px;background:linear-gradient(100deg,transparent,#071c26c9 40%);color:#ffe1a4;font-size:14px;text-shadow:0 1px 3px #00151b}
+.intake svg{width:18px;height:18px}
+
+#trays .trayWrap:has(.aquatic){max-width:max(250px,calc(100cqh - 272px));margin-inline:auto}
 </style>
 </head>
 <body>
@@ -1553,6 +1559,137 @@ function activityWeight(f,e,h){
  const period=h>=5&&h<6.5||h>=17.5&&h<19.5?'晨昏':h>=6.5&&h<17.5?'日间':'夜行';
  return season*(period===f.period?1.85:.72)
 }
+
+// 正数为整鱼基础币/kg，负数为按条记录或放流的基础奖励。按鱼名绑定，旧 price 只用于迁移。
+const FishTrade=(()=>{
+ const bases={
+ '鲫鱼':14,
+ '鲤鱼':12,
+ '草鱼':14,
+ '大口黑鲈':20,
+ '鳜鱼':55,
+ '翘嘴鲌':30,
+ '黑鱼':17,
+ '金色鲤鱼':-120,
+ '青鱼':15,
+ '白斑狗鱼':30,
+ '江鳕':28,
+ '虹鳟':39,
+ '小口黑鲈':28,
+ '玻璃梭鲈':48,
+ '北美狗鱼':-170,
+ '弓鳍鱼':20,
+ '雀鳝':-180,
+ '匙吻鲟':-420,
+ '美洲红点鲑':46,
+ '蓝鳃太阳鱼':22,
+ '罗非鱼':12,
+ '攀鲈':30,
+ '线鳢':21,
+ '胡子鲶':15,
+ '黄鳝':62,
+ '印度鲃':30,
+ '湄公河巨鲶':-950,
+ '鲮鱼':18,
+ '尼罗尖吻鲈':40,
+ '非洲慈鲷':-45,
+ '多鳍鱼':-80,
+ '非洲肺鱼':-240,
+ '象鼻鱼':-65,
+ '巨型虎鱼':-480,
+ '电鲶':-160,
+ '尼罗罗非鱼':12,
+ '红腹食人鲳':-65,
+ '巨骨舌鱼':-800,
+ '电鳗':-220,
+ '孔雀鲈':38,
+ '红尾鸭嘴':-380,
+ '银龙鱼':-150,
+ '七彩神仙':-90,
+ '黄金河虎':42,
+ '墨累鳕':-400,
+ '金鲈':36,
+ '银鲈':-95,
+ '澳洲肺鱼':-500,
+ '淡水锯鳐':-1200,
+ '虹银汉鱼':-20,
+ '澳洲龙鱼':-210,
+ '小丑鱼':-45,
+ '鹦嘴鱼':36,
+ '苏眉':-1000,
+ '老虎斑':95,
+ '狮子鱼':55,
+ '褐斑扳机鱼':-45,
+ '红鳍笛鲷':48,
+ '鲸鲨':-3000,
+ '黄鳍金枪鱼':45,
+ '蓝枪鱼':-1200,
+ '鬼头刀':38,
+ '大魣':-160,
+ '夏威夷扳机鱼':-45,
+ '蝠鲼':-1600,
+ '黑鳍礁鲨':-550,
+ '大西洋蓝鳍金枪鱼':190,
+ '大西洋鳕':31,
+ '大西洋大海鲢':-560,
+ '女王神仙鱼':-160,
+ '红鲷':83,
+ '拿骚石斑鱼':-600,
+ '红鼓鱼':35,
+ '大西洋旗鱼':-950,
+ '真鲷':32,
+ '黑鲷':38,
+ '花鲈':24,
+ '带鱼':40,
+ '蓝点马鲛':40,
+ '牙鲆':30,
+ '大黄鱼':54,
+ '红鳍东方鲀':-120,
+ '秋刀鱼':18,
+ '澳洲鲑':24,
+ '新西兰真鲷':50,
+ '蓝鳕':48,
+ '南方蓝鳍金枪鱼':145,
+ '南非沙丁鱼':12,
+ '巴塔哥尼亚齿鱼':110,
+ '大白鲨':-2200,
+ '北极鳕':16,
+ '毛鳞鱼':18,
+ '格陵兰比目鱼':60,
+ '北极红点鲑':70,
+ '南极冰鱼':30,
+ '南极犬牙鱼':120,
+ '格陵兰鲨':-1800
+ };
+ for(const sp of window.species){
+  const value=bases[sp.name];
+  if(!value)throw Error('缺少鱼价 '+sp.name);
+  sp.legacyRate=sp.price;sp.reward=value<0;sp.price=Math.abs(value)
+ }
+ // 旧日湖及 12 个目的地的淡水、海水、记录委托需求。当地盛产的品种另减 7.5 个百分点。
+ const bids=[
+  [100,121,100],[94,119,90],[97,112,115],[91,116,75],[104,125,105],[99,109,120],[107,106,85],
+  [115,94,125],[118,97,110],[112,101,80],[110,99,95],[122,91,70],[126,104,130]
+ ];
+ function rate(id,region=State.E.region){
+  const sp=window.species[id],i=bids[region+1]?region+1:0;
+  const family=sp.reward?2:sp.zone>=6?1:0;
+  const local=i>0&&sp.zone===i-1&&!sp.reward;
+  const value=sp.price*(bids[i][family]-(local?7.5:0))/100;
+  return sp.reward?Math.round(value):+value.toFixed(2)
+ }
+ function quote(f,region=State.E.region){
+  if(f.trial)return 0;
+  const sp=window.species[f.id];
+  if(!sp||!Number.isFinite(f.kg))return 0;
+  // 旧存档没有加成字段，仅在售价明确匹配旧加成且与普通价不同的情况下恢复。
+  const old=sp.legacyRate*f.kg;
+  const bonus=f.premium??(f.price===Math.round(old*1.3)&&f.price!==Math.max(1,Math.round(old)));
+  return Math.max(1,Math.round(rate(f.id,region)*(sp.reward?1:f.kg)*(bonus?1.3:1)))
+ }
+ function total(list,region=State.E.region){return list.reduce((n,f)=>n+quote(f,region),0)}
+ return {quote,rate,total}
+})();
 
 ;
 // water
@@ -4476,7 +4613,7 @@ function makeFish(id,min=0){
  const f=species[id];
  let v=f.min+(f.max-f.min)*Math.random()**(has(7)?1.5:3);
  v=+Math.min(f.max,Math.max(min,v)).toFixed(2);
- return {id,kg:v,price:Math.max(1,Math.round(v*f.price*(has(6)?1.3:1)))}
+ const caught={id,kg:v,premium:!!has(6)};caught.price=FishTrade.quote(caught);return caught
 }
 function cast(){
  if(fx.inPage()||current()!=='ready')return;
@@ -5305,7 +5442,7 @@ function showLanded(f,record,flee){
  $('landed').removeAttribute('data-struggle');
  $('landed').innerHTML=`<div class="title"><div class="stars" role="img" aria-label="${rarity[sp.rarity]}">${icon('star').repeat(sp.rarity+1)}</div>
  <h1>${sp.name}</h1>${record&&!flee?'<div class="record">'+icon('trophy')+'新纪录</div>':''}</div>
- <div class="stats"><p class="holdWarn" aria-live="polite">${flee?'':'快入篮，鱼要跑了！'}</p><div class="values" data-size="${bodyTier(f)}"><b>${bodyLabel(f)}</b><span aria-label="重量 ${f.kg} 千克">${f.kg.toFixed(2)} <small>kg</small></span><span aria-label="预计售价 ${f.price} 币">${cash(f.price)}</span></div>
+ <div class="stats"><p class="holdWarn" aria-live="polite">${flee?'':'快入篮，鱼要跑了！'}</p><div class="values" data-size="${bodyTier(f)}"><b>${bodyLabel(f)}</b><span aria-label="重量 ${f.kg} 千克">${f.kg.toFixed(2)} <small>kg</small></span><span aria-label="${species[f.id].reward?"放流奖励":"本地售价"} ${FishTrade.quote(f)} 币">${species[f.id].reward?"<small>放流</small>":""}${cash(FishTrade.quote(f))}</span></div>
  <button class="primary hot" data-act="keep" aria-label="放入鱼篮" ${flee?'disabled':''}>${flee?icon('waves'):icon('stash')+'放入鱼篮'}</button></div>`
 }
 function showEscape(){
@@ -5729,7 +5866,7 @@ function bookContent(region){
   const title='<span><strong>'+f.name+'</strong>'+grade(f.rarity)+'</span>';
   const medal=record?'<small>'+icon('trophy')+record.toFixed(2)+' kg</small>':'';
   const where=pool.includes(i)?'<i aria-label="当前水域可见">'+icon('pin')+'</i>':'';
-  const stats='<div class="fieldLine"><span>'+baitIcon(f.bait)+baitNames[f.bait]+'</span><span>'+icon('hook')+f.chance+'%</span><span>'+cash(f.price)+'/kg</span></div>';
+  const stats='<div class="fieldLine"><span>'+baitIcon(f.bait)+baitNames[f.bait]+'</span><span>'+icon('hook')+f.chance+'%</span><span>'+cash(FishTrade.rate(i))+(f.reward?'/条':'/kg')+'</span></div>';
   const materials='<div class="fieldMats">'+icon('split')+material(f.mat,2)+material(f.gear,1)+material(f.tool,1)+'<span>'+icon('spice')+' 20%</span></div>';
   return '<details class="species-row"><summary>'+smallFish(i)+title+where+medal+icon('down')+'</summary>'+
     '<section><div class="fieldSeason">'+icon('clock')+time+'</div>'+
@@ -5769,7 +5906,7 @@ function pageView(kind,arg,state){
  title='选择强化';coins=false;
  html=state.offers.map(i=>button('pick',perkBody(i)+icon('plus'),'choice perk',i,false,i===3&&waters[State.E.region]?'黄金水色，稀有及以上鱼种权重乘六':traits[i].join('，'))).join('');break;
  case 'basket':
- title='鱼篮';html='<div id="trays"></div>';break;
+ title='鱼篮 · '+localShop().keeper;html='<div id="trays"></div>';break;
  case 'split':{
  const f=State.P.basket[arg],sp=species[f.id];title='拆解';back='basket';coins=false;
  html='<div class="splitCatch">'+smallFish(f.id,bodyTier(f),f.kg)+'<strong>'+sp.name+'</strong><small>'+f.kg.toFixed(2)+' kg</small></div>'+
@@ -5857,7 +5994,8 @@ function marketView(selected){
   const owned=kind==='part'&&ownsPart(k);
   return `<button class="stock" data-act="inspect" data-v="${i}" aria-pressed="${selected===i}" aria-label="${name}，${owned?'已拥有':price+' 币'}"><i>${pack?packIcon(shop):wareArt(i)}</i>${pack?'<sup class="portStar">'+icon('spark')+'</sup>':amount?'<sup>×'+amount+'</sup>':''}<small>${owned?icon('check'):cash(price)}</small></button>`
  }).join('')+'</div></section>';
- return shopSign(shop)+'<div class="market">'+shelf('补给',[sku,0,1,2])+shelf('钓具',[7,8,9,10])+shelf('原料',[3,4,5,6])+'</div>'+
+ const intake=State.P.basket.some(f=>!f.trial)?'<button class="intake" data-act="basket" aria-label="查看本店收鱼报价">'+icon('basket')+'收鱼</button>':'';
+ return '<div class="counterHead">'+shopSign(shop)+intake+'</div><div class="market">'+shelf('补给',[sku,0,1,2])+shelf('钓具',[7,8,9,10])+shelf('原料',[3,4,5,6])+'</div>'+
   '<div class="trade">'+marketTrade(shop,selected)+'</div>'
 }
 
@@ -6263,7 +6401,7 @@ function act(a,v){
  const sold=a==='sell'?fish.splice(i,1):fish.filter(f=>!f.trial);
  if(!sold.length)return;
  if(a==='sellAll')State.P.basket=fish.filter(f=>f.trial);
- const value=sold.reduce((s,f)=>s+f.price,0);
+ const value=FishTrade.total(sold);
  State.P.coins+=value;State.save();sync();openPage('basket');toast(cash('+'+value));return}
  case 'split':return openPage('split',i);
  case 'salvage':{
@@ -6492,8 +6630,8 @@ function mountStorage(fish){
  const {cols,rows}=board;
  const nav=(id,label,aria)=>'<button id="'+id+'" aria-label="'+aria+'">'+label+'</button>';
  const basket=fish?State.P.basket:[];
- const sellable=basket.filter(f=>!f.trial),sellLabel=sellable.length===basket.length?'全部出售':'卖出非试钓鱼';
- const total=sellable.reduce((sum,f)=>sum+f.price,0);
+ const sellable=basket.filter(f=>!f.trial),sellLabel=sellable.some(f=>species[f.id].reward)?'全部结算':sellable.length===basket.length?'全部出售':'卖出非试钓鱼';
+ const total=FishTrade.total(sellable);
  const weight=basket.reduce((sum,f)=>sum+f.kg,0);
  const loadout=fish?icon('fish')+basket.length+' / 32':icon('pack')+board.items.length+' 件';
  const resting=fish?
@@ -6583,10 +6721,10 @@ function mountStorage(fish){
  }
  function popHTML(a){
   if(fish){
-   const f=basket[a.i],sp=species[f.id];
+   const f=basket[a.i],sp=species[f.id],offer=FishTrade.quote(f),verb=sp.reward?'放流':'出售';
    return `<div class="pop-head"><strong>${sp.name}</strong>${grade(sp.rarity)}</div>
-    <small class="pop-meta">${bodyLabel(f)} · ${f.kg.toFixed(2)} kg${f.trial?' · 试钓不可售':''}</small>
-    <div class="pop-acts">${rotBtn(a)}<button class="popAct" data-act="split" data-v="${a.i}" aria-label="拆解${a.name}">${icon('split')}拆解</button>${f.trial?'':`<button class="popAct hot" data-act="sell" data-v="${a.i}" aria-label="出售${a.name}，${f.price} 币">出售 ${cash(f.price)}</button>`}</div>`
+    <small class="pop-meta">${bodyLabel(f)} · ${f.kg.toFixed(2)} kg · ${f.trial?'试钓不可售':localShop().keeper+(sp.reward?'放流奖励':'收购')}</small>
+    <div class="pop-acts">${rotBtn(a)}<button class="popAct" data-act="split" data-v="${a.i}" aria-label="拆解${a.name}">${icon('split')}拆解</button>${f.trial?'':`<button class="popAct hot" data-act="sell" data-v="${a.i}" aria-label="${verb}${a.name}，${offer} 币">${verb} ${cash(offer)}</button>`}</div>`
   }
   if(a.type==='tool')return a.key==='bamboo'?bambooHTML(a):rigHTML(a);
   if(a.type.startsWith('part')&&parts[a.key])return partCard(parts[a.key],'spare',parts[a.key].slot);

@@ -271,11 +271,11 @@ function startGame(opts) {
   setRandom(0); useQueue();
   let f = g.rules.makeFish(1);
   assert.equal(f.kg, 0.35);
-  assert.equal(f.price, Math.round(0.35 * 8));
+  assert.equal(f.price, Math.round(0.35 * 12));
   setRandom(1); useQueue();
   f = g.rules.makeFish(1);
   assert.equal(f.kg, 12);
-  assert.equal(f.price, Math.round(12 * 8));
+  assert.equal(f.price, Math.round(12 * 12));
   f = g.rules.makeFish(1, 5);
   assert.ok(f.kg >= 5 && f.kg <= 12);
   setRandom(0.5);
@@ -286,7 +286,7 @@ function startGame(opts) {
   const rich = g.rules.makeFish(1).price;
   g.state.E.perks = [];
   assert.ok(deep > mid, 'perk 7 should increase fish size');
-  assert.ok(rich > Math.round(g.rules.makeFish(1).kg * 8), 'perk 6 should raise the price by 30%');
+  assert.ok(rich > Math.round(g.rules.makeFish(1).kg * 12), 'perk 6 should raise the price by 30%');
   restoreRandom();
 }
 

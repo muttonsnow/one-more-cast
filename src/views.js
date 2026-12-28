@@ -163,7 +163,7 @@ function bookContent(region){
   const title='<span><strong>'+f.name+'</strong>'+grade(f.rarity)+'</span>';
   const medal=record?'<small>'+icon('trophy')+record.toFixed(2)+' kg</small>':'';
   const where=pool.includes(i)?'<i aria-label="当前水域可见">'+icon('pin')+'</i>':'';
-  const stats='<div class="fieldLine"><span>'+baitIcon(f.bait)+baitNames[f.bait]+'</span><span>'+icon('hook')+f.chance+'%</span><span>'+cash(f.price)+'/kg</span></div>';
+  const stats='<div class="fieldLine"><span>'+baitIcon(f.bait)+baitNames[f.bait]+'</span><span>'+icon('hook')+f.chance+'%</span><span>'+cash(FishTrade.rate(i))+(f.reward?'/条':'/kg')+'</span></div>';
   const materials='<div class="fieldMats">'+icon('split')+material(f.mat,2)+material(f.gear,1)+material(f.tool,1)+'<span>'+icon('spice')+' 20%</span></div>';
   return '<details class="species-row"><summary>'+smallFish(i)+title+where+medal+icon('down')+'</summary>'+
     '<section><div class="fieldSeason">'+icon('clock')+time+'</div>'+
@@ -203,7 +203,7 @@ function pageView(kind,arg,state){
  title='选择强化';coins=false;
  html=state.offers.map(i=>button('pick',perkBody(i)+icon('plus'),'choice perk',i,false,i===3&&waters[State.E.region]?'黄金水色，稀有及以上鱼种权重乘六':traits[i].join('，'))).join('');break;
  case 'basket':
- title='鱼篮';html='<div id="trays"></div>';break;
+ title='鱼篮 · '+localShop().keeper;html='<div id="trays"></div>';break;
  case 'split':{
  const f=State.P.basket[arg],sp=species[f.id];title='拆解';back='basket';coins=false;
  html='<div class="splitCatch">'+smallFish(f.id,bodyTier(f),f.kg)+'<strong>'+sp.name+'</strong><small>'+f.kg.toFixed(2)+' kg</small></div>'+
@@ -291,7 +291,8 @@ function marketView(selected){
   const owned=kind==='part'&&ownsPart(k);
   return `<button class="stock" data-act="inspect" data-v="${i}" aria-pressed="${selected===i}" aria-label="${name}，${owned?'已拥有':price+' 币'}"><i>${pack?packIcon(shop):wareArt(i)}</i>${pack?'<sup class="portStar">'+icon('spark')+'</sup>':amount?'<sup>×'+amount+'</sup>':''}<small>${owned?icon('check'):cash(price)}</small></button>`
  }).join('')+'</div></section>';
- return shopSign(shop)+'<div class="market">'+shelf('补给',[sku,0,1,2])+shelf('钓具',[7,8,9,10])+shelf('原料',[3,4,5,6])+'</div>'+
+ const intake=State.P.basket.some(f=>!f.trial)?'<button class="intake" data-act="basket" aria-label="查看本店收鱼报价">'+icon('basket')+'收鱼</button>':'';
+ return '<div class="counterHead">'+shopSign(shop)+intake+'</div><div class="market">'+shelf('补给',[sku,0,1,2])+shelf('钓具',[7,8,9,10])+shelf('原料',[3,4,5,6])+'</div>'+
   '<div class="trade">'+marketTrade(shop,selected)+'</div>'
 }
 

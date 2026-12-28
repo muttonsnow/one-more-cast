@@ -75,7 +75,7 @@ function makeFish(id,min=0){
  const f=species[id];
  let v=f.min+(f.max-f.min)*Math.random()**(has(7)?1.5:3);
  v=+Math.min(f.max,Math.max(min,v)).toFixed(2);
- return {id,kg:v,price:Math.max(1,Math.round(v*f.price*(has(6)?1.3:1)))}
+ const caught={id,kg:v,premium:!!has(6)};caught.price=FishTrade.quote(caught);return caught
 }
 function cast(){
  if(fx.inPage()||current()!=='ready')return;
