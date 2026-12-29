@@ -1331,29 +1331,45 @@ function shops() {
   return {visits, bait, flour, disabled, basics: pack(State.P)};
 }
 
-// 随机脱手：千分之一的鱼在被提上岸、落到手上的那一刻才脱手（落手即转 escaped），
-// 飞行途中不能入篮/放生，脱手面板不展示渔获数据与收鱼按钮。
+// 随机脱手：千分之一的鱼落到手里后仍有 4 秒反应窗口（显示完整渔获与放生/入篮按钮），
+// 最后 1.5 秒按钮闪动并甩水声，没点才会转 escaped；这期间点入篮仍可保住。
 function slip(seed) {
- audio.play=()=>{};
+ const plays=[];
+ const play=n=>plays.push(n);
+ audio.play=play;
  State.P=State.blank();
  enter(0,seed);
  const S=State.S;
- Object.assign(S,{phase:'fight',age:1,stamina:0,finished:true,finishTime:.7,fish:{id:1,kg:3.2,price:26},aim:0});
  const orig=Math.random;
- Math.random=()=>0;
- land();
- Math.random=orig;
+ const landFlee=()=>{
+  Object.assign(S,{phase:'fight',age:1,stamina:0,finished:true,finishTime:.7,fish:{id:1,kg:3.2,price:26},aim:0});
+  Math.random=()=>0;land();Math.random=orig;
+ };
+ landFlee();
  const atLand={phase:S.phase,slip:S.slip,escapeAt:S.escapeAt,struggleAt:String(S.struggleAt),
   html:$('landed').innerHTML,buttons:$('landed').querySelectorAll('button').length,name:species[S.fish.id].name};
- tick(1/60);
- const midway={phase:S.phase,age:S.age};
- keep();
- const keepBlocked={phase:S.phase,basket:State.P.basket.length};
+ // 1 秒不点：仍在手里，按钮还在，没有水声
  let frames=0;
- while(S.phase!=='escaped'&&frames<180){tick(1/60);frames++}
+ while(frames<60){tick(1/60);frames++}
+ const after1s={phase:S.phase,age:+S.age.toFixed(2),buttons:$('landed').querySelectorAll('button').length,
+  flop:plays.includes('flop'),stillHasKeep:$('landed').innerHTML.includes('放入鱼篮')};
+ // 挣扎提示开始：水声响起
+ while(S.age<S.struggleAt+.05&&S.phase==='landed'){tick(1/60);frames++}
+ const atWarn={phase:S.phase,flop:plays.includes('flop'),struggled:!!S.struggled};
+ // 继续不点直到脱手
+ while(S.phase!=='escaped'&&frames<400){tick(1/60);frames++}
  const after={phase:S.phase,frames,html:$('landed').innerHTML};
  releaseLine();
- return {atLand,midway,keepBlocked,after,back:State.S.phase};
+ const back=State.S.phase;
+ // 同样抽中脱手的鱼，落到手后立刻点入篮可以保住
+ const basket0=State.P.basket.length,total0=State.P.total;
+ plays.length=0;
+ landFlee();
+ const keepable={phase:S.phase,slip:S.slip,buttons:$('landed').querySelectorAll('button').length};
+ while(S.age<1.2)tick(1/60);
+ keep();
+ const kept={phase:current(),basket:State.P.basket.length-basket0,total:State.P.total-total0};
+ return {atLand,after1s,atWarn,after,back,keepable,kept};
 }
 
 // 控制台顶部版本信息：显示 版本 x.y.z · 构建 源码短哈希 · 构建日期，由 build.cjs 注入。

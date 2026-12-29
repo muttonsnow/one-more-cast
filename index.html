@@ -1192,7 +1192,7 @@ button.choice.perk{clip-path:var(--cut);background:linear-gradient(100deg,#29605
 </main>
 <script>// version
 // 当前版本：语义版本号在这里手改；构建标识（源码短哈希）与构建日期由 build.cjs 构建时写入。
-const APP_VERSION = { no: '1.0.0', build: '1032529', date: '2026-12-29' };
+const APP_VERSION = { no: '1.0.0', build: '35b3c8c', date: '2026-12-29' };
 // 控制台顶部显示的一行版本信息
 function versionText() {
   return '版本 ' + APP_VERSION.no + ' · 构建 ' + APP_VERSION.build + ' · ' + APP_VERSION.date;
@@ -1209,6 +1209,9 @@ const $ = id => document.getElementById(id);
 const upDown = d => d < 0 ? '上滑' : '下滑';
 // 鱼被提上岸、随托鱼动画落到手里的时长（秒）：rules 的随机脱手与 Landing.paint 的上升段共用。
 function handRise(kg) { return .29 + .15 * clamp(Math.sqrt(kg / 70)) }
+// 千分之一的随机脱手鱼落到手里后至少停留的时间（秒）：留出看清渔获、点放入鱼篮的反应窗口。
+const HAND_SLIP_HOLD = 4;
+function handSlipAt(kg) { return handRise(kg) + HAND_SLIP_HOLD }
 function randomSeed() { return Math.floor(Math.random() * 900000) + 100000 }
 function seeded(n) { n = Math.imul(n ^ n >>> 16, 0x45d9f3b); n = Math.imul(n ^ n >>> 16, 0x45d9f3b); return ((n ^ n >>> 16) >>> 0) / 4294967296 }
 function cnSeason() { let m = new Date(Date.now() + 8 * 3600000).getUTCMonth() + 1; return ['冬', '春', '夏', '秋'][Math.floor(m % 12 / 3)] }
@@ -5877,20 +5880,21 @@ function releaseLine(msg){
  resetState(State.S.aim);State.S.stow=stow;
  if(State.P.bait&&!State.P.stock[State.P.bait])State.P.bait=0;State.save();fx.sync();if(msg)fx.toast(msg)
 }
-// 提前脱手只抽一次：抽中的鱼会在被提上岸、刚落到手上的那一刻挣脱落水（托鱼上升动画结束即转 escaped），
-// 抽中当时就把 slip 置位，不能放入鱼篮或放生；没抽中的鱼提满 60 秒才会挣脱。
+// 随机脱手只抽一次：抽中的鱼照常提到手里、显示完整渔获面板，在手里待满 HAND_SLIP_HOLD 秒才挣脱
+// （最后 1.5 秒高亮入篮按钮并甩水声）；这期间点「放入鱼篮」仍可保住，没点才会变成 escaped。
+// 没抽中的鱼提满 60 秒才会挣脱。
 function presentFish(){
  const f=State.S.fish;
  const flee=!State.S.targeted&&Math.random()<.001;
  State.S.distance=0;
- State.S.slip=flee;
- State.S.escapeAt=flee?handRise(f.kg):60;
- State.S.struggleAt=flee?Infinity:State.S.escapeAt-1.5;
+ State.S.slip=false;
+ State.S.escapeAt=flee?handSlipAt(f.kg):60;
+ State.S.struggleAt=State.S.escapeAt-1.5;
  State.S.struggled=false;
  phase('landed');fx.audio('land');fx.buzz(f.kg>=20?[30,80,42,160,48]:[34,48,60]);
  const high=State.P.records[f.id],low=State.P.lightestKg[f.id];
  let record='';
- if(!flee&&high!=null){
+ if(high!=null){
   if(f.kg>high)record='max';
   else if(low!=null&&f.kg<low)record='min'
  }
@@ -6665,7 +6669,7 @@ function battleHUD(){
  if(advice.textContent!==msg)advice.textContent=msg;
  advice.hidden=!msg
 }
-// 上岸面板由规则层传入结果（flee = 落地后随机脱手），这里只负责排版。
+// 上岸面板由规则层传入结果（record = 'max'/'min' 体重纪录；flee = 千分之一的随机脱手鱼），这里只负责排版。
 // 挣扎时高亮入篮操作，不在鱼获信息旁插入文字。
 function recordCrown(record){
  if(record!=='max'&&record!=='min')return '';
@@ -6682,8 +6686,8 @@ function showLanded(f,record,flee){
  const sp=species[f.id],price=FishTrade.quote(f);
  $('landed').removeAttribute('data-struggle');
  const title=`<div class="title"><div class="stars" role="img" aria-label="${rarity[sp.rarity]}">${icon('star').repeat(sp.rarity+1)}</div>
- <h1>${sp.name}${flee?'':recordCrown(record)}</h1></div>`;
- if(flee){$('landed').innerHTML=title;return}
+ <h1>${sp.name}${recordCrown(record)}</h1></div>`;
+ // 随机脱手的鱼也先正常显示数值与放生/入篮按钮：落到手里有 4 秒反应窗口，最后 1.5 秒按钮闪动提示，没点才会溜走。
  $('landed').innerHTML=title+`<div class="stats">
  <div class="values">
  <span aria-label="重量 ${f.kg} 千克">${f.kg.toFixed(2)} <small>kg</small></span>

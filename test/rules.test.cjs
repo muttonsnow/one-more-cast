@@ -312,38 +312,39 @@ function startGame(opts) {
     g2.rules.land();
     assert.equal(g2.log.slice(n).some(x => x.startsWith('showLanded')), false, JSON.stringify(broken));
   }
-  // slip: tiny random roll makes the fish thrash free the instant it reaches the hand
+  // flee: tiny random roll picks a fish that will slip after a 4 s in-hand reaction window;
+  // it still shows the full catch panel and can be kept before the window runs out
   const gs = startGame({ P: Object.assign(blankP(), { total: 2, records: { 1: 2 } }) });
   Object.assign(gs.state.S, { phase: 'fight', age: 1, stamina: 0, finished: true, finishTime: 0.7, fish: { id: 1, kg: 3.2, price: 26 } });
   setRandom(0); useQueue();
   gs.rules.land();
   const slipAt=gs.state.S.escapeAt;
-  assert.equal(gs.state.S.slip, true, 'slip is set as soon as the fish is rolled to escape');
-  assert.ok(slipAt > .25 && slipAt < .5, 'slip happens as the fish reaches the hand: ' + slipAt);
-  assert.equal(gs.state.S.struggleAt, Infinity, 'slipped fish no longer warns in hand');
-  assert.ok(gs.log.includes('showLanded:1:true:true'), 'slip is reported to the panel');
-  // it cannot be kept or released while it is still flying up to the hand
+  assert.equal(gs.state.S.slip, false, 'flee fish is not doomed on landing: slip starts false');
+  assert.ok(slipAt > 4.2 && slipAt < 4.6, 'flee fish waits ~4 s in hand after handRise: ' + slipAt);
+  assert.ok(Math.abs(gs.state.S.struggleAt - (slipAt - 1.5)) < 1e-9, 'flee fish warns 1.5 s before slipping');
+  assert.ok(gs.log.includes('showLanded:1:max:true'), 'flee is reported to the panel');
   gs.rules.keep();
-  assert.equal(gs.state.S.phase, 'landed');
-  assert.equal(gs.state.P.total, 2, 'a slipped fish cannot be kept');
-  gs.rules.releaseFish();
-  assert.equal(gs.state.S.phase, 'landed');
+  assert.equal(gs.state.S.phase, 'ready');
+  assert.equal(gs.state.P.total, 3, 'a flee fish can be kept inside the reaction window');
   // 提前脱手只有千分之一的概率：0.2% 的随机数不再脱手
   const gs2 = startGame({ P: Object.assign(blankP(), { total: 2, records: { 1: 2 } }) });
   Object.assign(gs2.state.S, { phase: 'fight', age: 1, stamina: 0, finished: true, finishTime: 0.7, fish: { id: 1, kg: 3.2, price: 26 } });
   setRandom(0.002); useQueue();
   gs2.rules.land();
   assert.equal(gs2.state.S.slip, false, 'early slip is a 1/1000 roll');
-  // the slipped fish stays landed while the trophy rises, then escapes at handRise with no in-hand warning
+  // the flee fish stays landed well past 1 s, struggles in the last 1.5 s, then escapes at handSlipAt
   const ge = startGame({ P: Object.assign(blankP(), { total: 2 }) });
   Object.assign(ge.state.S, { phase: 'fight', age: 1, stamina: 0, finished: true, finishTime: 0.7, fish: { id: 1, kg: 3.2, price: 26 } });
   setRandom(0); useQueue();
   ge.rules.land();
   const reach=ge.state.S.escapeAt;
   setRandom(0.5); useQueue();
+  while (ge.state.S.age < 1) ge.rules.tick(1 / 60);
+  assert.equal(ge.state.S.phase, 'landed', 'still held 1 s after landing');
+  assert.ok(!ge.log.includes('audio:flop'), 'no struggle cue in the first second');
   while (ge.state.S.age < reach - 0.03) ge.rules.tick(1 / 60);
-  assert.equal(ge.state.S.phase, 'landed', 'still being lifted to the hand');
-  assert.ok(!ge.log.includes('audio:flop'), 'no in-hand struggle cue for a slipped fish');
+  assert.equal(ge.state.S.phase, 'landed', 'still held until the slip moment');
+  assert.ok(ge.log.includes('audio:flop'), 'struggle cue fires before the fish slips');
   while (ge.state.S.age < reach + 0.03) ge.rules.tick(1 / 60);
   assert.equal(ge.state.S.phase, 'escaped');
   assert.ok(ge.log.includes('audio:splash') && ge.log.includes('showEscape'));

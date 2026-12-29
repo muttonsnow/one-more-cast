@@ -160,7 +160,7 @@ function battleHUD(){
  if(advice.textContent!==msg)advice.textContent=msg;
  advice.hidden=!msg
 }
-// 上岸面板由规则层传入结果（flee = 落地后随机脱手），这里只负责排版。
+// 上岸面板由规则层传入结果（record = 'max'/'min' 体重纪录；flee = 千分之一的随机脱手鱼），这里只负责排版。
 // 挣扎时高亮入篮操作，不在鱼获信息旁插入文字。
 function recordCrown(record){
  if(record!=='max'&&record!=='min')return '';
@@ -177,8 +177,8 @@ function showLanded(f,record,flee){
  const sp=species[f.id],price=FishTrade.quote(f);
  $('landed').removeAttribute('data-struggle');
  const title=`<div class="title"><div class="stars" role="img" aria-label="${rarity[sp.rarity]}">${icon('star').repeat(sp.rarity+1)}</div>
- <h1>${sp.name}${flee?'':recordCrown(record)}</h1></div>`;
- if(flee){$('landed').innerHTML=title;return}
+ <h1>${sp.name}${recordCrown(record)}</h1></div>`;
+ // 随机脱手的鱼也先正常显示数值与放生/入篮按钮：落到手里有 4 秒反应窗口，最后 1.5 秒按钮闪动提示，没点才会溜走。
  $('landed').innerHTML=title+`<div class="stats">
  <div class="values">
  <span aria-label="重量 ${f.kg} 千克">${f.kg.toFixed(2)} <small>kg</small></span>
