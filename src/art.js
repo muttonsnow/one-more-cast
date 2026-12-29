@@ -314,6 +314,7 @@ function storedRod(canvas,key,vertical){
 }
 function drawPole(w,h,z,tx,ty,load,side,pose,s,hand,mask=rodNow().reel?currentMask():null,gear=gearNow()){
  const fight=s.phase==='fight',tight=clamp(load+.18*Math.abs(s.power||0)),bamboo=mask==null,stream=mask&1,mist=gear.key==='mist',abyss=gear.key==='abyss';
+ const look=bamboo?null:poleLooks[gear.key],width=look?.width??(abyss?1.22:mist?.94:1);
  const bx=pose?.bx??w*.50,by=(pose?.by??h*.858)-hand*42*z;
  // Bow the middle away from the pull, keeping the grip anchored.
  const bend=load*(.34+.66*load)+(fight&&s.rushing?.14*s.heavy:0);
@@ -325,7 +326,7 @@ function drawPole(w,h,z,tx,ty,load,side,pose,s,hand,mask=rodNow().reel?currentMa
   let f=1-k,dx=(cx-bx)*f+(tx-cx)*k,dy=(cy-by)*f+(ty-cy)*k;
   let norm=Math.hypot(dx,dy)||1;
   return {x:bx*f*f+2*cx*f*k+tx*k*k,y:by*f*f+2*cy*f*k+ty*k*k,
-          nx:-dy/norm,ny:dx/norm,r:z*(abyss?1.22:mist?.94:1)*(1.18+5.85*f*f+1.15*f)+(pose?.end!=null ? .45 : 0)}
+          nx:-dy/norm,ny:dx/norm,r:z*width*(1.18+5.85*f*f+1.15*f)+(pose?.end!=null ? .45 : 0)}
  };
  let spine=[];
  for(let j=0;j<=24;j++)spine.push(point(j/24));
@@ -337,6 +338,9 @@ function drawPole(w,h,z,tx,ty,load,side,pose,s,hand,mask=rodNow().reel?currentMa
  }
  if(bamboo){
   facet('#3e371d',-1,1);facet('#647035',-.85,.55);facet('#a3ac50',-.78,-.08);facet('#f4dc88',-.68,-.49)
+ }else if(look){
+  const [rim,base,light,glint]=look.shaft;
+  facet(rim,-1,1);facet(base,-.85,.55);facet(light,-.78,-.08);facet(glint,-.68,-.49)
  }else{
   if(mist){facet('#12293f',-1,1);facet('#466c96',-.85,.55);facet('#77afe1',-.78,-.08);facet('#d2edff',-.68,-.49)}
   else if(abyss){facet('#191325',-1,1);facet('#382444',-.85,.55);facet('#70537e',-.78,-.08);facet('#dead65',-.68,-.49)}
@@ -365,10 +369,10 @@ function drawPole(w,h,z,tx,ty,load,side,pose,s,hand,mask=rodNow().reel?currentMa
   oval(0,0,1.6,1.45,'#ffe0a1','#803822',.7);
   c.restore();
  }else{
-  // 给店里买到的竿嵌上相同的虾尾、月牙或深海眼。
+  // 竿徽随竿身弯曲，沿用商店图案。
   const mark=poleMarks[gear.key];
   if(mark){
-   const p=point(.27),u=p.r/8;
+   const p=point(.27),u=look?Math.max(p.r/6,z*.85):p.r/8;
    c.save();c.translate(p.x,p.y);c.rotate(Math.atan2(p.ny,p.nx));c.scale(u,u);
    poly('#142832',0,-16,10,-6,10,6,0,16,-10,6,-10,-6);
    line(mark[0],1.4,0,-16,10,-6,10,6,0,16,-10,6,-10,-6,0,-16);
@@ -384,11 +388,11 @@ function drawPole(w,h,z,tx,ty,load,side,pose,s,hand,mask=rodNow().reel?currentMa
    let r=p.r/z,g=Math.max(r*.75,1.6);
    line('#122632',2,-r*.7,5,-r*2.15,0,-r*.7,-3);
    oval(-r*2.15,0,g,g*.71,'#11353b44','#132934',2);
-   oval(-r*2.15,0,g,g*.71,null,'#ffe0a0',.8);
+   oval(-r*2.15,0,g,g*.71,null,mark&&look?mark[0]:'#ffe0a0',.8);
    let hh=r*1.48;
    c.fillStyle='#132732';c.fillRect(-r,-hh,r*2,hh*2);
-   line('#dc562c',r*.77,-r,-hh*.24,r,-hh*.24);
-   for(let off of [-hh,hh]){line('#d89b4b',1.55,-r-.3,off,r+.3,off);line('#ffefb7',1.55,-r*.76,off,0,off)}
+   line(look?.wrap||'#dc562c',r*.77,-r,-hh*.24,r,-hh*.24);
+   for(let off of [-hh,hh]){line(look?.seat[3]||'#d89b4b',1.55,-r-.3,off,r+.3,off);line(look?.shaft[3]||'#ffefb7',1.55,-r*.76,off,0,off)}
    c.restore()
   }
  }
@@ -422,8 +426,8 @@ function drawPole(w,h,z,tx,ty,load,side,pose,s,hand,mask=rodNow().reel?currentMa
   }
  }
  const brass=gear.reel?.drag===18?['#48301e','#b58643','#ffe2a1','#cc9653','#684425']:gear.reel?.drag===6?['#264549','#5bb1b5','#d7fff2','#6eb9ae','#365559']:mask&2||mist?['#344657','#728a96','#e7f5e7','#a4bdc1','#36495d']:['#714020','#e9a34e','#ffecac','#dfa055','#8d4c25'];
- const handle=mist?['#52677e','#98adbf','#f3f3ec','#bccad4','#657d93']:abyss?['#0d0d18','#231f30','#53425b','#30263d','#160e25']:stream?['#111f2b','#354957','#728794','#435563','#253240']:['#5a321e','#c47d3c','#ffd28a','#dd9851','#9b562f'];
- const jade=mist?['#12293f','#446787','#c1e0ea','#6899bd','#213755']:abyss?['#13101d','#46304b','#b48c52','#48334f','#24162e']:stream?['#3d201f','#843825','#e09757','#b44c2c','#491f13']:['#101d2a','#1e4952','#3d807b','#1b5051','#0e303c'];
+ const handle=look?look.handle:mist?['#52677e','#98adbf','#f3f3ec','#bccad4','#657d93']:abyss?['#0d0d18','#231f30','#53425b','#30263d','#160e25']:stream?['#111f2b','#354957','#728794','#435563','#253240']:['#5a321e','#c47d3c','#ffd28a','#dd9851','#9b562f'];
+ const jade=look?look.seat:mist?['#12293f','#446787','#c1e0ea','#6899bd','#213755']:abyss?['#13101d','#46304b','#b48c52','#48334f','#24162e']:stream?['#3d201f','#843825','#e09757','#b44c2c','#491f13']:['#101d2a','#1e4952','#3d807b','#1b5051','#0e303c'];
  if(bamboo){
   // 竹竿握把：青绿竹筒带节环，没有软木、黄铜轮座与渔轮。
   const bam=['#28361c','#566832','#dfcf78','#8e9e48','#3a5228'];
@@ -443,7 +447,23 @@ function drawPole(w,h,z,tx,ty,load,side,pose,s,hand,mask=rodNow().reel?currentMa
  barrel(-16,-12,9,9.4,brass);barrel(-10,-8,9,9,brass);
  barrel(-4,2,9,11,handle);barrel(2,31,11,12,handle);
  barrel(68,end,12,16,handle);
- if(stream||mist||abyss){
+ if(look){
+  for(const start of [5,74]){
+   const limit=start===5?30:end;
+   for(let y=start;y<limit;y+=6){
+    const r=start===5?10.4:11.7+(y-68)*4/(end-68);
+    if(gear.key==='reed'){
+     line('#846a43',1.2,-r,y+1,r,y-3);
+     line(look.wrap,2.2,-r,y+3,r,y-1)
+    }else if(gear.key==='rapids'){
+     line(look.wrap,2,-r,y+1,-r*.4,y-3,r*.23,y+2,r,y-2)
+    }else{
+     line('#0e1725',2,-r,y,r,y);
+     if(y===start||y===start+12)line(look.wrap,2.5,-r,y-2,r,y-2)
+    }
+   }
+  }
+ }else if(stream||mist||abyss){
   for(const start of [5,74])for(let y=start;y<(start===5?30:end);y+=6){
    const r=start===5?10.4:12+(y-68)*4/(end-68);
    line('#0a19286b',1.45,-r,y,r,y-2);

@@ -134,10 +134,6 @@ function mountStorage(fish){
  const rotBtn=a=>a.w!==a.h?`<button class="popAct" data-op="rotate" id="turnSlot" aria-label="旋转${a.name}">${icon('turn')}旋转</button>`:'';
  const srcIcon={'基础件':'shield','商店':'store','大鱼掉落':'fish'};
  const tierPips=t=>t?`<span class="rigTier" aria-label="${t===2?'高级部件':'进阶部件'}">${'<i></i>'.repeat(t)}</span>`:'';
- // 图形化指标：一格一个读数（1–5），高于基础件为绿、低于基础件为橙、持平为灰；完整收益/代价留在 aria-label 里。
- function barsHTML(p,metrics=partBars(p)){
-  return `<div class="rigBars">${metrics.map(b=>`<span class="rigStat${b.d>0?' up':b.d<0?' down':''}" role="img" aria-label="${b.k} ${b.n} 格，共 5 格"><i>${b.k}</i><b>${[0,1,2,3,4].map(i=>`<s${i<b.n?' class="on"':''}></s>`).join('')}</b></span>`).join('')}</div>`
- }
  // 部件卡：图标＋名称＋来源徽章＋阶数点＋格条；摩擦片的档位条就是卸力调档处（装着时点档位直接切）。
  // 已装槽位右上角是卸下按钮。
  function rangeHTML(p,live){
@@ -153,7 +149,7 @@ function mountStorage(fish){
   const live=selected?.key===equippedKey()&&p.slot==='pad'&&(from==='slot'||from==='base');
   const range=rangeHTML(p,live);
   const note='<p class="partUse">'+purpose[p.slot]+' '+p.gain+'，'+p.cost+'。</p>'+(from==='bag'?'<button class="popAct hot" data-op="install" data-v="'+rig.part+'">装上</button>':'');
-  return `<div class="rigCard${p.tier===0?' base':''}" aria-label="${p.name}：${p.gain}；${p.cost}"><div class="rigCardHead"><span class="rigIco p-${p.slot}">${spareArt(p)}</span><b>${p.name}</b>${tierPips(p.tier)}<span class="rigSrc" role="img" aria-label="${p.source}" title="${p.source}">${icon(srcIcon[p.source]||'shield')}</span>${unload}</div>${range}${barsHTML(p)}${note}</div>`
+  return `<div class="rigCard${p.tier===0?' base':''}" aria-label="${p.name}：${p.gain}；${p.cost}"><div class="rigCardHead"><span class="rigIco p-${p.slot}">${spareArt(p)}</span><b>${p.name}</b>${tierPips(p.tier)}<span class="rigSrc" role="img" aria-label="${p.source}" title="${p.source}">${icon(srcIcon[p.source]||'shield')}</span>${unload}</div>${range}${barsHTML(partBars(p))}${note}</div>`
  }
  function rigHTML(a){
   const slots=rodChoices(a.key),focus=rig.slot;
@@ -174,11 +170,11 @@ function mountStorage(fish){
    const also=alt&&spare?'<button class="popAct" data-op="install" data-v="'+spare+'">装上'+parts[spare].name+'</button>':'';
    const remove=chosenGear()[slot]&&!i?`<button class="rigUnload" data-op="unload" data-v="${slot}" aria-label="卸下${active.name}">卸下</button>`:'';
    const levels=slot==='pad'?rangeHTML(active,a.key===equippedKey()):'';
-   details=`<div class="chosen"><span>${label}</span><b>${active.name}</b>${remove}${swap}</div>${barsHTML(active,metrics)}${levels}<p class="partUse">${purpose[slot]} ${active.note||active.gain||""}</p>${also}`
+   details=`<div class="chosen"><span>${label}</span><b>${active.name}</b>${remove}${swap}</div>${barsHTML(metrics)}${levels}<p class="partUse">${purpose[slot]} ${active.note||active.gain||""}</p>${also}`
   }
   const unlocked=rodSlots.filter(k=>ownedChoices(k).length>1),all=unlocked.every(k=>choice(k,a.key));
   const toggle=unlocked.length?`<button class="all" data-op="change" data-v="${all?'base':'all'}">${all?'全部卸下':'全部装上'}</button>`:'';
-  return `<div class="shortHead"><strong>${a.name}</strong>${rotBtn(a)}${toggle}${rodButton(a.key)}</div>
+  return `<div class="shortHead"><strong>${a.name}<small>推荐 ${rodModels[a.key].range}</small></strong>${rotBtn(a)}${toggle}${rodButton(a.key)}</div>
    <div class="strip">${slotHTML}</div>
    ${details?`<div class="fitStats" aria-live="polite">${details}</div>`:''}`
  }

@@ -1,10 +1,50 @@
 // 商店解锁的款式可供所有手竿使用，旧版可拆配件仍是背包实物。
+// 商品编号保留旧存档的对应关系，34–36 是鱼饵。推荐鱼重与遛鱼共用同一份数据。
+function handPole(sku,name,cost,min,max,action,note,stats){
+ const range=min?min+'–'+max+' kg':max+' kg 以内';
+ return {sku,name,cost,min,max,range,spec:action+' · 推荐 '+range,note,...stats}
+}
 const rodModels={
- rod:{name:'湖畔手竿',cost:60,spec:'旧日湖的老伙计',note:'轻便均衡 · 可装全部配件',control:1,work:1,limit:1},
- stream:{name:'虾兵借的竿',cost:323,spec:'轻巧，虾兵还没来讨',note:'轻竿缓冲 · 抗拉容错 +6%',control:1,work:1,limit:1.06},
- mist:{name:'捞月竿',cost:680,spec:'轻拨一下，月影就散',note:'控竿 +20% · 消耗体力 +5% · 承重 +10%',control:1.2,work:1.05,limit:1.1},
- abyss:{name:'海底敲门棍',cost:2860,spec:'敲两下，别等它敲回来',note:'控竿 −18% · 消耗体力 +28% · 承重 +65%',control:.82,work:1.28,limit:1.65}
+ rod:handPole(33,'湖畔手竿',60,0,5,'均衡','起竿平稳，适合湖边练手。',
+  {control:1,work:1,limit:1,flex:0,track:0}),
+ reed:handPole(37,'芦花签',165,0,1.5,'极轻','竿尖灵巧，拉小鱼最快，怕大鱼猛冲。',
+  {control:1.1,work:1.32,limit:.94,flex:0,track:.12}),
+ stream:handPole(30,'虾兵借的竿',323,1,8,'软调','猛冲时竿身卸力，护线更稳。',
+  {control:1,work:1.09,limit:1.18,flex:.23,track:.05}),
+ mist:handPole(31,'捞月竿',680,2,15,'快调','转向轻快，鱼左右折返时容易跟住。',
+  {control:1.16,work:1.16,limit:1.1,flex:.06,track:.29}),
+ rapids:handPole(38,'逆流舵',1450,5,35,'控鱼','擅长追急转，越爱窜的鱼越好控。',
+  {control:1.08,work:1.19,limit:1.22,flex:.13,track:.16,chase:.22}),
+ abyss:handPole(32,'海底敲门棍',2860,12,75,'重调','稳住竿，鱼更快力竭，转向偏慢。',
+  {control:.9,work:1.38,limit:1.5,flex:.18,track:0}),
+ leviathan:handPole(39,'鲸眠锚',7200,40,180,'巨物','能扛巨物长冲，拉小鱼笨重。',
+  {control:.83,work:1.57,limit:1.68,flex:.26,track:0})
 };
+// 每次中鱼或大鱼抢钩时计算一次。按实重平滑过渡，超重仍能遛鱼。
+function poleResponse(rod,kg,lateralSpeed){
+ const under=rod.min?clamp(1-kg/rod.min):0;
+ const over=clamp(Math.log2(Math.max(1,kg/rod.max))*.4);
+ const fit=1-.46*under-.4*over;
+ const chase=(rod.chase||0)*clamp((lateralSpeed-1)/.24);
+ // 超重时逐渐失去轻竿的速度优势，仍保留足够的回鱼能力。
+ const reserve=.54+.32*clamp(Math.log2(rod.max/1.5)/5);
+ const power=lerp(rod.work*(1-.46*under),reserve,over);
+ return {
+  work:power*(1+chase*.55),
+  track:1+(rod.track+chase)*fit-.19*under-.16*over,
+  shock:1-rod.flex*fit+.11*over,
+  haul:1+.32*(power-1)-.1*over
+ }
+}
+// 显示适钓范围内的竿身表现，不把可换配件的数值算到竿上。
+function poleBars(rod){
+ const score=(k,v)=>({k,n:clamp(Math.round(v),1,5)});
+ return [
+  score('控竿',2.3+7*(rod.control-1+rod.track+(rod.chase||0))),
+  score('缓冲',1+15*rod.flex),
+  score('回鱼',2+5.5*(rod.work-1))
+ ]
+}
 const rodSlots=['reel','spool','line','hook','pad'];
 const slotLabels={reel:'渔轮',spool:'线杯',line:'鱼线',hook:'鱼钩',pad:'摩擦片'};
 const slotIcon={reel:1,spool:2,line:3,hook:4,pad:6};
@@ -217,12 +257,43 @@ function gearIcon(slot,i){
 }
 // 同一枚竿徽用在商店、背包和湖面。
 const poleMarks={
+ reed:['#ffedb7','M-2 8L-1 2Q-7 1-8-6Q-3-5-1-1Q-1-6 4-9Q5-3 1 0L0 4Q3-1 8-2Q7 4 0 6L0 8Z'],
+ rapids:['#ffad64','M-9 3Q-5 3-2-3Q2-11 8-4Q4-5 3-3Q2 0 8 0Q4 4 0 1L-2 0Q-5 5-9 3ZM-8 6Q-4 6-1 3Q4 6 9 3Q5 9-1 6Q-5 9-8 6Z'],
+ leviathan:['#d2f4ff','M-9-6Q-3-6 0-2Q3-6 9-6L8-2L5 1L2 2L1 5L3 8Q0 7-3 8L-1 5L-2 2L-5 1L-8-2Z'],
  stream:['#ff985d','M-7-5L-1-2L-4-8L3-5L6 0L3 5L-5 8L-1 2L-7 4Z'],
  mist:['#a9edff','M3-8A8 8 0 1 0 8 3A7 7 0 0 1 3-8M5-7L6-4L9-3L6-2L5 1L4-2L1-3L4-4Z'],
  abyss:['#ffcd76','M-10 0Q0-12 10 0Q0 12-10 0ZM0-4L-2 0L0 4L2 0Z']
 };
+// 竿身的四道棱、握把和轮座的五色切面，均与湖面上的实物共用。
+const poleLooks={
+ reed:{width:.86,shaft:['#193f32','#54844a','#9cc15f','#fff1aa'],handle:['#624d2e','#bda16e','#fff4cc','#e4cf9d','#998156'],seat:['#12342b','#286143','#bde192','#70a858','#1a4934'],wrap:'#f6e2ae'},
+ rapids:{width:1.06,shaft:['#161b3c','#304496','#497ce2','#b4caff'],handle:['#16152d','#302d54','#736996','#483d6f','#241f44'],seat:['#331e23','#a1492b','#ffcb86','#eb783b','#75321e'],wrap:'#f48640'},
+ leviathan:{width:1.34,shaft:['#08141e','#122b40','#197e9e','#aeedff'],handle:['#080e1c','#202a37','#516378','#303e52','#131a26'],seat:['#0b1d32','#114360','#98dcec','#207597','#102d43'],wrap:'#adcedc'}
+};
 function rodIcon(k){
  const [tone,path]=poleMarks[k]||['#f9cc85','M-8 1Q0-8 8 1Q0 8-8 1M-1 0L1 2L3 0Z'];
+ const look=poleLooks[k];
+ if(look){
+  const {shaft,handle,seat,wrap,width}=look;
+  return `<svg viewBox="0 0 64 64" aria-hidden="true">
+   <g transform="rotate(-42 32 32)">
+    <g transform="translate(0 31) scale(1 ${width})">
+     <path d="M13-5L66-2V2L13 5Z" fill="${shaft[0]}"/>
+     <path d="M13-4L66-1.5V1L13 3Z" fill="${shaft[1]}"/>
+     <path d="M13-3L66-1.5V0L13 0Z" fill="${shaft[2]}"/>
+     <path d="M13-3L66-1.5" stroke="${shaft[3]}"/>
+     <path d="M41-4V4M55-3V3" stroke="${wrap}" stroke-width="3"/>
+    </g>
+    <path d="M40 34L42 40H45L44 34M54 33L56 37H58L57 33" stroke="${tone}" fill="none" stroke-width="1.7"/>
+    <path d="M-4 25H11V37H-4Z" fill="${handle[3]}" stroke="${handle[0]}" stroke-width="2"/>
+    <path d="M-3 27H11" stroke="${handle[2]}" stroke-width="2"/>
+    <path d="M-1 36L2 26M4 36L7 26" stroke="${handle[1]}" stroke-width="2"/>
+    <path d="M11 25H20V37H11Z" fill="${seat[3]}"/>
+    <path d="M9 24V38M19 25V37" stroke="${wrap}" stroke-width="3"/>
+   </g>
+   <g transform="translate(26 38)"><circle r="12" fill="#102230" stroke="${tone}" stroke-width="2"/><path fill="${tone}" d="${path}"/></g>
+  </svg>`
+ }
  const [main,shine,grip]=k==='rod'?['#133c40','#69ac9b','#ca915a']:k==='mist'?['#4673a1','#abe2ff','#f5f1dc']:k==='abyss'?['#392948','#ac81bd','#241e31']:['#8b3225','#f69a5e','#435563'];
  return sampleIcon(0).replace('</svg>','<g transform="translate(23 40)"><circle r="10" fill="#16252c" stroke="'+tone+'" stroke-width="1.4"/><path fill="'+tone+'" fill-rule="evenodd" d="'+path+'"/></g></svg>').replace('#8b3225',main).replace('#f69a5e',shine).replace('#e3b075',grip).replace('stroke-width="2" d="M12','stroke-width="3" d="M12')
 }

@@ -138,20 +138,23 @@ const behavior=[
  [3.15,1.12,1.13,.39],[2.9,1.02,1.28,.33],[3.5,1.18,1.04,.33],[3.2,1.19,1.17,.38]
 ];
 // 鱼体负荷只由绝对体重决定，不分鱼种：同样重量的鱼基础力量相同（鱼种性情仍由 S.effort 的品种系数体现）。
-// 18 kg 封顶为 1；重量连续变化，不再在换档处出现台阶。
+// 浮漂和提竿时机只用 0–1 的负荷，遛鱼时额外计算 18–180 kg 的差异。
 function fishLoad(f){
  return clamp(Math.log1p(f.kg)/Math.log(19),0,1)
 }
 function setFish(f,bonus=0){
  S.fish=f;S.untended=0;S.dragChecked=false;S.swept=0;
  const tier=bodyTier(f),style=species[f.id].style??f.id,profile=behavior[style],load=fishLoad(f);
+ const gear=gearNow();
+ S.pole=poleResponse(gear.rod||rodModels.rod,f.kg,profile[2]);
+ S.giant=clamp(Math.log10(Math.max(1,f.kg/18)));
  S.tier=tier;S.profile=profile;S.load=load;S.heavy=clamp((load-.30)/.57);
  S.effort=(.34+1.88*load)*[.89,1,1.05,.96,1.02,.95,1.09,1.12][style];
- S.endurance=1+.16*clamp((f.kg-.65)/1.6)+.42*clamp((f.kg-2)/4)+.12*clamp((f.kg-6)/12);
+ S.endurance=1+.16*clamp((f.kg-.65)/1.6)+.42*clamp((f.kg-2)/4)+.12*clamp((f.kg-6)/12)+.65*S.giant;
  S.tempo=profile[2]*(.79+.50*load);
  S.runGap=profile[0]*(1.4-.62*load);
- S.requiredRuns=f.kg<1.5?0:f.kg<7?1:2;
- S.runFeed=.18+.26*load;
+ S.requiredRuns=f.kg<1.5?0:f.kg<7?1:f.kg<50?2:3;
+ S.runFeed=.18+.26*load+.08*S.giant;
  S.stamina=100-bonus;S.rushing=false;S.finished=false;S.finishTime=0;S.home=0;
  S.tension=42;S.aim=0;S.command=0;S.power=0;
  S.dir=S.fx>.60?-1:S.fx<.40?1:Math.random()<.5?-1:1;
@@ -161,14 +164,14 @@ function setFish(f,bonus=0){
  S.swim='pull';S.paceAge=0;S.runs=0;
  S.danger=0;S.slack=0;S.controlled=0;S.noControl=0;S.follow=0;S.spark=0;S.pulse=0;
  S.aimCenter=-S.dir*.49;S.aimGoal=.49;S.drift=Math.random()*5;
- S.band=.94*(.416-.20*load-.028*tier)-.012*S.heavy+(State.P.total<3?.035:0);
+ S.band=(.94*(.416-.20*load-.028*tier)-.012*S.heavy)*S.pole.track+(State.P.total<3?.035:0);
  S.dashSolved=false;S.heldRuns=0;S.given=0;S.rodWork=0;
  S.braceTime=0;S.turnWork=0;S.countered=false;S.counterFlash=0;
  S.notice='';
  S.noticeUntil=S.age+.65;
  S.padHeat=0;S.bend=0;
  // 线杯配件决定余线：细线浅杯 −3 米，韧线中杯 +2 米，粗线深杯 +5 米。
- S.maxDistance=Math.max(18,S.initial+10)+tier*1.25+gearNow().spool.cap
+ S.maxDistance=Math.max(18,S.initial+10)+tier*1.25+gear.spool.cap
 }
 function strike(power=0){
  if(fx.inPage()||(current()!=='bite'&&current()!=='hook'))return;
@@ -218,8 +221,8 @@ function stage(mode){
   fx.audio('bite');fx.buzz([20,35,16])
  }else if(mode==='rush'){
   S.runs++;S.given=0;S.braceTime=0;S.dashSolved=false;
-  S.runLength=.72+.74*S.load+.19*Math.random();
-  S.runForce=S.profile[1]*(.70+.51*S.load)*(.96+.08*Math.random());
+  S.runLength=.72+.74*S.load+.19*Math.random()+.24*S.giant;
+  S.runForce=S.profile[1]*(.70+.51*S.load+.14*S.giant)*(.96+.08*Math.random());
   if(S.fx>.72&&S.dir>0||S.fx<.28&&S.dir<0)chooseSide();
   fx.audio('splash');fx.buzz(30)
  }else if(mode==='return'){
@@ -317,7 +320,7 @@ function pullFish(dt){
  // A sustained hard wind, a sudden run and a slack return have distinct risks.
  let force=rush?(50+13*Math.sin(S.paceAge*5.4))*S.runForce:relief?-24*S.relief:S.swim==='warn'?5:0;
  const leverage=held?1:1.45+.45*S.heavy;
- if(force>0)force*=pd.shock??1;
+ if(force>0)force*=(pd.shock??1)*(rush?S.pole.shock:1);
  let slope=force+pull*(20*leverage+13*size)*gear-feed*(rush?74:56)*(G.cup?.smooth||1);
  if(slope>0)slope/=G.line?.buffer||1;
  if(!rush){
@@ -351,7 +354,7 @@ function pullFish(dt){
  const returnSpeed=.78+(S.dashSolved?1.25*S.load*(1-S.heavy*.6):0);
  let drift=rush?(S.dashSolved?.58:1.12)*S.runForce:relief?-returnSpeed:(held?.14:.42)*(.48+S.load);
  if(relief&&S.dashSolved)gained+=pull*S.load*(held?3.2+1.8*S.heavy:1.6-S.heavy);
- S.distance+=dt*(drift+feed*(rush?1.15:1.85)-gained);
+ S.distance+=dt*(drift+feed*(rush?1.15:1.85)-gained*S.pole.haul);
  if(!checkLine(dt))return;
  const sweet=S.tension>=23&&S.tension<=74;
  if(held){
@@ -389,7 +392,7 @@ function pullFish(dt){
  // landed with one steady wind before the first burst.
  const floor=Math.max(0,(S.requiredRuns-S.heldRuns)*8,rush?3:0);
  if(work>0&&S.stamina>floor){
-  S.stamina=Math.max(floor,S.stamina-dt*work*.45*(gearNow().rod?.work||1)/(size*S.endurance));
+  S.stamina=Math.max(floor,S.stamina-dt*work*.45*S.pole.work/(size*S.endurance));
   S.spark=.8
  }
  if(S.stamina<.01){

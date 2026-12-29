@@ -19,7 +19,7 @@ function listGoods(id,kind,key,item,count){
  shopGoods[id]=[item.name,item.note,item.cost,kind,key,count,item.spec];
  equipmentIndex[key]=id;return id
 }
-const storeRods=['stream','mist','abyss','rod'].map((k,i)=>listGoods(30+i,'rod',k,rodModels[k]));
+const storeRods=Object.entries(rodModels).map(([key,pole])=>listGoods(pole.sku,'rod',key,pole));
 const storeBaits=[4,5,6].map(i=>listGoods(30+i,'bait',i,specials[i],5));
 const storeKit=rodSlots.map((slot,j)=>[slotLabels[slot],[1,2,3].map(i=>listGoods(40+j*3+i,'kit',slot+i,models[slot][i]))]);
 const classic=partSlots.map(({key,name},j)=>[name,['A','B','C'].map((suffix,i)=>{
@@ -33,7 +33,8 @@ function bought(kind,k){
 function shelves(){
  return [
  ['补给',[['本地',[localSku(),0,1,2]],['特饵',storeBaits]]],
- ['钓竿',[['手竿',storeRods],['渔轮',storeKit[0][1]],['线杯',storeKit[1][1]]]],
+ ['钓竿',[['轻巧',storeRods.slice(0,4)],['强力',storeRods.slice(4)]]],
+ ['渔轮',storeKit.slice(0,2)],
  ['配件',storeKit.slice(2)],
  ['散件',classic]
  ]
@@ -321,6 +322,10 @@ function wareArt(i){
 }
 const shopNotes=['等候 −10% · 偏好 +15%','等候 −15% · 偏好 +18%','等候 −40% · 偏好 +25%',null,null,null,null,'提竿 +0.18 秒','绿区 +12%','余线 +2 米 · 强度 +10%','热衰减 −30%'];
 const tradeOff={2:'被查没收钓具和活饵，罚 55 币',7:'咬钩率 −1%',8:'咬钩率 −2%',9:'收线速度 −4%',10:'出线 −8% · 最高偏紧'};
+// 商店钓竿和背包配件共用五格读数。
+function barsHTML(metrics){
+ return `<div class="rigBars">${metrics.map(b=>`<span class="rigStat${b.d>0?' up':b.d<0?' down':''}" role="img" aria-label="${b.k} ${b.n} 格，共 5 格"><i>${b.k}</i><b>${[0,1,2,3,4].map(i=>`<s${i<b.n?' class="on"':''}></s>`).join('')}</b></span>`).join('')}</div>`
+}
 function marketTrade(shop,id){
  if(id===localSku()){
   const {name,price,items}=shop.special,short=State.P.coins<price;
@@ -333,7 +338,8 @@ function marketTrade(shop,id){
  const [title,note,cost,type,key]=shopGoods[id],own=bought(type,key),short=State.P.coins<cost;
  if(id>=30){
   const spec=shopGoods[id][6],qty=type==='bait'?' × 5 · 持有 '+State.P.stock[key]:'';
-  return '<div><strong>'+title+qty+'</strong><small>'+spec+'</small><p>'+note+'</p></div>'+button('buy',own?icon('check')+'已拥有':short?'金币不足':'购买 '+cash(cost),'btn',id,own||short,own?'已拥有':'购买'+title+'，'+cost+' 币')
+  const stats=type==='rod'?barsHTML(poleBars(rodModels[key])):'';
+  return '<div><strong>'+title+qty+'</strong><small>'+spec+'</small>'+stats+'<p>'+note+'</p></div>'+button('buy',own?icon('check')+'已拥有':short?'金币不足':'购买 '+cash(cost),'btn',id,own||short,own?'已拥有':'购买'+title+'，'+cost+' 币')
  }
  const held=type==='part'?'手竿专用':'持有 '+(type==='bait'?State.P.stock[key]:State.P.bag[key]);
  return `<div><strong>${title}</strong><small>${held}</small><p>${shopNotes[id]}</p>${tradeOff[id]?'<small class="warning">'+tradeOff[id]+'</small>':''}</div>`+
@@ -341,7 +347,7 @@ function marketTrade(shop,id){
 }
 function marketView(selected){
  const shop=localShop(),sku=localSku();
- const shelf=(label,ids)=>'<section class="rack cols'+ids.length+'"><h3>'+label+'</h3><div>'+ids.map(i=>{
+ const shelf=(label,ids)=>'<section class="rack cols'+ids.length+(storeRods.includes(ids[0])?' poleRack':'')+'"><h3>'+label+'</h3><div>'+ids.map(i=>{
   const pack=i===sku;
   const [name,,price,kind,k,amount]=pack?[shop.special.name,'',shop.special.price]:shopGoods[i];
   const owned=bought(kind,k);
