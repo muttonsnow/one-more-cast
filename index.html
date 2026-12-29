@@ -1196,6 +1196,8 @@ const clamp = (v, l = 0, h = 1) => Math.max(l, Math.min(v, h));
 const lerp = (a, b, f) => a + (b - a) * f;
 const $ = id => document.getElementById(id);
 const upDown = d => d < 0 ? '上滑' : '下滑';
+// 鱼被提上岸、随托鱼动画落到手里的时长（秒）：rules 的随机脱手与 Landing.paint 的上升段共用。
+function handRise(kg) { return .29 + .15 * clamp(Math.sqrt(kg / 70)) }
 function randomSeed() { return Math.floor(Math.random() * 900000) + 100000 }
 function seeded(n) { n = Math.imul(n ^ n >>> 16, 0x45d9f3b); n = Math.imul(n ^ n >>> 16, 0x45d9f3b); return ((n ^ n >>> 16) >>> 0) / 4294967296 }
 function cnSeason() { let m = new Date(Date.now() + 8 * 3600000).getUTCMonth() + 1; return ['冬', '春', '夏', '秋'][Math.floor(m % 12 / 3)] }
@@ -4057,7 +4059,7 @@ const Landing=(()=>{
  }
  function paint(c,w,h,s,t){
   const f=s.fish,q=layout(f,w,h),age=reduce.matches?1:s.age;
-  const heavy=clamp(Math.sqrt(f.kg/70)),rise=.29+.15*heavy;
+  const heavy=clamp(Math.sqrt(f.kg/70)),rise=handRise(f.kg);
   const u=clamp(age/rise),v=clamp((age-rise)/(.22+.20*heavy));
   const cy=q.cy+(1-u)**3*h*.79-.012*h*(1-v)**2*(1+2*v)*u;
   const cx=w*clamp(s.trophyPan??q.center,q.lo,q.hi);
@@ -5601,16 +5603,17 @@ function releaseLine(msg){
  resetState(State.S.aim);State.S.stow=stow;
  if(State.P.bait&&!State.P.stock[State.P.bait])State.P.bait=0;State.save();fx.sync();if(msg)fx.toast(msg)
 }
-// 提前脱手只抽一次，手持满一分钟仍会逃跑。
+// 提前脱手只抽一次：抽中的鱼会在被提上岸、刚落到手上的那一刻挣脱落水（托鱼上升动画结束即转 escaped），
+// 抽中当时就把 slip 置位，不能放入鱼篮或放生；没抽中的鱼提满 60 秒才会挣脱。
 function presentFish(){
+ const f=State.S.fish;
  const flee=!State.S.targeted&&Math.random()<.001;
  State.S.distance=0;
- State.S.slip=false;
- State.S.escapeAt=flee?1.05+Math.random()*1.1:60;
- State.S.struggleAt=State.S.escapeAt-(flee?.55:1.5);
+ State.S.slip=flee;
+ State.S.escapeAt=flee?handRise(f.kg):60;
+ State.S.struggleAt=flee?Infinity:State.S.escapeAt-1.5;
  State.S.struggled=false;
- phase('landed');fx.audio('land');fx.buzz(State.S.fish.kg>=20?[30,80,42,160,48]:[34,48,60]);
- const f=State.S.fish;
+ phase('landed');fx.audio('land');fx.buzz(f.kg>=20?[30,80,42,160,48]:[34,48,60]);
  const record=f.kg>(State.P.records[f.id]||0)||fishCm(f)>(State.P.bestCm[f.id]||0);
  fx.showLanded(f,record,flee);
 }
@@ -6386,9 +6389,11 @@ function showLanded(f,record,flee){
  const measure=sp.no===63?'翼展':'体长';
  const [value,unit]=formatFishCm(cm).split(' ');
  $('landed').removeAttribute('data-struggle');
- $('landed').innerHTML=`<div class="title"><div class="stars" role="img" aria-label="${rarity[sp.rarity]}">${icon('star').repeat(sp.rarity+1)}</div>
- <h1>${sp.name}</h1>${record&&!flee?'<div class="record">'+icon('trophy')+'新纪录</div>':''}</div>
- <div class="stats"><p class="holdWarn" aria-live="polite">${flee?'':'快入篮，鱼要跑了！'}</p>
+ const title=`<div class="title"><div class="stars" role="img" aria-label="${rarity[sp.rarity]}">${icon('star').repeat(sp.rarity+1)}</div>
+ <h1>${sp.name}</h1>${record&&!flee?'<div class="record">'+icon('trophy')+'新纪录</div>':''}</div>`;
+ // 随机脱手（flee）：鱼飞到手就挣脱，不展示渔获数据与收鱼按钮，落手瞬间 showEscape 换成「鱼溜走了」。
+ if(flee){$('landed').innerHTML=title;return}
+ $('landed').innerHTML=title+`<div class="stats"><p class="holdWarn" aria-live="polite">快入篮，鱼要跑了！</p>
  <div class="values${sp.no===63?' wing':''}" data-size="${bodyTier(f)}"><b>${FishTrade.label(f)}</b>
  <span aria-label="重量 ${f.kg} 千克">${f.kg.toFixed(2)} <small>kg</small></span>
  <span aria-label="${measure} ${cm} 厘米">${sp.no===63?'<small>翼展</small>':''}${value} <small>${unit}</small></span>

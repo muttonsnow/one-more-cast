@@ -11,7 +11,7 @@ const assert = require('node:assert/strict');
 const src = path.join(__dirname, '..', 'src');
 const sandbox = { console, window: {}, setTimeout, clearTimeout, Date };
 vm.createContext(sandbox);
-for (const f of ['utils.js', 'data.js', 'icons.js', 'motion.js', 'species.js', 'rules.js']) {
+for (const f of ['utils.js', 'data.js', 'icons.js', 'motion.js', 'species.js', 'tackle.js', 'rules.js']) {
   vm.runInContext(fs.readFileSync(path.join(src, f), 'utf8'), sandbox, { filename: f });
 }
 sandbox.species = sandbox.window.species;
@@ -34,8 +34,9 @@ function blankP() {
   return {
     coins: 100, stock: [0, 4, 2, 1], bait: 0,
     bag: { '麦粉': 3, '玉米粉': 2, '虾粉': 1, '秘制香料': 0, '韧线纤维': 0, '润滑油': 0, '鱼骨': 0, '羽毛': 0, '软木': 0 },
-    gear: { float: '', hook: '', spool: '', pad: '' }, parts: [], drag: 2, rod: 'hand',
-    basket: [], records: {}, total: 0, muted: false,
+    gear: { float: '', hook: '', spool: '', pad: '' }, rigs: { rod: { fit: {}, gear: {}, drag: 2 } }, handKey: 'rod',
+    slots: {}, unlocks: {}, parts: [], drag: 2, rod: 'hand',
+    basket: [], records: {}, bestCm: {}, smallReleased: 0, total: 0, muted: false,
   };
 }
 function setup(opts = {}) {
@@ -311,26 +312,39 @@ function startGame(opts) {
     g2.rules.land();
     assert.equal(g2.log.slice(n).some(x => x.startsWith('showLanded')), false, JSON.stringify(broken));
   }
-  // slip: tiny random roll makes the fish thrash free on the bank
+  // slip: tiny random roll makes the fish thrash free the instant it reaches the hand
   const gs = startGame({ P: Object.assign(blankP(), { total: 2, records: { 1: 2 } }) });
   Object.assign(gs.state.S, { phase: 'fight', age: 1, stamina: 0, finished: true, finishTime: 0.7, fish: { id: 1, kg: 3.2, price: 26 } });
   setRandom(0); useQueue();
   gs.rules.land();
-  assert.equal(gs.state.S.slip, true);
+  const slipAt=gs.state.S.escapeAt;
+  assert.equal(gs.state.S.slip, true, 'slip is set as soon as the fish is rolled to escape');
+  assert.ok(slipAt > .25 && slipAt < .5, 'slip happens as the fish reaches the hand: ' + slipAt);
+  assert.equal(gs.state.S.struggleAt, Infinity, 'slipped fish no longer warns in hand');
   assert.ok(gs.log.includes('showLanded:1:true:true'), 'slip is reported to the panel');
+  // it cannot be kept or released while it is still flying up to the hand
+  gs.rules.keep();
+  assert.equal(gs.state.S.phase, 'landed');
+  assert.equal(gs.state.P.total, 2, 'a slipped fish cannot be kept');
+  gs.rules.releaseFish();
+  assert.equal(gs.state.S.phase, 'landed');
   // 提前脱手只有千分之一的概率：0.2% 的随机数不再脱手
   const gs2 = startGame({ P: Object.assign(blankP(), { total: 2, records: { 1: 2 } }) });
   Object.assign(gs2.state.S, { phase: 'fight', age: 1, stamina: 0, finished: true, finishTime: 0.7, fish: { id: 1, kg: 3.2, price: 26 } });
   setRandom(0.002); useQueue();
   gs2.rules.land();
   assert.equal(gs2.state.S.slip, false, 'early slip is a 1/1000 roll');
-  // let the slipped fish go: after 1.4 s it becomes escaped and the escape art is shown
+  // the slipped fish stays landed while the trophy rises, then escapes at handRise with no in-hand warning
   const ge = startGame({ P: Object.assign(blankP(), { total: 2 }) });
   Object.assign(ge.state.S, { phase: 'fight', age: 1, stamina: 0, finished: true, finishTime: 0.7, fish: { id: 1, kg: 3.2, price: 26 } });
   setRandom(0); useQueue();
   ge.rules.land();
+  const reach=ge.state.S.escapeAt;
   setRandom(0.5); useQueue();
-  for (let i = 0; i < 90; i++) ge.rules.tick(1 / 60);
+  while (ge.state.S.age < reach - 0.03) ge.rules.tick(1 / 60);
+  assert.equal(ge.state.S.phase, 'landed', 'still being lifted to the hand');
+  assert.ok(!ge.log.includes('audio:flop'), 'no in-hand struggle cue for a slipped fish');
+  while (ge.state.S.age < reach + 0.03) ge.rules.tick(1 / 60);
   assert.equal(ge.state.S.phase, 'escaped');
   assert.ok(ge.log.includes('audio:splash') && ge.log.includes('showEscape'));
   // hold timeout: a fish kept in hand too long struggles and escapes;

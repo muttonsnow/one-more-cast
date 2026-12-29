@@ -36,7 +36,7 @@ const Landing=(()=>{
  }
  function paint(c,w,h,s,t){
   const f=s.fish,q=layout(f,w,h),age=reduce.matches?1:s.age;
-  const heavy=clamp(Math.sqrt(f.kg/70)),rise=.29+.15*heavy;
+  const heavy=clamp(Math.sqrt(f.kg/70)),rise=handRise(f.kg);
   const u=clamp(age/rise),v=clamp((age-rise)/(.22+.20*heavy));
   const cy=q.cy+(1-u)**3*h*.79-.012*h*(1-v)**2*(1+2*v)*u;
   const cx=w*clamp(s.trophyPan??q.center,q.lo,q.hi);

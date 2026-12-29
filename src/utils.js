@@ -5,6 +5,8 @@ const clamp = (v, l = 0, h = 1) => Math.max(l, Math.min(v, h));
 const lerp = (a, b, f) => a + (b - a) * f;
 const $ = id => document.getElementById(id);
 const upDown = d => d < 0 ? '上滑' : '下滑';
+// 鱼被提上岸、随托鱼动画落到手里的时长（秒）：rules 的随机脱手与 Landing.paint 的上升段共用。
+function handRise(kg) { return .29 + .15 * clamp(Math.sqrt(kg / 70)) }
 function randomSeed() { return Math.floor(Math.random() * 900000) + 100000 }
 function seeded(n) { n = Math.imul(n ^ n >>> 16, 0x45d9f3b); n = Math.imul(n ^ n >>> 16, 0x45d9f3b); return ((n ^ n >>> 16) >>> 0) / 4294967296 }
 function cnSeason() { let m = new Date(Date.now() + 8 * 3600000).getUTCMonth() + 1; return ['冬', '春', '夏', '秋'][Math.floor(m % 12 / 3)] }

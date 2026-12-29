@@ -266,16 +266,17 @@ function releaseLine(msg){
  resetState(State.S.aim);State.S.stow=stow;
  if(State.P.bait&&!State.P.stock[State.P.bait])State.P.bait=0;State.save();fx.sync();if(msg)fx.toast(msg)
 }
-// 提前脱手只抽一次，手持满一分钟仍会逃跑。
+// 提前脱手只抽一次：抽中的鱼会在被提上岸、刚落到手上的那一刻挣脱落水（托鱼上升动画结束即转 escaped），
+// 抽中当时就把 slip 置位，不能放入鱼篮或放生；没抽中的鱼提满 60 秒才会挣脱。
 function presentFish(){
+ const f=State.S.fish;
  const flee=!State.S.targeted&&Math.random()<.001;
  State.S.distance=0;
- State.S.slip=false;
- State.S.escapeAt=flee?1.05+Math.random()*1.1:60;
- State.S.struggleAt=State.S.escapeAt-(flee?.55:1.5);
+ State.S.slip=flee;
+ State.S.escapeAt=flee?handRise(f.kg):60;
+ State.S.struggleAt=flee?Infinity:State.S.escapeAt-1.5;
  State.S.struggled=false;
- phase('landed');fx.audio('land');fx.buzz(State.S.fish.kg>=20?[30,80,42,160,48]:[34,48,60]);
- const f=State.S.fish;
+ phase('landed');fx.audio('land');fx.buzz(f.kg>=20?[30,80,42,160,48]:[34,48,60]);
  const record=f.kg>(State.P.records[f.id]||0)||fishCm(f)>(State.P.bestCm[f.id]||0);
  fx.showLanded(f,record,flee);
 }

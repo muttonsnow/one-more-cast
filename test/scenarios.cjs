@@ -1331,5 +1331,30 @@ function shops() {
   return {visits, bait, flour, disabled, basics: pack(State.P)};
 }
 
-module.exports = { controls, play, menus, miss, sites, boot, gauge, resume, qte, bigfish, settings, trend, drag, rig, ripple, tapfull, rod, bamboo, shops };
+// 随机脱手：千分之一的鱼在被提上岸、落到手上的那一刻才脱手（落手即转 escaped），
+// 飞行途中不能入篮/放生，脱手面板不展示渔获数据与收鱼按钮。
+function slip(seed) {
+ audio.play=()=>{};
+ State.P=State.blank();
+ enter(0,seed);
+ const S=State.S;
+ Object.assign(S,{phase:'fight',age:1,stamina:0,finished:true,finishTime:.7,fish:{id:1,kg:3.2,price:26},aim:0});
+ const orig=Math.random;
+ Math.random=()=>0;
+ land();
+ Math.random=orig;
+ const atLand={phase:S.phase,slip:S.slip,escapeAt:S.escapeAt,struggleAt:String(S.struggleAt),
+  html:$('landed').innerHTML,buttons:$('landed').querySelectorAll('button').length,name:species[S.fish.id].name};
+ tick(1/60);
+ const midway={phase:S.phase,age:S.age};
+ keep();
+ const keepBlocked={phase:S.phase,basket:State.P.basket.length};
+ let frames=0;
+ while(S.phase!=='escaped'&&frames<180){tick(1/60);frames++}
+ const after={phase:S.phase,frames,html:$('landed').innerHTML};
+ releaseLine();
+ return {atLand,midway,keepBlocked,after,back:State.S.phase};
+}
+
+module.exports = { controls, play, menus, miss, sites, boot, gauge, resume, qte, bigfish, settings, trend, drag, rig, ripple, tapfull, rod, bamboo, shops, slip };
 

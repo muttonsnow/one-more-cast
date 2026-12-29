@@ -167,9 +167,11 @@ function showLanded(f,record,flee){
  const measure=sp.no===63?'翼展':'体长';
  const [value,unit]=formatFishCm(cm).split(' ');
  $('landed').removeAttribute('data-struggle');
- $('landed').innerHTML=`<div class="title"><div class="stars" role="img" aria-label="${rarity[sp.rarity]}">${icon('star').repeat(sp.rarity+1)}</div>
- <h1>${sp.name}</h1>${record&&!flee?'<div class="record">'+icon('trophy')+'新纪录</div>':''}</div>
- <div class="stats"><p class="holdWarn" aria-live="polite">${flee?'':'快入篮，鱼要跑了！'}</p>
+ const title=`<div class="title"><div class="stars" role="img" aria-label="${rarity[sp.rarity]}">${icon('star').repeat(sp.rarity+1)}</div>
+ <h1>${sp.name}</h1>${record&&!flee?'<div class="record">'+icon('trophy')+'新纪录</div>':''}</div>`;
+ // 随机脱手（flee）：鱼飞到手就挣脱，不展示渔获数据与收鱼按钮，落手瞬间 showEscape 换成「鱼溜走了」。
+ if(flee){$('landed').innerHTML=title;return}
+ $('landed').innerHTML=title+`<div class="stats"><p class="holdWarn" aria-live="polite">快入篮，鱼要跑了！</p>
  <div class="values${sp.no===63?' wing':''}" data-size="${bodyTier(f)}"><b>${FishTrade.label(f)}</b>
  <span aria-label="重量 ${f.kg} 千克">${f.kg.toFixed(2)} <small>kg</small></span>
  <span aria-label="${measure} ${cm} 厘米">${sp.no===63?'<small>翼展</small>':''}${value} <small>${unit}</small></span>
