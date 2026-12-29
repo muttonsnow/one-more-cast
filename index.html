@@ -818,6 +818,7 @@ button.choice.perk{clip-path:var(--cut);background:linear-gradient(100deg,#29605
 .rawDesk .ln{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:7px 0;border-bottom:1px solid rgba(233,222,196,.12)}
 .rawDesk .k{min-width:52px;color:#8fa6a0}
 .rawDesk .note{color:#7f9993;font-size:11.5px;line-height:1.5}
+.rawDesk .ver{font-size:11.5px;line-height:1.6;color:#8fa6a0;padding:0 0 3px;user-select:all;-webkit-user-select:all}
 .rawDesk .msg{min-height:19px;font-size:12px;line-height:19px;color:#e0a48a}
 .rawDesk .msg.ok{color:#d8b878}
 .rawDesk input,.rawDesk select{font:inherit;color:#f1ead8;background:#04141a;border:1px solid rgba(233,222,196,.3);border-radius:0;padding:4px 6px;outline:none;min-width:0}
@@ -1188,7 +1189,16 @@ button.choice.perk{clip-path:var(--cut);background:linear-gradient(100deg,#29605
 <section id="study" role="dialog" aria-label="图鉴体态预览" hidden></section>
 <div id="toast" role="status" hidden></div>
 </main>
-<script>// utils
+<script>// version
+// 当前版本：语义版本号在这里手改；构建标识（源码短哈希）与构建日期由 build.cjs 构建时写入。
+const APP_VERSION = { no: '1.0.0', build: '7a30834', date: '2026-12-29' };
+// 控制台顶部显示的一行版本信息
+function versionText() {
+  return '版本 ' + APP_VERSION.no + ' · 构建 ' + APP_VERSION.build + ' · ' + APP_VERSION.date;
+}
+
+;
+// utils
 // utils.js — 无状态的通用工具：数学、随机种子、季节与 DOM 查询。
 // 不读写任何游戏状态，加载时不产生副作用。
 const TAU = Math.PI * 2;
@@ -7080,6 +7090,7 @@ function consoleView(){
  const basket=P.basket.length?P.basket.slice(0,6).map(f=>species[f.id]?.name+' '+f.kg.toFixed(2)+'kg').join('、')+(P.basket.length>6?'…':''):'（空）';
  const records=Object.keys(P.records||{}).length;
  return '<div class="rawDesk" id="rawDesk">'+
+  '<div class="ver" id="appVersion">'+versionText()+'</div>'+
   '<div class="msg" id="consoleMsg" role="status"></div>'+
   '<div class="ln"><span class="k">金币</span><input id="coinAmount" type="number" inputmode="numeric" min="0" max="999999999" step="1" aria-label="金币"><button class="rawBtn" id="coinSet" type="button">设置</button><span class="note">0–999999999 的整数</span></div>'+
   '<div class="ln"><span class="k">时段</span><input id="hourInput" type="text" inputmode="decimal" placeholder="跟随真实时间" aria-label="时段"><button class="rawBtn" id="hourSet" type="button">设置</button><span class="note">0–24 可小数，留空跟随真实时间（现在 '+DayNight.clock()+' '+DayNight.phase()+'）</span></div>'+

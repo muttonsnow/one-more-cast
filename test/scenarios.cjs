@@ -1356,5 +1356,20 @@ function slip(seed) {
  return {atLand,midway,keepBlocked,after,back:State.S.phase};
 }
 
-module.exports = { controls, play, menus, miss, sites, boot, gauge, resume, qte, bigfish, settings, trend, drag, rig, ripple, tapfull, rod, bamboo, shops, slip };
+// 控制台顶部版本信息：显示 版本 x.y.z · 构建 源码短哈希 · 构建日期，由 build.cjs 注入。
+function version(seed) {
+ audio.play=()=>{};
+ State.P=State.blank();
+ enter(0,seed);
+ $('settings').click();
+ const btn=document.querySelector('#panel [data-act="console"]');
+ if(!btn)return {page,missing:true};
+ btn.click();
+ const el=$('appVersion'),panel=$('panel').innerText;
+ const info=APP_VERSION;
+ return {page,text:el?el.textContent:'',textFn:versionText(),build:info.build,date:info.date,
+  top:el?Math.round(el.getBoundingClientRect().top):0,aboveCoins:!!el&&panel.indexOf('版本 ')<panel.indexOf('金币')};
+}
+
+module.exports = { controls, play, menus, miss, sites, boot, gauge, resume, qte, bigfish, settings, trend, drag, rig, ripple, tapfull, rod, bamboo, shops, slip, version };
 
