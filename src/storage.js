@@ -7,8 +7,7 @@ const CELL=2,BAG_COLS=14,BAG_ROWS=10,BASKET_COLS=16,BASKET_ROWS=16;
 function storageItems(fish,slots){
  const items=[];
  if(fish)State.P.basket.forEach((f,i)=>{
-  const tier=bodyTier(f),sp=species[f.id];
-  const w=(2+tier)*CELL,h=(tier===2||tier===1&&![2,5,6].includes(f.id)&&!(sp.depth<52)?2:1)*CELL;
+  const {w,h}=basketFootprint(f),sp=species[f.id];
   items.push({owner:f,key:'slot',w,h,name:FishTrade.label(f)+" "+sp.name,type:'catch r'+sp.rarity,i,
    art:'<canvas aria-hidden="true"></canvas>'})
  });
@@ -43,21 +42,44 @@ function storageGrid(fish,pack=false){
  return board;
 }
 
-// Render a single uncut fish, with its long axis aligned to the item.
+// 用一张小画布测量静态鱼形的上下边界，给背鳍和鞭尾留出空间。每种体态只量一次。
+const storedBounds=(()=>{
+ let probe;
+ const memo=new Map();
+ return f=>{
+  const shape=Math.ceil(bodyShape(f)*5),key=f.id*11+shape;
+  if(memo.has(key))return memo.get(key);
+  if(!probe){
+   const cv=document.createElement('canvas');cv.width=cv.height=160;
+   probe=cv.getContext('2d',{willReadFrequently:true})
+  }
+  probe.clearRect(0,0,160,160);
+  drawFish(probe,f.id,80,80,150,0,false,false,shape/5);
+  const rgba=probe.getImageData(0,0,160,160).data;
+  let top=3,bottom=rgba.length-1;
+  while(top<bottom&&!rgba[top])top+=4;
+  while(bottom>top&&!rgba[bottom])bottom-=4;
+  const y0=Math.floor(top/640),y1=Math.floor(bottom/640)+1;
+  const bounds={height:(y1-y0+2)/150,offset:(y1+y0-160)/300};
+  memo.set(key,bounds);return bounds
+ }
+})();
+function drawStoredFish(cv,f){
+ const c=cv.getContext('2d'),w=Math.max(cv.width,cv.height),h=Math.min(cv.width,cv.height);
+ const {height,offset}=storedBounds(f);
+ c.save();c.translate(cv.width/2,cv.height/2);
+ if(cv.height>cv.width)c.rotate(-Math.PI/2);
+ if(w===h&&height<.56)c.rotate(-.48);
+ const span=w*(w===h?.875:.96),length=Math.min(span,h*.94/height);
+ c.scale(Math.min(w/h>=4?1.65:1.18,span/length),1);
+ drawFish(c,f.id,0,-offset*length,length,0,false,false,bodyShape(f));
+ c.restore()
+}
 function paintStoredFish(a){
- const f=a.owner,cv=a.el.firstChild,portrait=a.h>a.w;
- cv.width=a.w*96;cv.height=a.h*96;
- const c=cv.getContext('2d');
- c.translate(cv.width/2,cv.height/2);
- if(portrait)c.rotate(-Math.PI/2);
- // Leave room above the back for tall dorsal fins, even in a vertical slot.
- const tier=bodyTier(f),slim=[2,5,6].includes(f.id)||species[f.id].depth<52;
- const aspect=slim?(f.id===6?2.7:2.08):[1.84,1.58,1.48][tier];
- // 占格仍按档位（整数网格），格内的鱼按重量连续缩放与肥瘦渐变：轻的略小、重的顶满。
- const length=Math.min(Math.max(cv.width,cv.height)*.91,Math.min(cv.width,cv.height)*aspect)*(.70+.30*bodyLoad(f));
- const maxW=Math.max(cv.width,cv.height),maxH=Math.min(cv.width,cv.height);
- const fitted=fishIconLength(f.id,maxW,maxH,length);
- drawFish(c,f.id,0,0,fitted,0,false,false,bodyShape(f))
+ const cv=a.el.firstChild,unit=a.w*a.h===1?72:48;
+ if(cv.width===unit*a.w&&cv.height===unit*a.h)return;
+ cv.width=a.w*unit;cv.height=a.h*unit;
+ drawStoredFish(cv,a.owner)
 }
 
 // 姜太公之杆在背包里的样子：竹节、梢头绑线和单钩。
@@ -172,8 +194,10 @@ function mountStorage(fish){
  function popHTML(a){
   if(fish){
    const f=basket[a.i],sp=species[f.id],offer=FishTrade.quote(f),verb=sp.reward?'放流':'出售';
-   return `<div class="pop-head"><strong>${sp.name}</strong>${grade(sp.rarity)}</div>
-    <small class="pop-meta">${FishTrade.label(f)} · ${f.kg.toFixed(2)} kg · ${f.trial?'试钓不可售':(sp.reward?'放流':'收购')+(FishTrade.favorite(f.id)?' +'+FishTrade.extra+'%':'')}</small>
+   const detail=a.w*a.h===1?'<canvas class="smallCatch" width="210" height="114" aria-hidden="true"></canvas>':'';
+   const bonus=f.trial?' · 试钓':FishTrade.favorite(f.id)?' · +'+FishTrade.extra+'%':'';
+   return `${detail}<div class="pop-head"><strong>${sp.name}</strong>${grade(sp.rarity)}</div>
+    <small class="pop-meta">${FishTrade.label(f)} · ${f.kg.toFixed(2)} kg · ${sp.no===63?'翼展 ':''}${formatFishCm(fishCm(f))}${bonus}</small>
     <div class="pop-acts">${rotBtn(a)}${f.trial?button('returnTrial','放生','popAct',a.i):`<button class="popAct hot" data-act="sell" data-v="${a.i}" aria-label="${verb}${a.name}，${offer} 币">${verb} ${cash(offer)}</button>`}</div>`
   }
   if(a.type==='tool')return a.key==='bamboo'?bambooHTML(a):rigHTML(a);
@@ -201,6 +225,8 @@ function mountStorage(fish){
   if(!show){pop.innerHTML='';return}
   pop.setAttribute('aria-label',selected.name);
   pop.innerHTML=popHTML(selected);
+  const detail=pop.querySelector('.smallCatch');
+  if(detail)drawStoredFish(detail,selected.owner);
   if(!drag){
    const body=$('menuBody'),over=pop.getBoundingClientRect().bottom-body.getBoundingClientRect().bottom;
    if(over>0)body.scrollTop+=Math.ceil(over)+4
@@ -265,7 +291,7 @@ function mountStorage(fish){
    }
   }
   el.dataset.vertical=vertical;
-  if(fish&&el.firstChild.width!==a.w*96)paintStoredFish(a)
+  if(fish)paintStoredFish(a)
  }
  function markCells(){
   for(let i=0;i<rows*cols;i++)tray.children[i].classList.remove('occupied');
@@ -277,7 +303,7 @@ function mountStorage(fish){
   }
  }
  function show(pageIndex,focus){
-  z=pageIndex;
+  z=clamp(pageIndex,0,board.count-1);
   $('slotPages').hidden=board.count<2;
   if(!fish)host.querySelector('.caseTools>span').innerHTML=icon('pack')+board.items.length+' 件';
   $('slotPage').textContent=(z+1)+'/'+board.count;
@@ -285,6 +311,7 @@ function mountStorage(fish){
   for(const a of board.items){
    if(a===drag?.a)continue;
    a.el.hidden=a.z!==z;
+   if(fish&&a.el.hidden&&a.el.firstChild.width)a.el.firstChild.width=0;
    if(!a.el.hidden)position(a)
   }
   markCells();

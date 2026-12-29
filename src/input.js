@@ -1,6 +1,6 @@
 const game=$('game'),wheel=$('wheel'),rotor=$('rotor'),heldKeys=new Set();
 // Fingers own their controls until release, even when their paths cross.
-let finger=null,reelFinger=null,rotorAngle=0,clickTravel=0,reelTravel=0;
+let finger=null,reelFinger=null,trophyFinger=null,rotorAngle=0,clickTravel=0,reelTravel=0;
 let reelDriving=false,idleDist=null,lastReelPhase='',biteSpinAge=1;
 // 点水面后若同一拍里弹出了页面（如鱼篮满 32/32 自动打开鱼篮），触屏随后补发的 click 会落在新页面同位置的鱼/按钮上；
 // 置位后在捕获阶段吞掉这一次 click，下一次 pointerdown 重新放行。
@@ -9,7 +9,7 @@ let swallowClick=false;
 const IDLE_TURN_PER_M=TAU*1.0,IDLE_MAX_SPIN=TAU*1.6,RUSH_SPIN_BOOST=1.35,BITE_SPIN_TIME=.78,BITE_SPIN_TURNS=.62;
 const fullSpeed=TAU*.85;
 function clearControls(){
- finger=reelFinger=null;heldKeys.clear();
+ finger=reelFinger=trophyFinger=null;heldKeys.clear();
  if(State.S){State.S.command=0;State.S.power=0}
  reelDriving=false;idleDist=null;
  wheel.dataset.input=''
@@ -76,7 +76,18 @@ game.addEventListener('pointerdown',e=>{
  swallowClick=false;
  if(e.button!==0)return;
  audio.init();
- if(page||current()==='landed'||e.target.closest('button'))return;
+ const btn=e.target.closest('button');
+ const trophy=bookPreview||(!page&&current()==='landed'?State.S:null);
+ if(trophy){
+  if(btn&&e.pointerType!=='touch')return;
+  if(!trophyFinger){
+   trophyFinger={id:e.pointerId,start:e.clientX,y:e.clientY,last:e.clientX,view:trophy,fish:trophy.fish,btn};
+   // 保留原始点击目标，图鉴轻点退出，拖动后吞掉补发点击。
+   e.target.setPointerCapture(e.pointerId)
+  }
+  return
+ }
+ if(page||btn)return;
  let x=e.clientX,y=e.clientY;
  if(current()!=='submerged'&&!wheel.hidden&&e.target.closest('#wheel')){
   if(reelFinger)return;
@@ -90,6 +101,18 @@ game.addEventListener('pointerdown',e=>{
  game.setPointerCapture(e.pointerId);e.preventDefault()
 });
 function drag(e){
+ const hand=trophyFinger;
+ if(hand?.id===e.pointerId){
+  if(hand.view!==(bookPreview||State.S)||hand.fish!==hand.view.fish||hand.view.phase!=='landed')return;
+  if(hand.btn){
+   if(Math.hypot(e.clientX-hand.start,e.clientY-hand.y)>12)hand.moved=true;
+   return
+  }
+  if(!hand.moved&&Math.abs(e.clientX-hand.start)<5)return;
+  hand.moved=true;
+  Landing.move(hand.view,W,H,e.clientX-hand.last);
+  hand.last=e.clientX;return
+ }
  if(reelFinger?.id===e.pointerId){trackReel(e);return}
  let p=finger;
  if(!p||e.pointerId!==p.id||page||current()!==p.phase)return;
@@ -109,6 +132,17 @@ function drag(e){
 }
 game.addEventListener('pointermove',drag);
 function endPointer(e){
+ if(trophyFinger?.id===e.pointerId){
+  const hand=trophyFinger;
+  if(e.type==='pointerup')drag(e);
+  trophyFinger=null;
+  // 快速横滑后浏览器可能吞掉下一次 click，触屏在原按钮上抬手就确认一次。
+  if(hand.btn&&e.type==='pointerup'&&!hand.moved&&hand.btn.contains(document.elementFromPoint(e.clientX,e.clientY))){
+   hand.btn.click()
+  }
+  if(hand.btn||hand.moved)swallowClick=true;
+  return
+ }
  if(reelFinger?.id===e.pointerId){
   if(e.type==='pointerup')trackReel(e);
   reelFinger=null;wheel.dataset.input='';
@@ -137,6 +171,10 @@ game.addEventListener('click',e=>{
 const keyset=['Space','Enter','ArrowLeft','ArrowRight','ArrowDown','ArrowUp','KeyA','KeyD'];
 window.addEventListener('keydown',e=>{
  if(e.key==='Escape'){clearControls();if(page)closePage();else if(!['landed','escaped'].includes(current()))openPage('help');return}
+ const trophy=bookPreview||(!page&&current()==='landed'?State.S:null);
+ if(trophy&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&['ArrowLeft','ArrowRight'].includes(e.code)){
+  e.preventDefault();Landing.move(trophy,W,H,W*(e.code==='ArrowLeft'?-.12:.12));return
+ }
  if(page||e.ctrlKey||e.metaKey||e.altKey||!keyset.includes(e.code))return;
  audio.init();e.preventDefault();if(e.repeat)return;
  if(e.code==='Space'||e.code==='Enter'){

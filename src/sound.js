@@ -116,7 +116,16 @@ function play(id,g){
  else if(id==='strain'){tone(260,415,.35,.085,0,'triangle');tone(405,570,.23,.055,.12,'triangle');stream(2350,.65,'bandpass',.06,.32)}
  else if(id==='eddy'){stream(650,.58,'bandpass',.23,.46);tone(395,168,.25,.065)}
  else if(id==='bite'){tone(1160,450,.16,.18);tone(780,1350,.21,.15,.1);stream(1100,.9,'bandpass',.19,.19)}
- else if(id==='land'){[523,659,784,1046].forEach((v,i)=>tone(v,v,.55,.11,.095*i,'triangle'))}
+ else if(id==='land'){
+  if(g>=20){
+   // 一次低频拍水和随后的水花，和上岸的回落对齐。
+   const big=g>=60;
+   stream(big?235:350,.67,'bandpass',big?.38:.25,.83,.04);
+   stream(740,.54,'bandpass',.16,.46,.19);
+   tone(big?112:152,52,.27,.12,.28)
+  }
+  [523,659,784,1046].forEach((v,i)=>tone(v,v,.55,.11,.095*i,'triangle'))
+ }
  else if(id==='pickup'){stream(510,.6,'bandpass',.17,.14);tone(305,210,.08,.045,0,'triangle')}
  // 轻触只有短促的高频水点。吞钩用前重后轻的两次水响，和入水声分开。
  else if(id==='dip'){stream(2150,.8,'bandpass',.048,.065);tone(620,940,.058,.034)}

@@ -318,7 +318,7 @@ button.choice.perk{clip-path:var(--cut);background:linear-gradient(100deg,#29605
 #qCaption{top:calc(100% + 4.25cqh);font-size:clamp(14px,4cqw,17px)}
 #advice{top:21%;font-weight:650;font-size:clamp(13px,3.6cqw,16px)}
 /* 上岸时，奖杯和名字同轴，留出完整鱼身的位置 */
-#landed{padding:calc(var(--safe) + 5.6cqh) 0 calc(var(--foot) + 4.8cqh);background:linear-gradient(#031c2980,transparent 30%,transparent 55%,#011722db)}
+#landed{padding:max(calc(var(--safe) + 6px),calc(12px + 5.6cqh)) 0 calc(var(--foot) + 4.8cqh);background:linear-gradient(#031c2980,transparent 30%,transparent 55%,#011722db)}
 #landed .title{width:100%;gap:clamp(5px,1.1cqh,12px)}
 #landed .stars{font-size:clamp(13px,4cqw,19px);gap:4px;color:#ffdb86}
 #landed .stars:before,#landed .stars:after{content:"";height:1px;width:14cqw;margin-inline:5px;background:linear-gradient(90deg,transparent,#ffda84b3)}
@@ -327,20 +327,20 @@ button.choice.perk{clip-path:var(--cut);background:linear-gradient(100deg,#29605
 #landed .record{color:#ffe1a0;font-size:clamp(12px,3.6cqw,16px);font-weight:650;letter-spacing:.12em;display:flex;gap:5px;align-items:center}
 #landed .record svg{width:1.15em;height:1.15em}
 #landed .stats{gap:clamp(13px,2.6cqh,27px)}
-#landed .values{gap:4.3cqw;font-size:clamp(16px,5.25cqw,25px);padding:0;color:#fff9e6;letter-spacing:.015em;font-weight:650;align-items:baseline}
+#landed .values{gap:2.8cqw;font-size:min(4.65cqw,23px);padding:0;color:#fff9e6;letter-spacing:.015em;font-weight:650;align-items:baseline}
 #landed .values b{font-size:.73em;letter-spacing:.12em}
-#landed .values span{gap:5px;align-items:baseline}
+#landed .values span{gap:.75cqw;align-items:baseline}
 #landed .values .cash{align-items:center;color:var(--gold)}
 #landed .values .cash svg{width:.94em;height:.94em}
 #landed .values small{font-size:.66em}
-#landed .values>span:last-child:before{content:"";height:.7em;width:1px;background:#fff2d47d;margin-right:2.7cqw}
+#landed .values>span:last-child:before{content:"";height:.7em;width:1px;background:#fff2d47d;margin-right:1.55cqw}
 #landed .primary{width:min(56cqw,220px);height:clamp(46px,6.4cqh,56px);min-height:46px;aspect-ratio:auto;gap:9px;font-size:clamp(15px,4.3cqw,19px);font-weight:700;letter-spacing:.13em;color:#12333a;text-shadow:none;background:linear-gradient(110deg,#f2cb87,#ffe5ae 52%,#ebc47e);border-radius:0;border:0;clip-path:var(--cut);filter:none}
 #landed .primary:active{transform:scale(.96);filter:brightness(1.1)}
 #landed .primary:disabled{opacity:.65}
 #landed .primary svg{width:1.35em;height:1.35em}
 #tipFree{color:#ffdf96;filter:drop-shadow(0 1px 4px #08232a)}
 @media(max-height:660px){
- #landed{padding:calc(var(--safe) + 3cqh) 0 calc(var(--foot) + 3cqh)}
+ #landed{padding:max(calc(var(--safe) + 6px),calc(12px + 3cqh)) 0 calc(var(--foot) + 3cqh)}
  #landed .stats{gap:12px}
  #qCaption{top:calc(100% + 26px)}
 }
@@ -365,3 +365,4 @@ button.choice.perk{clip-path:var(--cut);background:linear-gradient(100deg,#29605
 #hud:not([data-phase=ready]):not([data-phase=waiting]):not([data-phase=approach]):not([data-phase=fight]) .wheelTools{display:none}
 #hud[data-phase=waiting] #tip.watch{top:55%}
 #landed .values b{letter-spacing:0;white-space:nowrap}
+#landed .values.wing{gap:2.2cqw;font-size:min(4.25cqw,22px)}

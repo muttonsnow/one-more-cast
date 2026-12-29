@@ -175,7 +175,9 @@ function makeFish(id,min=0,bait=0){
  }
  let v=f.min+(f.max-f.min)*roll**curve;
  v=+Math.min(f.max,Math.max(min,v)).toFixed(2);
- const caught={id,kg:v,premium:!!has(6)};caught.price=FishTrade.quote(caught);return caught
+ const caught={id,kg:v,premium:!!has(6)};
+ caught.cm=rollFishCm(caught);
+ caught.price=FishTrade.quote(caught);return caught
 }
 function cast(){
  if(fx.inPage()||current()!=='ready')return;
@@ -272,9 +274,9 @@ function presentFish(){
  State.S.escapeAt=flee?1.05+Math.random()*1.1:60;
  State.S.struggleAt=State.S.escapeAt-(flee?.55:1.5);
  State.S.struggled=false;
- phase('landed');fx.audio('land');fx.buzz([34,48,60]);
- let f=State.S.fish;
- let record=!State.P.records[f.id]||State.P.records[f.id]<f.kg;
+ phase('landed');fx.audio('land');fx.buzz(State.S.fish.kg>=20?[30,80,42,160,48]:[34,48,60]);
+ const f=State.S.fish;
+ const record=f.kg>(State.P.records[f.id]||0)||fishCm(f)>(State.P.bestCm[f.id]||0);
  fx.showLanded(f,record,flee);
 }
 function land(){
@@ -299,19 +301,25 @@ function rareDrop(f){
  }
  return null
 }
+// 体重和长度的纪录可能来自不同鱼获，脱手逃跑时两者都不写入。
+function recordCatch(f){
+ const p=State.P;
+ p.records[f.id]=Math.max(p.records[f.id]||0,f.kg);
+ p.bestCm[f.id]=Math.max(p.bestCm[f.id]||0,fishCm(f));
+ p.total++
+}
 function releaseFish(){
  const s=State.S,p=State.P,f=s.fish;
  if(current()!=='landed'||s.slip||!f)return;
  const small=!s.targeted&&!f.trial&&FishTrade.gradeOf(f)===0;
  if(small)p.smallReleased=Math.min(15,(p.smallReleased||0)+1);
  if(s.targeted&&State.targetFish===f.id)State.targetFish=null;
- p.records[f.id]=Math.max(p.records[f.id]||0,f.kg);
- p.total++;releaseLine();fx.audio('splash');
+ recordCatch(f);releaseLine();fx.audio('splash');
  fx.toast(icon('waves')+(small?'放生 · 大鱼机会 +'+p.smallReleased*2+'%':'已放生'),1500)
 }
 function keep(){
  if(current()!=='landed'||State.S.slip)return;
- let f=State.S.fish;State.P.records[f.id]=Math.max(State.P.records[f.id]||0,f.kg);State.P.basket.unshift(f);State.P.total++;State.E.caught++;
+ const f=State.S.fish;recordCatch(f);State.P.basket.unshift(f);State.E.caught++;
  if(State.S.targeted&&State.targetFish===f.id)State.targetFish=null;
  const got=rareDrop(f);
  releaseLine();

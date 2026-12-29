@@ -26,6 +26,7 @@
 .study-top div{gap:.55em}
 .study-top div svg{color:#d8b878}
 .study-top button{width:44px}
+.study-measure{position:absolute;top:calc(var(--safe) + 1.4% + 42px);left:5%;font-size:clamp(13px,3.6cqw,17px);color:#e3f0ec;letter-spacing:.03em;font-variant-numeric:tabular-nums;pointer-events:none}
 .study-bottom{position:absolute;bottom:calc(var(--foot) + 5cqh);left:4%;width:92%;display:grid;grid-template-columns:repeat(var(--sizes,3),minmax(0,1fr));gap:3px;padding:5px}
 .study-size{flex-direction:column;gap:4px;padding:10px 0;font-size:clamp(14px,4cqw,18px);letter-spacing:.04em}
 .study-size[aria-pressed=true]{color:#e6c88e;filter:none}
@@ -248,6 +249,9 @@
 #trayPop .pop-n{font:600 14px system-ui;color:var(--gold)}
 #trayPop .pop-meta{font-size:13px;color:var(--mist);margin-top:4px}
 #trayPop .pop-meta b{color:#ffb083}
+#trayPop .smallCatch{float:right;width:min(22cqw,92px);height:auto;margin-left:6px;filter:drop-shadow(0 2px 3px #0006)}
+#trayPop .smallCatch~.pop-acts{clear:both}
+#trayPop .smallCatch~.pop-meta{font-size:clamp(11px,3.24cqw,13px)}
 #trayPop .pop-acts{align-items:center;gap:5px;margin-top:9px}
 #trayPop .popAct,#trayRest .popAct{min-height:43px;font-size:14px;gap:6px;padding:0 clamp(8px,3cqw,15px)}
 #trayPop .popAct:not(.hot){border:0;background:none;color:var(--mist);padding:0 7px}
@@ -359,6 +363,9 @@
 .fieldBook .species-row summary>span{flex:1;display:grid;justify-items:start;gap:5px}
 .fieldBook .species-row summary i{color:var(--mist);font-size:12px}
 .fieldBook .species-row summary small{display:flex;gap:3px;align-items:center;font-size:12px;color:#edd29a}
+.fieldBook .species-row summary .fieldBest{flex-direction:column;align-items:flex-end;white-space:nowrap;font-variant-numeric:tabular-nums}
+.fieldBest span{display:flex;align-items:center;gap:3px}
+.fieldBest span:last-child{color:var(--mist)}
 .fieldBook .species-row section{padding:6px 4px 12px;background:linear-gradient(180deg,transparent,#52838019,transparent)}
 .fieldBook .species-row p{margin:4px 0 7px;color:var(--chartMuted);font-size:13px}
 .fieldSeason{justify-content:flex-start;color:#e4ce9e}

@@ -941,11 +941,7 @@ function paint(ctx,w,h,ratio,s,t,env){
  drawLake(c,w,h,t,env,hit,over?null:()=>waterFx(w,h,s,t,hit));
  if(over){
  let g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#082b40ab');g.addColorStop(.5,'#12364432');g.addColorStop(1,'#051f2b99');c.fillStyle=g;c.fillRect(0,0,w,h);
- if(s.phase==='landed'){
-  const flop=clamp((s.age-(s.struggleAt??Infinity))/.9);
-  const height=h*(.41+Math.max(0,w/h-.49)*.16);
-  drawTrophy(c,s.fish.id,w*.5,height,w*bodyLength(s.fish),t,bodyShape(s.fish),w,flop)
- }
+ if(s.phase==='landed')Landing.paint(c,w,h,s,t);
  else rings(w*.5,h*.51,w,h,t,2)
  }else{
   // 夜景的湖/天/山由 drawLake 直接按夜色重绘；前景木台用夜间缓存，钓竿颜色跟着压暗。

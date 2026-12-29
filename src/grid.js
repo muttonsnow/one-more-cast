@@ -44,3 +44,31 @@ function createBoard({cols,rows,items,fish=false,pack=false}){
  board.count=compact();
  return board;
 }
+
+// 鱼篮按 16×16 的实际格数计算。每行依次是重量下限（kg）、普通、细长、宽体的宽高。
+const basketSizes=[
+ [1,   [2,1], [3,1],  [2,2]],
+ [2,   [3,1], [5,1],  [3,2]],
+ [5,   [4,2], [6,1],  [4,3]],
+ [10,  [5,2], [8,2],  [5,4]],
+ [20,  [6,3], [10,2], [6,5]],
+ [40,  [8,3], [12,2], [8,6]],
+ [60,  [10,4],[14,3], [10,7]],
+ [100, [12,5],[16,3], [12,8]],
+ [150, [16,6],[16,4], [16,10]]
+];
+function basketFootprint(f){
+ if(f.kg<1)return {w:1,h:1};
+ const sp=species[f.id];
+ const long=sp.name==='黑鱼'||['pike','gar','snake','eel','bichir','lung','dragon','saw','paddle','bill','sail','ribbon'].includes(sp.form)||sp.depth<52;
+ const broad=['disc','ray','lion','flat','trigger','puff'].includes(sp.form)||sp.depth>=90;
+ let i=0;
+ while(i+1<basketSizes.length&&f.kg>=basketSizes[i+1][0])i++;
+ let [w,h]=basketSizes[i][broad?3:long?2:1];
+ // 用鱼种校正细长或粗壮的个体。尺寸只取决于种类和重量，读档、整理时不随估算体长跳动。
+ if(sp.name==='带鱼')w=Math.max(w,f.kg>=2?7:5);
+ if(sp.name==='电鳗'&&f.kg>=10){w=Math.max(9,w);if(f.kg<20)h=1}
+ if(sp.name==='胡子鲶'&&f.kg>=5)w=Math.max(5,w);
+ if(sp.form==='shark'&&f.kg>=60)w=Math.min(16,w+1);
+ return {w,h}
+}

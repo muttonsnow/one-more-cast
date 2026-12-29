@@ -7,7 +7,7 @@ const State = (() => {
   carry:{bag:'moss',basket:'reed'}, coins: 100, region: -1, stock: [0, 4, 2, 1, 0, 0, 0], bait: 0,
   bag: { '麦粉': 3, '玉米粉': 2, '虾粉': 1, '秘制香料': 0, '韧线纤维': 0, '润滑油': 0, '鱼骨': 0, '羽毛': 0, '软木': 0 },
   drag: 2, rigs:{rod:profile()}, handKey:"rod", unlocks:{}, rod: "hand", gear: { float: '', hook: '', spool: '', pad: '' }, parts: [],
-  smallReleased:0, basket: [], records: {}, total: 0, muted: false, showStamina: true, gridV: 2, qteSpeed: 1
+  smallReleased:0, basket: [], records: {}, bestCm: {}, total: 0, muted: false, showStamina: true, gridV: 2, qteSpeed: 1
  });
  const store = { P: blank(), S: {}, E: null, saveOK: true };
  try {
@@ -43,6 +43,12 @@ const State = (() => {
    if (!Number.isInteger(merged.bait) || !merged.stock[merged.bait]) merged.bait = 0;
    merged.records = Object.fromEntries(Object.entries(p.records || {}).filter(([id,kg]) =>
     Number.isInteger(+id) && species[id] && Number.isFinite(kg) && kg > 0));
+   // 旧档只有体重，保留其解锁进度，首次再钓获后开始记录长度。
+   merged.bestCm = {};
+   for (const [id,kg] of Object.entries(merged.records)) {
+    const cm=p.bestCm?.[id];
+    if (Number.isInteger(cm) && cm===fishCm({id,kg,cm})) merged.bestCm[id]=cm;
+   }
    // 控制台 QTE 转速倍率：1 = 原速，0.1–5；旧存档或非法值回落到 1。
    merged.qteSpeed = Number.isFinite(p.qteSpeed) && p.qteSpeed >= .1 && p.qteSpeed <= 5 ? p.qteSpeed : 1;
    store.P = merged;

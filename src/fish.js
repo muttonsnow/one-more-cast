@@ -175,13 +175,26 @@
     const xx=u=>start+span*u,up=x=>interp(p,x,1),lo=x=>interp(p,x,2);
     const flex=is(23,30,37,46,76)?1.4:1;
     function pg(col,...a){
+      if(form.spine){
+        // 长鳍、色带和鱼腹一起沿脊柱取样，避免一条直边横穿弯曲的鱼身。
+        const pts=[];
+        for(let j=0;j<a.length;j+=2){
+          const k=(j+2)%a.length,x=a[j],y=a[j+1],dx=a[k]-x,dy=a[k+1]-y,steps=max(1,Math.ceil(abs(dx)/16));
+          for(let i=0;i<steps;i++){
+            const u=x+dx*i/steps,pt=form.spine(px(u),py(u,y+dy*i/steps));
+            pts.push(pt[0],pt[1])
+          }
+        }
+        poly(ctx,shadow?ink:col,...pts);return
+      }
       for(let j=0;j<a.length;j+=2){
         const x=a[j];a[j]=px(x);a[j+1]=py(x,a[j+1])+flex*bend(x)
       }
       poly(ctx,shadow?ink:col,...a)
     }
     function dot(col,x,y,r){
-      ctx.beginPath();ctx.arc(px(x),py(x,y)+flex*bend(x),r,0,PI*2);ctx.fillStyle=shadow?ink:col;ctx.fill()
+      const pt=form.spine?form.spine(px(x),py(x,y)):null;
+      ctx.beginPath();ctx.arc(pt?pt[0]:px(x),pt?pt[1]:py(x,y)+flex*bend(x),r,0,PI*2);ctx.fillStyle=shadow?ink:col;ctx.fill()
     }
     function eye(x,y,r){
       r*=def.eye;
@@ -863,6 +876,23 @@
     fish(ctx,id,length,t,shadow,0,pose(id,t,shadow?1:body,0));ctx.restore();
   };
   // 固定托鱼手势：手指藏在鱼腹后，掌心和袖口共用静止的锚点。
+  // 从尾柄向尾尖逐段按切线积分，鳍和花纹沿鱼身一起弯曲。
+  function curvedTail(ribbon,wave){
+    const path=new Float32Array(19*4);
+    let x=180,y=0;
+    const angle=u=>ribbon?-1.78*u**.56+wave*u*.16:-1.16*sin(u*4.65)+wave*u*.24;
+    for(let j=18;j>=0;j--){
+      const u=1-j/18,r=angle(u),a=angle(u+1/36);
+      path[4*j]=x;path[4*j+1]=y;path[4*j+2]=sin(r);path[4*j+3]=cos(r);
+      x-=10*cos(a);y-=10*sin(a)
+    }
+    return (u,v)=>{
+      if(u>=180)return [u,v];
+      const t=max(0,u/10),i=Math.floor(t),w=t-i,k=i*4;
+      return [(path[k]-v*path[k+2])*(1-w)+(path[k+4]-v*path[k+6])*w,
+       (path[k+1]+v*path[k+3])*(1-w)+(path[k+5]+v*path[k+7])*w]
+    }
+  }
   function cradle(ctx,side,x,y,unit,slope){
     const roll=side*.035;
     ctx.save();ctx.translate(x,y);ctx.scale(side*unit,unit);
@@ -960,6 +990,9 @@
     const angle=wrist+sin(t*2.45)*.016+leap*.033+thrash*.055;
     ctx.save();ctx.translate(cx,cy+leap*.011*length);ctx.rotate(angle);
     ctx.scale(z,z);ctx.translate(-250,0);
+    // 只弯曲托点以外的鱼尾，手掌的造型、握点和角度沿用原版。
+    const no=species[id].no;
+    if(no===23||no===37||no===76)form.spine=curvedTail(no===76,form.wave);
     fish(ctx,id,length,tt,false,leap,form);
     ctx.restore();
   };

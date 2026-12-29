@@ -206,7 +206,8 @@ function bookContent(region){
   }
   const time=bookTime(f,region);
   const title='<span><strong>'+f.name+'</strong>'+grade(f.rarity)+'</span>';
-  const medal=record?'<small>'+icon('trophy')+record.toFixed(2)+' kg</small>':'';
+  const best=State.P.bestCm[i],measure=f.no===63?'翼展':'最长';
+  const medal='<small class="fieldBest"><span aria-label="最重 '+record.toFixed(2)+' 千克">'+icon('trophy')+record.toFixed(2)+' kg</span><span>'+measure+' '+(best?formatFishCm(best):'—')+'</span></small>';
   const where=pool.includes(i)?'<i aria-label="当前水域可见">'+icon('pin')+'</i>':'';
   const stats='<div class="fieldLine"><span>'+baitIcon(f.bait)+baitNames[f.bait]+'</span><span>'+icon('hook')+f.chance+'%</span><span>'+cash(FishTrade.rate(i,region))+(f.reward?'/条':'/kg')+'</span></div>';
   return '<details class="species-row"><summary>'+smallFish(i)+title+where+medal+icon('down')+'</summary>'+

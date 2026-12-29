@@ -163,11 +163,17 @@ function battleHUD(){
 // 上岸面板由规则层传入结果（flee = 落地后随机脱手），这里只负责排版。
 // 提在手里太久鱼会挣扎跳走：进入挣扎阶段后 #landed[data-struggle] 亮起警告，提示尽快放入鱼篮。
 function showLanded(f,record,flee){
- const sp=species[f.id];
+ const sp=species[f.id],cm=fishCm(f),price=FishTrade.quote(f);
+ const measure=sp.no===63?'翼展':'体长';
+ const [value,unit]=formatFishCm(cm).split(' ');
  $('landed').removeAttribute('data-struggle');
  $('landed').innerHTML=`<div class="title"><div class="stars" role="img" aria-label="${rarity[sp.rarity]}">${icon('star').repeat(sp.rarity+1)}</div>
  <h1>${sp.name}</h1>${record&&!flee?'<div class="record">'+icon('trophy')+'新纪录</div>':''}</div>
- <div class="stats"><p class="holdWarn" aria-live="polite">${flee?'':'快入篮，鱼要跑了！'}</p><div class="values" data-size="${bodyTier(f)}"><b>${FishTrade.label(f)}</b><span aria-label="重量 ${f.kg} 千克">${f.kg.toFixed(2)} <small>kg</small></span><span aria-label="${species[f.id].reward?"放流奖励":"本地售价"} ${FishTrade.quote(f)} 币">${species[f.id].reward?"<small>放流</small>":""}${cash(FishTrade.quote(f))}</span></div>
+ <div class="stats"><p class="holdWarn" aria-live="polite">${flee?'':'快入篮，鱼要跑了！'}</p>
+ <div class="values${sp.no===63?' wing':''}" data-size="${bodyTier(f)}"><b>${FishTrade.label(f)}</b>
+ <span aria-label="重量 ${f.kg} 千克">${f.kg.toFixed(2)} <small>kg</small></span>
+ <span aria-label="${measure} ${cm} 厘米">${sp.no===63?'<small>翼展</small>':''}${value} <small>${unit}</small></span>
+ <span aria-label="${sp.reward?'放流奖励':'本地售价'} ${price} 币">${sp.reward?'<small>放流</small>':''}${cash(price)}</span></div>
  <div class="catchActions"><button class="letGo" data-act="releaseFish">${icon('waves')}放生</button><button class="primary hot" data-act="keep" aria-label="放入鱼篮">${icon('stash')}放入鱼篮</button></div></div>`
 }
 function showEscape(){

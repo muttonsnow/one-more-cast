@@ -19,7 +19,7 @@ const Rules=createRules({
  now:()=>T,
  clearControls,buzz,toast,
  sync,showClimate,showCue,showEscape,showLanded,openPage,offerTraits,
- audio:n=>audio.play(n),
+ audio:n=>audio.play(n,n==='land'?State.S.fish?.kg:undefined),
  hideToast:()=>{$('toast').hidden=true},
  refreshBack:()=>{refreshBack=true},
  fight:()=>Fight,

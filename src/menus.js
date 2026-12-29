@@ -35,8 +35,9 @@ function previewBody(value){
  if(shown.dataset.id!==String(id)){
   shown.dataset.id=id;
   const tiers=sizeTiers(id);
-  shown.innerHTML=`<div class="study-top"><div>${icon('book')} ${sp.name}</div>${button('unstudy',icon('x'),'round','',false,'返回图鉴')}</div><div class="study-bottom" style="--sizes:${tiers.length}">${tiers.map(({tier:k,low,high})=>button('study',`<strong>${bodyLabels[k]}</strong><small>${low.toFixed(2)}–${high.toFixed(2)} kg</small>`,'study-size',id*bodyLabels.length+k)).join('')}</div>`
+  shown.innerHTML=`<div class="study-top"><div>${icon('book')} ${sp.name}</div>${button('unstudy',icon('x'),'round','',false,'返回图鉴')}</div><div class="study-measure"></div><div class="study-bottom" style="--sizes:${tiers.length}">${tiers.map(({tier:k,low,high})=>button('study',`<strong>${bodyLabels[k]}</strong><small>${low.toFixed(2)}–${high.toFixed(2)} kg</small>`,'study-size',id*bodyLabels.length+k)).join('')}</div>`
  }
+ shown.querySelector('.study-measure').textContent=(sp.no===63?'翼展约 ':'体长约 ')+formatFishCm(fishCm(bookPreview.fish));
  shown.querySelectorAll('.study-size').forEach(el=>el.setAttribute('aria-pressed',String(Number(el.dataset.v)%bodyLabels.length===tier)));
  art.paint(ctx,W,H,R,bookPreview,T,State.E)
 }
