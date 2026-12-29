@@ -9,8 +9,8 @@
     {name:'大口黑鲈', min:0.25, max:5.50,  bait:2,  price:21, seasons:'春夏秋冬', rarity:1, mat:'虾粉',   gear:'润滑油',   tool:'羽毛'},
     {name:'鳜鱼',     min:0.40, max:6.00,  bait:3,  price:37, seasons:'夏秋',   rarity:2, mat:'虾粉',   gear:'韧线纤维', tool:'鱼骨'},
     {name:'翘嘴鲌',   min:0.45, max:9.00,  bait:2,  price:24, seasons:'春夏秋冬', rarity:2, mat:'虾粉',   gear:'润滑油',   tool:'羽毛'},
-    {name:'黑鱼',     min:0.50, max:7.50,  bait:3,  price:25, seasons:'春夏秋',   rarity:2, mat:'虾粉',   gear:'韧线纤维', tool:'鱼骨'},
-    {name:'金色鲤鱼', min:1.20, max:15.00, bait:0,  price:64, seasons:'春夏秋冬', rarity:3, mat:'玉米粉', gear:'润滑油',   tool:'羽毛'}
+    {name:'黑鱼',     min:0.50, max:7.50,  bait:3,  price:25, seasons:'春夏秋',   rarity:2, mat:'虾粉',   gear:'韧线纤维', tool:'鱼骨',note:'草丛里伏击小鱼，护崽时格外凶猛'},
+    {name:'金色鲤鱼', min:1.20, max:15.00, bait:0,  price:64, seasons:'春夏秋冬', rarity:3, mat:'玉米粉', gear:'润滑油',   tool:'羽毛',note:'旧日湖少见的大鱼，嘴角有须，通体金黄'}
   ];
 })();
 
