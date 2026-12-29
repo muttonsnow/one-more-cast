@@ -1,5 +1,5 @@
 const audio=(()=>{
-let ac,master,wind,noise,enabled=true,last=-1,lastReel=-1,nextBird=3,nextAmb=0;
+let ac,master,wind,waterBed,noise,enabled=true,last=-1,lastReel=-1,nextBird=3,nextAmb=0;
 // 环境底声改播 CC0「湖畔轻拍小浪」循环（替代原先的白噪水声与浪涌），保留很轻的微风底噪。
 let lakeEl=null,lakeVol=0,lakeRetry=0,mediaSleep=false,lastT=-1,elapsed=0;
 // 闲置纯音乐：收竿未抛（ready）或抛竿等鱼（waiting）且手/轮/键都没在操作时慢慢淡入；
@@ -8,7 +8,7 @@ const MUSIC=[
  {src:'assets/audio/idle-meditation-impromptu-01.mp3',name:'Meditation Impromptu 01'},
  {src:'assets/audio/idle-meditation-impromptu-02.mp3',name:'Meditation Impromptu 02'}
 ];
-const LAKE_VOL=.02,MUSIC_VOL=.2,IDLE_DELAY=2.5,FADE_IN=7,FADE_OUT=2.2;
+const LAKE_VOL=.007,MUSIC_VOL=.2,IDLE_DELAY=2.5,FADE_IN=7,FADE_OUT=2.2;
 let musicEls=[],musicIdx=0,musicEnv=0,musicVol=0,idleFor=0,musicRetry=0,musicBroken=false,musicFailed={};
 function volume(node,v,time=.07){if(node)node.gain.setTargetAtTime(v,ac.currentTime,time)}
 function mediaVol(el,v,prev){v=Math.round(Math.max(0,Math.min(1,v))*1000)/1000;if(el&&v!==prev)el.volume=v;return v}
@@ -19,7 +19,7 @@ function tryPlay(el,onOk,onNo){
 function makeLake(){
  if(lakeEl||typeof document==='undefined')return lakeEl;
  try{
-  lakeEl=document.createElement('audio');lakeEl.preload='auto';lakeEl.loop=true;lakeEl.volume=0;
+  lakeEl=document.createElement('audio');lakeEl.playbackRate=.78;lakeEl.preload='auto';lakeEl.loop=true;lakeEl.volume=0;
   for(const s of [['assets/audio/lake-lapping.ogg','audio/ogg'],['assets/audio/lake-lapping.wav','audio/wav']]){
    const src=document.createElement('source');src.src=s[0];src.type=s[1];lakeEl.appendChild(src)
   }
@@ -92,8 +92,9 @@ function init(){
  if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=.66;master.connect(ac.destination);
  noise=ac.createBuffer(1,ac.sampleRate*3,ac.sampleRate);let a=noise.getChannelData(0);
  for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;
- wind=stream(220,.42,'lowpass',.0001);
- const now=ac.currentTime;wind.gain.setTargetAtTime(.004,now,1.1)}
+ wind=stream(145,.42,'lowpass',.0001);
+ waterBed=stream(420,.5,'bandpass',.0001);
+ const now=ac.currentTime;wind.gain.setTargetAtTime(.0014,now,2.2)}
  if(ac.state==='suspended')ac.resume().catch(()=>{})
  mediaSleep=false;
  const lk=makeLake();if(lk&&lk.paused)startLake();
@@ -137,14 +138,17 @@ function update(t,rain,idle=false,shoal=0,odd=0){
  if(!enabled)return;
  const dt=lastT<0?0:Math.max(0,Math.min(.25,t-lastT));lastT=t;elapsed+=dt;
  if(ac&&ac.state==='running'){
-  if(t>=nextAmb){nextAmb=t+.4;volume(wind,.0035+.0012*Math.sin(t*.31)+rain*.0045+odd*.0028,1.1)}
+  if(t>=nextAmb){nextAmb=t+.4;volume(wind,.0014+.0004*Math.sin(t*.14)+rain*.0018+odd*.001,2.2)}
   if(t>=nextBird){nextBird=t+(5+Math.random()*11)*(1-.38*shoal);if(rain<.55&&odd<.5){let f=1800+Math.random()*1000;for(let j=0;j<3;j++){tone(f*.89,f*1.33,.14,.018,.24*j);tone(f*1.33,f,.15,.013,.24*j+.095)}}}
  }
  if(mediaSleep)return;
  // 湖畔水声：开启声音后缓慢淡入，循环播放轻柔拍岸。
  const lk=makeLake();
  if(lk){
-  lakeVol=mediaVol(lk,Math.min(LAKE_VOL,lakeVol+dt*(LAKE_VOL/2.5)),lakeVol);
+  const hush=.55+.45*Math.cos(elapsed*.26);
+  lakeVol=mediaVol(lk,LAKE_VOL*hush*Math.min(1,elapsed/3),lakeVol);
+  // 独立试玩文件可能不带外置水声，保留低频、缓慢变化的水底音。
+  volume(waterBed,lk.readyState<2?.0018*hush:.0001,1.8);
   if(lk.paused&&elapsed>=lakeRetry){lakeRetry=elapsed+1.5;tryPlay(lk,()=>{lakeRetry=0},()=>{lakeRetry=elapsed+1.5})}
  }
  // 闲置纯音乐：连续空置 IDLE_DELAY 秒后开始 7 秒慢淡入；非空置阶段平滑淡出后暂停。

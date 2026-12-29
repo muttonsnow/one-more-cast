@@ -150,16 +150,20 @@ function leader(bare=false,gear=gearNow(),mask=rodNow().reel?currentMask():0){
  line('#163843',2.5+(hw-1)*.8,0,57,0,61);
  line('#eab66b',2.6+(hw-1)*.8,0,58,0,59);
  c.translate(0,62);
- c.scale(hs,hs);
+ const metal=bare?'#a0bec2':gear.hook.color||lk.tint||'#a0bec2';
+ const barb=lk.barb||gear.hook.rating>=12,curved=lk.curved||gear.hook.rating===7;
+ c.scale(hs*(lk.narrow||hs<.85?.8:barb?1.15:1),hs);
  c.lineJoin=c.lineCap='round';
  c.beginPath();c.moveTo(0,1.5);c.lineTo(0,11);
- c.bezierCurveTo(0,18.6,-10.2,18.6,-10.2,11.4);
+ if(curved)c.bezierCurveTo(1,21,-14,19,-10.2,11.4);else c.bezierCurveTo(0,18.6,-10.2,18.6,-10.2,11.4);
  c.lineTo(-9.8,8.4);
  c.strokeStyle='#0b2935';c.lineWidth=2.7*hw;c.stroke();
- c.strokeStyle=(mask&16)?gear.hook.color:'#a0bec2';c.lineWidth=1.38*hw;c.stroke();
+ c.strokeStyle=metal;c.lineWidth=1.38*hw;c.stroke();
  line('#f7fbe7',.8*hw,-.36,2.2,-.36,11.3,-.95,13.3);
  line('#fff7cc',.85*hw,-8.5,14.8,-6.8,15.8,-4.8,16.1);
  poly('#0c2933',-11.7,11,-9.8,5.4,-6.7,11.3,-9.5,10);
+ if(barb)poly(metal,-10,6,-5,9,-8.2,9.3,-9,12);
+ if(!bare&&lk.tint)line(metal,2.6,0,3,0,7);
  poly('#ffeabc',-10.6,9.6,-9.7,6.7,-8,10,-9.6,8.9);
  if(!bare&&State.P.bait>=4){poly(State.P.bait===6?'#631435':'#a86431',-12,13,-10,8,-5,7,-2,11,-5,15,-10,16);poly(State.P.bait===6?'#ec7044':State.P.bait===5?'#eba83c':'#f3cb84',-12,12,-10,8,-6,7,-3,11,-7,14);oval(-8,10,1.6,1,'#fff1ba')}
  oval(0,0,1.6,1.8,'#143943','#0c2731',1.7);
@@ -171,6 +175,26 @@ function leader(bare=false,gear=gearNow(),mask=rodNow().reel?currentMask():0){
 function floatBody(afloat,tip,F=gearNow().float.look){
  const cap=9.6,tw=F.tailW||2.3;
  const neck=cap-tip;
+ if(F.slim||F.round||F.glow){
+  const r=F.slim?4.2:F.round?8.5:7.2;
+  line('#0e2930',tw+1,0,-tip+1,0,12);
+  line(F.c1,tw,0,-tip+1,0,-7);
+  for(let y=-tip+6;y<-9;y+=5)line(F.c2,tw+.4,0,y,0,y+2);
+  oval(0,-tip+3,F.slim?1.9:3,3.4,F.c1,'#19343c',.8);
+  if(F.round){
+   oval(0,-1,r,9,F.c1,'#583023',1.5);
+   poly('#ffca47',-7,-3,-4,-8,1,-9,-3,1,-7,3);
+   line('#fff5c0',2,-8,-1,8,-1);
+   line('#46744d',2.4,0,-9,4,-12,6,-11)
+  }else{
+   poly('#102d37',0,-13,r+1,-3,r*.84,5,0,12,-r*.84,5,-r-1,-3);
+   poly(F.c1,0,-11,r,-3,0,10,-r,-3);
+   poly(F.c2,0,-11,r,-3,0,10);
+   line('#fff3bd',1.6,-r,-3,r,-3);
+   if(F.glow){oval(0,-4,4.4,3,'#24463e');oval(0,-4,1.1,2.6,'#e9ff72')}
+  }
+  line('#ffd77c',2,-1.7,10,1.7,10);return
+ }
  line('#102d37',3.1,0,neck-1,0,-9);
  line(F.c1,tw,0,neck,0,neck+3);
  line(F.c2,tw,0,neck+3,0,neck+5.6);
@@ -204,7 +228,7 @@ function bobber(x,y,surface,z,t,afloat,tilt,tip){
   for(let i=0;i<7;i++){
    const x=Math.sin(t*3.1+i*1.76)*(1+i*.36),y=4+i*3.3;
    const r=i<3?6-i:1.6+Math.sin(t*4+i)*.9;
-   poly(i<2?'#fffae090':i===3?'#573e3260':'#ff632f99',x-r,y,x+r,y-.6,x+r*.45,y+1.25,x-r*.5,y+1.55)
+   poly(i<2?'#fffae090':i===3?'#573e3260':F.c1+'99',x-r,y,x+r,y-.6,x+r*.45,y+1.25,x-r*.5,y+1.55)
   }
   c.restore();
   // 出水的漂身与湖面分离，倒影留在接触点，子线从漂脚延续到水面。
@@ -927,8 +951,13 @@ function paint(ctx,w,h,ratio,s,t,env){
   // 夜景的湖/天/山由 drawLake 直接按夜色重绘；前景木台用夜间缓存，钓竿颜色跟着压暗。
   const n=DayNight.night();
   pier(w,h,ratio,n);
+  if(s.swept){
+   const k=clamp(s.swept/.65)**2;
+   c.save();c.translate(w*hit.x*k,h*hit.y*k);c.scale(1-.94*k,1-.94*k);c.globalAlpha=1-k
+  }
   if(n>.02){const prev=c;c=nightCtx(ctx,n);rod(w,h,s,t,hit);c=prev}
   else rod(w,h,s,t,hit);
+  if(s.swept){c.restore();if(s.swept>.42)splashAt(w*hit.x,h*hit.y,w/396,clamp((s.swept-.42)/.9),.42)}
  }
 }
 // 丢掉缓存的木台画布，下次 pier() 按尺寸重建（切后台回来背景/木台丢失时用）。

@@ -26,7 +26,6 @@ function consoleView(){
   return '<label class="fld"><span>'+s.name+'</span>'+items+'</label>'
  }).join('');
  const stockRows=baitNames.map((_,i)=>'<label class="fld"><span>'+baitNames[i]+'</span><input type="number" inputmode="numeric" min="0" max="9999" step="1" data-stock="'+i+'" value="'+(P.stock[i]??0)+'"></label>').join('');
- const bagRows=Object.keys(blank.bag).map(k=>'<label class="fld"><span>'+k+'</span><input type="number" inputmode="numeric" min="0" max="99999" step="1" data-bag="'+k+'" value="'+(P.bag[k]??0)+'"></label>').join('');
  const basket=P.basket.length?P.basket.slice(0,6).map(f=>species[f.id]?.name+' '+f.kg.toFixed(2)+'kg').join('、')+(P.basket.length>6?'…':''):'（空）';
  const records=Object.keys(P.records||{}).length;
  return '<div class="rawDesk" id="rawDesk">'+
@@ -40,7 +39,6 @@ function consoleView(){
   '<div class="ln"><span class="k">QTE 转速</span><label class="fld"><input id="qteSpeedInput" type="number" inputmode="decimal" min="0.1" max="5" step="0.05" aria-label="QTE 转速" value="'+(P.qteSpeed??1)+'"><span>倍率</span></label><span class="note">1 = 原速；0.1–5，越大提竿圆环指针转得越快，保存后下一次咬钩生效</span></div>'+
   '<div class="ln"><span class="k">开关</span><label class="chk"><input type="checkbox" id="staminaChk"'+(P.showStamina!==false?' checked':'')+'><span>顶部仪表</span></label><label class="chk"><input type="checkbox" id="soundChk"'+(!P.muted?' checked':'')+'><span>声音</span></label><label class="fld"><span>总鱼获</span><input id="totalNum" type="number" inputmode="numeric" min="0" max="999999999" step="1" value="'+(P.total||0)+'"></label></div>'+
   '<div class="ln"><span class="k">鱼饵库存</span>'+stockRows+'</div>'+
-  '<div class="ln"><span class="k">背包材料</span>'+bagRows+'</div>'+
   '<div class="ln"><span class="k">经典散件</span>'+gearRow+'</div>'+
   '<div class="ln"><span class="k">备用配件</span>'+partRows+'<span class="note">勾选 = 拥有；已装到竿上的不占备用</span></div>'+
   '<div class="ln"><span class="k">鱼篮</span><span class="note">'+P.basket.length+' / 32 条：'+basket+'</span><button class="rawBtn" id="basketClear" type="button">清空鱼篮</button></div>'+
@@ -115,9 +113,7 @@ function bindConsole(){
    byId('rawDesk').querySelectorAll('[data-stock]').forEach(el=>{
     const i=Number(el.dataset.stock);next.stock[i]=intOf(el,baitNames[i]+'数量',0,9999)
    });
-   byId('rawDesk').querySelectorAll('[data-bag]').forEach(el=>{
-    next.bag[el.dataset.bag]=intOf(el,el.dataset.bag+'数量',0,99999)
-   });
+
    const worn={float:'',hook:'',spool:'',pad:''};
    byId('rawDesk').querySelectorAll('[data-gear]').forEach(el=>{
     const key=el.dataset.gear,id=el.value;

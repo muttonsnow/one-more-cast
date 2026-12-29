@@ -10,7 +10,7 @@
 <body>
 <canvas id="backdrop" aria-hidden="true"></canvas>
 <main id="game" aria-label="我在钓鱼">
-<canvas id="scene" aria-label="点水面抛竿或收竿，观察浮漂：轻点后回稳是试探，听见咕咚声或看到水花时点水面提竿，错过后重新抛竿，有鱼才会在圆环指针转进绿区时点屏幕提竿，小鱼一个绿区、中型鱼两个、大型鱼三个，手竿大型鱼要连续两次。左右拖动控竿，顺时针转动线轮收线，逆时针放线"></canvas>
+<canvas id="scene" aria-label="点水面抛竿或收竿，观察浮漂：轻点后回稳是试探，听见咕咚声或看到水花时点水面提竿，错过后重新抛竿，有鱼才会在圆环指针转进绿区时点屏幕提竿，不足 1 公斤一个绿区，1 至不足 5 公斤两个，5 公斤及以上三个，手竿钓 5 公斤及以上的鱼要连续两次。左右拖动控竿，顺时针转动线轮收线，逆时针放线"></canvas>
 <div id="hud">
 <div id="top">
 <button class="coin" id="coins" data-act="shop" aria-label="渔具店"></button>
@@ -20,7 +20,7 @@
 <div id="conditions"></div>
 <div id="fishing">
 <div id="tip" role="status" hidden></div>
-<div id="qte" hidden aria-label="提竿：金色指针转进圆环绿区时点击屏幕，点在绿区中心鱼更容易被刺牢；小鱼 1 个绿区、中型鱼 2 个、大型鱼 3 个，手竿大型鱼要连续点中两次">
+<div id="qte" hidden aria-label="提竿：金色指针转进圆环绿区时点击屏幕，点在绿区中心鱼更容易被刺牢；不足 1 公斤一个绿区，1 至不足 5 公斤两个，5 公斤及以上三个，手竿钓 5 公斤及以上的鱼要连续点中两次">
  <div id="qClock" aria-hidden="true"></div>
  <div class="q-ring" aria-hidden="true">
   <svg viewBox="0 0 100 100">

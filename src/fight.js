@@ -143,7 +143,7 @@ function fishLoad(f){
  return clamp(Math.log1p(f.kg)/Math.log(19),0,1)
 }
 function setFish(f,bonus=0){
- S.fish=f;
+ S.fish=f;S.untended=0;S.dragChecked=false;S.swept=0;
  const tier=bodyTier(f),style=species[f.id].style??f.id,profile=behavior[style],load=fishLoad(f);
  S.tier=tier;S.profile=profile;S.load=load;S.heavy=clamp((load-.30)/.57);
  S.effort=(.34+1.88*load)*[.89,1,1.05,.96,1.02,.95,1.09,1.12][style];
@@ -432,6 +432,22 @@ function waterMotion(dt){
  S.lastReading=state
 }
 function tickFight(dt){
+ // 每次遭遇最多判一次，避免按帧累乘。无操作包括没有控竿、摇轮或调卸力。
+ if(!S.dragChecked&&!S.targeted&&S.fish.kg>=10&&S.stamina>0&&!S.finished){
+  S.untended=fx.handsOff()&&Math.abs(S.command)<.05?S.untended+dt:0;
+  if(S.untended>=3){
+   S.dragChecked=true;
+   if(Math.random()<.005){
+    S.swept=.001;fx.clearControls();fx.audio('splash');fx.buzz([75,60,90]);
+    fx.toast('大鱼拖走了竿！',1200)
+   }
+  }
+ }
+ if(S.swept){
+  S.swept+=dt;
+  if(S.swept>=1.5){loseHandRod();fx.releaseLine();fx.toast('钓竿丢失 · 可在商店补买',2400)}
+  return
+ }
  S.counterFlash=Math.max(0,S.counterFlash-dt*2.7);
  S.spark=Math.max(0,S.spark-dt*3.6);S.pulse=Math.max(0,S.pulse-dt*1.85);
  S.power=lerp(S.power,S.command,1-Math.exp(-17*dt));

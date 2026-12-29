@@ -693,3 +693,12 @@
  #panel[data-view=bag] #trays .caseTools{min-height:36px}
  #panel[data-view=bag] .caseTools>button{min-height:36px}
 }
+
+#trayPop .partUse{margin:7px 0 0;color:var(--mist);font-size:13px;line-height:1.52;text-align:left;letter-spacing:.02em;white-space:normal}
+#trayPop .rigCard .partUse{grid-column:1/-1}
+
+#panel .fieldUnknown span{font-size:clamp(12px,3.4cqw,15px);line-height:1.6;letter-spacing:.025em;color:#afc9bf;text-wrap:pretty}
+
+#panel .fieldBook .size-guide,.study-bottom{grid-template-columns:repeat(3,minmax(0,1fr))}
+#panel .fieldBook .size-guide small,.study-bottom .study-size small{white-space:normal;overflow-wrap:anywhere;font-size:clamp(10px,2.85cqw,13px)}
+@media(max-height:620px){.study-bottom{bottom:var(--foot);gap:3px}.study-bottom .study-size{padding:5px 0}}

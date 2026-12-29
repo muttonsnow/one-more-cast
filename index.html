@@ -359,15 +359,16 @@ button.choice.perk{clip-path:var(--cut);background:linear-gradient(100deg,#29605
 /* 共用线轮的轴心和直径，保留手机上的触摸面积。 */
 #hud{--reel-size:min(37cqw,21cqh)}
 #wheel{width:var(--reel-size)}
-.wheelTools{position:absolute;bottom:calc(29cqh + var(--reel-size)/2 + 6px);right:calc(4.5% + var(--reel-size)/2);transform:translateX(50%);display:flex;align-items:center;gap:clamp(9px,3cqw,16px);z-index:3}
+.wheelTools{position:absolute;bottom:calc(100% + 6px);left:max(16%,52px);transform:translateX(-50%);display:flex;align-items:center;gap:6px;z-index:3}
 #deck .wheelTools #hudDrag,#deck #hudBait{position:relative;left:auto;bottom:auto;width:clamp(44px,11.2cqw,50px);height:clamp(44px,11.2cqw,50px);border-radius:50%;border:1px solid #ffe4ac9c;justify-content:center;background:radial-gradient(circle at 50% 30%,#143b40,#03212bdd 72%);box-shadow:0 3px 8px #01171a70}
 #deck .wheelTools #hudDrag[data-heat=warm]{border-color:#e0b25e;box-shadow:0 0 10px #e0b25e66}
 #deck .wheelTools #hudDrag[data-heat=hot]{border-color:#e2704a;box-shadow:0 0 12px #e2704a99}
 #hudBait>svg{width:62%;height:62%;filter:drop-shadow(0 2px 1px #03171c)}
 #hudBait small{position:absolute;bottom:-3px;right:-2px;background:#07252c;color:#ffe2a3;padding:0 4px;border-radius:8px;font:700 11px/15px system-ui}
 #hudBait:disabled{opacity:.8;pointer-events:none}
-#hud[data-phase=ready] .wheelTools{bottom:16cqh;right:50%;gap:14cqw}
-#hud[data-rod=bamboo] .wheelTools{right:calc(4.5% + var(--reel-size)/2)}
+#landed .catchActions{display:flex;align-items:center;gap:5cqw}
+#landed .letGo{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:48px;min-width:22cqw;background:none;color:#c0efe4;font-size:clamp(15px,4cqw,19px)}
+#landed .letGo svg{width:1.4em;height:1.4em}
 #hud:not([data-phase=ready]):not([data-phase=waiting]):not([data-phase=approach]):not([data-phase=fight]) .wheelTools{display:none}
 #hud[data-phase=waiting] #tip.watch{top:55%}
 #landed .values b{letter-spacing:0;white-space:nowrap}
@@ -1067,12 +1068,21 @@ button.choice.perk{clip-path:var(--cut);background:linear-gradient(100deg,#29605
  #panel[data-view=bag] #trays .caseTools{min-height:36px}
  #panel[data-view=bag] .caseTools>button{min-height:36px}
 }
+
+#trayPop .partUse{margin:7px 0 0;color:var(--mist);font-size:13px;line-height:1.52;text-align:left;letter-spacing:.02em;white-space:normal}
+#trayPop .rigCard .partUse{grid-column:1/-1}
+
+#panel .fieldUnknown span{font-size:clamp(12px,3.4cqw,15px);line-height:1.6;letter-spacing:.025em;color:#afc9bf;text-wrap:pretty}
+
+#panel .fieldBook .size-guide,.study-bottom{grid-template-columns:repeat(3,minmax(0,1fr))}
+#panel .fieldBook .size-guide small,.study-bottom .study-size small{white-space:normal;overflow-wrap:anywhere;font-size:clamp(10px,2.85cqw,13px)}
+@media(max-height:620px){.study-bottom{bottom:var(--foot);gap:3px}.study-bottom .study-size{padding:5px 0}}
 </style>
 </head>
 <body>
 <canvas id="backdrop" aria-hidden="true"></canvas>
 <main id="game" aria-label="我在钓鱼">
-<canvas id="scene" aria-label="点水面抛竿或收竿，观察浮漂：轻点后回稳是试探，听见咕咚声或看到水花时点水面提竿，错过后重新抛竿，有鱼才会在圆环指针转进绿区时点屏幕提竿，小鱼一个绿区、中型鱼两个、大型鱼三个，手竿大型鱼要连续两次。左右拖动控竿，顺时针转动线轮收线，逆时针放线"></canvas>
+<canvas id="scene" aria-label="点水面抛竿或收竿，观察浮漂：轻点后回稳是试探，听见咕咚声或看到水花时点水面提竿，错过后重新抛竿，有鱼才会在圆环指针转进绿区时点屏幕提竿，不足 1 公斤一个绿区，1 至不足 5 公斤两个，5 公斤及以上三个，手竿钓 5 公斤及以上的鱼要连续两次。左右拖动控竿，顺时针转动线轮收线，逆时针放线"></canvas>
 <div id="hud">
 <div id="top">
 <button class="coin" id="coins" data-act="shop" aria-label="渔具店"></button>
@@ -1082,7 +1092,7 @@ button.choice.perk{clip-path:var(--cut);background:linear-gradient(100deg,#29605
 <div id="conditions"></div>
 <div id="fishing">
 <div id="tip" role="status" hidden></div>
-<div id="qte" hidden aria-label="提竿：金色指针转进圆环绿区时点击屏幕，点在绿区中心鱼更容易被刺牢；小鱼 1 个绿区、中型鱼 2 个、大型鱼 3 个，手竿大型鱼要连续点中两次">
+<div id="qte" hidden aria-label="提竿：金色指针转进圆环绿区时点击屏幕，点在绿区中心鱼更容易被刺牢；不足 1 公斤一个绿区，1 至不足 5 公斤两个，5 公斤及以上三个，手竿钓 5 公斤及以上的鱼要连续点中两次">
  <div id="qClock" aria-hidden="true"></div>
  <div class="q-ring" aria-hidden="true">
   <svg viewBox="0 0 100 100">
@@ -1253,19 +1263,19 @@ const partSlots = [
 ];
 const parts = {
  float0: { slot: 'float', name: '基础漂', tier: 0, source: '基础件', gain: '兜底不占背包，随时能钓', cost: '普通漂尾，读口与窗口都没加成', window: 0, chance: 0, look: { tip: 27, tailW: 2.3, c1: '#ffb347', c2: '#fff8d7' } },
- floatA: { slot: 'float', name: '听风漂', tier: 1, source: '制作台', gain: '漂尾细长，提竿窗口 +0.35 秒', cost: '浪里漂相乱，咬钩率 −4%', window: .35, chance: -4, look: { tip: 31, tailW: 1.6, c1: '#ffd24d', c2: '#5a2a1a' } },
- floatB: { slot: 'float', name: '半颗橘子', tier: 1, source: '商店', gain: '提竿窗口 +0.18 秒', cost: '漂尾中粗，轻口时咬钩率 −1%', window: .18, chance: -1, look: { tip: 27, tailW: 2.5, c1: '#ffb347', c2: '#fff8d7' } },
+ floatA: { slot: 'float', name: '听风漂', tier: 1, source: '商店', gain: '漂尾细长，提竿窗口 +0.35 秒', cost: '浪里漂相乱，咬钩率 −4%', window: .35, chance: -4, look: { tip: 34, tailW: 1.7, c1: '#53e9cd', c2: '#fff194', slim:true } },
+ floatB: { slot: 'float', name: '半颗橘子', tier: 1, source: '商店', gain: '提竿窗口 +0.18 秒', cost: '漂尾中粗，轻口时咬钩率 −1%', window: .18, chance: -1, look: { tip: 25, tailW: 2.8, c1: '#ff912d', c2: '#ffea89', round:true } },
  floatC: { slot: 'float', name: '夜猫眼', tier: 2, source: '大鱼掉落', gain: '漂尾粗壮夜光，咬钩率 +6%', cost: '漂身重钝，提竿窗口 −0.18 秒', window: -.18, chance: 6, look: { tip: 22, tailW: 3.6, c1: '#b7f56a', c2: '#254a20', glow: true } },
  hook0: { slot: 'hook', name: '普通钩', tier: 0, source: '基础件', gain: '兜底不占背包，入口轻', cost: '钩条一般，4 kg 以上大鱼易拉直', chance: 0, qte: 0, dmg: 0, rating: 4, slack: 0, look: { scale: 1, wire: 1.5 } },
- hookA: { slot: 'hook', name: '蚊子牙', tier: 1, source: '制作台', gain: '入口轻，咬钩率 +9%', cost: '钩条细，超过 3 kg 的鱼容易拉直', chance: 9, qte: .006, dmg: 0, rating: 3, slack: .08, look: { scale: .82, wire: 1.15 } },
- hookB: { slot: 'hook', name: '弯月钩', tier: 1, source: '商店', gain: '提竿绿区宽 12%，补竿更从容', cost: '钩门中规中矩，咬钩率 −2%', chance: -2, qte: .018, dmg: 1, rating: 7, slack: 0, look: { scale: 1, wire: 1.55 } },
- hookC: { slot: 'hook', name: '海怪门牙', tier: 2, source: '大鱼掉落', gain: '钩条粗壮，12 kg 内拉不直', cost: '钩重入口差，咬钩率 −6%', chance: -6, qte: -.006, dmg: 2, rating: 12, slack: -.04, look: { scale: 1.22, wire: 2 } },
+ hookA: { slot: 'hook', name: '蚊子牙', tier: 1, source: '商店', gain: '入口轻，咬钩率 +9%', cost: '钩条细，超过 3 kg 的鱼容易拉直', chance: 9, qte: .006, dmg: 0, rating: 3, slack: .08, look: { scale: .82, wire: 1.15, tint:'#a1e6fa', narrow:true } },
+ hookB: { slot: 'hook', name: '弯月钩', tier: 1, source: '商店', gain: '提竿绿区宽 12%，补竿更从容', cost: '钩门中规中矩，咬钩率 −2%', chance: -2, qte: .018, dmg: 1, rating: 7, slack: 0, look: { scale: 1, wire: 1.55, tint:'#ffbb5e', curved:true } },
+ hookC: { slot: 'hook', name: '海怪门牙', tier: 2, source: '大鱼掉落', gain: '钩条粗壮，12 kg 内拉不直', cost: '钩重入口差，咬钩率 −6%', chance: -6, qte: -.006, dmg: 2, rating: 12, slack: -.04, look: { scale: 1.22, wire: 2, tint:'#ff8456', barb:true } },
  spool0: { slot: 'spool', name: '基础线杯', tier: 0, source: '基础件', gain: '兜底不占背包，容量标准', cost: '细线普通，断线阈值不加成', line: 1, cap: 0, speed: 1, look: { full: 24.5, thin: 2.5, line: '#ffe9ae', coil: '#8a6a34', snd: 1 } },
- spoolA: { slot: 'spool', name: '半勺浪', tier: 1, source: '制作台', gain: '出线轻快，收线速度 +12%', cost: '半勺浪：余线 −3 米，断线阈值 −15%', line: .85, cap: -3, speed: 1.12, look: { full: 21.5, thin: 2, line: '#f6f9df', coil: '#98a077', snd: 1.12 } },
+ spoolA: { slot: 'spool', name: '半勺浪', tier: 1, source: '商店', gain: '出线轻快，收线速度 +12%', cost: '半勺浪：余线 −3 米，断线阈值 −15%', line: .85, cap: -3, speed: 1.12, look: { full: 21.5, thin: 2, line: '#f6f9df', coil: '#98a077', snd: 1.12 } },
  spoolB: { slot: 'spool', name: '潮汐罐', tier: 1, source: '商店', gain: '余线 +2 米，断线阈值 +10%', cost: '线身偏重，收线速度 −4%', line: 1.1, cap: 2, speed: .96, look: { full: 24.5, thin: 2.6, line: '#ffe9ae', coil: '#8a6a34', snd: .95 } },
  spoolC: { slot: 'spool', name: '无底壶', tier: 2, source: '大鱼掉落', gain: '余线 +5 米，断线阈值 +25%', cost: '粗线水阻大，收线速度 −10%', line: 1.25, cap: 5, speed: .9, look: { full: 26, thin: 2.8, line: '#dbe8b3', coil: '#6f6a3d', snd: .84 } },
  pad0: { slot: 'pad', name: '基础摩擦片', tier: 0, source: '基础件', gain: '兜底不占背包，偏松到偏紧三档通用', cost: '松不到头也紧不到头，用不了 松/紧 档', levels: [1, 2, 3], slip: 1, heat: 1, fade: .06, look: { color: '#b98a4e', snd: 1 } },
- padA: { slot: 'pad', name: '软饼片', tier: 1, source: '制作台', gain: '出线顺滑，猛冲不顿（打滑出线 +15%）', cost: '片薄易热，久顶易过热（热衰减 −8%）', levels: [0, 1, 2], slip: 1.15, heat: 1.45, fade: .08, look: { color: '#d0855e', snd: .86 } },
+ padA: { slot: 'pad', name: '软饼片', tier: 1, source: '商店', gain: '出线顺滑，猛冲不顿（打滑出线 +15%）', cost: '片薄易热，久顶易过热（热衰减 −8%）', levels: [0, 1, 2], slip: 1.15, heat: 1.45, fade: .08, look: { color: '#d0855e', snd: .86 } },
  padB: { slot: 'pad', name: '锅巴片', tier: 1, source: '商店', gain: '耐热好，热衰减 −30%', cost: '出线略涩（打滑出线 −8%），只到 偏紧', levels: [1, 2, 3], slip: .92, heat: .7, fade: .045, look: { color: '#7d8c95', snd: 1.05 } },
  padC: { slot: 'pad', name: '龙鳞片', tier: 2, source: '大鱼掉落', gain: '能锁到 紧 86%，耐热（热衰减 −45%）', cost: '片硬不顺（打滑出线 −20%），最低只到 适中', levels: [2, 3, 4], slip: .8, heat: .55, fade: .03, look: { color: '#3d5566', snd: 1.18 } }
 };
@@ -1363,7 +1373,7 @@ function rigHint() {
 // tackle
 // 商店解锁的款式可供所有手竿使用，旧版可拆配件仍是背包实物。
 const rodModels={
- rod:{name:'湖畔手竿',control:1,work:1,limit:1},
+ rod:{name:'湖畔手竿',cost:60,spec:'旧日湖的老伙计',note:'轻便均衡 · 可装全部配件',control:1,work:1,limit:1},
  stream:{name:'虾兵借的竿',cost:323,spec:'轻巧，虾兵还没来讨',note:'轻竿缓冲 · 抗拉容错 +6%',control:1,work:1,limit:1.06},
  mist:{name:'捞月竿',cost:680,spec:'轻拨一下，月影就散',note:'控竿 +20% · 消耗体力 +5% · 承重 +10%',control:1.2,work:1.05,limit:1.1},
  abyss:{name:'海底敲门棍',cost:2860,spec:'敲两下，别等它敲回来',note:'控竿 −18% · 消耗体力 +28% · 承重 +65%',control:.82,work:1.28,limit:1.65}
@@ -1426,9 +1436,9 @@ const demoOn=i=>!!(currentMask()&(1<<i));
 function profile(){return {fit:{},gear:{},drag:2}}
 function readRigs(out,p){
  const old=!p.rigs&&Number.isInteger(p.sampleMask),active=old?(p.sampleMask&1?'stream':'rod'):p.handKey;
- out.rigs={rod:profile()};out.unlocks={};
+ out.rigs={};out.unlocks={};
  for(const k of Object.keys(rodModels)){
-  if(k!=='rod'&&!(old?k==='stream':p.rigs?.[k]))continue;
+  if(p.rigs?!p.rigs[k]:k!=='rod'&&!(old&&k==='stream'))continue;
   const r=out.rigs[k]=profile(),src=p.rigs?.[k];
   r.drag=Number.isInteger(src?.drag)?src.drag:old?(p.reserveDrag??2):2;
   const mask=k===active?p.sampleMask:k==='stream'?(p.streamFit??127):(p.lakeFit??0);
@@ -1437,7 +1447,8 @@ function readRigs(out,p){
    if(n&&models[slot][n]&&(old||p.unlocks?.[slot+n]===true))r.fit[slot]=n
   }
  }
- out.handKey=out.rigs[active]&&isHandItem(active)?active:'rod';
+ out.handKey=out.rigs[active]&&isHandItem(active)?active:Object.keys(out.rigs)[0]||null;
+ if(!out.handKey)out.rod='bamboo';
  for(const slot of rodSlots)for(let i=1;i<models[slot].length;i++)if(old?i===1:p.unlocks?.[slot+i]===true)out.unlocks[slot+i]=true;
  const used=new Set(Object.values(out.gear));
  for(const [key,r] of Object.entries(out.rigs)){
@@ -1451,11 +1462,23 @@ function readRigs(out,p){
  for(const k of ['sampleMask','streamFit','lakeFit','reserveGear','reserveDrag','savedBait'])delete out[k];
  return used
 }
+function loseHandRod(){
+ const p=State.P,k=p.handKey;
+ if(!rodNow().reel||!hasRod(k))return;
+ const spare=Object.values(p.gear).filter(id=>parts[id]?.tier>0);
+ p.parts=[...new Set([...p.parts,...spare])];
+ delete p.rigs[k];if(p.slots)delete p.slots[k];
+ p.handKey=Object.keys(p.rigs)[0]||null;
+ const next=p.rigs[p.handKey];
+ p.gear=next?.gear||{};p.drag=next?.drag??2;
+ if(next)next.gear={};else p.rod='bamboo';
+ State.save()
+}
 function takeHandRod(key){
  if(!hasRod(key))return;
  const p=State.P,r=p.rigs[key],prev=p.rigs[p.handKey];
  if(prev!==r){
-  prev.gear=p.gear;prev.drag=p.drag;p.gear=r.gear;r.gear={};p.drag=r.drag;p.handKey=key
+  if(prev){prev.gear=p.gear;prev.drag=p.drag}p.gear=r.gear;r.gear={};p.drag=r.drag;p.handKey=key
  }
  p.rod='hand';p.drag=dragIndex();State.save();sync()
 }
@@ -1572,8 +1595,8 @@ const poleMarks={
  abyss:['#ffcd76','M-10 0Q0-12 10 0Q0 12-10 0ZM0-4L-2 0L0 4L2 0Z']
 };
 function rodIcon(k){
- const [tone,path]=poleMarks[k]||poleMarks.stream;
- const [main,shine,grip]=k==='mist'?['#4673a1','#abe2ff','#f5f1dc']:k==='abyss'?['#392948','#ac81bd','#241e31']:['#8b3225','#f69a5e','#435563'];
+ const [tone,path]=poleMarks[k]||['#f9cc85','M-8 1Q0-8 8 1Q0 8-8 1M-1 0L1 2L3 0Z'];
+ const [main,shine,grip]=k==='rod'?['#133c40','#69ac9b','#ca915a']:k==='mist'?['#4673a1','#abe2ff','#f5f1dc']:k==='abyss'?['#392948','#ac81bd','#241e31']:['#8b3225','#f69a5e','#435563'];
  return sampleIcon(0).replace('</svg>','<g transform="translate(23 40)"><circle r="10" fill="#16252c" stroke="'+tone+'" stroke-width="1.4"/><path fill="'+tone+'" fill-rule="evenodd" d="'+path+'"/></g></svg>').replace('#8b3225',main).replace('#f69a5e',shine).replace('#e3b075',grip).replace('stroke-width="2" d="M12','stroke-width="3" d="M12')
 }
 
@@ -1780,14 +1803,15 @@ function fightLayout(s,h){
 
 // 小/中/大型只按绝对重量划分，与鱼种无关：不足 1 kg 为小型，1–5 kg 为中型，5 kg 及以上为大型。
 // 因此最大体重不足 5 kg 的鱼种（如鲫鱼）不会出现大型个体，最小体重超过 1 kg 的金色鲤鱼没有小型个体。
-// 临界值计入较大的一档；按结算时保留到克的重量判定，同一重量在任何鱼种、图鉴、上岸与鱼篮中体态一致。
+// 战斗和格子使用绝对重量，鱼获名称、售价和图鉴使用同种相对重量。
 const SIZE_CUTS=[1,5];
-const bodyLabels=['小型','中型','大型'];
+const bodyLabels=['小型','中型','大型','巨物','近纪录'];
+const gradeFloors=[0,25,50,75,95],gradeFactors=[1,1.2,1.8,3,5];
 window.bodyTier=function bodyTier(fish){
  const grams=Math.round(fish.kg*1000);
  return grams>=Math.round(SIZE_CUTS[1]*1000)?2:grams>=Math.round(SIZE_CUTS[0]*1000)?1:0
 };
-function bodyLabel(f){return bodyLabels[bodyTier(f)]}
+function bodyLabel(f){return bodyLabels[FishTrade.gradeOf(f)]}
 // 外观的体型大小与肥瘦不再分三档，而是按重量连续变化：load 0–1（log1p(kg)/log(19)，18 kg 封顶），
 // bodyLength 为画布宽度占比 .62–1.22；bodyShape 0–2 是体态模板的插值位置（0 瘦、1 标准、2 宽厚）。
 function bodyLoad(f){return Math.min(1,Math.max(0,Math.log1p(f.kg)/Math.log(19)))}
@@ -1796,16 +1820,19 @@ function bodyLength(f){return .62+.60*bodyLoad(f)}
 // 某鱼种在某一档实际能抽到的重量区间（kg）；达不到该档时返回 null。
 function sizeTierRange(id,tier){
  const sp=species[id];
- const low=Math.max(sp.min,[sp.min,SIZE_CUTS[0],SIZE_CUTS[1]][tier]);
- const high=Math.min(sp.max,tier<2?[SIZE_CUTS[0],SIZE_CUTS[1],sp.max][tier]-.01:sp.max);
- return high>=low?[+low.toFixed(2),+high.toFixed(2)]:null
+ if(!sp||!Number.isInteger(tier)||tier<0||tier>=bodyLabels.length)return null;
+ // 存档以 0.01 kg 为步长，下一档的起点不重复计入。
+ const lo=Math.round(sp.min*100),hi=Math.round(sp.max*100);
+ const bound=i=>lo+Math.ceil((hi-lo)*gradeFloors[i]/100);
+ const start=bound(tier),end=tier===bodyLabels.length-1?hi:bound(tier+1)-1;
+ return end>=start?[start/100,end/100]:null
 }
 function sizeTiers(id){
- const out=[];
- for(let tier=0;tier<3;tier++){const r=sizeTierRange(id,tier);if(r)out.push({tier,low:r[0],high:r[1]})}
- return out
+ return bodyLabels.flatMap((_,tier)=>{
+  const r=sizeTierRange(id,tier);
+  return r?[{tier,low:r[0],high:r[1]}]:[]
+ })
 }
-
 // 选鱼清单：保留原有 0–7 号存档。其余按工作表序号顺序追加。
 const waters=[
 {"site":"欠饵湖","type":"淡水","name":"古北区","range":"欧亚北方 · 中国北方与长江流域","tale":"湖神赊走的三斤饵，至今只还了两声咳嗽。","sky":"#4195bc","horizon":"#e3f3dd","water":"#299db5","deep":"#103442"},
@@ -2075,12 +2102,12 @@ const FishTrade=(()=>{
  const favorite=(id,region=State.E.region)=>preference.get(window.species[id]?.name)===region;
  const extra=40;
  // 体价按鱼种自身范围分档。用整数毫克比较边界，不改变画面、格子、遛鱼用的绝对体重。
- const ranks=['小型','中型','大型','巨物','近纪录'];
- const factors=[1,1.2,1.8,3,5];
+ const ranks=bodyLabels,factors=gradeFactors;
  function gradeOf(f){
   const sp=window.species[f.id],mg=x=>Math.round(x*1e6);
   const span=mg(sp.max)-mg(sp.min),weight=(mg(f.kg)-mg(sp.min))*100;
-  return span<=0?0:weight>=95*span?4:weight>=75*span?3:weight>=50*span?2:weight>=25*span?1:0
+  if(span>0)for(let i=gradeFloors.length-1;i>0;i--)if(weight>=gradeFloors[i]*span)return i;
+  return 0
  }
  function label(f){
   const i=gradeOf(f);
@@ -3814,7 +3841,7 @@ window.drawLake.invalidate=function(){cached=null}
 ;
 // sound
 const audio=(()=>{
-let ac,master,wind,noise,enabled=true,last=-1,lastReel=-1,nextBird=3,nextAmb=0;
+let ac,master,wind,waterBed,noise,enabled=true,last=-1,lastReel=-1,nextBird=3,nextAmb=0;
 // 环境底声改播 CC0「湖畔轻拍小浪」循环（替代原先的白噪水声与浪涌），保留很轻的微风底噪。
 let lakeEl=null,lakeVol=0,lakeRetry=0,mediaSleep=false,lastT=-1,elapsed=0;
 // 闲置纯音乐：收竿未抛（ready）或抛竿等鱼（waiting）且手/轮/键都没在操作时慢慢淡入；
@@ -3823,7 +3850,7 @@ const MUSIC=[
  {src:'assets/audio/idle-meditation-impromptu-01.mp3',name:'Meditation Impromptu 01'},
  {src:'assets/audio/idle-meditation-impromptu-02.mp3',name:'Meditation Impromptu 02'}
 ];
-const LAKE_VOL=.02,MUSIC_VOL=.2,IDLE_DELAY=2.5,FADE_IN=7,FADE_OUT=2.2;
+const LAKE_VOL=.007,MUSIC_VOL=.2,IDLE_DELAY=2.5,FADE_IN=7,FADE_OUT=2.2;
 let musicEls=[],musicIdx=0,musicEnv=0,musicVol=0,idleFor=0,musicRetry=0,musicBroken=false,musicFailed={};
 function volume(node,v,time=.07){if(node)node.gain.setTargetAtTime(v,ac.currentTime,time)}
 function mediaVol(el,v,prev){v=Math.round(Math.max(0,Math.min(1,v))*1000)/1000;if(el&&v!==prev)el.volume=v;return v}
@@ -3834,7 +3861,7 @@ function tryPlay(el,onOk,onNo){
 function makeLake(){
  if(lakeEl||typeof document==='undefined')return lakeEl;
  try{
-  lakeEl=document.createElement('audio');lakeEl.preload='auto';lakeEl.loop=true;lakeEl.volume=0;
+  lakeEl=document.createElement('audio');lakeEl.playbackRate=.78;lakeEl.preload='auto';lakeEl.loop=true;lakeEl.volume=0;
   for(const s of [['assets/audio/lake-lapping.ogg','audio/ogg'],['assets/audio/lake-lapping.wav','audio/wav']]){
    const src=document.createElement('source');src.src=s[0];src.type=s[1];lakeEl.appendChild(src)
   }
@@ -3907,8 +3934,9 @@ function init(){
  if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=.66;master.connect(ac.destination);
  noise=ac.createBuffer(1,ac.sampleRate*3,ac.sampleRate);let a=noise.getChannelData(0);
  for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;
- wind=stream(220,.42,'lowpass',.0001);
- const now=ac.currentTime;wind.gain.setTargetAtTime(.004,now,1.1)}
+ wind=stream(145,.42,'lowpass',.0001);
+ waterBed=stream(420,.5,'bandpass',.0001);
+ const now=ac.currentTime;wind.gain.setTargetAtTime(.0014,now,2.2)}
  if(ac.state==='suspended')ac.resume().catch(()=>{})
  mediaSleep=false;
  const lk=makeLake();if(lk&&lk.paused)startLake();
@@ -3952,14 +3980,17 @@ function update(t,rain,idle=false,shoal=0,odd=0){
  if(!enabled)return;
  const dt=lastT<0?0:Math.max(0,Math.min(.25,t-lastT));lastT=t;elapsed+=dt;
  if(ac&&ac.state==='running'){
-  if(t>=nextAmb){nextAmb=t+.4;volume(wind,.0035+.0012*Math.sin(t*.31)+rain*.0045+odd*.0028,1.1)}
+  if(t>=nextAmb){nextAmb=t+.4;volume(wind,.0014+.0004*Math.sin(t*.14)+rain*.0018+odd*.001,2.2)}
   if(t>=nextBird){nextBird=t+(5+Math.random()*11)*(1-.38*shoal);if(rain<.55&&odd<.5){let f=1800+Math.random()*1000;for(let j=0;j<3;j++){tone(f*.89,f*1.33,.14,.018,.24*j);tone(f*1.33,f,.15,.013,.24*j+.095)}}}
  }
  if(mediaSleep)return;
  // 湖畔水声：开启声音后缓慢淡入，循环播放轻柔拍岸。
  const lk=makeLake();
  if(lk){
-  lakeVol=mediaVol(lk,Math.min(LAKE_VOL,lakeVol+dt*(LAKE_VOL/2.5)),lakeVol);
+  const hush=.55+.45*Math.cos(elapsed*.26);
+  lakeVol=mediaVol(lk,LAKE_VOL*hush*Math.min(1,elapsed/3),lakeVol);
+  // 独立试玩文件可能不带外置水声，保留低频、缓慢变化的水底音。
+  volume(waterBed,lk.readyState<2?.0018*hush:.0001,1.8);
   if(lk.paused&&elapsed>=lakeRetry){lakeRetry=elapsed+1.5;tryPlay(lk,()=>{lakeRetry=0},()=>{lakeRetry=elapsed+1.5})}
  }
  // 闲置纯音乐：连续空置 IDLE_DELAY 秒后开始 7 秒慢淡入；非空置阶段平滑淡出后暂停。
@@ -4002,13 +4033,14 @@ const State = (() => {
   carry:{bag:'moss',basket:'reed'}, coins: 100, region: -1, stock: [0, 4, 2, 1, 0, 0, 0], bait: 0,
   bag: { '麦粉': 3, '玉米粉': 2, '虾粉': 1, '秘制香料': 0, '韧线纤维': 0, '润滑油': 0, '鱼骨': 0, '羽毛': 0, '软木': 0 },
   drag: 2, rigs:{rod:profile()}, handKey:"rod", unlocks:{}, rod: "hand", gear: { float: '', hook: '', spool: '', pad: '' }, parts: [],
-  basket: [], records: {}, total: 0, muted: false, showStamina: true, gridV: 2, qteSpeed: 1
+  smallReleased:0, basket: [], records: {}, total: 0, muted: false, showStamina: true, gridV: 2, qteSpeed: 1
  });
  const store = { P: blank(), S: {}, E: null, saveOK: true };
  try {
   const p = JSON.parse(localStorage.getItem('lake-v3') ?? localStorage.getItem('lake-rig-prototype-v1'));
   if (p && Array.isArray(p.basket) && p.bag && p.stock) {
    const merged = { ...store.P, ...p, bag: { ...store.P.bag }, gear: { ...store.P.gear }, parts: [] };
+   merged.smallReleased=Number.isInteger(p.smallReleased)?Math.max(0,Math.min(15,p.smallReleased)):0;
    // 只恢复现有材料与对应槽位的配件，避免旧存档里的重复物品挤满网格。
    for (const key of Object.keys(merged.bag)) {
     const n = p.bag[key];
@@ -4244,16 +4276,20 @@ function leader(bare=false,gear=gearNow(),mask=rodNow().reel?currentMask():0){
  line('#163843',2.5+(hw-1)*.8,0,57,0,61);
  line('#eab66b',2.6+(hw-1)*.8,0,58,0,59);
  c.translate(0,62);
- c.scale(hs,hs);
+ const metal=bare?'#a0bec2':gear.hook.color||lk.tint||'#a0bec2';
+ const barb=lk.barb||gear.hook.rating>=12,curved=lk.curved||gear.hook.rating===7;
+ c.scale(hs*(lk.narrow||hs<.85?.8:barb?1.15:1),hs);
  c.lineJoin=c.lineCap='round';
  c.beginPath();c.moveTo(0,1.5);c.lineTo(0,11);
- c.bezierCurveTo(0,18.6,-10.2,18.6,-10.2,11.4);
+ if(curved)c.bezierCurveTo(1,21,-14,19,-10.2,11.4);else c.bezierCurveTo(0,18.6,-10.2,18.6,-10.2,11.4);
  c.lineTo(-9.8,8.4);
  c.strokeStyle='#0b2935';c.lineWidth=2.7*hw;c.stroke();
- c.strokeStyle=(mask&16)?gear.hook.color:'#a0bec2';c.lineWidth=1.38*hw;c.stroke();
+ c.strokeStyle=metal;c.lineWidth=1.38*hw;c.stroke();
  line('#f7fbe7',.8*hw,-.36,2.2,-.36,11.3,-.95,13.3);
  line('#fff7cc',.85*hw,-8.5,14.8,-6.8,15.8,-4.8,16.1);
  poly('#0c2933',-11.7,11,-9.8,5.4,-6.7,11.3,-9.5,10);
+ if(barb)poly(metal,-10,6,-5,9,-8.2,9.3,-9,12);
+ if(!bare&&lk.tint)line(metal,2.6,0,3,0,7);
  poly('#ffeabc',-10.6,9.6,-9.7,6.7,-8,10,-9.6,8.9);
  if(!bare&&State.P.bait>=4){poly(State.P.bait===6?'#631435':'#a86431',-12,13,-10,8,-5,7,-2,11,-5,15,-10,16);poly(State.P.bait===6?'#ec7044':State.P.bait===5?'#eba83c':'#f3cb84',-12,12,-10,8,-6,7,-3,11,-7,14);oval(-8,10,1.6,1,'#fff1ba')}
  oval(0,0,1.6,1.8,'#143943','#0c2731',1.7);
@@ -4265,6 +4301,26 @@ function leader(bare=false,gear=gearNow(),mask=rodNow().reel?currentMask():0){
 function floatBody(afloat,tip,F=gearNow().float.look){
  const cap=9.6,tw=F.tailW||2.3;
  const neck=cap-tip;
+ if(F.slim||F.round||F.glow){
+  const r=F.slim?4.2:F.round?8.5:7.2;
+  line('#0e2930',tw+1,0,-tip+1,0,12);
+  line(F.c1,tw,0,-tip+1,0,-7);
+  for(let y=-tip+6;y<-9;y+=5)line(F.c2,tw+.4,0,y,0,y+2);
+  oval(0,-tip+3,F.slim?1.9:3,3.4,F.c1,'#19343c',.8);
+  if(F.round){
+   oval(0,-1,r,9,F.c1,'#583023',1.5);
+   poly('#ffca47',-7,-3,-4,-8,1,-9,-3,1,-7,3);
+   line('#fff5c0',2,-8,-1,8,-1);
+   line('#46744d',2.4,0,-9,4,-12,6,-11)
+  }else{
+   poly('#102d37',0,-13,r+1,-3,r*.84,5,0,12,-r*.84,5,-r-1,-3);
+   poly(F.c1,0,-11,r,-3,0,10,-r,-3);
+   poly(F.c2,0,-11,r,-3,0,10);
+   line('#fff3bd',1.6,-r,-3,r,-3);
+   if(F.glow){oval(0,-4,4.4,3,'#24463e');oval(0,-4,1.1,2.6,'#e9ff72')}
+  }
+  line('#ffd77c',2,-1.7,10,1.7,10);return
+ }
  line('#102d37',3.1,0,neck-1,0,-9);
  line(F.c1,tw,0,neck,0,neck+3);
  line(F.c2,tw,0,neck+3,0,neck+5.6);
@@ -4298,7 +4354,7 @@ function bobber(x,y,surface,z,t,afloat,tilt,tip){
   for(let i=0;i<7;i++){
    const x=Math.sin(t*3.1+i*1.76)*(1+i*.36),y=4+i*3.3;
    const r=i<3?6-i:1.6+Math.sin(t*4+i)*.9;
-   poly(i<2?'#fffae090':i===3?'#573e3260':'#ff632f99',x-r,y,x+r,y-.6,x+r*.45,y+1.25,x-r*.5,y+1.55)
+   poly(i<2?'#fffae090':i===3?'#573e3260':F.c1+'99',x-r,y,x+r,y-.6,x+r*.45,y+1.25,x-r*.5,y+1.55)
   }
   c.restore();
   // 出水的漂身与湖面分离，倒影留在接触点，子线从漂脚延续到水面。
@@ -5021,8 +5077,13 @@ function paint(ctx,w,h,ratio,s,t,env){
   // 夜景的湖/天/山由 drawLake 直接按夜色重绘；前景木台用夜间缓存，钓竿颜色跟着压暗。
   const n=DayNight.night();
   pier(w,h,ratio,n);
+  if(s.swept){
+   const k=clamp(s.swept/.65)**2;
+   c.save();c.translate(w*hit.x*k,h*hit.y*k);c.scale(1-.94*k,1-.94*k);c.globalAlpha=1-k
+  }
   if(n>.02){const prev=c;c=nightCtx(ctx,n);rod(w,h,s,t,hit);c=prev}
   else rod(w,h,s,t,hit);
+  if(s.swept){c.restore();if(s.swept>.42)splashAt(w*hit.x,h*hit.y,w/396,clamp((s.swept-.42)/.9),.42)}
  }
 }
 // 丢掉缓存的木台画布，下次 pier() 按尺寸重建（切后台回来背景/木台丢失时用）。
@@ -5195,6 +5256,12 @@ function makeFish(id,min=0,bait=0){
  const f=species[id];
  const curve=has(7)?1.5:3,boost=specials[bait]?.large||0;
  let roll=Math.random();
+ // 每放生一条同种小型鱼，大型及以上的相对概率加 2%，最多加 30%。
+ const care=Math.min(15,State.P.smallReleased||0)*.02;
+ if(care&&targetId()===null){
+  const edge=.5**(1/curve),cut=edge-(1-edge)*care;
+  roll=roll<cut?roll*edge/cut:edge+(roll-cut)*(1-edge)/(1-cut)
+ }
  // 只调整体型分档的抽样权重，鱼种的最小和最大体重不变。
  if(boost&&f.min<SIZE_CUTS[1]&&f.max>SIZE_CUTS[1]){
   const cut=((SIZE_CUTS[1]-f.min)/(f.max-f.min))**(1/curve);
@@ -5292,15 +5359,13 @@ function releaseLine(msg){
  resetState(State.S.aim);State.S.stow=stow;
  if(State.P.bait&&!State.P.stock[State.P.bait])State.P.bait=0;State.save();fx.sync();if(msg)fx.toast(msg)
 }
-// 鱼提在手里：1 分钟内不放入鱼篮，只有约千分之一的概率提前脱手；提满 1 分钟必定挣脱。
-// 正常鱼获提前 1.5 秒提示，随机挣脱时只表现鱼的挣扎。手竿遛鱼上岸与竹竿直接钓到共用这套展示。
-const HOLD_TIME=60,SLIP_ESCAPE=1.4,STRUGGLE_LEAD=1.5;
+// 提前脱手只抽一次，手持满一分钟仍会逃跑。
 function presentFish(){
  const flee=!State.S.targeted&&Math.random()<.001;
  State.S.distance=0;
- State.S.slip=flee;
- State.S.escapeAt=flee?SLIP_ESCAPE:HOLD_TIME;
- State.S.struggleAt=Math.max(flee?.25:0,State.S.escapeAt-STRUGGLE_LEAD);
+ State.S.slip=false;
+ State.S.escapeAt=flee?1.05+Math.random()*1.1:60;
+ State.S.struggleAt=State.S.escapeAt-(flee?.55:1.5);
  State.S.struggled=false;
  phase('landed');fx.audio('land');fx.buzz([34,48,60]);
  let f=State.S.fish;
@@ -5329,6 +5394,16 @@ function rareDrop(f){
  }
  return null
 }
+function releaseFish(){
+ const s=State.S,p=State.P,f=s.fish;
+ if(current()!=='landed'||s.slip||!f)return;
+ const small=!s.targeted&&!f.trial&&FishTrade.gradeOf(f)===0;
+ if(small)p.smallReleased=Math.min(15,(p.smallReleased||0)+1);
+ if(s.targeted&&State.targetFish===f.id)State.targetFish=null;
+ p.records[f.id]=Math.max(p.records[f.id]||0,f.kg);
+ p.total++;releaseLine();fx.audio('splash');
+ fx.toast(icon('waves')+(small?'放生 · 大鱼机会 +'+p.smallReleased*2+'%':'已放生'),1500)
+}
 function keep(){
  if(current()!=='landed'||State.S.slip)return;
  let f=State.S.fish;State.P.records[f.id]=Math.max(State.P.records[f.id]||0,f.kg);State.P.basket.unshift(f);State.P.total++;State.E.caught++;
@@ -5340,14 +5415,22 @@ function keep(){
  if(got)fx.toast(icon('gear')+' 新配件 '+got.name,1900);
 }
 function encounter(){
- if(State.S.castingBait!==3||['ready','landed','escaped'].includes(current())||Math.random()>=.105)return;
+ if(State.S.swept||State.S.castingBait!==3||['ready','landed','escaped'].includes(current())||Math.random()>=.105)return;
  const cost=Math.min(State.P.coins,55);
- // 巡查没收装在竿上的线组（线杯与钩）和制线材料；浮漂与摩擦片留在竿上。
- State.P.coins-=cost;State.P.gear=State.P.gear||{};State.P.gear.hook='';State.P.gear.spool='';State.P.bag['润滑油']=0;State.P.bag['韧线纤维']=0;
+ // 巡查只处理当前手竿，不能误伤竹竿玩家收在背包里的装备。
+ State.P.coins-=cost;
+ const confiscated=[];
+ if(rodNow().reel){
+  const fit=State.P.rigs[State.P.handKey].fit;
+  for(const slot of ['hook','spool']){
+   if(fit[slot])delete fit[slot];
+   else if(State.P.gear[slot]){State.P.gear[slot]='';confiscated.push(icon(slotMeta(slot).icon))}
+  }
+ }
  State.P.drag=dragIndex();
  State.P.stock[3]=0;
  State.P.bait=0;State.save();enter(0,undefined,State.E.region);fx.audio('snap');
- fx.openPage('notice',icon('shield')+' 巡查　'+cash('−'+cost)+'<br>'+icon('reel')+icon('hook')+icon('worm')+' 已没收')
+ fx.openPage('notice',icon('shield')+' 巡查　'+cash('−'+cost)+'<br>'+confiscated.join('')+icon('worm')+' 已没收')
 }
 function tick(dt){
  if(fx.inPage())return;
@@ -5399,7 +5482,7 @@ function tick(dt){
  case 'submerged':case 'bite':fx.fight().missBite();break;
  }
 }
-return {resetState,enter,phase,weather,fishPool,chooseFish,makeFish,cast,waitFish,approach,takeFloat,liftRod,releaseLine,land,landDirect,keep,encounter,tick,biteDelay,bambooRate,
+return {resetState,enter,phase,weather,fishPool,chooseFish,makeFish,cast,waitFish,approach,takeFloat,liftRod,releaseLine,land,landDirect,keep,releaseFish,encounter,tick,biteDelay,bambooRate,
  get didCast(){return didCast}};
 }
 
@@ -5550,7 +5633,7 @@ function fishLoad(f){
  return clamp(Math.log1p(f.kg)/Math.log(19),0,1)
 }
 function setFish(f,bonus=0){
- S.fish=f;
+ S.fish=f;S.untended=0;S.dragChecked=false;S.swept=0;
  const tier=bodyTier(f),style=species[f.id].style??f.id,profile=behavior[style],load=fishLoad(f);
  S.tier=tier;S.profile=profile;S.load=load;S.heavy=clamp((load-.30)/.57);
  S.effort=(.34+1.88*load)*[.89,1,1.05,.96,1.02,.95,1.09,1.12][style];
@@ -5839,6 +5922,22 @@ function waterMotion(dt){
  S.lastReading=state
 }
 function tickFight(dt){
+ // 每次遭遇最多判一次，避免按帧累乘。无操作包括没有控竿、摇轮或调卸力。
+ if(!S.dragChecked&&!S.targeted&&S.fish.kg>=10&&S.stamina>0&&!S.finished){
+  S.untended=fx.handsOff()&&Math.abs(S.command)<.05?S.untended+dt:0;
+  if(S.untended>=3){
+   S.dragChecked=true;
+   if(Math.random()<.005){
+    S.swept=.001;fx.clearControls();fx.audio('splash');fx.buzz([75,60,90]);
+    fx.toast('大鱼拖走了竿！',1200)
+   }
+  }
+ }
+ if(S.swept){
+  S.swept+=dt;
+  if(S.swept>=1.5){loseHandRod();fx.releaseLine();fx.toast('钓竿丢失 · 可在商店补买',2400)}
+  return
+ }
  S.counterFlash=Math.max(0,S.counterFlash-dt*2.7);
  S.spark=Math.max(0,S.spark-dt*3.6);S.pulse=Math.max(0,S.pulse-dt*1.85);
  S.power=lerp(S.power,S.command,1-Math.exp(-17*dt));
@@ -6040,7 +6139,7 @@ function showLanded(f,record,flee){
  $('landed').innerHTML=`<div class="title"><div class="stars" role="img" aria-label="${rarity[sp.rarity]}">${icon('star').repeat(sp.rarity+1)}</div>
  <h1>${sp.name}</h1>${record&&!flee?'<div class="record">'+icon('trophy')+'新纪录</div>':''}</div>
  <div class="stats"><p class="holdWarn" aria-live="polite">${flee?'':'快入篮，鱼要跑了！'}</p><div class="values" data-size="${bodyTier(f)}"><b>${FishTrade.label(f)}</b><span aria-label="重量 ${f.kg} 千克">${f.kg.toFixed(2)} <small>kg</small></span><span aria-label="${species[f.id].reward?"放流奖励":"本地售价"} ${FishTrade.quote(f)} 币">${species[f.id].reward?"<small>放流</small>":""}${cash(FishTrade.quote(f))}</span></div>
- <button class="primary hot" data-act="keep" aria-label="放入鱼篮" ${flee?'disabled':''}>${flee?icon('waves'):icon('stash')+'放入鱼篮'}</button></div>`
+ <div class="catchActions"><button class="letGo" data-act="releaseFish">${icon('waves')}放生</button><button class="primary hot" data-act="keep" aria-label="放入鱼篮">${icon('stash')}放入鱼篮</button></div></div>`
 }
 function showEscape(){
  $('landed').removeAttribute('data-struggle');
@@ -6128,43 +6227,43 @@ function makeShop(portrait,name,keeper,color,stamp,lines,thanks,pack,price,items
 const villageShops={
  旧日湖:makeShop(0,'满记渔行','满姨','#d5653d','fish',
   ['吃饭没？鱼倒是来吃过了。','那条金鲤，欠我三年房租。','湖底那盏灯，是谁还没睡？'],
-  '给你扎紧了，别掉湖里。','满姨的灶边包',9,[[1,6],['麦粉',5]]),
+  '给你扎紧了，别掉湖里。','满姨的灶边包',9,[[1,6],[2,1]]),
  欠饵湖:makeShop(1,'北岸赊饵铺','老隋','#a78a52','leaf',
   ['湖神还欠着呢，你可别赊。','昨儿湖面结冰，冰下有人敲门。','别应。上回我应了，来了三吨鲤鱼。'],
-  '记你名下……哦，付过了。','松烟窝料包',12,[[1,8],['玉米粉',4]]),
+  '记你名下……哦，付过了。','松烟窝料包',12,[[1,8],[4,1]]),
  眨眼湾:makeShop(2,'独眼灯塔','露比','#dc8e32','spark',
   ['它眨一下，你也眨一下。','塔顶那只眼，晚上换我值班。','别数灯塔。有时会多一座。'],
-  '零钱数好，别眨眼。','守夜人的虾饵',15,[[2,5],['秘制香料',1]]),
+  '零钱数好，别眨眼。','守夜人的虾饵',15,[[2,5],[4,1]]),
  梦游渡:makeShop(3,'梦里渡口','阿南','#489272','bamboo',
   ['轻点儿，船刚睡着。','票给我，梦留船上。','上回我打个盹，船把家搬了。'],
   '嘘，放进你包里了。','船头双饵包',14,[[1,6],[2,3]]),
  晒鳞潭:makeShop(4,'正午杂货','阿玛','#cf5b31','sun',
   ['影子排队呢，别让它插队。','中午收摊，我的影子要去钓鱼。','它比我钓得多。气人吧？'],
-  '拿稳，别让影子偷吃。','日晒香粉包',13,[['玉米粉',5],['秘制香料',2]]),
+  '拿稳，别让影子偷吃。','日晒谷饵包',13,[[1,5],[5,1]]),
  吞舟河:makeShop(5,'铆钉船厂','贝托','#bc6539','gear',
   ['船拴好了吗？河今天没吃早饭。','河里那排白栅栏？那是牙。','我修船，它磨牙。都没闲着。'],
-  '收好了。船还在吧？','船坞绑线包',23,[['韧线纤维',1],[2,6]]),
+  '收好了。船还在吧？','船坞鲜饵包',23,[[2,6],[5,2]]),
  倒悬滩:makeShop(6,'倒影小站','麦姬','#557fac','feather',
   ['看着我。别往天上瞧。','天上那顶帽子？昨天掉的。','起风时，记得给鞋底打个结。'],
-  '拿好，这包可不往下掉。','逆风漂料包',18,[['羽毛',1],['软木',2]]),
+  '拿好，这包可不往下掉。','逆风双饵包',18,[[1,6],[4,2]]),
  挠痒礁:makeShop(7,'铜盔潜铺','咚咚','#228e91','waves',
   ['咕噜。敲两下，就是打招呼。','咚，咚。刚才第二声不是我。','珊瑚一笑，我就得重新铺货。'],
-  '咕噜……收妥了。','珊瑚礁补给',20,[[2,6],['虾粉',4]]),
+  '咕噜……收妥了。','珊瑚礁补给',20,[[2,6],[1,3]]),
  打盹岛:makeShop(8,'火山午休社','马诺','#cf5349','cloud',
   ['趁它没打鼾，快挑。','山顶冒烟了？我在烤玉米。','别喊醒它，我才画完地图。'],
-  '给，还是热的。','火山烤玉米',16,[[1,7],['秘制香料',2]]),
+  '给，还是热的。','火山烤玉米',16,[[1,7],[5,1]]),
  多嘴港:makeShop(9,'回声螺号','薇拉','#9672b2','reel',
   ['放心，我只跟海螺说。','海螺在卖你的故事，票都没了。','昨晚你吹的牛，今早涨价了。'],
-  '这单我不往外说。','螺香拌料包',15,[['虾粉',4],['秘制香料',2]]),
+  '这单我不往外说。','螺香拌料包',15,[[2,5],[4,1]]),
  招手岬:makeShop(10,'狐火钓具','莲','#bd4041','hook',
   ['招手可以，别跟它握手。','你身后那位，也买一份？','我这张面具，偶尔会自己笑。'],
-  '多出来的手，别找给我。','岬角制钩包',18,[['鱼骨',2],['羽毛',1]]),
+  '多出来的手，别找给我。','岬角双饵包',18,[[1,6],[2,5]]),
  退货湾:makeShop(11,'潮汐旧货','塔内','#408878','rewind',
   ['退鱼请出示小票。鱼本人也行。','有条鱼想退掉上周的星期三。','我没同意。那天生意挺好。'],
-  '小票给你，别给鱼。','旧轮养护包',25,[['润滑油',1],['韧线纤维',1]]),
+  '小票给你，别给鱼。','潮汐饵包',25,[[2,7],[5,2]]),
  冻醒洋:makeShop(12,'极夜暖屋','伊拉','#468cb6','snow',
   ['进来暖暖。冰底下那位刚醒。','捞到拖鞋，千万别试穿。','上回那只，比我的屋子还大。'],
-  '手套戴好，东西装好了。','极夜远行包',22,[[2,7],['麦粉',10]])
+  '手套戴好，东西装好了。','极夜远行包',22,[[2,7],[1,5]])
 };
 function localShop(region=State.E.region){
  const place=Travel.airport(region);
@@ -6304,7 +6403,7 @@ function keeperLine(shop,advance=false){
  '漂轻轻一抖先别提，等水花起来。',
  '线绷红了，逆时针松点，别跟鱼硬拽。',
  '鱼回头了，顺时针摇轮，趁机收线。',
- '活饵招鱼，也招巡查。小心了。',
+ '小鱼放得多了，大鱼也敢来了。',
  '买机票前，记得留一份回程钱。',
  '摩擦片热了，放点线，让它缓缓。'
  ];
@@ -6341,10 +6440,7 @@ const shopGoods=[
  ['玉米饵 × 6','鲤鱼、草鱼偏爱，直接挂钩。',8,'bait',1,6],
  ['鲜虾饵 × 5','适合鲈鱼、翘嘴鲌。',13,'bait',2,5],
  ['活饵 × 3','鱼更快咬钩。所有水域均有巡查风险。',16,'bait',3,3],
- ['麦粉 × 5','和饵的基础原料。',3,'mat','麦粉',5],
- ['玉米粉 × 4','制作玉米饵。',4,'mat','玉米粉',4],
- ['虾粉 × 4','制作鲜虾饵。',8,'mat','虾粉',4],
- ['秘制香料 × 2','一碗可多做 4 份饵。',10,'mat','秘制香料',2],
+ null,null,null,null, // 保留旧商品编号
  ['半颗橘子','通用款配件：提竿窗口 +0.18 秒，轻口时咬钩率 −1%。',45,'part','floatB'],
  ['弯月钩','通用款配件：提竿绿区宽 12%，补竿更从容。',40,'part','hookB'],
  ['潮汐罐','通用款配件：余线 +2 米，断线阈值 +10%。',45,'part','spoolB'],
@@ -6358,7 +6454,7 @@ function listGoods(id,kind,key,item,count){
  shopGoods[id]=[item.name,item.note,item.cost,kind,key,count,item.spec];
  equipmentIndex[key]=id;return id
 }
-const storeRods=['stream','mist','abyss'].map((k,i)=>listGoods(30+i,'rod',k,rodModels[k]));
+const storeRods=['stream','mist','abyss','rod'].map((k,i)=>listGoods(30+i,'rod',k,rodModels[k]));
 const storeBaits=[4,5,6].map(i=>listGoods(30+i,'bait',i,specials[i],5));
 const storeKit=rodSlots.map((slot,j)=>[slotLabels[slot],[1,2,3].map(i=>listGoods(40+j*3+i,'kit',slot+i,models[slot][i]))]);
 const classic=partSlots.map(({key,name},j)=>[name,['A','B','C'].map((suffix,i)=>{
@@ -6371,7 +6467,7 @@ function bought(kind,k){
 }
 function shelves(){
  return [
- ['补给',[['本地',[localSku(),0,1,2]],['特饵',storeBaits],['原料',[3,4,5,6]]]],
+ ['补给',[['本地',[localSku(),0,1,2]],['特饵',storeBaits]]],
  ['钓竿',[['手竿',storeRods],['渔轮',storeKit[0][1]],['线杯',storeKit[1][1]]]],
  ['配件',storeKit.slice(2)],
  ['散件',classic]
@@ -6405,11 +6501,11 @@ function smallFish(id,tier,kg){
 function sizeGuide(id){
  const f=species[id],tiers=sizeTiers(id);
  return `<div class="size-guide${State.P.records[id]?'':' unseen'}" style="--sizes:${tiers.length}">${tiers.map(({tier,low,high})=>
- `<button data-act="study" data-v="${id*3+tier}" aria-label="全屏预览${bodyLabels[tier]}${f.name}">${smallFish(id,tier)}<b>${bodyLabels[tier]}</b><small>${low.toFixed(2)}–${high.toFixed(2)}</small><svg class="inspect" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="8" cy="8" r="5.5"/><path d="M12 12l5 5M8 6v4m-2-2h4"/></svg></button>`).join('')}</div>`
+ `<button data-act="study" data-v="${id*bodyLabels.length+tier}" aria-label="全屏预览${bodyLabels[tier]}${f.name}">${smallFish(id,tier)}<b>${bodyLabels[tier]} ×${gradeFactors[tier]}</b><small>${low.toFixed(2)}–${high.toFixed(2)}</small><svg class="inspect" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="8" cy="8" r="5.5"/><path d="M12 12l5 5M8 6v4m-2-2h4"/></svg></button>`).join('')}</div>`
 }
 function paintPreview(cv){
  const id=Number(cv.dataset.fish),tier=Number(cv.dataset.tier??1);
- // 有实际重量（拆解预览）就用它；图鉴按档位预览没有重量，取该档重量区间的中点；都没有则用默认大小。
+ // 有实际重量就用它；图鉴按档位预览没有重量，取该档重量区间的中点；都没有则用默认大小。
  let kg=cv.dataset.kg!=null?Number(cv.dataset.kg):null;
  if(kg==null&&cv.dataset.tier!=null){const r=sizeTierRange(id,tier);if(r)kg=(r[0]+r[1])/2}
  const f=kg==null?null:{id,kg},length=cv.width*(f?bodyLength(f)*.8:.91),shape=f?bodyShape(f):tier;
@@ -6430,7 +6526,7 @@ function mapWeather(){return icon(State.E.weather==='晴'?'sun':State.E.weather=
 function shopSymbol(i){const g=shopGoods[i];return g[3]==='bait'?baitIcon(g[4]):g[3]==='part'?spareArt(parts[g[4]]):matIcon(g[4])}
 
 // 每种页面返回 {title, html, coins?, back?}；未知页面返回 null，由路由层关闭菜单。
-// state 携带菜单层的临时数据：{mix: 制饵进度, offers: 强化候选}。
+// 菜单参数含本轮强化候选。
 // 航图与图鉴共用场景画面，缩略图采用固定光照，夜里也能分辨地标。
 function paintCharts(panel,previous){
  const paint=canvas=>{
@@ -6527,22 +6623,140 @@ function waterPicker(current,book,warp=false){
   (State.E.perks.length?'<div class="chartReset">'+icon('spark')+' 换图重置强化</div>':'')+'</div>'
 }
 
+// 未收录时只露剪影和谜面。同一种鱼在不同水域共用谜面。
+const fishRiddles={
+ 鲫鱼:'隔壁那位有两撇胡子，我没有。',
+ 鲤鱼:'胡子上还沾着泥，就惦记着跳龙门。',
+ 草鱼:'岸边那排芦苇，谁给剪了个平头？',
+ 青鱼:'湖底那堆碎螺壳，是谁的瓜子皮？',
+ 鳜鱼:'披着一身碎花，石头堆里藏着一张大嘴。',
+ 翘嘴鲌:'下巴抬得老高，专挑水面的小鱼下手。',
+ 白斑狗鱼:'撒了芝麻的绿木头，前头长着鸭子嘴。',
+ 江鳕:'下巴只留一根须，身上披着旧地图。',
+ 虹鳟:'谁用蘸了胭脂的手指，抹过它的腰？',
+ 黑鱼:'一团小墨点游过，后头跟着条大墨棒。',
+ 金色鲤鱼:'捞起来数数，满身都是压岁钱。',
+
+ 大口黑鲈:'打个哈欠，嘴角都能咧到眼睛后头。',
+ 小口黑鲈:'跟隔壁比谁嘴大输了，比古铜肤色赢了。',
+ 玻璃梭鲈:'水里两颗猫眼，借一点光就还你两点。',
+ 北美狗鱼:'水草里停着根带虎纹的长矛。',
+ 弓鳍鱼:'尾巴上那只眼睛，从来没眨过。',
+ 雀鳝:'尖嘴钳子后头，拖着一整套铠甲。',
+ 匙吻鲟:'汤还没端上来，勺子先游走了。',
+ 美洲红点鲑:'一身小红痣，颗颗都描了圈蓝边。',
+ 蓝鳃太阳鱼:'扁圆的小扇子，耳边别了块墨。',
+
+ 罗非鱼:'小家伙们受了惊，全往妈妈嘴里钻。',
+ 攀鲈:'邻塘来串门的，走的是陆路。',
+ 线鳢:'一条花蛇守着一群小鱼，谁近都挨咬。',
+ 胡子鲶:'脸上拖着几根长线，愣是没一根挂钩。',
+ 黄鳝:'泥洞里漏出一截会打结的姜黄色绳子。',
+ 印度鲃:'逆流送信的壮汉，穿了件铜鳞甲。',
+ 湄公河巨鲶:'船底蹭过一张大嘴，船夫以为搁了浅。',
+ 鲮鱼:'石头上的绿毯子，被谁一口口刮秃了？',
+
+ 尼罗尖吻鲈:'湖里少了一群鱼，它只打了一个嗝。',
+ 非洲慈鲷:'蓝衣裳，黑腰带，守着一小块地不肯让。',
+ 多鳍鱼:'背上立着一队小帆，数到一半船跑了。',
+ 非洲肺鱼:'把自己封进泥罐子，只留个透气孔。',
+ 象鼻鱼:'下巴伸出一根探路的手指。',
+ 巨型虎鱼:'嘴都合上了，那排匕首还露在外面。',
+ 电鲶:'长须一抖，身边的小鱼全打了个哆嗦。',
+ 尼罗罗非鱼:'尾扇上画着一道道规矩的斑马线。',
+
+ 红腹食人鲳:'系红围裙的小剪子，一来就是一群。',
+ 巨骨舌鱼:'河面传来一声喘息，半截船翻出了红鳞。',
+ 电鳗:'河里那根长线没插头，小鱼碰了却发麻。',
+ 孔雀鲈:'尾巴那枚花眼，比正脸还招摇。',
+ 红尾鸭嘴:'前头铺开一张扁铲，后头甩着一团火。',
+ 银龙鱼:'树枝上的虫子，怎么也得提防水里？',
+ 七彩神仙:'画师洗笔的水里，游出一只圆碟子。',
+ 黄金河虎:'急流里闪过一块金子，金子还长了獠牙。',
+
+ 墨累鳕:'沉木底下咚的一声，花石头张嘴了。',
+ 金鲈:'河水往下淌，一块小元宝偏往上赶。',
+ 银鲈:'一把散碎银子，游到拐弯也没散。',
+ 澳洲肺鱼:'四片小船桨，划上来只为吸一口气。',
+ 淡水锯鳐:'木匠丢的家伙，两边都有齿。',
+ 虹银汉鱼:'小小一群游过去，水里落了道彩虹。',
+ 澳洲龙鱼:'下巴两根短天线，鳞片上点着小珍珠。',
+
+ 小丑鱼:'穿着橘白条纹衫，住在会蜇人的花里。',
+ 鹦嘴鱼:'礁石咔嚓响，身后落下一把细沙。',
+ 苏眉:'脑门顶着个大包，嘴唇厚得能翻书。',
+ 老虎斑:'一身斑点混进礁石，等猎物自己游近。',
+ 狮子鱼:'两把花扇一打开，里头全是针。',
+ 褐斑扳机鱼:'往石缝里一钻，竖起背刺就上了锁。',
+ 红鳍笛鲷:'礁盘上掠过一队朱砂染过的小扇子。',
+ 鲸鲨:'背着满天星，张着城门只吃小不点。',
+
+ 黄鳍金枪鱼:'海里一枚快梭子，腰间别着两弯金镰。',
+ 蓝枪鱼:'一杆蓝缨长矛，连海面也能刺穿。',
+ 鬼头刀:'方脑门撞开浪，身上的绿转眼就成了金。',
+ 大魣:'礁边漂着根银棍，棍子里藏了两排钉。',
+ 夏威夷扳机鱼:'脸上蒙着黑面罩，嘴边却画了道蓝线。',
+ 蝠鲼:'两只翅膀慢慢扇，整条船都在它影子里。',
+ 黑鳍礁鲨:'礁外绕圈的三角帆，尖尖上蘸了墨。',
+
+ 大西洋蓝鳍金枪鱼:'一枚沉甸甸的蓝背鱼雷，横渡大洋也不停。',
+ 大西洋鳕:'下巴一根小胡须，背上三座小山丘。',
+ 大西洋大海鲢:'一跃甩开鱼线，鳞片亮得像一地银元。',
+ 女王神仙鱼:'穿蓝缎，镶金边，额头还戴了顶小皇冠。',
+ 红鲷:'礁石底下那群小家伙，连眼圈都红了。',
+ 拿骚石斑鱼:'穿条纹衫的独行客，成亲时能挤满整座礁。',
+ 红鼓鱼:'尾根一滴墨，肚里藏着个打击乐手。',
+ 大西洋旗鱼:'长矛先到，背上随后升起一整面帆。',
+
+ 真鲷:'喜宴上的老熟人，粉衣裳撒了几粒蓝星。',
+ 黑鲷:'一口好臼齿，专拆礁边的带壳罐头。',
+ 花鲈:'一身墨点，江口的咸淡水都认得它。',
+ 带鱼:'刀刃没开锋，刀身倒能打个结。',
+ 蓝点马鲛:'快梭子两侧，排着几行青花瓷的点。',
+ 牙鲆:'两只眼挤在左边，右脸贴着沙子睡。',
+ 大黄鱼:'一船金灿灿的家伙，离了水还在咕咕叫。',
+ 红鳍东方鲀:'脾气一上来，腰围能赶上身长。',
+ 秋刀鱼:'细长的银刀，下巴比刀尖多探出一点。',
+
+ 澳洲鲑:'一群斑背赶着小鱼，把海鸟也请来开席。',
+ 新西兰真鲷:'碎贝壳堆里，露出一张粉脸两颗门牙。',
+ 蓝鳕:'礁边的蓝胖子，老爱凑近看你在干嘛。',
+ 南方蓝鳍金枪鱼:'南边来的快船，深蓝船身配一副月牙尾。',
+ 南非沙丁鱼:'一条只有一掌长，凑在一起能铺成一条河。',
+ 巴塔哥尼亚齿鱼:'深海的灰衣客，笑起来满嘴都是小尖锥。',
+ 大白鲨:'灰背白肚皮，掉了颗三角牙，后头还有一排。',
+
+ 北极鳕:'浮冰底下的小银梭，成群给冰盖缝了层里子。',
+ 毛鳞鱼:'浪把小银条推上沙滩，肚里装着一袋小珠子。',
+ 格陵兰比目鱼:'深海里一张歪脸，一只眼还挂在头顶。',
+ 北极红点鲑:'冷水里游过一团炭火，肚皮比火星还红。',
+ 南极冰鱼:'连血都舍不得放一点红颜料。',
+ 南极犬牙鱼:'冰盖下的深渊里，谁借走了狼的尖牙？',
+ 格陵兰鲨:'它游得太慢，追上它的是几百年的光阴。'
+};
+function bookTime(f,region){
+ if(waters[region])return f.period+' · '+(f.seasonLabel.startsWith('雨季')?'雨天或冬季':f.seasonLabel);
+ const months=f.seasons.length===4?'四季都来':f.seasons+'出没';
+ return months+'，'+(f.rarity?'夜深了更敢靠岸。':'趁天亮时试试。')
+}
 function bookContent(region){
- const ids=chartIds(region),pool=fishPool(),seen=species.filter((sp,i)=>sp.no&&State.P.records[i]).length;
+ const ids=chartIds(region),pool=fishPool(),seen=species.filter((sp,i)=>State.P.records[i]).length;
  const count=ids.filter(id=>State.P.records[id]).length;
- const stats='<div class="fieldStats"><span>'+icon('book')+seen+' / '+catchList.length+'</span><span>'+icon('basket')+State.P.total+'</span><span>'+icon('fish')+count+' / '+ids.length+'</span></div>';
+ const stats='<div class="fieldStats"><span>'+icon('book')+seen+' / '+species.length+'</span><span>'+icon('basket')+State.P.total+'</span><span>'+icon('fish')+count+' / '+ids.length+'</span></div>';
  const rows=ids.map(i=>{
   const f=species[i],record=State.P.records[i];
-  if(!record)return `<div class="fieldUnknown" role="img" aria-label="未收录"><canvas width="180" height="110" data-fish="${i}" aria-hidden="true"></canvas><span aria-hidden="true">???</span></div>`;
-  const time=f.no?f.period+' · '+f.seasonLabel:f.seasons;
+  if(!record){
+   const clue=fishRiddles[f.name]||'只留下了一道影子。';
+   return `<div class="fieldUnknown" role="img" aria-label="未收录，${clue}"><canvas width="180" height="110" data-fish="${i}" aria-hidden="true"></canvas><span aria-hidden="true">${clue}</span></div>`;
+  }
+  const time=bookTime(f,region);
   const title='<span><strong>'+f.name+'</strong>'+grade(f.rarity)+'</span>';
   const medal=record?'<small>'+icon('trophy')+record.toFixed(2)+' kg</small>':'';
   const where=pool.includes(i)?'<i aria-label="当前水域可见">'+icon('pin')+'</i>':'';
-  const stats='<div class="fieldLine"><span>'+baitIcon(f.bait)+baitNames[f.bait]+'</span><span>'+icon('hook')+f.chance+'%</span><span>'+cash(FishTrade.rate(i))+(f.reward?'/条':'/kg')+'</span></div>';
-  const materials='<div class="fieldMats">'+icon('split')+material(f.mat,2)+material(f.gear,1)+material(f.tool,1)+'<span>'+icon('spice')+' 20%</span></div>';
+  const stats='<div class="fieldLine"><span>'+baitIcon(f.bait)+baitNames[f.bait]+'</span><span>'+icon('hook')+f.chance+'%</span><span>'+cash(FishTrade.rate(i,region))+(f.reward?'/条':'/kg')+'</span></div>';
   return '<details class="species-row"><summary>'+smallFish(i)+title+where+medal+icon('down')+'</summary>'+
     '<section><div class="fieldSeason">'+icon('clock')+time+'</div>'+
-    (f.note?'<p>'+f.note+'</p>':'')+stats+sizeGuide(i)+materials+'</section></details>'
+    (f.note?'<p>'+f.note+'</p>':'')+stats+sizeGuide(i)+'</section></details>'
  }).join('');
  return '<div class="fieldBook">'+waterPicker(region,true)+stats+rows+'</div>'
 }
@@ -6582,13 +6796,6 @@ function pageView(kind,arg,state){
  html=state.offers.map(i=>button('pick',perkBody(i)+icon('plus'),'choice perk',i,false,i===3&&waters[State.E.region]?'黄金水色，稀有及以上鱼种权重乘六':traits[i].join('，'))).join('');break;
  case 'basket':
  title='鱼篮';html='<div id="trays"></div>';break;
- case 'split':{
- const f=State.P.basket[arg],sp=species[f.id];title='拆解';back='basket';coins=false;
- html='<div class="splitCatch">'+smallFish(f.id,bodyTier(f),f.kg)+'<strong>'+sp.name+'</strong><small>'+f.kg.toFixed(2)+' kg</small></div>'+
- '<div class="loot">'+material(sp.mat,2)+material(sp.gear,1)+material(sp.tool,1)+'</div><p class="quiet">'+icon('spice')+' 香料 20%</p>'+
- button('salvage',icon('split')+'确认拆解','wide',arg);break}
- case 'craft':
- title='制作台';coins=false;back='bag';html=craftHTML(state.mix,state.workshop);break;
  case 'notice':title='水域通知';coins=false;html='<p class="news">'+arg+'</p>'+button('close',icon('check')+'知道了','wide');break;
  case 'console':
  title='控制台';back='settings';coins=false;html=consoleView();break;
@@ -6614,12 +6821,13 @@ function gameGuide(){
  ['tap','抛竿与收竿','轻点水面。等鱼时再点一次即可收回。','空格'],
  ['bamboo','姜太公之杆','愿者上钩'],
  ['bobber','手竿看漂','轻响是试探。听见咕咚声或看见水花就点水面，抢提或错过都要重新抛竿。'],
- ['hook','提竿','指针进入绿区时轻点，越靠中心越稳。手竿遇到大鱼要命中两次，错过三次鱼会跑。','空格'],
+ ['hook','提竿','指针进入绿区时轻点，越靠中心越稳。手竿遇到 5 公斤以上的鱼要命中两次，错过三次鱼会跑。','空格'],
  ['leftRight','控竿','跟着竿尖的箭头左右拖，亮绿时稳住。顶部轨道可在设置里关闭。','← →'],
  ['reel','收放线','沿线轮顺时针收线，逆时针放线。鱼蓄力时先停，猛冲时放线。鱼不再挣扎后持续收线。','D / A'],
  ['gear','装配','点背包里的手竿换配件。断线或断钩只损失对应配件。点摩擦片调卸力。'],
  ['pin','出行','跨区需买单程票，返程同价。外区之间经旧日湖中转。记得留足回程票钱。'],
- ['fish','鱼获','在鱼篮里出售或拆解。每收下 3 条鱼可选一次强化，换钓点后重置。']
+ ['rod','守竿','10 公斤以上的大鱼可能趁你松手把竿拖走。散件会退回背包，丢失的竿可到商店补买。'],
+ ['fish','鱼获','小型鱼放生后，大型及以上的机会逐次增加，最多提高 30%。手持满一分钟会逃跑。每入篮三条鱼可选强化。']
  ];
  return '<div class="logbook">'+rows.map(([s,title,tip,key])=>'<details><summary>'+icon(s)+title+(key?'<kbd>'+key+'</kbd>':'')+icon('down')+'</summary><p>'+tip+'</p></details>').join('')+
  '<details><summary>'+icon('sound')+'声音署名'+icon('down')+'</summary><p>配乐 Meditation Impromptu 01/02 · Kevin MacLeod（CC BY 3.0）<br>湖畔水声 Slap Alert（CC0）</p></details></div>'+
@@ -6655,7 +6863,7 @@ function wareArt(i){
  if(i===9)return pic('<path fill="#162e3c" stroke="#76a99c" stroke-width="2" d="M12 19h56v9h-6v24h6v9H12v-9h6V28h-6Z"/><ellipse cx="40" cy="60" rx="28" ry="7" fill="#497474"/><path fill="#db9d49" d="M16 27h48v28Q40 63 16 55Z"/><path fill="none" stroke="#ffdf8c" stroke-width="3" d="M16 32q24 9 48 0M16 38q24 9 48 0M16 44q24 9 48 0M16 50q24 9 48 0"/><ellipse cx="40" cy="19" rx="28" ry="10" fill="#8bb5a5" stroke="#d8d893" stroke-width="2"/><ellipse cx="40" cy="19" rx="16" ry="6" fill="#133340"/>',-24)
  return pic('<circle cx="40" cy="43" r="21" fill="none" stroke="#0c1923" stroke-width="18"/><circle cx="40" cy="39" r="22" fill="none" stroke="#95adad" stroke-width="16"/><circle cx="40" cy="39" r="21" fill="none" stroke="#546777" stroke-width="11" stroke-dasharray="20 2"/><circle cx="40" cy="39" r="14" fill="none" stroke="#f7b85f" stroke-width="3"/>')
 }
-const shopNotes=['等候 −10% · 偏好 +15%','等候 −15% · 偏好 +18%','等候 −40% · 偏好 +25%','和饵用','制作玉米饵','制作鲜虾饵','每碗饵料多 4 份','提竿 +0.18 秒','绿区 +12%','余线 +2 米 · 强度 +10%','热衰减 −30%'];
+const shopNotes=['等候 −10% · 偏好 +15%','等候 −15% · 偏好 +18%','等候 −40% · 偏好 +25%',null,null,null,null,'提竿 +0.18 秒','绿区 +12%','余线 +2 米 · 强度 +10%','热衰减 −30%'];
 const tradeOff={2:'被查没收钓具和活饵，罚 55 币',7:'咬钩率 −1%',8:'咬钩率 −2%',9:'收线速度 −4%',10:'出线 −8% · 最高偏紧'};
 function marketTrade(shop,id){
  if(id===localSku()){
@@ -6689,43 +6897,6 @@ function marketView(selected){
   '<div class="trade">'+marketTrade(shop,selected)+'</div>'
 }
 
-function workbench(){
- return Object.keys(partRecipes).map((id,i)=>{
-  const p=parts[id],r=partRecipes[id],own=ownsPart(id),ok=r.mats.every(([m,n])=>State.P.bag[m]>=n);
-  const supply=r.mats.map(([m,n])=>'<span class="'+(State.P.bag[m]<n?'missing':'')+'">'+matIcon(m)+matShort(m)+' '+State.P.bag[m]+'/'+n+'</span>').join('');
-  const hint=['提竿 +0.35 秒 · 咬钩率 −4%','咬钩率 +9% · 承重 3 kg','收线 +12% · 余线 −3 米 · 强度 −15%','出线 +15% · 易过热'][i];
-  return '<div class="buildSlot">'+spareArt(p)+'<div><strong>'+p.name+'</strong><p>'+hint+'</p><div class="needs">'+supply+'</div></div>'+button('build',own?icon('check'):'制作','btn',id,own||!ok,own?'已拥有':'制作'+p.name)+'</div>'
- }).join('')
-}
-function craftHTML(mix,bench){
- const select=(act,id,caption,on)=>`<button data-act="${act}" data-v="${id}" aria-pressed="${!!on}">${caption}</button>`;
- const tabs='<div class="benchPick">'+select('workshop',0,icon('bowl')+'和饵',!bench)+select('workshop',1,icon('gear')+'配件',bench)+'</div>';
- if(bench)return tabs+workbench();
- const {id,step}=mix,mat=id===1?'玉米粉':'虾粉';
- let html=tabs+'<div class="flavors">'+[1,2].map(i=>select('recipe',i,baitIcon(i)+baitNames[i],i===id)).join('')+'</div>'+
- '<canvas id="bowl" aria-label="在碗里划圈揉饵"></canvas><div class="supply-grid">'+['麦粉',mat,'秘制香料'].map(m=>material(m,State.P.bag[m])).join('')+'</div>';
- if(!State.P.bag['麦粉']||!State.P.bag[mat])html+=button('shop',icon('store')+'补货','wide');
- else if(step<3){
-  const name=['麦粉','水',mat][step];
-  html+=button('add',icon('plus')+'加入'+name,'wide')
- }else if(step===3)html+='<div class="columns">'+button('add',icon('mix')+'揉饵','sub')+button('spice',icon('spice')+'加香料 +4','btn','',!State.P.bag['秘制香料'])+'</div>';
- else if(step===4)html+=button('stir',icon('mix')+'划圈揉饵 <progress id="knead" value="'+Math.min(100,mix.amount*10)+'" max="100" aria-label="揉饵进度"></progress>','wide');
- else html+=button('finish',icon('check')+'装入背包 '+baitIcon(id)+' × '+(mix.spice?10:6),'wide');
- return html
-}
-
-function paintBowl(mix){
- let cv=$('bowl');if(!cv)return;let c=cv.getContext('2d');c.clearRect(0,0,640,295);
- function ellipse(x,y,a,b,col){c.beginPath();c.ellipse(x,y,a,b,0,0,TAU);c.fillStyle=col;c.fill()}
- ellipse(321,199,206,91,'#683b2366');ellipse(320,163,190,124,'#2e575d');ellipse(320,141,198,125,'#ffeed4');ellipse(320,142,181,109,'#519493');ellipse(320,146,175,101,'#183f4c');
- if(mix.step>=2)ellipse(320,159,153,85,'#75bfc1');
- let k=Math.min(1,mix.amount/10);if(mix.step)for(let i=0;i<118;i++){
- let a=i*51+k*5,r=(1-k*.68)*116*Math.sqrt(i/118),x=320+Math.cos(a)*r,y=155+Math.sin(a)*r*.59;
- ellipse(x,y,19+8*k,13+6*k,mix.step>=3&&i%3?mix.id===1?'#efb849':'#df7950':'#ffdfa0')
- }
- if(mix.spice)for(let i=0;i<27;i++)ellipse(320+Math.sin(i*41)*48,166+Math.cos(i*19)*30,4,3,'#8a4122')
-}
-
 ;
 // console
 // 纯文字控制台：用下拉选项和填空改属性，不写 JSON，避免类型写错。
@@ -6756,7 +6927,6 @@ function consoleView(){
   return '<label class="fld"><span>'+s.name+'</span>'+items+'</label>'
  }).join('');
  const stockRows=baitNames.map((_,i)=>'<label class="fld"><span>'+baitNames[i]+'</span><input type="number" inputmode="numeric" min="0" max="9999" step="1" data-stock="'+i+'" value="'+(P.stock[i]??0)+'"></label>').join('');
- const bagRows=Object.keys(blank.bag).map(k=>'<label class="fld"><span>'+k+'</span><input type="number" inputmode="numeric" min="0" max="99999" step="1" data-bag="'+k+'" value="'+(P.bag[k]??0)+'"></label>').join('');
  const basket=P.basket.length?P.basket.slice(0,6).map(f=>species[f.id]?.name+' '+f.kg.toFixed(2)+'kg').join('、')+(P.basket.length>6?'…':''):'（空）';
  const records=Object.keys(P.records||{}).length;
  return '<div class="rawDesk" id="rawDesk">'+
@@ -6770,7 +6940,6 @@ function consoleView(){
   '<div class="ln"><span class="k">QTE 转速</span><label class="fld"><input id="qteSpeedInput" type="number" inputmode="decimal" min="0.1" max="5" step="0.05" aria-label="QTE 转速" value="'+(P.qteSpeed??1)+'"><span>倍率</span></label><span class="note">1 = 原速；0.1–5，越大提竿圆环指针转得越快，保存后下一次咬钩生效</span></div>'+
   '<div class="ln"><span class="k">开关</span><label class="chk"><input type="checkbox" id="staminaChk"'+(P.showStamina!==false?' checked':'')+'><span>顶部仪表</span></label><label class="chk"><input type="checkbox" id="soundChk"'+(!P.muted?' checked':'')+'><span>声音</span></label><label class="fld"><span>总鱼获</span><input id="totalNum" type="number" inputmode="numeric" min="0" max="999999999" step="1" value="'+(P.total||0)+'"></label></div>'+
   '<div class="ln"><span class="k">鱼饵库存</span>'+stockRows+'</div>'+
-  '<div class="ln"><span class="k">背包材料</span>'+bagRows+'</div>'+
   '<div class="ln"><span class="k">经典散件</span>'+gearRow+'</div>'+
   '<div class="ln"><span class="k">备用配件</span>'+partRows+'<span class="note">勾选 = 拥有；已装到竿上的不占备用</span></div>'+
   '<div class="ln"><span class="k">鱼篮</span><span class="note">'+P.basket.length+' / 32 条：'+basket+'</span><button class="rawBtn" id="basketClear" type="button">清空鱼篮</button></div>'+
@@ -6845,9 +7014,7 @@ function bindConsole(){
    byId('rawDesk').querySelectorAll('[data-stock]').forEach(el=>{
     const i=Number(el.dataset.stock);next.stock[i]=intOf(el,baitNames[i]+'数量',0,9999)
    });
-   byId('rawDesk').querySelectorAll('[data-bag]').forEach(el=>{
-    next.bag[el.dataset.bag]=intOf(el,el.dataset.bag+'数量',0,99999)
-   });
+
    const worn={float:'',hook:'',spool:'',pad:''};
    byId('rawDesk').querySelectorAll('[data-gear]').forEach(el=>{
     const key=el.dataset.gear,id=el.value;
@@ -6903,21 +7070,21 @@ function stationTabs(kind){
 
 // menus.js — 覆盖层菜单的路由与临时状态：打开/关闭页面、图鉴体态预览、强化二选一、揉饵进度。
 // 视图模板在 views.js，业务动作在 actions.js；page/pageArg 由这里持有，game.js 只读取。
-let releaseMenu,page='',pageArg,mix,offers=[],bookPreview=null,selected=7,workshop=0;
+let releaseMenu,page='',pageArg,offers=[],bookPreview=null,selected=7;
 // Use the same renderer as a landed fish, with no catch, price, or save operation.
 function previewBody(value){
  if(page!=='book')return;
- const id=Math.floor(value/3),tier=value%3,sp=species[id],range=sizeTierRange(id,tier);
- if(!sp||!bodyLabels[tier]||!range)return;
+ const id=Math.floor(value/bodyLabels.length),tier=value%bodyLabels.length,sp=species[id],range=sizeTierRange(id,tier);
+ if(!sp||!State.P.records[id]||!bodyLabels[tier]||!range)return;
  bookPreview={phase:'landed',age:1,fish:{id,kg:(range[0]+range[1])/2}};
  $('overlay').style.visibility='hidden';$('hud').hidden=true;
  const shown=$('study');shown.hidden=false;
  if(shown.dataset.id!==String(id)){
   shown.dataset.id=id;
   const tiers=sizeTiers(id);
-  shown.innerHTML=`<div class="study-top"><div>${icon('book')} ${sp.name}</div>${button('unstudy',icon('x'),'round','',false,'返回图鉴')}</div><div class="study-bottom" style="--sizes:${tiers.length}">${tiers.map(({tier:k,low,high})=>button('study',`<strong>${bodyLabels[k]}</strong><small>${low.toFixed(2)}–${high.toFixed(2)} kg</small>`,'study-size',id*3+k)).join('')}</div>`
+  shown.innerHTML=`<div class="study-top"><div>${icon('book')} ${sp.name}</div>${button('unstudy',icon('x'),'round','',false,'返回图鉴')}</div><div class="study-bottom" style="--sizes:${tiers.length}">${tiers.map(({tier:k,low,high})=>button('study',`<strong>${bodyLabels[k]}</strong><small>${low.toFixed(2)}–${high.toFixed(2)} kg</small>`,'study-size',id*bodyLabels.length+k)).join('')}</div>`
  }
- shown.querySelectorAll('.study-size').forEach(el=>el.setAttribute('aria-pressed',String(Number(el.dataset.v)%3===tier)));
+ shown.querySelectorAll('.study-size').forEach(el=>el.setAttribute('aria-pressed',String(Number(el.dataset.v)%bodyLabels.length===tier)));
  art.paint(ctx,W,H,R,bookPreview,T,State.E)
 }
 function endPreview(){
@@ -6940,21 +7107,18 @@ function offerTraits(){
 function openPage(kind,arg){
  if(kind==='console'&&current()!=='ready')return toast(badge('recall','先收竿'));
  if(current()==='hook'||(kind!=='help'&&['fight','bite','approach','submerged','casting'].includes(current())))return;
- if(current()==='waiting'&&!(kind==='bait'&&arg?.quick)&&['bag','bait','shop','map','craft','book','traits'].includes(kind))return toast(badge('recall','先收竿'));
+ if(current()==='waiting'&&!(kind==='bait'&&arg?.quick)&&['bag','bait','shop','map','book','traits'].includes(kind))return toast(badge('recall','先收竿'));
  releaseMenu?.();releaseMenu=null;
  let prev=page,panel=$('panel'),old=$('menuBody')?.scrollTop||0;page=kind;pageArg=arg;
  $('toast').hidden=true;
- if(kind==='craft'&&prev!=='craft')mix={id:1,step:0,spice:false,amount:0};
  if(kind==='shop'&&prev!=='shop'&&shopChats.has(localShop()))keeperLine(localShop(),true);
  if(kind==='shop'&&(prev!=='shop'||!onShelf(selected))){
-  // 通过“补货”进店时，直接选中缺少的原料或正在使用的饵料。
+  // 通过“补货”进店时，直接选中正在使用的饵料。
   selected=localSku();
-  if(prev==='craft')selected=!State.P.bag['麦粉']?3:mix.id===1?4:5;
   if(prev==='bait')selected=equipmentIndex[State.P.bait]??Math.max(0,State.P.bait-1);
  }
  if(kind==='shop'&&onShelf(arg?.product))selected=arg.product;
- if(kind==='craft'&&prev!=='craft')workshop=arg===1?1:0;
- const view=pageView(kind,arg,{mix,offers,selected,workshop});
+ const view=pageView(kind,arg,{offers,selected});
  if(!view)return closePage();
  const {title,html,coins,back}=view;
  const overlay=$('overlay'),modal=['settings','notice','offer','split','traits','bait'].includes(kind);
@@ -6978,7 +7142,6 @@ function openPage(kind,arg){
  if(kind==='map'||kind==='book'||kind==='ticket')paintCharts(panel,previous);
  if(kind==='console')bindConsole();
  if(kind==='basket'||kind==='bag')mountStorage(kind==='basket');
- if(kind==='craft'&&$('bowl'))bindBowl();
  if(kind==='bait')bindBaitRow(panel.querySelector('.baitChoices'));
  $('menuBody').scrollTop=prev===kind?old:0
 }
@@ -6997,19 +7160,6 @@ function updateShop(i,bought=false){
  }
  if(bought)panel.querySelector('.bar .cash').outerHTML=cash(shopBalance());
  panel.querySelector('.trade').innerHTML=marketTrade(localShop(),i)
-}
-
-function stir(v){
- if(!mix||mix.step!==4||page!=='craft')return;
- mix.amount+=v;paintBowl(mix);
- if(mix.amount>=10){mix.step=5;openPage('craft');audio.play('land')}
- else $('knead').value=Math.round(mix.amount*10)
-}
-function bindBowl(){
- let cv=$('bowl'),p;cv.width=640;cv.height=295;paintBowl(mix);
- cv.onpointerdown=e=>{p=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)};
- cv.onpointermove=e=>{if(!p||!cv.hasPointerCapture(e.pointerId))return;stir(Math.hypot(e.clientX-p[0],e.clientY-p[1])/43);p=[e.clientX,e.clientY]};
- cv.onpointerup=cv.onpointercancel=()=>p=null
 }
 
 function bindBaitRow(row){
@@ -7053,7 +7203,7 @@ function bindBaitRow(row){
 
 ;
 // actions
-// actions.js — 菜单按钮动作的分发（act）与业务操作：购买、装备、制作配件、出售、拆解、传送、制饵。
+// actions.js — 菜单按钮动作的分发（act）与业务操作：购买、装备、出售、放生与传送。
 // 只在这里修改金币、背包与库存；视图在 views.js，路由在 menus.js。
 function act(a,v){
  if(page==='flight')return;
@@ -7068,6 +7218,7 @@ function act(a,v){
  case 'drag':{
  // 钓鱼界面线轮旁的摩擦片图标：只在当前摩擦片能覆盖的档位里换下一档，立即存档并刷新图标。
  if(!rodNow().reel)return;
+ State.S.untended=0;
  const i=nextDragIndex();
  State.P.drag=i;State.save();audio.play('tick',gearSound());dragHUD();
  const dl=dragLevels[i];toast(padDisc(gearNow().pad.look.color||'#b98a4e')+' 卸力 '+dl.name+' '+dl.cap+'%');return}
@@ -7079,6 +7230,8 @@ function act(a,v){
  toast(v==='bamboo'?icon('bamboo')+' 换上了姜太公之杆':icon('rod')+' 换上了手竿');return}
 
  case 'keep':return keep();
+ case 'returnTrial':if(page==='basket'&&State.P.basket[i]?.trial){State.P.basket.splice(i,1);State.save();openPage('basket')}return;
+ case 'releaseFish':return Rules.releaseFish();
  case 'zone':{
   if(page!=='map')return;
   const trip=Travel.quote(State.E.region,i,State.P.coins);
@@ -7092,11 +7245,9 @@ function act(a,v){
   if(!trip||!trip.flight)return;
   if(trip.short||trip.coins!==pageArg.coins||trip.fare!==pageArg.fare)return openPage('ticket',trip);
   return depart(trip)}
- case 'craft':return openPage('craft',i);
  case 'talk':return keeperTalk();
  case 'rack':if(page==='shop'&&onShelf(i))openPage('shop',{product:i});return;
  case 'inspect':if(page==='shop'&&onShelf(i))updateShop(i);return;
- case 'workshop':if(page==='craft'){workshop=i;openPage('craft');$('menuBody').scrollTop=0}return;
  case 'buy':{
   if(page!=='shop'||!onShelf(i))return;
   const pack=i===localSku()?localShop().special:null;
@@ -7111,7 +7262,7 @@ function act(a,v){
    receipt=packLabel(pack.items)
    }else if(kind==='rod'||kind==='kit'){
    if(bought(kind,key))return;
-   if(kind==='rod')State.P.rigs[key]=profile();else State.P.unlocks[key]=true;
+   if(kind==='rod'){State.P.rigs[key]=profile();if(!State.P.handKey)State.P.handKey=key}else State.P.unlocks[key]=true;
    receipt=icon(kind==='rod'?'rod':'gear')+' '+name
   }else if(kind==='part'){
    if(ownsPart(key))return;
@@ -7125,12 +7276,6 @@ function act(a,v){
   updateShop(i,true);keeperTalk(true);
   toast(receipt+'　'+cash('−'+price));return}
 
- case 'build':{
- // 制作台做进阶配件：扣材料、放回背包；每件只做一次。
- const r=partRecipes[v],p=parts[v];if(!r||!p||ownsPart(v)||!r.mats.every(([m,n])=>State.P.bag[m]>=n))return;
- for(const [m,n] of r.mats)State.P.bag[m]-=n;
- State.P.parts=State.P.parts||[];State.P.parts.push(v);State.save();openPage('craft');sync();
- toast(spareArt(p)+' 做好 '+p.name+'，已放回背包');return}
  case 'quickBait':if(['ready','waiting'].includes(current()))openPage('bait',{quick:true});return;
  case 'equip':if(!i||State.P.stock[i]){
   if(current()==='waiting'&&page==='bait'&&pageArg?.quick)Rules.releaseLine();
@@ -7144,20 +7289,6 @@ function act(a,v){
  if(a==='sellAll')State.P.basket=fish.filter(f=>f.trial);
  const value=FishTrade.total(sold);
  State.P.coins+=value;State.save();sync();openPage('basket');toast(cash('+'+value));return}
- case 'split':return openPage('split',i);
- case 'salvage':{
- let f=State.P.basket.splice(i,1)[0];if(!f)return;let sp=species[f.id];State.P.bag[sp.mat]+=2;State.P.bag[sp.gear]++;State.P.bag[sp.tool]++;
- let bonus=Math.random()<.2;if(bonus)State.P.bag['秘制香料']++;
- State.save();sync();openPage('basket');toast(matIcon(sp.mat)+' +2　'+matIcon(sp.gear)+' +1　'+matIcon(sp.tool)+' +1'+(bonus?'　'+icon('spice')+' +1':''));return}
- case 'recipe':mix={id:i,step:0,amount:0,spice:false};return openPage('craft');
- case 'spice':mix.spice=true;
- case 'add':mix.step++;return openPage('craft');
- case 'stir':return stir(3.4);
- case 'finish':{
- if(mix.step!==5)return;let mat=mix.id===1?'玉米粉':'虾粉';
- if(!State.P.bag['麦粉']||!State.P.bag[mat]||mix.spice&&!State.P.bag['秘制香料'])return;
- State.P.bag['麦粉']--;State.P.bag[mat]--;if(mix.spice)State.P.bag['秘制香料']--;
- State.P.stock[mix.id]+=mix.spice?10:6;State.save();openPage('bag');toast(baitIcon(mix.id)+' +'+(mix.spice?10:6));return}
  default:openPage(a)
  }
 }
@@ -7236,7 +7367,6 @@ function createBoard({cols,rows,items,fish=false,pack=false}){
 // 点手竿显示六个配件位。持有浮漂时另在操作栏显示漂座。
 // 点姜太公之杆（默认竹竿）只显示说明与切换按钮——竹竿不能装配件，所以没有装配台。
 const CELL=2,BAG_COLS=14,BAG_ROWS=10,BASKET_COLS=16,BASKET_ROWS=16;
-const partMats={'韧线纤维':'做线杯的材料','润滑油':'做摩擦片的材料','鱼骨':'做钓钩的材料','羽毛':'做钩与漂的绑扎材料','软木':'削浮漂的材料'};
 function storageItems(fish,slots){
  const items=[];
  if(fish)State.P.basket.forEach((f,i)=>{
@@ -7254,7 +7384,6 @@ function storageItems(fish,slots){
   baitNames.forEach((name,i)=>{
    if(!i||State.P.stock[i])add('b'+i,2,name,baitIcon(i),'lure',i?State.P.stock[i]:'∞')
   });
-  for(let [m,n] of Object.entries(State.P.bag))if(n)add(m,1,m,matIcon(m),'supply',n);
   for(const id of State.P.parts||[]){
    const p=parts[id];if(p)add(id,1,p.name,spareArt(p),'part '+p.slot)
   }
@@ -7326,13 +7455,12 @@ function mountStorage(fish){
  const loadout=fish?icon('fish')+basket.length+' / 32':icon('pack')+board.items.length+' 件';
  const resting=fish?
    (basket.length?`<span class="caseWeight">${icon('weight')}${weight.toFixed(2)} kg</span>
-    ${sellable.length?`<button class="popAct hot" data-act="sellAll" aria-label="${sellLabel}，共 ${total} 币">${sellLabel} ${cash(total)}</button>`:'<span>试钓鱼可拆解</span>'}`:''):
+    ${sellable.length?`<button class="popAct hot" data-act="sellAll" aria-label="${sellLabel}，共 ${total} 币">${sellLabel} ${cash(total)}</button>`:'<span>试钓鱼可放生</span>'}`:''):
    '';
  host.innerHTML=`<div class="caseTools">
     <span>${loadout}</span>
     <div id="slotPages"${board.count<2?' hidden':''}>${nav('prevSlot',icon('back'),'上一页')}<b id="slotPage"></b>${nav('nextSlot',icon('arrow'),'下一页')}</div>
     <button data-op="tidy" id="tidy"${board.items.length?'':' hidden'}>${icon('stash')}整理</button>
-    ${fish?'':'<button data-act="craft" data-v="">'+icon('bowl')+'制作</button>'}
    </div>
    <div id="trayWrap" class="trayWrap"><div class="trayCase">
     <i class="brass tl"></i><i class="brass tr"></i><i class="brass bl"></i><i class="brass br"></i>
@@ -7345,7 +7473,7 @@ function mountStorage(fish){
  styleTray(host.querySelector('.trayCase'),fish?'basket':'bag');
  const tray=$('gridTray'),preview=$('dropSlot'),wrap=$('trayWrap'),pop=$('trayPop'),empty=$('trayEmpty'),prev=$('prevSlot'),next=$('nextSlot');
  const rotBtn=a=>a.w!==a.h?`<button class="popAct" data-op="rotate" id="turnSlot" aria-label="旋转${a.name}">${icon('turn')}旋转</button>`:'';
- const srcIcon={'基础件':'shield','制作台':'bowl','商店':'store','大鱼掉落':'fish'};
+ const srcIcon={'基础件':'shield','商店':'store','大鱼掉落':'fish'};
  const tierPips=t=>t?`<span class="rigTier" aria-label="${t===2?'高级部件':'进阶部件'}">${'<i></i>'.repeat(t)}</span>`:'';
  // 图形化指标：一格一个读数（1–5），高于基础件为绿、低于基础件为橙、持平为灰；完整收益/代价留在 aria-label 里。
  function barsHTML(p,metrics=partBars(p)){
@@ -7360,11 +7488,12 @@ function mountStorage(fish){
   }).join('')}</div>`:'';
   return range
  }
+ const purpose={float:'浮漂决定看口和提竿的时机。',hook:'鱼钩影响咬钩和刺鱼。',spool:'线杯决定能放多远的线。',pad:'摩擦片控制卸力和发热。',reel:'渔轮影响收线速度和拉力。',line:'鱼线影响承重和缓冲。'};
  function partCard(p,from,slot){
   const unload=from==='slot'?`<button class="rigUnload" data-op="unload" data-v="${slot}" aria-label="卸下${p.name}放回背包">${icon('recall')}<span>卸下</span></button>`:'';
   const live=selected?.key===equippedKey()&&p.slot==='pad'&&(from==='slot'||from==='base');
   const range=rangeHTML(p,live);
-  const note=from==='spare'?`<div class="pop-acts">${board.items.filter(r=>isHandItem(r.key)).map(r=>`<button data-op="fit" data-v="${r.key}" class="popAct ${r.key===lastHandKey()?'hot':''}" aria-label="装到${r.name}">${icon('rod')}${r.name}</button>`).join('')}</div>`:'';
+  const note='<p class="partUse">'+purpose[p.slot]+' '+p.gain+'，'+p.cost+'。</p>'+(from==='bag'?'<button class="popAct hot" data-op="install" data-v="'+rig.part+'">装上</button>':'');
   return `<div class="rigCard${p.tier===0?' base':''}" aria-label="${p.name}：${p.gain}；${p.cost}"><div class="rigCardHead"><span class="rigIco p-${p.slot}">${spareArt(p)}</span><b>${p.name}</b>${tierPips(p.tier)}<span class="rigSrc" role="img" aria-label="${p.source}" title="${p.source}">${icon(srcIcon[p.source]||'shield')}</span>${unload}</div>${range}${barsHTML(p)}${note}</div>`
  }
  function rigHTML(a){
@@ -7383,9 +7512,10 @@ function mountStorage(fish){
    const swap=alt?`<button class="swap" data-op="change" data-v="${slot}" aria-label="换用${alt.name}">换用 ${alt.name} ⇄</button>`:
     spare?`<button class="swap" data-op="install" data-v="${spare}">装上 ${parts[spare].name}</button>`:
     `<button class="swap" data-op="supply" data-v="${equipmentIndex[slot==='float'?'floatB':slot+'1']}">商店 ${icon('arrow')}</button>`;
+   const also=alt&&spare?'<button class="popAct" data-op="install" data-v="'+spare+'">装上'+parts[spare].name+'</button>':'';
    const remove=chosenGear()[slot]&&!i?`<button class="rigUnload" data-op="unload" data-v="${slot}" aria-label="卸下${active.name}">卸下</button>`:'';
    const levels=slot==='pad'?rangeHTML(active,a.key===equippedKey()):'';
-   details=`<div class="chosen"><span>${label}</span><b>${active.name}</b>${remove}${swap}</div>${barsHTML(active,metrics)}${levels}`
+   details=`<div class="chosen"><span>${label}</span><b>${active.name}</b>${remove}${swap}</div>${barsHTML(active,metrics)}${levels}<p class="partUse">${purpose[slot]} ${active.note||active.gain||""}</p>${also}`
   }
   const unlocked=rodSlots.filter(k=>ownedChoices(k).length>1),all=unlocked.every(k=>choice(k,a.key));
   const toggle=unlocked.length?`<button class="all" data-op="change" data-v="${all?'base':'all'}">${all?'全部卸下':'全部装上'}</button>`:'';
@@ -7407,7 +7537,7 @@ function mountStorage(fish){
    const f=basket[a.i],sp=species[f.id],offer=FishTrade.quote(f),verb=sp.reward?'放流':'出售';
    return `<div class="pop-head"><strong>${sp.name}</strong>${grade(sp.rarity)}</div>
     <small class="pop-meta">${FishTrade.label(f)} · ${f.kg.toFixed(2)} kg · ${f.trial?'试钓不可售':(sp.reward?'放流':'收购')+(FishTrade.favorite(f.id)?' +'+FishTrade.extra+'%':'')}</small>
-    <div class="pop-acts">${rotBtn(a)}<button class="popAct" data-act="split" data-v="${a.i}" aria-label="拆解${a.name}">${icon('split')}拆解</button>${f.trial?'':`<button class="popAct hot" data-act="sell" data-v="${a.i}" aria-label="${verb}${a.name}，${offer} 币">${verb} ${cash(offer)}</button>`}</div>`
+    <div class="pop-acts">${rotBtn(a)}${f.trial?button('returnTrial','放生','popAct',a.i):`<button class="popAct hot" data-act="sell" data-v="${a.i}" aria-label="${verb}${a.name}，${offer} 币">${verb} ${cash(offer)}</button>`}</div>`
   }
   if(a.type==='tool')return a.key==='bamboo'?bambooHTML(a):rigHTML(a);
   if(a.type.startsWith('part')&&parts[a.key])return partCard(parts[a.key],'spare',parts[a.key].slot);
@@ -7422,9 +7552,7 @@ function mountStorage(fish){
    return prefix+`<small class="pop-meta" title="${fans.join('、')}">${usage}<br>${id===3?'<b>巡查风险</b> ':''}${active?'本地 · '+active:'本地无偏好鱼种'}</small>
     <div class="pop-acts">${rotBtn(a)}${equip}</div>`
   }
-  const pm=partMats[a.key];
-  return prefix+`<small class="pop-meta">${pm||'制饵材料'}</small>
-   <div class="pop-acts">${button('craft',icon('bowl')+(pm?'做配件':'制饵'),'popAct hot',pm?1:0,false,'去制作台')}</div>`
+  return prefix
  }
  function renderPop(){
   const show=!!selected&&!selected.el.hidden;
@@ -7473,11 +7601,7 @@ function mountStorage(fish){
    else editFit(selected.key,b.dataset.v);
    audio.play('tick',gearSound());afterGear();return
   }
-  if(op==='fit'&&selected&&parts[selected.key]&&isHandItem(b.dataset.v)){
-   const id=selected.key,rod=board.items.find(a=>a.key===b.dataset.v);
-   if(rod){show(rod.z,rod);install(id)}
-  }
-  else if(op==='rotate')rotate();
+  if(op==='rotate')rotate();
   else if(op==='tidy')tidy();
   else if(op==='slot')slotTap(b.dataset.v);
   else if(op==='unload')unload(b.dataset.v);

@@ -16,14 +16,15 @@
 
 // 小/中/大型只按绝对重量划分，与鱼种无关：不足 1 kg 为小型，1–5 kg 为中型，5 kg 及以上为大型。
 // 因此最大体重不足 5 kg 的鱼种（如鲫鱼）不会出现大型个体，最小体重超过 1 kg 的金色鲤鱼没有小型个体。
-// 临界值计入较大的一档；按结算时保留到克的重量判定，同一重量在任何鱼种、图鉴、上岸与鱼篮中体态一致。
+// 战斗和格子使用绝对重量，鱼获名称、售价和图鉴使用同种相对重量。
 const SIZE_CUTS=[1,5];
-const bodyLabels=['小型','中型','大型'];
+const bodyLabels=['小型','中型','大型','巨物','近纪录'];
+const gradeFloors=[0,25,50,75,95],gradeFactors=[1,1.2,1.8,3,5];
 window.bodyTier=function bodyTier(fish){
  const grams=Math.round(fish.kg*1000);
  return grams>=Math.round(SIZE_CUTS[1]*1000)?2:grams>=Math.round(SIZE_CUTS[0]*1000)?1:0
 };
-function bodyLabel(f){return bodyLabels[bodyTier(f)]}
+function bodyLabel(f){return bodyLabels[FishTrade.gradeOf(f)]}
 // 外观的体型大小与肥瘦不再分三档，而是按重量连续变化：load 0–1（log1p(kg)/log(19)，18 kg 封顶），
 // bodyLength 为画布宽度占比 .62–1.22；bodyShape 0–2 是体态模板的插值位置（0 瘦、1 标准、2 宽厚）。
 function bodyLoad(f){return Math.min(1,Math.max(0,Math.log1p(f.kg)/Math.log(19)))}
@@ -32,16 +33,19 @@ function bodyLength(f){return .62+.60*bodyLoad(f)}
 // 某鱼种在某一档实际能抽到的重量区间（kg）；达不到该档时返回 null。
 function sizeTierRange(id,tier){
  const sp=species[id];
- const low=Math.max(sp.min,[sp.min,SIZE_CUTS[0],SIZE_CUTS[1]][tier]);
- const high=Math.min(sp.max,tier<2?[SIZE_CUTS[0],SIZE_CUTS[1],sp.max][tier]-.01:sp.max);
- return high>=low?[+low.toFixed(2),+high.toFixed(2)]:null
+ if(!sp||!Number.isInteger(tier)||tier<0||tier>=bodyLabels.length)return null;
+ // 存档以 0.01 kg 为步长，下一档的起点不重复计入。
+ const lo=Math.round(sp.min*100),hi=Math.round(sp.max*100);
+ const bound=i=>lo+Math.ceil((hi-lo)*gradeFloors[i]/100);
+ const start=bound(tier),end=tier===bodyLabels.length-1?hi:bound(tier+1)-1;
+ return end>=start?[start/100,end/100]:null
 }
 function sizeTiers(id){
- const out=[];
- for(let tier=0;tier<3;tier++){const r=sizeTierRange(id,tier);if(r)out.push({tier,low:r[0],high:r[1]})}
- return out
+ return bodyLabels.flatMap((_,tier)=>{
+  const r=sizeTierRange(id,tier);
+  return r?[{tier,low:r[0],high:r[1]}]:[]
+ })
 }
-
 // 选鱼清单：保留原有 0–7 号存档。其余按工作表序号顺序追加。
 const waters=[
 {"site":"欠饵湖","type":"淡水","name":"古北区","range":"欧亚北方 · 中国北方与长江流域","tale":"湖神赊走的三斤饵，至今只还了两声咳嗽。","sky":"#4195bc","horizon":"#e3f3dd","water":"#299db5","deep":"#103442"},
@@ -311,12 +315,12 @@ const FishTrade=(()=>{
  const favorite=(id,region=State.E.region)=>preference.get(window.species[id]?.name)===region;
  const extra=40;
  // 体价按鱼种自身范围分档。用整数毫克比较边界，不改变画面、格子、遛鱼用的绝对体重。
- const ranks=['小型','中型','大型','巨物','近纪录'];
- const factors=[1,1.2,1.8,3,5];
+ const ranks=bodyLabels,factors=gradeFactors;
  function gradeOf(f){
   const sp=window.species[f.id],mg=x=>Math.round(x*1e6);
   const span=mg(sp.max)-mg(sp.min),weight=(mg(f.kg)-mg(sp.min))*100;
-  return span<=0?0:weight>=95*span?4:weight>=75*span?3:weight>=50*span?2:weight>=25*span?1:0
+  if(span>0)for(let i=gradeFloors.length-1;i>0;i--)if(weight>=gradeFloors[i]*span)return i;
+  return 0
  }
  function label(f){
   const i=gradeOf(f);

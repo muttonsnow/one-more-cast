@@ -161,6 +161,12 @@ function makeFish(id,min=0,bait=0){
  const f=species[id];
  const curve=has(7)?1.5:3,boost=specials[bait]?.large||0;
  let roll=Math.random();
+ // 每放生一条同种小型鱼，大型及以上的相对概率加 2%，最多加 30%。
+ const care=Math.min(15,State.P.smallReleased||0)*.02;
+ if(care&&targetId()===null){
+  const edge=.5**(1/curve),cut=edge-(1-edge)*care;
+  roll=roll<cut?roll*edge/cut:edge+(roll-cut)*(1-edge)/(1-cut)
+ }
  // 只调整体型分档的抽样权重，鱼种的最小和最大体重不变。
  if(boost&&f.min<SIZE_CUTS[1]&&f.max>SIZE_CUTS[1]){
   const cut=((SIZE_CUTS[1]-f.min)/(f.max-f.min))**(1/curve);
@@ -258,15 +264,13 @@ function releaseLine(msg){
  resetState(State.S.aim);State.S.stow=stow;
  if(State.P.bait&&!State.P.stock[State.P.bait])State.P.bait=0;State.save();fx.sync();if(msg)fx.toast(msg)
 }
-// 鱼提在手里：1 分钟内不放入鱼篮，只有约千分之一的概率提前脱手；提满 1 分钟必定挣脱。
-// 正常鱼获提前 1.5 秒提示，随机挣脱时只表现鱼的挣扎。手竿遛鱼上岸与竹竿直接钓到共用这套展示。
-const HOLD_TIME=60,SLIP_ESCAPE=1.4,STRUGGLE_LEAD=1.5;
+// 提前脱手只抽一次，手持满一分钟仍会逃跑。
 function presentFish(){
  const flee=!State.S.targeted&&Math.random()<.001;
  State.S.distance=0;
- State.S.slip=flee;
- State.S.escapeAt=flee?SLIP_ESCAPE:HOLD_TIME;
- State.S.struggleAt=Math.max(flee?.25:0,State.S.escapeAt-STRUGGLE_LEAD);
+ State.S.slip=false;
+ State.S.escapeAt=flee?1.05+Math.random()*1.1:60;
+ State.S.struggleAt=State.S.escapeAt-(flee?.55:1.5);
  State.S.struggled=false;
  phase('landed');fx.audio('land');fx.buzz([34,48,60]);
  let f=State.S.fish;
@@ -295,6 +299,16 @@ function rareDrop(f){
  }
  return null
 }
+function releaseFish(){
+ const s=State.S,p=State.P,f=s.fish;
+ if(current()!=='landed'||s.slip||!f)return;
+ const small=!s.targeted&&!f.trial&&FishTrade.gradeOf(f)===0;
+ if(small)p.smallReleased=Math.min(15,(p.smallReleased||0)+1);
+ if(s.targeted&&State.targetFish===f.id)State.targetFish=null;
+ p.records[f.id]=Math.max(p.records[f.id]||0,f.kg);
+ p.total++;releaseLine();fx.audio('splash');
+ fx.toast(icon('waves')+(small?'放生 · 大鱼机会 +'+p.smallReleased*2+'%':'已放生'),1500)
+}
 function keep(){
  if(current()!=='landed'||State.S.slip)return;
  let f=State.S.fish;State.P.records[f.id]=Math.max(State.P.records[f.id]||0,f.kg);State.P.basket.unshift(f);State.P.total++;State.E.caught++;
@@ -306,14 +320,22 @@ function keep(){
  if(got)fx.toast(icon('gear')+' 新配件 '+got.name,1900);
 }
 function encounter(){
- if(State.S.castingBait!==3||['ready','landed','escaped'].includes(current())||Math.random()>=.105)return;
+ if(State.S.swept||State.S.castingBait!==3||['ready','landed','escaped'].includes(current())||Math.random()>=.105)return;
  const cost=Math.min(State.P.coins,55);
- // 巡查没收装在竿上的线组（线杯与钩）和制线材料；浮漂与摩擦片留在竿上。
- State.P.coins-=cost;State.P.gear=State.P.gear||{};State.P.gear.hook='';State.P.gear.spool='';State.P.bag['润滑油']=0;State.P.bag['韧线纤维']=0;
+ // 巡查只处理当前手竿，不能误伤竹竿玩家收在背包里的装备。
+ State.P.coins-=cost;
+ const confiscated=[];
+ if(rodNow().reel){
+  const fit=State.P.rigs[State.P.handKey].fit;
+  for(const slot of ['hook','spool']){
+   if(fit[slot])delete fit[slot];
+   else if(State.P.gear[slot]){State.P.gear[slot]='';confiscated.push(icon(slotMeta(slot).icon))}
+  }
+ }
  State.P.drag=dragIndex();
  State.P.stock[3]=0;
  State.P.bait=0;State.save();enter(0,undefined,State.E.region);fx.audio('snap');
- fx.openPage('notice',icon('shield')+' 巡查　'+cash('−'+cost)+'<br>'+icon('reel')+icon('hook')+icon('worm')+' 已没收')
+ fx.openPage('notice',icon('shield')+' 巡查　'+cash('−'+cost)+'<br>'+confiscated.join('')+icon('worm')+' 已没收')
 }
 function tick(dt){
  if(fx.inPage())return;
@@ -365,6 +387,6 @@ function tick(dt){
  case 'submerged':case 'bite':fx.fight().missBite();break;
  }
 }
-return {resetState,enter,phase,weather,fishPool,chooseFish,makeFish,cast,waitFish,approach,takeFloat,liftRod,releaseLine,land,landDirect,keep,encounter,tick,biteDelay,bambooRate,
+return {resetState,enter,phase,weather,fishPool,chooseFish,makeFish,cast,waitFish,approach,takeFloat,liftRod,releaseLine,land,landDirect,keep,releaseFish,encounter,tick,biteDelay,bambooRate,
  get didCast(){return didCast}};
 }

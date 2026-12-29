@@ -1,6 +1,6 @@
 // 商店解锁的款式可供所有手竿使用，旧版可拆配件仍是背包实物。
 const rodModels={
- rod:{name:'湖畔手竿',control:1,work:1,limit:1},
+ rod:{name:'湖畔手竿',cost:60,spec:'旧日湖的老伙计',note:'轻便均衡 · 可装全部配件',control:1,work:1,limit:1},
  stream:{name:'虾兵借的竿',cost:323,spec:'轻巧，虾兵还没来讨',note:'轻竿缓冲 · 抗拉容错 +6%',control:1,work:1,limit:1.06},
  mist:{name:'捞月竿',cost:680,spec:'轻拨一下，月影就散',note:'控竿 +20% · 消耗体力 +5% · 承重 +10%',control:1.2,work:1.05,limit:1.1},
  abyss:{name:'海底敲门棍',cost:2860,spec:'敲两下，别等它敲回来',note:'控竿 −18% · 消耗体力 +28% · 承重 +65%',control:.82,work:1.28,limit:1.65}
@@ -63,9 +63,9 @@ const demoOn=i=>!!(currentMask()&(1<<i));
 function profile(){return {fit:{},gear:{},drag:2}}
 function readRigs(out,p){
  const old=!p.rigs&&Number.isInteger(p.sampleMask),active=old?(p.sampleMask&1?'stream':'rod'):p.handKey;
- out.rigs={rod:profile()};out.unlocks={};
+ out.rigs={};out.unlocks={};
  for(const k of Object.keys(rodModels)){
-  if(k!=='rod'&&!(old?k==='stream':p.rigs?.[k]))continue;
+  if(p.rigs?!p.rigs[k]:k!=='rod'&&!(old&&k==='stream'))continue;
   const r=out.rigs[k]=profile(),src=p.rigs?.[k];
   r.drag=Number.isInteger(src?.drag)?src.drag:old?(p.reserveDrag??2):2;
   const mask=k===active?p.sampleMask:k==='stream'?(p.streamFit??127):(p.lakeFit??0);
@@ -74,7 +74,8 @@ function readRigs(out,p){
    if(n&&models[slot][n]&&(old||p.unlocks?.[slot+n]===true))r.fit[slot]=n
   }
  }
- out.handKey=out.rigs[active]&&isHandItem(active)?active:'rod';
+ out.handKey=out.rigs[active]&&isHandItem(active)?active:Object.keys(out.rigs)[0]||null;
+ if(!out.handKey)out.rod='bamboo';
  for(const slot of rodSlots)for(let i=1;i<models[slot].length;i++)if(old?i===1:p.unlocks?.[slot+i]===true)out.unlocks[slot+i]=true;
  const used=new Set(Object.values(out.gear));
  for(const [key,r] of Object.entries(out.rigs)){
@@ -88,11 +89,23 @@ function readRigs(out,p){
  for(const k of ['sampleMask','streamFit','lakeFit','reserveGear','reserveDrag','savedBait'])delete out[k];
  return used
 }
+function loseHandRod(){
+ const p=State.P,k=p.handKey;
+ if(!rodNow().reel||!hasRod(k))return;
+ const spare=Object.values(p.gear).filter(id=>parts[id]?.tier>0);
+ p.parts=[...new Set([...p.parts,...spare])];
+ delete p.rigs[k];if(p.slots)delete p.slots[k];
+ p.handKey=Object.keys(p.rigs)[0]||null;
+ const next=p.rigs[p.handKey];
+ p.gear=next?.gear||{};p.drag=next?.drag??2;
+ if(next)next.gear={};else p.rod='bamboo';
+ State.save()
+}
 function takeHandRod(key){
  if(!hasRod(key))return;
  const p=State.P,r=p.rigs[key],prev=p.rigs[p.handKey];
  if(prev!==r){
-  prev.gear=p.gear;prev.drag=p.drag;p.gear=r.gear;r.gear={};p.drag=r.drag;p.handKey=key
+  if(prev){prev.gear=p.gear;prev.drag=p.drag}p.gear=r.gear;r.gear={};p.drag=r.drag;p.handKey=key
  }
  p.rod='hand';p.drag=dragIndex();State.save();sync()
 }
@@ -209,7 +222,7 @@ const poleMarks={
  abyss:['#ffcd76','M-10 0Q0-12 10 0Q0 12-10 0ZM0-4L-2 0L0 4L2 0Z']
 };
 function rodIcon(k){
- const [tone,path]=poleMarks[k]||poleMarks.stream;
- const [main,shine,grip]=k==='mist'?['#4673a1','#abe2ff','#f5f1dc']:k==='abyss'?['#392948','#ac81bd','#241e31']:['#8b3225','#f69a5e','#435563'];
+ const [tone,path]=poleMarks[k]||['#f9cc85','M-8 1Q0-8 8 1Q0 8-8 1M-1 0L1 2L3 0Z'];
+ const [main,shine,grip]=k==='rod'?['#133c40','#69ac9b','#ca915a']:k==='mist'?['#4673a1','#abe2ff','#f5f1dc']:k==='abyss'?['#392948','#ac81bd','#241e31']:['#8b3225','#f69a5e','#435563'];
  return sampleIcon(0).replace('</svg>','<g transform="translate(23 40)"><circle r="10" fill="#16252c" stroke="'+tone+'" stroke-width="1.4"/><path fill="'+tone+'" fill-rule="evenodd" d="'+path+'"/></g></svg>').replace('#8b3225',main).replace('#f69a5e',shine).replace('#e3b075',grip).replace('stroke-width="2" d="M12','stroke-width="3" d="M12')
 }

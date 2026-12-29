@@ -4,7 +4,6 @@
 // 点手竿显示六个配件位。持有浮漂时另在操作栏显示漂座。
 // 点姜太公之杆（默认竹竿）只显示说明与切换按钮——竹竿不能装配件，所以没有装配台。
 const CELL=2,BAG_COLS=14,BAG_ROWS=10,BASKET_COLS=16,BASKET_ROWS=16;
-const partMats={'韧线纤维':'做线杯的材料','润滑油':'做摩擦片的材料','鱼骨':'做钓钩的材料','羽毛':'做钩与漂的绑扎材料','软木':'削浮漂的材料'};
 function storageItems(fish,slots){
  const items=[];
  if(fish)State.P.basket.forEach((f,i)=>{
@@ -22,7 +21,6 @@ function storageItems(fish,slots){
   baitNames.forEach((name,i)=>{
    if(!i||State.P.stock[i])add('b'+i,2,name,baitIcon(i),'lure',i?State.P.stock[i]:'∞')
   });
-  for(let [m,n] of Object.entries(State.P.bag))if(n)add(m,1,m,matIcon(m),'supply',n);
   for(const id of State.P.parts||[]){
    const p=parts[id];if(p)add(id,1,p.name,spareArt(p),'part '+p.slot)
   }
@@ -94,13 +92,12 @@ function mountStorage(fish){
  const loadout=fish?icon('fish')+basket.length+' / 32':icon('pack')+board.items.length+' 件';
  const resting=fish?
    (basket.length?`<span class="caseWeight">${icon('weight')}${weight.toFixed(2)} kg</span>
-    ${sellable.length?`<button class="popAct hot" data-act="sellAll" aria-label="${sellLabel}，共 ${total} 币">${sellLabel} ${cash(total)}</button>`:'<span>试钓鱼可拆解</span>'}`:''):
+    ${sellable.length?`<button class="popAct hot" data-act="sellAll" aria-label="${sellLabel}，共 ${total} 币">${sellLabel} ${cash(total)}</button>`:'<span>试钓鱼可放生</span>'}`:''):
    '';
  host.innerHTML=`<div class="caseTools">
     <span>${loadout}</span>
     <div id="slotPages"${board.count<2?' hidden':''}>${nav('prevSlot',icon('back'),'上一页')}<b id="slotPage"></b>${nav('nextSlot',icon('arrow'),'下一页')}</div>
     <button data-op="tidy" id="tidy"${board.items.length?'':' hidden'}>${icon('stash')}整理</button>
-    ${fish?'':'<button data-act="craft" data-v="">'+icon('bowl')+'制作</button>'}
    </div>
    <div id="trayWrap" class="trayWrap"><div class="trayCase">
     <i class="brass tl"></i><i class="brass tr"></i><i class="brass bl"></i><i class="brass br"></i>
@@ -113,7 +110,7 @@ function mountStorage(fish){
  styleTray(host.querySelector('.trayCase'),fish?'basket':'bag');
  const tray=$('gridTray'),preview=$('dropSlot'),wrap=$('trayWrap'),pop=$('trayPop'),empty=$('trayEmpty'),prev=$('prevSlot'),next=$('nextSlot');
  const rotBtn=a=>a.w!==a.h?`<button class="popAct" data-op="rotate" id="turnSlot" aria-label="旋转${a.name}">${icon('turn')}旋转</button>`:'';
- const srcIcon={'基础件':'shield','制作台':'bowl','商店':'store','大鱼掉落':'fish'};
+ const srcIcon={'基础件':'shield','商店':'store','大鱼掉落':'fish'};
  const tierPips=t=>t?`<span class="rigTier" aria-label="${t===2?'高级部件':'进阶部件'}">${'<i></i>'.repeat(t)}</span>`:'';
  // 图形化指标：一格一个读数（1–5），高于基础件为绿、低于基础件为橙、持平为灰；完整收益/代价留在 aria-label 里。
  function barsHTML(p,metrics=partBars(p)){
@@ -128,11 +125,12 @@ function mountStorage(fish){
   }).join('')}</div>`:'';
   return range
  }
+ const purpose={float:'浮漂决定看口和提竿的时机。',hook:'鱼钩影响咬钩和刺鱼。',spool:'线杯决定能放多远的线。',pad:'摩擦片控制卸力和发热。',reel:'渔轮影响收线速度和拉力。',line:'鱼线影响承重和缓冲。'};
  function partCard(p,from,slot){
   const unload=from==='slot'?`<button class="rigUnload" data-op="unload" data-v="${slot}" aria-label="卸下${p.name}放回背包">${icon('recall')}<span>卸下</span></button>`:'';
   const live=selected?.key===equippedKey()&&p.slot==='pad'&&(from==='slot'||from==='base');
   const range=rangeHTML(p,live);
-  const note=from==='spare'?`<div class="pop-acts">${board.items.filter(r=>isHandItem(r.key)).map(r=>`<button data-op="fit" data-v="${r.key}" class="popAct ${r.key===lastHandKey()?'hot':''}" aria-label="装到${r.name}">${icon('rod')}${r.name}</button>`).join('')}</div>`:'';
+  const note='<p class="partUse">'+purpose[p.slot]+' '+p.gain+'，'+p.cost+'。</p>'+(from==='bag'?'<button class="popAct hot" data-op="install" data-v="'+rig.part+'">装上</button>':'');
   return `<div class="rigCard${p.tier===0?' base':''}" aria-label="${p.name}：${p.gain}；${p.cost}"><div class="rigCardHead"><span class="rigIco p-${p.slot}">${spareArt(p)}</span><b>${p.name}</b>${tierPips(p.tier)}<span class="rigSrc" role="img" aria-label="${p.source}" title="${p.source}">${icon(srcIcon[p.source]||'shield')}</span>${unload}</div>${range}${barsHTML(p)}${note}</div>`
  }
  function rigHTML(a){
@@ -151,9 +149,10 @@ function mountStorage(fish){
    const swap=alt?`<button class="swap" data-op="change" data-v="${slot}" aria-label="换用${alt.name}">换用 ${alt.name} ⇄</button>`:
     spare?`<button class="swap" data-op="install" data-v="${spare}">装上 ${parts[spare].name}</button>`:
     `<button class="swap" data-op="supply" data-v="${equipmentIndex[slot==='float'?'floatB':slot+'1']}">商店 ${icon('arrow')}</button>`;
+   const also=alt&&spare?'<button class="popAct" data-op="install" data-v="'+spare+'">装上'+parts[spare].name+'</button>':'';
    const remove=chosenGear()[slot]&&!i?`<button class="rigUnload" data-op="unload" data-v="${slot}" aria-label="卸下${active.name}">卸下</button>`:'';
    const levels=slot==='pad'?rangeHTML(active,a.key===equippedKey()):'';
-   details=`<div class="chosen"><span>${label}</span><b>${active.name}</b>${remove}${swap}</div>${barsHTML(active,metrics)}${levels}`
+   details=`<div class="chosen"><span>${label}</span><b>${active.name}</b>${remove}${swap}</div>${barsHTML(active,metrics)}${levels}<p class="partUse">${purpose[slot]} ${active.note||active.gain||""}</p>${also}`
   }
   const unlocked=rodSlots.filter(k=>ownedChoices(k).length>1),all=unlocked.every(k=>choice(k,a.key));
   const toggle=unlocked.length?`<button class="all" data-op="change" data-v="${all?'base':'all'}">${all?'全部卸下':'全部装上'}</button>`:'';
@@ -175,7 +174,7 @@ function mountStorage(fish){
    const f=basket[a.i],sp=species[f.id],offer=FishTrade.quote(f),verb=sp.reward?'放流':'出售';
    return `<div class="pop-head"><strong>${sp.name}</strong>${grade(sp.rarity)}</div>
     <small class="pop-meta">${FishTrade.label(f)} · ${f.kg.toFixed(2)} kg · ${f.trial?'试钓不可售':(sp.reward?'放流':'收购')+(FishTrade.favorite(f.id)?' +'+FishTrade.extra+'%':'')}</small>
-    <div class="pop-acts">${rotBtn(a)}<button class="popAct" data-act="split" data-v="${a.i}" aria-label="拆解${a.name}">${icon('split')}拆解</button>${f.trial?'':`<button class="popAct hot" data-act="sell" data-v="${a.i}" aria-label="${verb}${a.name}，${offer} 币">${verb} ${cash(offer)}</button>`}</div>`
+    <div class="pop-acts">${rotBtn(a)}${f.trial?button('returnTrial','放生','popAct',a.i):`<button class="popAct hot" data-act="sell" data-v="${a.i}" aria-label="${verb}${a.name}，${offer} 币">${verb} ${cash(offer)}</button>`}</div>`
   }
   if(a.type==='tool')return a.key==='bamboo'?bambooHTML(a):rigHTML(a);
   if(a.type.startsWith('part')&&parts[a.key])return partCard(parts[a.key],'spare',parts[a.key].slot);
@@ -190,9 +189,7 @@ function mountStorage(fish){
    return prefix+`<small class="pop-meta" title="${fans.join('、')}">${usage}<br>${id===3?'<b>巡查风险</b> ':''}${active?'本地 · '+active:'本地无偏好鱼种'}</small>
     <div class="pop-acts">${rotBtn(a)}${equip}</div>`
   }
-  const pm=partMats[a.key];
-  return prefix+`<small class="pop-meta">${pm||'制饵材料'}</small>
-   <div class="pop-acts">${button('craft',icon('bowl')+(pm?'做配件':'制饵'),'popAct hot',pm?1:0,false,'去制作台')}</div>`
+  return prefix
  }
  function renderPop(){
   const show=!!selected&&!selected.el.hidden;
@@ -241,11 +238,7 @@ function mountStorage(fish){
    else editFit(selected.key,b.dataset.v);
    audio.play('tick',gearSound());afterGear();return
   }
-  if(op==='fit'&&selected&&parts[selected.key]&&isHandItem(b.dataset.v)){
-   const id=selected.key,rod=board.items.find(a=>a.key===b.dataset.v);
-   if(rod){show(rod.z,rod);install(id)}
-  }
-  else if(op==='rotate')rotate();
+  if(op==='rotate')rotate();
   else if(op==='tidy')tidy();
   else if(op==='slot')slotTap(b.dataset.v);
   else if(op==='unload')unload(b.dataset.v);

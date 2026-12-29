@@ -23,21 +23,21 @@ function stationTabs(kind){
 
 // menus.js — 覆盖层菜单的路由与临时状态：打开/关闭页面、图鉴体态预览、强化二选一、揉饵进度。
 // 视图模板在 views.js，业务动作在 actions.js；page/pageArg 由这里持有，game.js 只读取。
-let releaseMenu,page='',pageArg,mix,offers=[],bookPreview=null,selected=7,workshop=0;
+let releaseMenu,page='',pageArg,offers=[],bookPreview=null,selected=7;
 // Use the same renderer as a landed fish, with no catch, price, or save operation.
 function previewBody(value){
  if(page!=='book')return;
- const id=Math.floor(value/3),tier=value%3,sp=species[id],range=sizeTierRange(id,tier);
- if(!sp||!bodyLabels[tier]||!range)return;
+ const id=Math.floor(value/bodyLabels.length),tier=value%bodyLabels.length,sp=species[id],range=sizeTierRange(id,tier);
+ if(!sp||!State.P.records[id]||!bodyLabels[tier]||!range)return;
  bookPreview={phase:'landed',age:1,fish:{id,kg:(range[0]+range[1])/2}};
  $('overlay').style.visibility='hidden';$('hud').hidden=true;
  const shown=$('study');shown.hidden=false;
  if(shown.dataset.id!==String(id)){
   shown.dataset.id=id;
   const tiers=sizeTiers(id);
-  shown.innerHTML=`<div class="study-top"><div>${icon('book')} ${sp.name}</div>${button('unstudy',icon('x'),'round','',false,'返回图鉴')}</div><div class="study-bottom" style="--sizes:${tiers.length}">${tiers.map(({tier:k,low,high})=>button('study',`<strong>${bodyLabels[k]}</strong><small>${low.toFixed(2)}–${high.toFixed(2)} kg</small>`,'study-size',id*3+k)).join('')}</div>`
+  shown.innerHTML=`<div class="study-top"><div>${icon('book')} ${sp.name}</div>${button('unstudy',icon('x'),'round','',false,'返回图鉴')}</div><div class="study-bottom" style="--sizes:${tiers.length}">${tiers.map(({tier:k,low,high})=>button('study',`<strong>${bodyLabels[k]}</strong><small>${low.toFixed(2)}–${high.toFixed(2)} kg</small>`,'study-size',id*bodyLabels.length+k)).join('')}</div>`
  }
- shown.querySelectorAll('.study-size').forEach(el=>el.setAttribute('aria-pressed',String(Number(el.dataset.v)%3===tier)));
+ shown.querySelectorAll('.study-size').forEach(el=>el.setAttribute('aria-pressed',String(Number(el.dataset.v)%bodyLabels.length===tier)));
  art.paint(ctx,W,H,R,bookPreview,T,State.E)
 }
 function endPreview(){
@@ -60,21 +60,18 @@ function offerTraits(){
 function openPage(kind,arg){
  if(kind==='console'&&current()!=='ready')return toast(badge('recall','先收竿'));
  if(current()==='hook'||(kind!=='help'&&['fight','bite','approach','submerged','casting'].includes(current())))return;
- if(current()==='waiting'&&!(kind==='bait'&&arg?.quick)&&['bag','bait','shop','map','craft','book','traits'].includes(kind))return toast(badge('recall','先收竿'));
+ if(current()==='waiting'&&!(kind==='bait'&&arg?.quick)&&['bag','bait','shop','map','book','traits'].includes(kind))return toast(badge('recall','先收竿'));
  releaseMenu?.();releaseMenu=null;
  let prev=page,panel=$('panel'),old=$('menuBody')?.scrollTop||0;page=kind;pageArg=arg;
  $('toast').hidden=true;
- if(kind==='craft'&&prev!=='craft')mix={id:1,step:0,spice:false,amount:0};
  if(kind==='shop'&&prev!=='shop'&&shopChats.has(localShop()))keeperLine(localShop(),true);
  if(kind==='shop'&&(prev!=='shop'||!onShelf(selected))){
-  // 通过“补货”进店时，直接选中缺少的原料或正在使用的饵料。
+  // 通过“补货”进店时，直接选中正在使用的饵料。
   selected=localSku();
-  if(prev==='craft')selected=!State.P.bag['麦粉']?3:mix.id===1?4:5;
   if(prev==='bait')selected=equipmentIndex[State.P.bait]??Math.max(0,State.P.bait-1);
  }
  if(kind==='shop'&&onShelf(arg?.product))selected=arg.product;
- if(kind==='craft'&&prev!=='craft')workshop=arg===1?1:0;
- const view=pageView(kind,arg,{mix,offers,selected,workshop});
+ const view=pageView(kind,arg,{offers,selected});
  if(!view)return closePage();
  const {title,html,coins,back}=view;
  const overlay=$('overlay'),modal=['settings','notice','offer','split','traits','bait'].includes(kind);
@@ -98,7 +95,6 @@ function openPage(kind,arg){
  if(kind==='map'||kind==='book'||kind==='ticket')paintCharts(panel,previous);
  if(kind==='console')bindConsole();
  if(kind==='basket'||kind==='bag')mountStorage(kind==='basket');
- if(kind==='craft'&&$('bowl'))bindBowl();
  if(kind==='bait')bindBaitRow(panel.querySelector('.baitChoices'));
  $('menuBody').scrollTop=prev===kind?old:0
 }
@@ -117,19 +113,6 @@ function updateShop(i,bought=false){
  }
  if(bought)panel.querySelector('.bar .cash').outerHTML=cash(shopBalance());
  panel.querySelector('.trade').innerHTML=marketTrade(localShop(),i)
-}
-
-function stir(v){
- if(!mix||mix.step!==4||page!=='craft')return;
- mix.amount+=v;paintBowl(mix);
- if(mix.amount>=10){mix.step=5;openPage('craft');audio.play('land')}
- else $('knead').value=Math.round(mix.amount*10)
-}
-function bindBowl(){
- let cv=$('bowl'),p;cv.width=640;cv.height=295;paintBowl(mix);
- cv.onpointerdown=e=>{p=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)};
- cv.onpointermove=e=>{if(!p||!cv.hasPointerCapture(e.pointerId))return;stir(Math.hypot(e.clientX-p[0],e.clientY-p[1])/43);p=[e.clientX,e.clientY]};
- cv.onpointerup=cv.onpointercancel=()=>p=null
 }
 
 function bindBaitRow(row){

@@ -1,4 +1,4 @@
-// actions.js — 菜单按钮动作的分发（act）与业务操作：购买、装备、制作配件、出售、拆解、传送、制饵。
+// actions.js — 菜单按钮动作的分发（act）与业务操作：购买、装备、出售、放生与传送。
 // 只在这里修改金币、背包与库存；视图在 views.js，路由在 menus.js。
 function act(a,v){
  if(page==='flight')return;
@@ -13,6 +13,7 @@ function act(a,v){
  case 'drag':{
  // 钓鱼界面线轮旁的摩擦片图标：只在当前摩擦片能覆盖的档位里换下一档，立即存档并刷新图标。
  if(!rodNow().reel)return;
+ State.S.untended=0;
  const i=nextDragIndex();
  State.P.drag=i;State.save();audio.play('tick',gearSound());dragHUD();
  const dl=dragLevels[i];toast(padDisc(gearNow().pad.look.color||'#b98a4e')+' 卸力 '+dl.name+' '+dl.cap+'%');return}
@@ -24,6 +25,8 @@ function act(a,v){
  toast(v==='bamboo'?icon('bamboo')+' 换上了姜太公之杆':icon('rod')+' 换上了手竿');return}
 
  case 'keep':return keep();
+ case 'returnTrial':if(page==='basket'&&State.P.basket[i]?.trial){State.P.basket.splice(i,1);State.save();openPage('basket')}return;
+ case 'releaseFish':return Rules.releaseFish();
  case 'zone':{
   if(page!=='map')return;
   const trip=Travel.quote(State.E.region,i,State.P.coins);
@@ -37,11 +40,9 @@ function act(a,v){
   if(!trip||!trip.flight)return;
   if(trip.short||trip.coins!==pageArg.coins||trip.fare!==pageArg.fare)return openPage('ticket',trip);
   return depart(trip)}
- case 'craft':return openPage('craft',i);
  case 'talk':return keeperTalk();
  case 'rack':if(page==='shop'&&onShelf(i))openPage('shop',{product:i});return;
  case 'inspect':if(page==='shop'&&onShelf(i))updateShop(i);return;
- case 'workshop':if(page==='craft'){workshop=i;openPage('craft');$('menuBody').scrollTop=0}return;
  case 'buy':{
   if(page!=='shop'||!onShelf(i))return;
   const pack=i===localSku()?localShop().special:null;
@@ -56,7 +57,7 @@ function act(a,v){
    receipt=packLabel(pack.items)
    }else if(kind==='rod'||kind==='kit'){
    if(bought(kind,key))return;
-   if(kind==='rod')State.P.rigs[key]=profile();else State.P.unlocks[key]=true;
+   if(kind==='rod'){State.P.rigs[key]=profile();if(!State.P.handKey)State.P.handKey=key}else State.P.unlocks[key]=true;
    receipt=icon(kind==='rod'?'rod':'gear')+' '+name
   }else if(kind==='part'){
    if(ownsPart(key))return;
@@ -70,12 +71,6 @@ function act(a,v){
   updateShop(i,true);keeperTalk(true);
   toast(receipt+'　'+cash('−'+price));return}
 
- case 'build':{
- // 制作台做进阶配件：扣材料、放回背包；每件只做一次。
- const r=partRecipes[v],p=parts[v];if(!r||!p||ownsPart(v)||!r.mats.every(([m,n])=>State.P.bag[m]>=n))return;
- for(const [m,n] of r.mats)State.P.bag[m]-=n;
- State.P.parts=State.P.parts||[];State.P.parts.push(v);State.save();openPage('craft');sync();
- toast(spareArt(p)+' 做好 '+p.name+'，已放回背包');return}
  case 'quickBait':if(['ready','waiting'].includes(current()))openPage('bait',{quick:true});return;
  case 'equip':if(!i||State.P.stock[i]){
   if(current()==='waiting'&&page==='bait'&&pageArg?.quick)Rules.releaseLine();
@@ -89,20 +84,6 @@ function act(a,v){
  if(a==='sellAll')State.P.basket=fish.filter(f=>f.trial);
  const value=FishTrade.total(sold);
  State.P.coins+=value;State.save();sync();openPage('basket');toast(cash('+'+value));return}
- case 'split':return openPage('split',i);
- case 'salvage':{
- let f=State.P.basket.splice(i,1)[0];if(!f)return;let sp=species[f.id];State.P.bag[sp.mat]+=2;State.P.bag[sp.gear]++;State.P.bag[sp.tool]++;
- let bonus=Math.random()<.2;if(bonus)State.P.bag['秘制香料']++;
- State.save();sync();openPage('basket');toast(matIcon(sp.mat)+' +2　'+matIcon(sp.gear)+' +1　'+matIcon(sp.tool)+' +1'+(bonus?'　'+icon('spice')+' +1':''));return}
- case 'recipe':mix={id:i,step:0,amount:0,spice:false};return openPage('craft');
- case 'spice':mix.spice=true;
- case 'add':mix.step++;return openPage('craft');
- case 'stir':return stir(3.4);
- case 'finish':{
- if(mix.step!==5)return;let mat=mix.id===1?'玉米粉':'虾粉';
- if(!State.P.bag['麦粉']||!State.P.bag[mat]||mix.spice&&!State.P.bag['秘制香料'])return;
- State.P.bag['麦粉']--;State.P.bag[mat]--;if(mix.spice)State.P.bag['秘制香料']--;
- State.P.stock[mix.id]+=mix.spice?10:6;State.save();openPage('bag');toast(baitIcon(mix.id)+' +'+(mix.spice?10:6));return}
  default:openPage(a)
  }
 }
