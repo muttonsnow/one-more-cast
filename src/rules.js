@@ -277,7 +277,12 @@ function presentFish(){
  State.S.struggleAt=flee?Infinity:State.S.escapeAt-1.5;
  State.S.struggled=false;
  phase('landed');fx.audio('land');fx.buzz(f.kg>=20?[30,80,42,160,48]:[34,48,60]);
- const record=f.kg>(State.P.records[f.id]||0)||fishCm(f)>(State.P.bestCm[f.id]||0);
+ const high=State.P.records[f.id],low=State.P.lightestKg[f.id];
+ let record='';
+ if(!flee&&high!=null){
+  if(f.kg>high)record='max';
+  else if(low!=null&&f.kg<low)record='min'
+ }
  fx.showLanded(f,record,flee);
 }
 function land(){
@@ -306,6 +311,7 @@ function rareDrop(f){
 function recordCatch(f){
  const p=State.P;
  p.records[f.id]=Math.max(p.records[f.id]||0,f.kg);
+ p.lightestKg[f.id]=Math.min(p.lightestKg[f.id]??f.kg,f.kg);
  p.bestCm[f.id]=Math.max(p.bestCm[f.id]||0,fishCm(f));
  p.total++
 }

@@ -10,7 +10,8 @@ const Landing=(()=>{
   let scale=clamp(.58*reach+.42*bulk, .62,1.88);
   if(kg>=5)scale=Math.max(scale,1.04);
   if(wing)scale=Math.min(1.84,.9+cm*.003,aspect*.775);
-  if(ribbon||coil)scale=Math.min(1.8,reach*1.12,aspect*.94);
+  if(n===23)scale=Math.min(1.8,reach*1.12,aspect*.94);
+  if(ribbon||n===37)scale=Math.min(1.54,reach*1.025,aspect*.94);
   if(n===72||n===52)scale=Math.min(scale,aspect*(n===72?.76:.81));
   if(n===57)scale=Math.min(scale,1.23+kg*.0016);
   const left=scale*(ribbon?.293:coil?.417:.511),right=scale*.5;
@@ -20,14 +21,14 @@ const Landing=(()=>{
   if(wide){
    // 首屏尽量露出眼睛，玩家可左右移动整个画面查看尾鳍和长吻。
    if(wing)center=.5;
-   else if(n===57)center=.933-scale*.446;
+   else if(n===57||n===37||ribbon)center=.972-scale*.5;
    else if(coil)center=.07+scale*.137;
    else if(n===47)center=.42;
    else if([16,59,72].includes(n))center=.9-scale*.34;
    else center=Math.max(.025+scale*.137,.956-scale*.416);
    center=clamp(center,lo,hi)
   }
-  const cy=h*(n===57?.502:n===88?.484:wing?.44:n===52||n===72?.474:.428+Math.max(0,w/h-.49)*.16);
+  const cy=h*(n===57?.47:n===88?.484:wing?.44:n===52||n===72?.474:.428+Math.max(0,w/h-.49)*.16);
   return {length:w*scale,lo,hi,center,cy}
  }
  function move(s,w,h,dx){

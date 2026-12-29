@@ -136,7 +136,7 @@ function bindConsole(){
   State.P.basket=[];State.save();sync();consoleNote='鱼篮已清空';openPage('console')
  };
  byId('recordsClear').onclick=()=>{
-  State.P.records={};State.P.bestCm={};State.save();sync();consoleNote='图鉴记录已清空';openPage('console')
+  State.P.records={};State.P.lightestKg={};State.P.bestCm={};State.save();sync();consoleNote='图鉴记录已清空';openPage('console')
  };
  byId('stateReset').onclick=()=>{
   State.P=State.blank();State.save();sync();consoleNote='已还原默认存档';openPage('console')

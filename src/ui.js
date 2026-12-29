@@ -161,21 +161,28 @@ function battleHUD(){
  advice.hidden=!msg
 }
 // 上岸面板由规则层传入结果（flee = 落地后随机脱手），这里只负责排版。
-// 提在手里太久鱼会挣扎跳走：进入挣扎阶段后 #landed[data-struggle] 亮起警告，提示尽快放入鱼篮。
+// 挣扎时高亮入篮操作，不在鱼获信息旁插入文字。
+function recordCrown(record){
+ if(record!=='max'&&record!=='min')return '';
+ const large=record==='max',label=large?'个人最大':'个人最小';
+ return `<span class="record ${record}" role="img" aria-label="${label}" title="${label}">
+  <svg viewBox="0 0 32 28" aria-hidden="true" fill="currentColor">
+   <path d="M2 7l8 6 6-10 6 10 8-6-4 14H6zM6 23h20v3H6z"/>
+   <path d="M6 21L2 7l8 6 6-10-4 13zm20 0-5-5 9-9z" fill="#fff" opacity=".4"/>
+   <circle cx="2.5" cy="7" r="2"/><circle cx="16" cy="3" r="2.4"/><circle cx="29.5" cy="7" r="2"/>
+   <path d="${large?'M12 17l4-6 4 6z':'M12 12h8l-4 6z'}" fill="#30424b"/>
+  </svg></span>`
+}
 function showLanded(f,record,flee){
- const sp=species[f.id],cm=fishCm(f),price=FishTrade.quote(f);
- const measure=sp.no===63?'翼展':'体长';
- const [value,unit]=formatFishCm(cm).split(' ');
+ const sp=species[f.id],price=FishTrade.quote(f);
  $('landed').removeAttribute('data-struggle');
  const title=`<div class="title"><div class="stars" role="img" aria-label="${rarity[sp.rarity]}">${icon('star').repeat(sp.rarity+1)}</div>
- <h1>${sp.name}</h1>${record&&!flee?'<div class="record">'+icon('trophy')+'新纪录</div>':''}</div>`;
- // 随机脱手（flee）：鱼飞到手就挣脱，不展示渔获数据与收鱼按钮，落手瞬间 showEscape 换成「鱼溜走了」。
+ <h1>${sp.name}${flee?'':recordCrown(record)}</h1></div>`;
  if(flee){$('landed').innerHTML=title;return}
- $('landed').innerHTML=title+`<div class="stats"><p class="holdWarn" aria-live="polite">快入篮，鱼要跑了！</p>
- <div class="values${sp.no===63?' wing':''}" data-size="${bodyTier(f)}"><b>${FishTrade.label(f)}</b>
+ $('landed').innerHTML=title+`<div class="stats">
+ <div class="values">
  <span aria-label="重量 ${f.kg} 千克">${f.kg.toFixed(2)} <small>kg</small></span>
- <span aria-label="${measure} ${cm} 厘米">${sp.no===63?'<small>翼展</small>':''}${value} <small>${unit}</small></span>
- <span aria-label="${sp.reward?'放流奖励':'本地售价'} ${price} 币">${sp.reward?'<small>放流</small>':''}${cash(price)}</span></div>
+ <span aria-label="${sp.reward?'放流奖励':'本地售价'} ${price} 币">${cash(price)}</span></div>
  <div class="catchActions"><button class="letGo" data-act="releaseFish">${icon('waves')}放生</button><button class="primary hot" data-act="keep" aria-label="放入鱼篮">${icon('stash')}放入鱼篮</button></div></div>`
 }
 function showEscape(){
