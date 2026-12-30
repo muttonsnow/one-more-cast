@@ -154,13 +154,14 @@ function foredeck(w,h,ratio,n,t){
   enclosure();bow();tether();c=prev
  }
  oval(pen.x,pen.y,pen.rx,pen.ry,'#052c3940');
- heldFish(t,n);
  // 几道短水光跨过鱼背。只缓存不随时间变化的船体和网衣。
  for(let i=0;i<7;i++){
   const px=301+(i*47)%92+4*Math.sin(t+i),py=-95+((i*19)%48)+1.8*Math.sin(t*1.5+i);
   line('#b4f2e74a',.85,px,py,px+6+i,py-.2)
  }
  c.drawImage(deck,0,-138,390,144);
+ // 鱼获画在网衣之上：从网口能看到游动的鱼身，而不是被网衣压在下面。
+ heldFish(t,n);
  for(let i=0;i<3;i++){
   const a=t*.38+i*.34,k=a%1;
   c.save();c.globalAlpha=.35*Math.sin(k*Math.PI)*(1-.6*n);
@@ -918,7 +919,8 @@ function castingPose(w,h,s,t,k){
  const pose={bx:w*at(1),by:h*at(2),cx:w*(at(3)+offset*.38),cy:h*at(4),
   tx:w*(at(5)+offset),ty:h*at(6)+Math.sin(t*2)*2*settle};
  const lift=ease(k/.45),arc=clamp((k-.45)/.55);
- const arcX=lerp(.998,.46+s.aim*.28,arc*(1.5-.5*arc));
+ // 弧线起点从画面内右侧（.90）甩出，不再贴 .998 右边缘：抛竿全程浮标都在屏幕里可见。
+ const arcX=lerp(.90,.46+s.aim*.28,arc*(1.5-.5*arc));
  pose.fx=lerp(w*.32,w*arcX,lift);
  pose.fy=lerp(h*.66,h*(.306-.50*arc+.684*arc*arc)+Math.sin(t*2.6)*2*arc,lift);
  return {...pose,z:w/396,drop:1-ease((arc-.82)/.18),hand:1,left:ease((k-.21)/.52),clip:0,
@@ -1148,7 +1150,6 @@ function rod(w,h,s,t,hit){
   tension=.10*kick;
   pose=null;
  }
- const head=drawPole(w,h,scale,tx,ty,tension,fight?s.bendSide:0,pose,s,1);
  const slack=fight?clamp((40-s.tension)/26):0;
  const strain=fight?clamp((s.tension-60)/24):0;
  const tilt=.065*Math.sin(t*2.8)+(fight?s.surge*1.6:0);
@@ -1159,11 +1160,17 @@ function rod(w,h,s,t,hit){
  const raised=s.finished?.10*clamp(s.finishTime/.66)**2:
   s.phase==='hook'?.045*ease(clamp((liftU-.5)/.5)):fight?.045*(1-ease(age/.42)):0;
  const floatY=fy+(drag+sink)*z-raised*h;
+ // 浮标露出水面时，主线末端精确落在旋转后的漂尖上；浮标完全没入水下时线止于水面（不画进水里）。
+ const floatShown=dive<.98&&dip<.95;
  const endX=bamboo?fx:fx+tip*z*Math.sin(tilt);
- const endY=bamboo?fy:Math.min(waterline,floatY-tip*z*Math.cos(tilt));
+ const endY=bamboo?fy:floatShown?floatY-tip*z*Math.cos(tilt):Math.min(waterline,floatY-tip*z*Math.cos(tilt));
  const taut=bamboo?tug:0;
  const bendX=fight?scale*slack*32:-10*(1-taut);
  const bendY=fight?scale*(4+slack*124):9*(1-taut);
+ // 水面上的浮标先于竿绘制：与竿身/手重叠时由近景的竿挡住，不再压在竿前面。
+ if(bamboo)oval(fx,fy,3.2*z,.8*z,'#effff0cc');
+ else if(floatShown)bobber(fx,floatY,waterline,z,t,tilt,tip);
+ const head=drawPole(w,h,scale,tx,ty,tension,fight?s.bendSide:0,pose,s,1);
  c.beginPath();c.moveTo(head.tipX,head.tipY);
  c.quadraticCurveTo((head.tipX+endX)*.5+bendX,(head.tipY+endY)*.5+bendY,endX,endY);
  if(fight){
@@ -1171,8 +1178,6 @@ function rod(w,h,s,t,hit){
  }
  c.strokeStyle=strain>=.875?'#ff6643':strain>.23?'#ffcb68':slack>.6?'#cbf6ff':demoOn(3)?gearNow().line.color:'#fffde7f2';
  c.lineWidth=(fight?1.7+strain:1.2)*scale;c.stroke();
- if(bamboo)oval(fx,fy,3.2*z,.8*z,'#effff0cc');
- else if(dive<.98&&dip<.95)bobber(fx,floatY,waterline,z,t,tilt,tip);
  if(fight)rodGuide(s,tx,ty,scale,t)
 }
 function paint(ctx,w,h,ratio,s,t,env){
