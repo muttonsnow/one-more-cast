@@ -291,7 +291,7 @@ function floatBody(tip,F){
  line('#efb954',1.25,-1.4,11.2,1.4,11.2);
  c.restore()
 }
-function bobber(x,y,surface,z,t,tilt,tip){
+function bobber(x,y,surface,z,t,tilt,tip,model){
  const F=gearNow().float.look;
  c.save();c.translate(x,surface);c.scale(z,z);
  const dip=(y-surface)/z;
@@ -310,7 +310,7 @@ function bobber(x,y,surface,z,t,tilt,tip){
  c.save();c.translate(0,dip);c.rotate(tilt);
  // 粗尾夜光漂：漂身周围一圈随水波轻轻呼吸的荧光晕。
  if(F.glow){c.save();c.globalAlpha=.5+.22*Math.sin(t*3.4);oval(0,-tip*.62,11.5,12.5,F.c1+'38');oval(0,-tip*.62,5.5,6.5,F.c1+'4d');c.restore()}
- floatBody(tip,F);
+ if(model)model.float(x,y,tilt,z,F,tip,surface+.95*z);else floatBody(tip,F);
  c.restore();
  if(dip<tip&&dip>-13){oval(0,1,10-dip*.25,.95,'#effff0cf');oval(-13,.4,2,.6,'#fffada')}
  c.restore()
@@ -379,7 +379,7 @@ function reelFrame(gear,spin){
  const style=gear.reel.drag;
  const size=style===22?1.09:style===18?1.06:style<10?.90:1;
  const off=style===22?-39:style<10?-33:-36;
- return {size,off,gripX:off+size*(-40+11*Math.sin(spin)),gripY:12+size*(17-14*Math.sin(spin*.5)**2)}
+ return {size,off,gripX:off+size*(-39+9*Math.sin(spin)),gripY:12+size*(18+13*Math.cos(spin))}
 }
 // 卷线轮的导线口、摇臂和左手统一使用轮座局部坐标。
 function spinner(gear,frame,spin,skin){
@@ -512,7 +512,7 @@ function lowerTrim(skin,r){
  }
 }
 // 静置、抛投、遛鱼和缩略图共用的竿身。所有尺寸在竿柄的局部坐标下定义。
-function drawPole(w,h,z,tx,ty,load,side,pose,s,hand,gear=gearNow()){
+function drawPole(w,h,z,tx,ty,load,side,pose,s,hand,gear=gearNow(),model=null){
  const fight=s.phase==='fight',tight=clamp(load+.18*Math.abs(s.power||0));
  const bamboo=!gear.reel,skin=poleLooks[bamboo?'bamboo':gear.key],tipR=bamboo?1.45:1.17;
  const bx=pose?.bx??w*.50,by=(pose?.by??h*.858)-hand*42*z;
@@ -522,6 +522,20 @@ function drawPole(w,h,z,tx,ty,load,side,pose,s,hand,gear=gearNow()){
  const cx=pose?pose.cx:side?clamp((bx+tx)*.5-side*w*.34*bend,.07*w,.93*w):bx+(tx-bx)*.38;
  const cy=pose?pose.cy:side?(by+ty)*.5-h*.171*bend:h*.60;
  const angle=Math.atan2(cx-bx,by-cy);
+ const reach=bamboo?0:ease(s.crankGrip||0),spin=bamboo?0:(s.crankAngle||0);
+ const frame=bamboo?null:reelFrame(gear,spin);
+ if(model){
+  const r=model.pole({bx,by,cx,cy,tx,ty,z,skin,gear,angle,frame,spin,load,pose});
+  // 手掌在竿柄后，手指在竿柄前。渔轮、穿线和漂钩共享一次深度测试。
+  function layer(front){
+   c.save();c.translate(bx,by);c.rotate(angle);c.scale(z,z);
+   hands(front);if(front&&reach>.25)hands(true,true);
+   c.restore()
+  }
+  r.model=model;
+  r.finish=()=>{layer(false);model.render(c);layer(true)};
+  return r
+ }
  const point=k=>{
   let f=1-k,dx=(cx-bx)*f+(tx-cx)*k,dy=(cy-by)*f+(ty-cy)*k;
   let norm=Math.hypot(dx,dy)||1;
@@ -546,8 +560,6 @@ function drawPole(w,h,z,tx,ty,load,side,pose,s,hand,gear=gearNow()){
   c.save();c.translate(p.x,p.y);c.rotate(Math.atan2(p.ny,p.nx));c.scale(z,z);
   paint(skin,p.r/z);c.restore()
  }
- const reach=bamboo?0:ease(s.crankGrip||0),spin=bamboo?0:(s.crankAngle||0);
- const frame=bamboo?null:reelFrame(gear,spin);
  let tipX=tx,tipY=ty;
  if(bamboo){
   for(const p of [.115,.29,.46,.61,.745,.862,.954])at(point(p),ferrule);
@@ -635,6 +647,10 @@ function airRig(r,p,gear){
  const qx=lerp(p.fx-Math.sin(p.tilt)*length,bx+(hx*co-hy*si)*z,clip);
  const qy=lerp(p.fy+Math.cos(p.tilt)*length,by+(hx*si+hy*co)*z,clip);
  const endX=bamboo?qx:x+Math.sin(rot)*tip*body,endY=bamboo?qy:y-Math.cos(rot)*tip*body;
+ if(r.model){
+  r.model.air(r,p,gear,{x,y,rot,body,qx,qy,clip,drop,k,px,py,eye,endX,endY});
+  r.finish();return
+ }
  c.save();c.lineJoin=c.lineCap='round';
  if(clip>0){
   c.save();c.translate(bx,by);c.rotate(angle);c.scale(z,z);c.globalAlpha*=clip;
@@ -670,7 +686,7 @@ function cradle(w,h,t,front){
   line('#d2dccd',1.4,108,-47,108,-60,113,-66);
   oval(117,-62,13,7,ink,'#849da1',1.8)
  }else{
-  c.translate(122,-51);c.rotate(-.355);c.scale(.89,.89);
+  c.translate(122,-51);c.scale(1,sx/sy);c.rotate(-.355);c.scale(.94,.94);
   tube(-18,-3.5,12,13,black);
   band(-16,12.4,1.45,steel);band(-5,13.25,1.3,steel);
   poly('#102735',-18,-15,-10,-15,-9,-4,-17,-4);
@@ -880,12 +896,14 @@ const ease=u=>{u=clamp(u);return u*u*(3-2*u)};
 // 左舷托架 → 右手斜持 → 甩竿。几何坐标、两手和钓线共用同一进度。
 function pickUp(w,h,t,gear,stage,hand){
  const sx=w/390,sy=Math.min(h/760,sx),skin=poleLooks[gear.key||'bamboo'];
- const z=lerp(.89,1.09,stage)*sx;
+ const z=lerp(.94,1.09,stage)*sx;
  const bob=1.18*Math.sin(t*1.72)*sy;
  const rot=lerp(-.355,-.445+.013*Math.cos(t*1.18),stage);
  const length=(lerp(skin.length,skin.length+63,stage)-20)*Math.min(sx,sy+.04*sx)+20*sx;
- const bx=lerp(122,217,stage)*sx;
- const root=h+ bob-lerp(51,78,stage)*sy-24*sy*Math.sin(stage*Math.PI);
+ // 托架卡在后握把上，短屏也留出整个摇臂的空间。
+ const slide=(1-stage)*(31*sx+44*(sx-sy));
+ const bx=lerp(122,217,stage)*sx+Math.sin(rot)*slide;
+ const root=h+bob-lerp(51,78,stage)*sy-24*sy*Math.sin(stage*Math.PI)-Math.cos(rot)*slide;
  const tx=bx+Math.sin(rot)*length,ty=root-Math.cos(rot)*length;
  const tilt=.034*Math.sin(t*1.76);
  return {bx,by:root+hand*42*z,cx:(bx+tx)*.5,cy:(root+ty)*.5,tx,ty,z,hand,left:0,
@@ -1047,7 +1065,7 @@ function waterFx(w,h,s,t,hit){
  else if(fight)fightingWater(s,fx,fy,w,h,t,depth);
  if(s.phase==='waiting'&&s.landing&&age<.43)splashAt(fx,fy,scale*depth,age/.43,squash);
 }
-function rod(w,h,s,t,hit){
+function rod(w,h,s,t,hit,model){
  let fight=s.phase==='fight',ready=s.phase==='ready',cast=s.phase==='casting',age=s.age,scale=w/396;
  let tension=s.tension/100,k=cast?clamp(age/s.limit):0;
  const dive=fight?clamp(s.dive||0):0;
@@ -1059,8 +1077,10 @@ function rod(w,h,s,t,hit){
   const gear=gearNow();
   pose=dryPose(w,h,t,s,gear,k,stow);
   if(k<.35)stillWater(w,h,t,stow*(1-ease(k/.35)));
-  const r=drawPole(w,h,pose.z,pose.tx,pose.ty,0,0,pose,s,pose.hand,gear);
-  airRig(r,pose,gear);
+  if(!model?.idle(c,gear,pose)){
+   const r=drawPole(w,h,pose.z,pose.tx,pose.ty,0,0,pose,s,pose.hand,gear,model);
+   airRig(r,pose,gear)
+  }
   if(pose.clip>.92&&pose.hand<.95)cradle(w,h,t,true);
   return
  }
@@ -1169,8 +1189,14 @@ function rod(w,h,s,t,hit){
  const bendY=fight?scale*(4+slack*124):9*(1-taut);
  // 水面上的浮标先于竿绘制：与竿身/手重叠时由近景的竿挡住，不再压在竿前面。
  if(bamboo)oval(fx,fy,3.2*z,.8*z,'#effff0cc');
- else if(floatShown)bobber(fx,floatY,waterline,z,t,tilt,tip);
- const head=drawPole(w,h,scale,tx,ty,tension,fight?s.bendSide:0,pose,s,1);
+ else if(floatShown)bobber(fx,floatY,waterline,z,t,tilt,tip,model);
+ const head=drawPole(w,h,scale,tx,ty,tension,fight?s.bendSide:0,pose,s,1,gearNow(),model);
+ if(model){
+  model.wet(endX,endY,bendX,bendY,scale,strain,slack);
+  head.finish();
+  if(fight)rodGuide(s,head.tipX,head.tipY,scale,t);
+  return
+ }
  c.beginPath();c.moveTo(head.tipX,head.tipY);
  c.quadraticCurveTo((head.tipX+endX)*.5+bendX,(head.tipY+endY)*.5+bendY,endX,endY);
  if(fight){
@@ -1198,12 +1224,18 @@ function paint(ctx,w,h,ratio,s,t,env){
    const k=clamp(s.swept/.65)**2;
    c.save();c.translate(w*hit.x*k,h*hit.y*k);c.scale(1-.94*k,1-.94*k);c.globalAlpha=1-k
   }
-  if(n>.02){const prev=c;c=nightCtx(ctx,n);rod(w,h,s,t,hit);c=prev}
-  else rod(w,h,s,t,hit);
+  if(n>.02)c=nightCtx(ctx,n);
+  let model;
+  try{model=Rig3D.begin(w,h,ratio,s,t)}catch(err){Rig3D.fail(err)}
+  if(model){
+   try{rod(w,h,s,t,hit,model)}
+   catch(err){Rig3D.fail(err);rod(w,h,s,t,hit,null)}
+  }else rod(w,h,s,t,hit,null);
+  c=ctx;
   if(s.swept){c.restore();if(s.swept>.42)splashAt(w*hit.x,h*hit.y,w/396,clamp((s.swept-.42)/.9),.42)}
  }
 }
 // 切后台后重建船头和网衣。
-function reset(){deck=null;deckKey=''}
+function reset(){deck=null;deckKey='';Rig3D.invalidate()}
 return {paint,reset,storedRod,shopRod};
 })();
