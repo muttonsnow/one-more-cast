@@ -1,6 +1,6 @@
 'use strict';
 // 平衡兜底单测（2026-12-30）：针对全组合审计里“人类操作不了”的三处放宽。
-// 1) 大型鱼 QTE 绿区半宽下限 .045（螺纹钢钩等重惩罚钩不再出现 <70ms 的窗口）；
+// 1) QTE 绿区半宽下限 .07（大型鱼与中型鱼、螺纹钢钩等重惩罚钩的窗口都不再低于约 137ms）；
 // 2) 鱼回头（return）阶段对带容差放宽为 1+5×heavy 倍，回头收线不再要求精确对中带；
 // 3) 非新手读口窗口按鱼重兜底：满负荷大鱼顿口等短窗口至少 0.55 秒。
 const vm = require('node:vm');
@@ -55,16 +55,27 @@ assert.ok(whale >= 0, 'species 鲸鲨 exists');
     assert.equal(State.S.phase, 'bite', label + ' enters QTE');
     const q = State.S.q;
     assert.equal(q.count, 3, 'large fish has 3 zones');
-    assert.ok(q.half >= .045 - 1e-9, label + ' large-fish QTE half >= .045, got ' + q.half);
+    assert.ok(q.half >= .07 - 1e-9, label + ' large-fish QTE half >= .07, got ' + q.half);
     const ms = 2 * q.half / q.speed * 1000;
-    assert.ok(ms >= 85, label + ' large-fish zone crossing >= 85ms, got ' + ms.toFixed(1));
+    assert.ok(ms >= 135, label + ' large-fish zone crossing >= 135ms, got ' + ms.toFixed(1));
   }
-  // 绣花针（绿区 +15%）仍比下限宽：下限不会削掉好钩的优势。
+  // 下限 .07 已覆盖大型鱼所有钩：绣花针（绿区加成）在 3 段鱼上同样落在下限 .07，不会被压到下限以下。
   freshP();
   State.P.rigs.rod.fit = { hook: 2 };
   Object.assign(State.S, { phase: 'submerged', hookFish: true, fish: { id: whale, kg: 180 }, age: 1, limit: 1, distance: 10, initial: 10, fx: .5, target: .2, tries: 0 });
   fight.beginBite();
-  assert.ok(State.S.q.half > .0455, '绣花针 keeps a wider zone than the floor: ' + State.S.q.half);
+  assert.ok(State.S.q.half >= .07 - 1e-9, '绣花针 large-fish half stays at/above the .07 floor: ' + State.S.q.half);
+  // 好钩的优势在未触发下限的小鱼上仍然保留（0.5 kg，1 段绿区）。
+  const smallHalf = (hook) => {
+    freshP();
+    if (hook !== undefined) State.P.rigs.rod.fit = { hook };
+    const id = species.findIndex(s => s.name === '鲫鱼') >= 0 ? species.findIndex(s => s.name === '鲫鱼') : 0;
+    Object.assign(State.S, { phase: 'submerged', hookFish: true, fish: { id, kg: 0.5 }, age: 1, limit: 1, distance: 10, initial: 10, fx: .5, target: .2, tries: 0 });
+    fight.beginBite();
+    return State.S.q.half;
+  };
+  const plain = smallHalf(undefined), fancy = smallHalf(2);
+  assert.ok(fancy > plain, 'small fish: 绣花针 (' + fancy + ') keeps a wider zone than plain hook (' + plain + ')');
 }
 
 // --- 2. 回头阶段放宽对带 -------------------------------------------------------------
@@ -124,4 +135,4 @@ assert.ok(whale >= 0, 'species 鲸鲨 exists');
   assert.equal(flip({ rod: 'bamboo' }), 2.4);
 }
 
-console.log('balance.test.cjs: QTE half floor .045 (rebar 88ms), return-phase band 1+5*heavy, non-starter bite window floor .4+.15*load (dun 0.55s at full load) ok');
+console.log('balance.test.cjs: QTE half floor .07 (>=135ms), return-phase band 1+5*heavy, non-starter bite window floor .4+.15*load (dun 0.55s at full load) ok');

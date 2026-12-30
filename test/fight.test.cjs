@@ -262,7 +262,9 @@ function startFight(engine, state, fish) {
   assert.deepEqual([zonesFor(0.5).count, zonesFor(0.5).len], [1, 1]);
   assert.deepEqual([zonesFor(3).count, zonesFor(3).len], [2, 2]);
   assert.deepEqual([zonesFor(8).count, zonesFor(8).len], [3, 3]);
-  assert.ok(zonesFor(3).half < zonesFor(0.5).half && zonesFor(8).half < zonesFor(3).half, 'more zones should be narrower each');
+  // 2/3 段绿区都被 .07 下限兜底（不再更窄）；1 段小鱼仍更宽。越多绿区只会更窄或持平。
+  assert.ok(zonesFor(3).half <= zonesFor(0.5).half && zonesFor(8).half <= zonesFor(3).half, 'more zones should not widen each zone');
+  assert.ok(zonesFor(8).half >= .07 - 1e-9 && zonesFor(3).half >= .07 - 1e-9, 'two/three zone layouts keep the .07 floor');
 
   const { engine, state, log } = setup();
   const S = state.S;
@@ -617,7 +619,7 @@ function startFight(engine, state, fish) {
     // 先计入钩位加成，再对大型鱼的三个绿区分别应用半宽下限。
     const base = .082 - .012 * Math.log(7) / Math.log(19);
     for (const [hook, bonus] of [[undefined, 0], ['hookB', .0099], ['hookA', .0033], ['hookC', -.0033]]) {
-      const expected = Math.max(.045, (base + bonus) / Math.sqrt(3));
+      const expected = Math.max(.07, (base + bonus) / Math.sqrt(3));
       assert.ok(Math.abs(halfFor(hook) - expected) < 1e-9, hook);
     }
     assert.equal(halfFor('hookB', 'bamboo'), halfFor(undefined, 'bamboo'), 'bamboo rod ignores hook upgrades');
@@ -638,6 +640,31 @@ function startFight(engine, state, fish) {
     engine.setFish({ id: 1, kg: 2.5 });
     assert.equal(state.S.padHeat, 0);
     assert.equal(state.S.bend, 0);
+  }
+}
+
+// --- 10. 鱼体力只减不增：没挡住猛冲、松手/线太松都不回复体力 ---------------------
+{
+  // 10a 猛冲没挡下：只拉远距离，体力不回到鱼身上。
+  {
+    const { engine, state } = setup();
+    startFight(engine, state, { id: 2, kg: 6 });
+    const S = state.S;
+    Object.assign(S, { swim: 'rush', rushing: true, paceAge: .5, runLength: .5, dashSolved: false, requiredRuns: 1, heldRuns: 0, given: 0, runFeed: 1, stamina: 50, distance: 8 });
+    const d0 = S.distance;
+    S.age += DT; engine.advanceFish(DT);
+    assert.equal(S.stamina, 50, 'missed rush must not restore stamina: ' + S.stamina);
+    assert.ok(S.distance > d0, 'missed rush still drags the fish farther');
+    assert.equal(S.swim, 'return', 'missed rush still ends in the return stage');
+  }
+  // 10b 松手 / 线太松：保持未压住状态多帧，体力不回升（旧版每帧 +dt*(1+3.2*load)*.6）。
+  {
+    const { engine, state } = setup();
+    startFight(engine, state, { id: 2, kg: 6 });
+    const S = state.S;
+    Object.assign(S, { swim: 'pull', rushing: false, tension: 50, aim: 1, aimCenter: -.8, band: .1, command: 0, power: 0, noControl: 2, lastPull: 0, age: 5, stamina: 40 });
+    for (let i = 0; i < 30; i++) { S.age += DT; engine.pullFish(DT); }
+    assert.ok(Math.abs(S.stamina - 40) < 1e-9, 'slack/untended rod must not restore stamina: ' + S.stamina);
   }
 }
 
