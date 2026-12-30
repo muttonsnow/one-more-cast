@@ -687,4 +687,98 @@ function startFight(engine, state, fish) {
   assert.ok(s0.S.band < .6, 'band ceiling stays under .6: ' + s0.S.band);
 }
 
+// --- 12. 力竭前后的收线博弈：D 低体力回游/最后挣扎、A 按距离加速收线、B 惯性收线 --------
+{
+  // 12a D 回游：同样松手/顺势控线，鱼体力越低越主动往岸边游（0.4 秒后离船更近）。
+  const endDist = (stamina) => {
+    const { engine, state } = setup();
+    startFight(engine, state, { id: 2, kg: 6 });
+    const S = state.S;
+    Object.assign(S, { swim: 'pull', rushing: false, tension: 50, aim: 0, aimCenter: 0, command: 0, power: 0, noControl: 2, lastPull: 0, age: 5, stamina, nextRun: 999, turnAt: 999, restTime: 9 });
+    for (let i = 0; i < 24; i++) { S.age += DT; engine.pullFish(DT); }
+    return S.distance;
+  };
+  const d40 = endDist(40), d15 = endDist(15), d5 = endDist(5);
+  assert.ok(d15 < d40 - .05, 'weary fish (15%) should swim toward the angler faster than a fresh one (40%): ' + d40.toFixed(3) + ' vs ' + d15.toFixed(3));
+  assert.ok(d5 < d15 - .15, 'the less stamina left, the stronger the return swim: 15% ' + d15.toFixed(3) + ' vs 5% ' + d5.toFixed(3));
+}
+{
+  // 12b 最后挣扎：体力<20% 先提示“往回游”并排定第一次挣扎；约 1 秒多后开始一次 0.55 秒的挣扎（不占随机序列的固定节拍）。
+  const { engine, state } = setup();
+  startFight(engine, state, { id: 2, kg: 6 });
+  const S = state.S;
+  Object.assign(S, { swim: 'pull', rushing: false, age: 3, nextRun: 999, turnAt: 999, restTime: 9, stamina: 15, gaspAt: 0, gasp: 0, wearyNote: false });
+  S.age += DT; engine.advanceFish(DT);
+  assert.ok(S.wearyNote, 'first frame under 20% sets the weary flag');
+  assert.ok(S.notice.includes('往回游'), 'weary notice tells the player the fish is swimming back: ' + S.notice);
+  assert.ok(S.gasp === 0 && S.gaspAt > S.age + 1, 'first gasp is scheduled a moment later, not instantly');
+  let firstAt = -1, gaspFrames = 0;
+  for (let i = 0; i < 120; i++) {
+    S.age += DT; engine.advanceFish(DT);
+    if (S.gasp > 0) { gaspFrames++; if (firstAt < 0) firstAt = S.age; }
+  }
+  assert.ok(firstAt > 4.0 && firstAt < 4.4, 'first gasp should start about 1.15 s after dropping under 20%: ' + firstAt.toFixed(3));
+  assert.ok(gaspFrames >= 30 && gaspFrames <= 36, 'a gasp lasts about 0.55 s and is not retriggered while active: ' + gaspFrames);
+  assert.equal(S.pulse, 1, 'gasp triggers the fish pulse cue on the first frame');
+  // 挣扎期间：张力被顶高、鱼短暂往外顶一下（同样条件下对比无挣扎）。
+  const struggle = (gasp) => {
+    const o = setup();
+    startFight(o.engine, o.state, { id: 2, kg: 6 });
+    const T = o.state.S;
+    Object.assign(T, { swim: 'pull', rushing: false, tension: 40, aim: 0, aimCenter: 0, command: 0, power: 0, stamina: 15, gasp, age: 5, nextRun: 999, turnAt: 999, restTime: 9 });
+    const d0 = T.distance;
+    for (let i = 0; i < 6; i++) { T.age += DT; T.nextRun = 999; T.turnAt = 999; o.engine.pullFish(DT); }
+    return { tension: T.tension, dd: T.distance - d0 };
+  };
+  const calm = struggle(0), jerk = struggle(.55);
+  assert.ok(jerk.tension > calm.tension + 1.5, 'gasp pushes tension up for a moment: ' + calm.tension.toFixed(1) + ' vs ' + jerk.tension.toFixed(1));
+  assert.ok(jerk.dd > calm.dd + .08, 'gasp briefly drags the fish outward: ' + calm.dd.toFixed(3) + ' vs ' + jerk.dd.toFixed(3));
+}
+{
+  // 12c A 加速收线：力竭后同样满转 3 帧，越远收得越快（30m+ ×6、10m+ ×4、3m+ ×2、3m 内 ×1）。
+  const drop = (d) => {
+    const { engine, state } = setup();
+    startFight(engine, state, { id: 2, kg: 6 });
+    const S = state.S;
+    Object.assign(S, { stamina: 0, distance: d, finished: false, power: 1, command: 1, coast: 0 });
+    for (let i = 0; i < 3; i++) engine.tickFight(DT);
+    return d - S.distance;
+  };
+  const r45 = drop(45), r25 = drop(25), r8 = drop(8), r2 = drop(2.5);
+  assert.ok(Math.abs(r45 / r2 - 6) < .25, '30m+ reels 6x: ratio ' + (r45 / r2).toFixed(2));
+  assert.ok(Math.abs(r25 / r2 - 4) < .2, '10-30m reels 4x: ratio ' + (r25 / r2).toFixed(2));
+  assert.ok(Math.abs(r8 / r2 - 2) < .15, '3-10m reels 2x: ratio ' + (r8 / r2).toFixed(2));
+}
+{
+  // 12d B 惯性收线：满转把惯性充满，松手后渔轮靠惯性继续收线，距离继续缩短；不蓄惯性则松手即停。
+  const run = (charge, brake) => {
+    const { engine, state } = setup();
+    startFight(engine, state, { id: 2, kg: 6 });
+    const S = state.S;
+    Object.assign(S, { stamina: 0, distance: 20, finished: false, power: 1, command: 1, coast: 0 });
+    for (let i = 0; i < 18; i++) engine.tickFight(DT);
+    const charged = S.coast, dPeak = S.distance;
+    S.command = brake ? -1 : 0;
+    if (!charge) { S.coast = 0; S.power = 0; }
+    const d0 = S.distance;
+    for (let i = 0; i < 30; i++) engine.tickFight(DT);
+    return { charged, dPeak, coast: S.coast, drop: d0 - S.distance, fromPeak: dPeak - S.distance };
+  };
+  const coasting = run(true, false), idle = run(false, false), braking = run(true, true);
+  assert.ok(coasting.charged > .9, 'full winding charges the coast: ' + coasting.charged.toFixed(3));
+  assert.ok(coasting.drop > 3, 'after letting go the reel keeps paying in line: ' + coasting.drop.toFixed(2));
+  assert.ok(idle.drop === 0 && idle.coast === 0, 'without charged inertia the reel stops when released: ' + idle.drop);
+  assert.ok(coasting.coast > .2 && coasting.coast < coasting.charged, 'coast decays gradually: ' + coasting.coast.toFixed(3));
+  assert.ok(braking.coast < coasting.coast - .25, 'counter-clockwise winding acts as a brake: free ' + coasting.coast.toFixed(3) + ' vs brake ' + braking.coast.toFixed(3));
+  assert.ok(braking.drop < coasting.drop, 'braking shortens the coasting roll: ' + braking.drop.toFixed(2) + ' vs ' + coasting.drop.toFixed(2));
+  // 靠惯性把鱼收到 .6 米内也能直接提鱼出水（不用一直按住）。
+  const { engine, state } = setup();
+  startFight(engine, state, { id: 2, kg: 6 });
+  const S = state.S;
+  Object.assign(S, { stamina: 0, distance: .62, finished: false, power: 0, command: 0, coast: .8 });
+  engine.tickFight(DT);
+  assert.equal(S.finished, true, 'coasting into .6 m starts the lift without holding the reel');
+  assert.ok(S.distance <= .6001, 'lift starts at the close-in distance: ' + S.distance);
+}
+
 console.log('fight.test.cjs: all assertions passed');

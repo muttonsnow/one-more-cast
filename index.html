@@ -1228,7 +1228,7 @@ button.choice.perk{clip-path:var(--cut);background:linear-gradient(100deg,#29605
 </main>
 <script>// version
 // 当前版本：语义版本号在这里手改；构建标识（源码短哈希）与构建日期由 build.cjs 构建时写入。
-const APP_VERSION = { no: '1.0.0', build: '6ff94d2', date: '2026-12-30' };
+const APP_VERSION = { no: '1.0.0', build: '1f07a7c', date: '2026-12-30' };
 // 控制台顶部显示的一行版本信息
 function versionText() {
   return '版本 ' + APP_VERSION.no + ' · 构建 ' + APP_VERSION.build + ' · ' + APP_VERSION.date;
@@ -6409,6 +6409,8 @@ const S=State.S;
 // 带线轮的手竿：小型/中型成功一次即可刺鱼；大型鱼要连续成功两次，优势累计。
 // 姜太公之杆（竹竿）：无论大小鱼，提竿动画后直接钓到，不进入遛鱼。
 const LIFT_TIME=.72;
+// 大鱼回游（D）：体力跌破 20 开始主动往岸边游，偶尔最后挣扎一下；GASP 为单次挣扎时长（秒）。
+const WEARY=20,GASP=.55;
 function zoneCount(fish){
  return bodyTier(fish)+1
 }
@@ -6572,6 +6574,7 @@ function setFish(f,bonus=0){
  S.notice='';
  S.noticeUntil=S.age+.65;
  S.padHeat=0;S.bend=0;
+ S.coast=0;S.gasp=0;S.gaspAt=0;S.wearyNote=false;
  // 总长只取决于装备，水中的线已经算在 distance 里。
  S.maxDistance=gear.spool.capacity
 }
@@ -6643,6 +6646,9 @@ function stage(mode){
 }
 function advanceFish(dt){
  S.paceAge+=dt;
+ // D 大鱼回游：体力低于 20% 后除了原有的猛冲/回游循环，还会持续主动往岸边游（见 pullFish），
+ // 并隔一会儿“最后挣扎”一下（短暂拉高张力并往外顶一点）。
+ const weary=S.stamina>0&&S.stamina<WEARY;
  if(S.swim==='pull'){
   if(S.age>=S.nextRun)stage('warn');
   else if(S.age>=S.turnAt)chooseSide();
@@ -6660,6 +6666,14 @@ function advanceFish(dt){
   }
   stage('return')
  }else if(S.swim==='return'&&S.paceAge>=S.restTime)stage('pull');
+ if(weary){
+  if(!S.wearyNote){S.wearyNote=true;S.gaspAt=S.age+1.15;S.notice='鱼没力气了，开始往回游';S.noticeUntil=S.age+1.15}
+  if(S.gasp>0)S.gasp=Math.max(0,S.gasp-dt);
+  else if(S.age>=S.gaspAt&&S.swim!=='warn'&&S.swim!=='rush'){
+   // 间隔用确定性的节拍（约 1.6–2.6 秒一次），不占用鱼的随机序列，原有节奏不受影响。
+   S.gasp=GASP;S.gaspAt=S.age+GASP+2.05+.45*Math.sin(S.age*1.7);S.pulse=1;fx.audio('splash');fx.buzz(16)
+  }
+ }
  const intensity=S.tempo,wave=Math.sin(S.age*2.86*intensity+S.drift);
  const surge=S.rushing?S.heavy*.16*Math.sin(Math.PI*S.paceAge/S.runLength):0;
  const goal=-S.dir*clamp(S.aimGoal+.09*wave+.038*Math.sin(S.age*5.1)+surge,.28,1-S.band);
@@ -6722,6 +6736,9 @@ function pullFish(dt){
  const pull=Math.max(0,S.power),feed=Math.max(0,-S.power);
  const G=gearNow(),pd=G.pad,sp=G.spool;
  const size=S.effort,gear=(has(2)?.75:1);
+ // D 大鱼回游：剩余体力越少回游越明显；gasp 为“最后挣扎”的短暂拉扯。
+ const weary=S.stamina>0&&S.stamina<WEARY?clamp((WEARY-S.stamina)/WEARY,0,1):0;
+ const gasp=S.gasp>0?S.gasp/GASP:0;
  // 回游的松弛力平滑过渡：猛冲刚结束的一瞬间不会从满拉力直接跳到负值，
  // 避免不控线时张力断崖式下跌。
  S.relief=lerp(S.relief||0,relief?1:0,1-Math.exp(-5*dt));
@@ -6735,6 +6752,7 @@ function pullFish(dt){
  if(!rush){
   slope+=(29-S.tension)*.51+(held?-3:4)+Math.sin(S.age*3+S.drift)*4;
  }else slope+=held?-6-3*S.heavy:8*S.heavy;
+ if(gasp)slope+=34*gasp; // 最后挣扎：短暂把张力顶高一下
  // Soften only rising peak loads, leaving ordinary reeling and release unchanged.
  if(slope>0)slope*=1-.30*clamp((S.tension-70)/15);
  // 不主动放线时限制张力自然回落速度：回游、松手时张力平稳下滑，而不是一下掉一大截。
@@ -6762,9 +6780,11 @@ function pullFish(dt){
  // recover the paid-out line by winding while the fish swims in.
  const returnSpeed=.78+(S.dashSolved?1.25*S.load*(1-S.heavy*.6):0);
  // 及时顺势放线并稳住竿尖，能压住大鱼后半段的冲程。
- const drift=rush?(S.dashSolved ? .58*S.runForce+.28*S.runDrive : 1.12*S.runForce+1.2*S.runDrive)
+ let drift=rush?(S.dashSolved ? .58*S.runForce+.28*S.runDrive : 1.12*S.runForce+1.2*S.runDrive)
   :relief?-returnSpeed:(held?.14:.42)*(.48+S.load);
  if(relief&&S.dashSolved)gained+=pull*S.load*(held?3.2+1.8*S.heavy:1.6-S.heavy);
+ // D 大鱼回游：体力低于 20% 后主动向玩家方向游（越没力气游得越快），最后挣扎时短暂往外顶一下。
+ if(weary)drift+=-weary*(.7+.45*S.load)+gasp*(1.1+.5*S.load);
  S.distance+=dt*(drift+feed*(rush?1.15:1.85)-gained*S.pole.haul);
  if(!checkLine(dt))return;
  const sweet=S.tension>=23&&S.tension<=74;
@@ -6806,10 +6826,11 @@ function pullFish(dt){
   S.spark=.8
  }
  if(S.stamina<.01){
-  S.stamina=0;S.pulse=1;
+  S.stamina=0;S.pulse=1;S.gasp=0;S.coast=0;
   // 力竭瞬间不改写张力：随后在 tickFight 里让张力平缓回落到安全区间，不再突然掉一大截。
   S.danger=0;S.slack=0;
-  S.rushing=false;fx.audio('bite');fx.buzz([26,34,32])
+  S.rushing=false;fx.audio('bite');fx.buzz([26,34,32]);
+  S.notice='力竭！转轮后松手靠惯性收线';S.noticeUntil=S.age+2
  }
  S.distance=Math.max(Math.min(S.initial,.85+.026*S.stamina),S.distance)
 }
@@ -6878,9 +6899,26 @@ function tickFight(dt){
   // 力竭后张力按指数曲线缓慢回落/回升到安全区间（约 1 秒半回到 40 上下），
   // 不会像以前那样一两帧从七八十掉到二三十。
   S.tension=lerp(S.tension,34,1-Math.exp(-1.15*dt));S.fx=lerp(S.fx,.5,dt*.92);
-  const rate=S.power>=0?(7.5-2.6*S.load)*(has(4)?1.25:1)*gearNow().spool.speed:1.85;
-  S.distance=clamp(S.distance-dt*S.power*rate,.6,S.maxDistance);
-  if(S.distance<=.6&&S.command>0)beginLift();
+  const G=gearNow(),reel=G.reel||{};
+  // B 惯性收线：力竭后快速顺时针转轮，松手后渔轮靠惯性继续旋转。
+  // 转得越快惯性越大（充到当前转速），鱼越重衰减越快，渔轮越好（收线×力量）惯性留得越久；
+  // 逆时针倒转可以当刹车把惯性卸掉。
+  let coast=S.coast||0;
+  if(S.power>.02)coast=Math.max(coast,S.power);
+  else if(S.power<-.05)coast=Math.max(0,coast+dt*S.power*2.4);
+  if(coast>0){
+   const reelQ=(reel.speed||1)*(reel.power||1);
+   const tau=(.58+.44*reelQ)*(1-.40*S.load);
+   coast*=Math.exp(-dt/tau);
+   if(coast<.03)coast=0;
+  }
+  S.coast=coast;
+  // A 力竭后加速收线：离船越远收得越快，靠近后逐步恢复正常速度（30m+ ×6、10m+ ×4、3m+ ×2、3m 内 ×1）。
+  const boost=S.distance>30?6:S.distance>10?4:S.distance>3?2:1;
+  const drive=Math.max(S.power,S.coast);
+  const rate=(7.5-2.6*S.load)*(has(4)?1.25:1)*G.spool.speed*boost;
+  S.distance=clamp(S.distance-dt*drive*rate,.6,S.maxDistance);
+  if(S.distance<=.6&&(S.command>0||S.coast>.05))beginLift();
  }else if(!followFish(dt)){
   advanceFish(dt);pullFish(dt);
   if(current()!=='fight')return
@@ -7072,6 +7110,7 @@ function battleHUD(){
  let msg='';
  if(S.follow)msg='大鱼抢钩 · 松手 1 秒';
  else if(S.age<S.noticeUntil&&S.notice)msg=S.notice;
+ else if(tired&&(S.coast||0)>.05)msg='惯性收线中';
  else if(S.stamina>0&&S.maxDistance-S.distance<3)msg='余线不足 · 收线';
  else if(S.stamina>0&&heat>=.62)msg='摩擦片发烫';
  const tone=heat>=.62||S.maxDistance-S.distance<3?'amber':'';
@@ -7687,7 +7726,7 @@ function gameGuide(){
  ['bobber','手竿看漂','轻响是试探。听见咕咚声或看见水花就点水面，抢提或错过都要重新抛竿。'],
  ['hook','提竿','指针进入绿区时轻点，越靠中心越稳。手竿遇到 5 公斤以上的鱼要命中两次，错过三次鱼会跑。','空格'],
  ['leftRight','控竿','跟着竿尖的箭头左右拖，亮绿时稳住。顶部轨道可在设置里关闭；鱼的体力条可在控制台「开关」里显示或隐藏。','← →'],
- ['reel','收放线','沿线轮顺时针收线，逆时针放线。鱼蓄力时先停，猛冲时放线。鱼不再挣扎后持续收线。','D / A'],
+ ['reel','收放线','沿线轮顺时针收线，逆时针放线。鱼蓄力时先停，猛冲时放线。鱼体力见底会往回游并偶尔挣扎；力竭后转轮蓄惯性、松手继续收线，越远收得越快，倒转可刹车。','D / A'],
  ['gear','装配','点背包里的手竿换配件。断线或断钩只损失对应配件。点摩擦片调卸力。'],
  ['pin','出行','跨区需买单程票，返程同价。外区之间经旧日湖中转。记得留足回程票钱。'],
  ['rod','守竿','10 公斤以上的大鱼可能趁你松手把竿拖走。散件会退回背包，丢失的竿可到商店补买。'],
@@ -8984,8 +9023,10 @@ function advanceKeys(dt){
   State.S.feedAge=0;State.S.feedForce=.55-.45*drive
  }
  if(current()==='fight')pushLine(drive);
- if(reelFinger||drive)swingCrank();
- const mode=drive<-.04?'feed':drive>.04?'haul':'';
+ // 力竭后松手靠惯性收线：渔轮仍顺时针转，摇把灯与左手继续跟住。
+ const coasting=current()==='fight'&&State.S.stamina===0&&!State.S.finished&&(State.S.coast||0)>.08&&!drive;
+ if(reelFinger||drive||coasting)swingCrank();
+ const mode=drive<-.04?'feed':drive>.04||coasting?'haul':'';
  if(wheel.dataset.input!==mode)wheel.dataset.input=mode
 }
 // 玩家不转线轮时：鱼咬钩（上钩瞬间）线轮自动向左（逆时针，放线）空转约四分之三圈；
@@ -9004,7 +9045,14 @@ function idleReel(dt){
   const rate=TAU*BITE_SPIN_TURNS*(Math.PI/2)*Math.sin(Math.PI*k)/BITE_SPIN_TIME;
   if(rate>0)rotateReel(-rate*dt)
  }
- if(phase!=='fight'||s.finished||!s.stamina||s.follow){idleDist=null;return}
+ if(phase!=='fight'||s.finished||s.follow){idleDist=null;return}
+ // 力竭后的惯性收线：松手后渔轮按剩余惯性继续顺时针转，转得越久越慢，最后停下。
+ if(!s.stamina){
+  idleDist=null;
+  const coast=clamp(s.coast||0,0,1);
+  if(!reelDriving&&coast>.03){rotateReel(fullSpeed*coast*dt);swingCrank()}
+  return
+ }
  if(reelDriving){idleDist=s.distance;return}
  if(idleDist===null){idleDist=s.distance;return}
  const out=s.distance-idleDist;idleDist=s.distance;

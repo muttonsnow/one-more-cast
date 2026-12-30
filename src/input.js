@@ -206,8 +206,10 @@ function advanceKeys(dt){
   State.S.feedAge=0;State.S.feedForce=.55-.45*drive
  }
  if(current()==='fight')pushLine(drive);
- if(reelFinger||drive)swingCrank();
- const mode=drive<-.04?'feed':drive>.04?'haul':'';
+ // 力竭后松手靠惯性收线：渔轮仍顺时针转，摇把灯与左手继续跟住。
+ const coasting=current()==='fight'&&State.S.stamina===0&&!State.S.finished&&(State.S.coast||0)>.08&&!drive;
+ if(reelFinger||drive||coasting)swingCrank();
+ const mode=drive<-.04?'feed':drive>.04||coasting?'haul':'';
  if(wheel.dataset.input!==mode)wheel.dataset.input=mode
 }
 // 玩家不转线轮时：鱼咬钩（上钩瞬间）线轮自动向左（逆时针，放线）空转约四分之三圈；
@@ -226,7 +228,14 @@ function idleReel(dt){
   const rate=TAU*BITE_SPIN_TURNS*(Math.PI/2)*Math.sin(Math.PI*k)/BITE_SPIN_TIME;
   if(rate>0)rotateReel(-rate*dt)
  }
- if(phase!=='fight'||s.finished||!s.stamina||s.follow){idleDist=null;return}
+ if(phase!=='fight'||s.finished||s.follow){idleDist=null;return}
+ // 力竭后的惯性收线：松手后渔轮按剩余惯性继续顺时针转，转得越久越慢，最后停下。
+ if(!s.stamina){
+  idleDist=null;
+  const coast=clamp(s.coast||0,0,1);
+  if(!reelDriving&&coast>.03){rotateReel(fullSpeed*coast*dt);swingCrank()}
+  return
+ }
  if(reelDriving){idleDist=s.distance;return}
  if(idleDist===null){idleDist=s.distance;return}
  const out=s.distance-idleDist;idleDist=s.distance;

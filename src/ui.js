@@ -176,6 +176,7 @@ function battleHUD(){
  let msg='';
  if(S.follow)msg='大鱼抢钩 · 松手 1 秒';
  else if(S.age<S.noticeUntil&&S.notice)msg=S.notice;
+ else if(tired&&(S.coast||0)>.05)msg='惯性收线中';
  else if(S.stamina>0&&S.maxDistance-S.distance<3)msg='余线不足 · 收线';
  else if(S.stamina>0&&heat>=.62)msg='摩擦片发烫';
  const tone=heat>=.62||S.maxDistance-S.distance<3?'amber':'';
