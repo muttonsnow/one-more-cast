@@ -29,7 +29,8 @@ function beginBite(){
  };
  // 钩位配件加宽绿区（中号韧钩约 +12%）；指针角速度仍按鱼重。竹竿不吃配件加成。
  // 绿区越多每个区段越窄（按 √数量 摊薄），总绿区随体重略增但不至于大鱼闭眼点都中。
- q.half=clamp(((starter?.095:.082)-.012*load+(gearNow().hook.qte||0)*.55)*(gearNow().hook.zone||1)/Math.sqrt(q.count),.035,.16);
+ // 下限 .045：60fps 下大型鱼绿区至少停留约 5 帧（含螺纹钢钩等高惩罚钩），不再出现不足 70ms 的窗口。
+ q.half=clamp(((starter?.095:.082)-.012*load+(gearNow().hook.qte||0)*.55)*(gearNow().hook.zone||1)/Math.sqrt(q.count),.045,.16);
  // 控制台可调 QTE 转速倍率（State.P.qteSpeed，1 = 原速），在开始咬钩时一并读入。
  q.speed=1.35/((starter?1.62:1.48)-.16*load)*(State.P.qteSpeed||1);
  fx.hideToast();
@@ -184,7 +185,13 @@ function strike(power=0){
  S.pulse=clamp(.45+.55*p,0,1);S.spark=clamp(.4+.6*p,0,1);
  fx.phase('fight')
 }
-function braced(){return Math.abs(S.aim-S.aimCenter)<=S.band}
+// 压住鱼的方向：正向拉锯与猛冲时要求竿尖落在窄带（S.band）里。
+// 鱼回头（return）往岸线折返时带放宽为 1+5×heavy 倍（越重越宽）：回头时人只要大致跟着
+// 鱼的方向收线就能拿回距离，不必像正向拉锯那样精确对正中带——反应慢半拍也不会每轮净丢线。
+function braced(){
+ const band=S.swim==='return'?S.band*(1+5*S.heavy):S.band;
+ return Math.abs(S.aim-S.aimCenter)<=band
+}
 function moveRod(x){
  if(current()==='fight'&&(S.finished||S.stamina<=0))return;
  let old=S.aim;S.aim=clamp(x,-1,1);
@@ -477,5 +484,5 @@ function tickFight(dt){
  if(!S.finished)waterMotion(dt);
  fx.battleHUD()
 }
-return {beginBite,moveQTE,inZone,tapQTE,hookDamage,strike,finishLift,moveRod,pushLine,beginLift,tickFight,fishLoad,setFish,waterRead,advanceFish,pullFish,checkLine,missBite,dragCap,zoneCount};
+return {beginBite,moveQTE,inZone,tapQTE,hookDamage,strike,finishLift,moveRod,pushLine,beginLift,tickFight,fishLoad,setFish,waterRead,advanceFish,pullFish,checkLine,missBite,dragCap,zoneCount,braced};
 }
