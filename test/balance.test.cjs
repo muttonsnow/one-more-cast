@@ -1,7 +1,7 @@
 'use strict';
 // 平衡兜底单测（2026-12-30）：针对全组合审计里“人类操作不了”的三处放宽。
 // 1) 大型鱼 QTE 绿区半宽下限 .045（螺纹钢钩等重惩罚钩不再出现 <70ms 的窗口）；
-// 2) 遛鱼对带（左右控竿绿区）在旧公式上放大 1.35 倍、封顶 .55；鱼回头（return）阶段再按 1+5×heavy 倍放宽；
+// 2) 遛鱼对带（左右控竿绿区）在旧公式上放大 1.35 倍、封顶 .55；鱼回头（return）阶段不再额外放宽；
 // 3) 非新手读口窗口按鱼重兜底：满负荷大鱼顿口等短窗口至少 0.55 秒。
 const vm = require('node:vm');
 const fs = require('node:fs');
@@ -90,23 +90,21 @@ assert.ok(whale >= 0, 'species 鲸鲨 exists');
   }
 }
 
-// --- 2b. 回头阶段再放宽对带 -----------------------------------------------------------
+// --- 2b. 回头阶段不再放宽对带（全程固定宽度，避免鱼回头时绿区突然变大） -----------------
 {
   freshP();
   Object.assign(State.S, { swim: 'pull', aimCenter: .5, aim: .3, band: .12, heavy: 1 });
-  assert.equal(fight.braced(), false, 'pull phase keeps the narrow band');
+  assert.equal(fight.braced(), false, 'pull phase keeps its band');
   State.S.swim = 'return';
-  assert.equal(fight.braced(), true, 'return widens the band for heavy fish (x6)');
-  State.S.heavy = .5; State.S.aim = .5 - .5;
-  assert.equal(fight.braced(), false, 'return band is 1+5*heavy: half-heavy x3.5 (~.42) rejects .5 offset');
-  State.S.heavy = 1; State.S.aim = .5 - .7;
-  assert.equal(fight.braced(), true, 'heavy return band x6 (.72) accepts .7 offset');
-  State.S.aim = .5 - .8;
-  assert.equal(fight.braced(), false, 'heavy return band x6 (.72) rejects .8 offset');
-  State.S.aim = .5 - .9; State.S.swim = 'pull';
-  assert.equal(fight.braced(), false, 'back to pull: offset .9 is never braced');
-  State.S.swim = 'return'; State.S.heavy = 0; State.S.aim = .5 - .2;
-  assert.equal(fight.braced(), false, 'light fish (heavy 0) return band unchanged');
+  assert.equal(fight.braced(), false, 'return phase no longer widens the band for heavy fish');
+  State.S.aim = .5 - .12;
+  assert.equal(fight.braced(), true, 'return accepts the exact band edge, same as pull');
+  State.S.aim = .5 - .121;
+  assert.equal(fight.braced(), false, 'just outside the band is rejected in return as well');
+  State.S.heavy = 0; State.S.band = .3; State.S.aim = .5 - .25;
+  assert.equal(fight.braced(), true, 'light fish return uses the plain band (.25 <= .3)');
+  State.S.aim = .5 - .31;
+  assert.equal(fight.braced(), false, 'plain band .3 rejects .31 offset in return');
 }
 
 // --- 3. 非新手读口窗口兜底 -----------------------------------------------------------
@@ -147,4 +145,4 @@ assert.ok(whale >= 0, 'species 鲸鲨 exists');
   assert.equal(flip({ rod: 'bamboo' }), 2.4);
 }
 
-console.log('balance.test.cjs: QTE half floor .045 (rebar 88ms), fight band x1.35 cap .55, return-phase band 1+5*heavy, non-starter bite window floor .4+.15*load (dun 0.55s at full load) ok');
+console.log('balance.test.cjs: QTE half floor .045 (rebar 88ms), fight band x1.35 cap .55 fixed in all phases, non-starter bite window floor .4+.15*load (dun 0.55s at full load) ok');

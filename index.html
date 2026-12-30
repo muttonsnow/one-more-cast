@@ -1228,7 +1228,7 @@ button.choice.perk{clip-path:var(--cut);background:linear-gradient(100deg,#29605
 </main>
 <script>// version
 // 当前版本：语义版本号在这里手改；构建标识（源码短哈希）与构建日期由 build.cjs 构建时写入。
-const APP_VERSION = { no: '1.0.0', build: '1f07a7c', date: '2026-12-30' };
+const APP_VERSION = { no: '1.0.0', build: '665bb39', date: '2026-12-30' };
 // 控制台顶部显示的一行版本信息
 function versionText() {
   return '版本 ' + APP_VERSION.no + ' · 构建 ' + APP_VERSION.build + ' · ' + APP_VERSION.date;
@@ -6396,8 +6396,8 @@ return {resetState,enter,phase,weather,fishPool,chooseFish,makeFish,cast,waitFis
 // fight.js — 提竿 QTE、遛鱼与上岸的规则引擎。
 // createFight(fx) 只读写 State.S / State.P、Math.random 与下方纯函数；
 // 所有表现与跨模块动作（清理输入、音效、震动、HUD、阶段切换、上岸）都经由 fx 回调。
-// 控竿判定、竿尖箭头和顶部引导共用同一个范围。
-function braceBand(s){return s.swim==='return'?s.band*(1+5*s.heavy):s.band}
+// 控竿判定、竿尖箭头和顶部引导共用同一个范围；遛鱼全程保持同一宽度，回头阶段不再突然放宽。
+function braceBand(s){return s.band}
 function createFight(fx){
 const S=State.S;
 // 提竿 QTE：浮漂沉没时点水面提竿直接进这里（不再先播浮漂上浮段），环形判定（黎明杀机式）：
@@ -6567,7 +6567,7 @@ function setFish(f,bonus=0){
  S.danger=0;S.slack=0;S.controlled=0;S.noControl=0;S.follow=0;S.spark=0;S.pulse=0;
  S.aimCenter=-S.dir*.49;S.aimGoal=.49;S.drift=Math.random()*5;
  // 遛鱼对带（顶部轨道与竿尖的绿区）：整体放大 1.35 倍并封顶 .55，正向拉锯/猛冲都更好对中；
- // 竿的控竿系数 track 仍按原样相乘，回头阶段再用 braceBand() 乘 (1+5×heavy)。
+ // 竿的控竿系数 track 仍按原样相乘，全程固定宽度，不随鱼回游/回头变化。
  S.band=Math.min(.55,1.35*(.94*(.416-.20*load-.028*tier)-.012*S.heavy)*S.pole.track)+(State.P.total<3?.035:0);
  S.dashSolved=false;S.heldRuns=0;S.given=0;S.rodWork=0;
  S.braceTime=0;S.turnWork=0;S.countered=false;S.counterFlash=0;
@@ -6589,9 +6589,7 @@ function strike(power=0){
  S.pulse=clamp(.45+.55*p,0,1);S.spark=clamp(.4+.6*p,0,1);
  fx.phase('fight')
 }
-// 压住鱼的方向：正向拉锯与猛冲时要求竿尖落在窄带（S.band）里。
-// 鱼回头（return）往岸线折返时带放宽为 1+5×heavy 倍（越重越宽）：回头时人只要大致跟着
-// 鱼的方向收线就能拿回距离，不必像正向拉锯那样精确对正中带——反应慢半拍也不会每轮净丢线。
+// 压住鱼的方向：正向拉锯、猛冲与鱼回头（return）都要求竿尖落在同一条带（S.band）里。
 function braced(){
  return Math.abs(S.aim-S.aimCenter)<=braceBand(S)
 }
