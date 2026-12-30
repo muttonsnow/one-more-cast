@@ -240,10 +240,18 @@ button.choice.perk{clip-path:var(--cut);background:linear-gradient(100deg,#29605
 
 /* 顶部仪表（遛鱼时显示）：只剩左右控竿轨道；鱼线张力直接画在竿梢到浮漂的鱼线上（见 art.js rod） */
 #fightHUD{--hud-top:max(8.8cqh,calc(var(--safe) + 1.15cqh + clamp(44px,10cqw + 6px,53px)));position:absolute;top:var(--hud-top);width:66%;left:17%;display:flex;flex-direction:column;align-items:center;gap:clamp(10px,4cqh,42px);pointer-events:none}
-#pressure{font-weight:650;font-variant-numeric:tabular-nums;position:static;width:100%;display:grid;grid-template-columns:minmax(0,1fr);border-radius:15px;padding:5px 11px;align-items:center;background:#10383dba;border:1px solid #fff8df60;box-shadow:0 2px 8px #062c3d20;opacity:.82}
+#pressure{font-weight:650;font-variant-numeric:tabular-nums;position:static;width:100%;display:grid;grid-template-columns:minmax(0,1fr);row-gap:3px;border-radius:15px;padding:5px 11px;align-items:center;background:#10383dba;border:1px solid #fff8df60;box-shadow:0 2px 8px #062c3d20;opacity:.82}
 #pressure[data-mode=finish],#pressure[data-mode=lift]{border-color:#abfeda}
 #pressure[data-mode=danger]{border-color:#ffab7e}
 #control{grid-column:1}
+/* 鱼的体力条（控制台「显示体力」开关控制）：轨道上方一行，低体力（≤25%）转橙红提示快力竭。 */
+#energyRow{grid-column:1;display:flex;align-items:center;gap:7px;width:100%;min-width:0}
+#energyRow .stat-title{font-size:clamp(12px,3.4cqw,15px);line-height:1.1;color:#fff6de;white-space:nowrap}
+#energy{position:relative;flex:1;min-width:0;height:6px;border-radius:2px;overflow:hidden;background:#0b363eec;box-shadow:0 0 0 1px #fff8da6b}
+#energy i{display:block;width:100%;height:100%;transform-origin:left;background:#ffce66}
+#energyVal{min-width:3em;text-align:right;font-size:clamp(11px,3.2cqw,14px);line-height:1.1;color:#fff6de;font-variant-numeric:tabular-nums}
+#energyRow[data-low="1"] #energy i{background:#ff8f63}
+#energyRow[data-low="1"] #energyVal{color:#ffb097}
 #steer{display:flex;align-items:center;width:100%;gap:4.6%;height:22px}
 #aimTrack{flex:1;height:7px;position:relative;border-radius:24px;background:#0b363eec;box-shadow:0 0 0 1px #fff8da6b}
 #aimTrack:before{content:"";position:absolute;inset:24% 5%;background:repeating-linear-gradient(90deg,#fff6 0 2px,transparent 2px 10px)}
@@ -1160,6 +1168,7 @@ button.choice.perk{clip-path:var(--cut);background:linear-gradient(100deg,#29605
 </div>
 <div id="fightHUD">
 <div id="pressure" hidden>
+ <div id="energyRow" aria-label="鱼的剩余体力" hidden><span class="stat-title">体力</span><div id="energy" role="meter" aria-label="鱼的体力" aria-valuemin="0" aria-valuemax="100"><i></i></div><span id="energyVal">100%</span></div>
  <div id="control" aria-label="左右拖动控竿" hidden>
   <div id="steer">
    <svg class="toward" id="goLeft" viewBox="0 0 28 28"><path d="M15 5l-9 9 9 9M24 5l-9 9 9 9"/></svg>
@@ -1219,7 +1228,7 @@ button.choice.perk{clip-path:var(--cut);background:linear-gradient(100deg,#29605
 </main>
 <script>// version
 // 当前版本：语义版本号在这里手改；构建标识（源码短哈希）与构建日期由 build.cjs 构建时写入。
-const APP_VERSION = { no: '1.0.0', build: '04310f0', date: '2026-12-30' };
+const APP_VERSION = { no: '1.0.0', build: 'ef9b025', date: '2026-12-30' };
 // 控制台顶部显示的一行版本信息
 function versionText() {
   return '版本 ' + APP_VERSION.no + ' · 构建 ' + APP_VERSION.build + ' · ' + APP_VERSION.date;
@@ -4623,7 +4632,7 @@ const State = (() => {
   carry:{bag:'moss',basket:'reed'}, coins: 100, region: -1, stock: [0, 4, 2, 1, 0, 0, 0], bait: 0,
   bag: { '麦粉': 3, '玉米粉': 2, '虾粉': 1, '秘制香料': 0, '韧线纤维': 0, '润滑油': 0, '鱼骨': 0, '羽毛': 0, '软木': 0 },
   drag: 2, rigs:{rod:profile()}, handKey:"rod", unlocks:{}, rod: "hand", gear: { float: '', hook: '', spool: '', pad: '' }, parts: [],
-  smallReleased:0, basket: [], records: {}, lightestKg: {}, bestCm: {}, total: 0, muted: false, showStamina: true, gridV: 2, qteSpeed: 1
+  smallReleased:0, basket: [], records: {}, lightestKg: {}, bestCm: {}, total: 0, muted: false, showStamina: true, showEnergy: true, gridV: 2, qteSpeed: 1
  });
  const store = { P: blank(), S: {}, E: null, saveOK: true };
  try {
@@ -7020,16 +7029,33 @@ function dragHUD(){
  el.innerHTML=padDisc(color)+'<span class="padPips" aria-hidden="true">'+L.map((k,j)=>'<i class="'+(j<=pos?'on':'')+'"></i>').join('')+'</span>';
  el.setAttribute('aria-label','摩擦片卸力 '+dl.name+' '+dl.cap+'%，点按切到 '+next.name+' '+next.cap+'%');
 }
-// 顶部只保留左右控竿轨道（体力条已隐藏；张力直接画在竿梢到浮漂的鱼线上，见 art.js rod）。
+// 顶部仪表读数：0–100，写进度条缩放与 aria-valuenow；返回取整后的读数。
+function updateMeter(id,v){
+ const el=$(id),p=Math.ceil(clamp(v,0,100));
+ if(el.getAttribute('aria-valuenow')!==String(p)){
+  el.firstElementChild.style.transform='scaleX('+p*.01+')';el.setAttribute('aria-valuenow',p)
+ }
+ return p
+}
+// 顶部显示左右控竿轨道；体力条在轨道上方一行，由控制台「开关 → 显示体力」独立控制（默认显示）。
+// 鱼线张力直接画在竿梢到浮漂的鱼线上，见 art.js rod。
 function battleHUD(){
  const S=State.S,tired=S.stamina===0,band=braceBand(S),held=Math.abs(S.aim-S.aimCenter)<=band,danger=S.tension>=84||S.tension<=15;
- const box=$('control'),pressure=$('pressure'),advice=$('advice'),hudOn=State.P.showStamina!==false;
+ const box=$('control'),pressure=$('pressure'),advice=$('advice'),energyRow=$('energyRow');
+ const hudOn=State.P.showStamina!==false,energyOn=State.P.showEnergy!==false;
  wheel.hidden=!rodNow().reel||S.finished;
  spoolHUD();
- // 关闭「显示顶部仪表」时隐藏顶部控竿轨道（鱼线变色仍在），靠竿尖金色箭头与蓄力前摇判断。
- // 鱼力竭或收鱼出水后整条控竿轨道（含外层 #pressure 圆角框）一起隐藏，不留空框在屏幕上。
- pressure.hidden=!hudOn||tired||!!S.follow||!!S.finished;
- box.hidden=pressure.hidden;
+ // 关闭「显示顶部控竿轨道」时隐藏轨道（鱼线变色仍在），靠竿尖金色箭头与蓄力前摇判断。
+ // 鱼力竭或收鱼出水后整条顶部仪表（含体力条与外层 #pressure 圆角框）一起隐藏，不留空框在屏幕上。
+ const live=!tired&&!S.follow&&!S.finished;
+ pressure.hidden=!(live&&(hudOn||energyOn));
+ box.hidden=!(live&&hudOn);
+ energyRow.hidden=!energyOn;
+ if(energyOn){
+  const p=updateMeter('energy',S.stamina);
+  $('energyVal').textContent=p+'%';
+  energyRow.dataset.low=p<=25?'1':'';
+ }
  box.dataset.dir=held?'ok':S.aim>S.aimCenter?'left':'right';
  const left=Math.max(-1,S.aimCenter-band),right=Math.min(1,S.aimCenter+band);
  $('zone').style.left=(left+1)*50+'%';
@@ -7658,7 +7684,7 @@ function gameGuide(){
  ['bamboo','姜太公之杆','愿者上钩'],
  ['bobber','手竿看漂','轻响是试探。听见咕咚声或看见水花就点水面，抢提或错过都要重新抛竿。'],
  ['hook','提竿','指针进入绿区时轻点，越靠中心越稳。手竿遇到 5 公斤以上的鱼要命中两次，错过三次鱼会跑。','空格'],
- ['leftRight','控竿','跟着竿尖的箭头左右拖，亮绿时稳住。顶部轨道可在设置里关闭。','← →'],
+ ['leftRight','控竿','跟着竿尖的箭头左右拖，亮绿时稳住。顶部轨道可在设置里关闭；鱼的体力条可在控制台「开关」里显示或隐藏。','← →'],
  ['reel','收放线','沿线轮顺时针收线，逆时针放线。鱼蓄力时先停，猛冲时放线。鱼不再挣扎后持续收线。','D / A'],
  ['gear','装配','点背包里的手竿换配件。断线或断钩只损失对应配件。点摩擦片调卸力。'],
  ['pin','出行','跨区需买单程票，返程同价。外区之间经旧日湖中转。记得留足回程票钱。'],
@@ -7785,7 +7811,7 @@ function consoleView(){
   '<div class="ln"><span class="k">传送</span><select id="warpSel" aria-label="传送目的地">'+warpOpts+'</select><button class="rawBtn" id="warpGo" type="button">传送</button><span class="note">免费；关闭面板并重开该水域</span></div>'+
   '<div class="ln"><span class="k">钓竿</span><select id="rodSel" aria-label="钓竿">'+rodOpts+'</select><span class="k">卸力</span><select id="dragSel" aria-label="卸力">'+dragOpts+'</select><span class="k">鱼饵</span><select id="baitSel" aria-label="鱼饵">'+baitOpts+'</select><span class="note">鱼饵 0 麦香饵常备不耗库存</span></div>'+
   '<div class="ln"><span class="k">QTE 转速</span><label class="fld"><input id="qteSpeedInput" type="number" inputmode="decimal" min="0.1" max="5" step="0.05" aria-label="QTE 转速" value="'+(P.qteSpeed??1)+'"><span>倍率</span></label><span class="note">1 = 原速；0.1–5，越大提竿圆环指针转得越快，保存后下一次咬钩生效</span></div>'+
-  '<div class="ln"><span class="k">开关</span><label class="chk"><input type="checkbox" id="staminaChk"'+(P.showStamina!==false?' checked':'')+'><span>顶部仪表</span></label><label class="chk"><input type="checkbox" id="soundChk"'+(!P.muted?' checked':'')+'><span>声音</span></label><label class="fld"><span>总鱼获</span><input id="totalNum" type="number" inputmode="numeric" min="0" max="999999999" step="1" value="'+(P.total||0)+'"></label></div>'+
+  '<div class="ln"><span class="k">开关</span><label class="chk"><input type="checkbox" id="energyChk"'+(P.showEnergy!==false?' checked':'')+'><span>显示体力</span></label><label class="chk"><input type="checkbox" id="staminaChk"'+(P.showStamina!==false?' checked':'')+'><span>顶部仪表</span></label><label class="chk"><input type="checkbox" id="soundChk"'+(!P.muted?' checked':'')+'><span>声音</span></label><label class="fld"><span>总鱼获</span><input id="totalNum" type="number" inputmode="numeric" min="0" max="999999999" step="1" value="'+(P.total||0)+'"></label></div>'+
   '<div class="ln"><span class="k">鱼饵库存</span>'+stockRows+'</div>'+
   '<div class="ln"><span class="k">经典散件</span>'+gearRow+'</div>'+
   '<div class="ln"><span class="k">备用配件</span>'+partRows+'<span class="note">勾选 = 拥有；已装到竿上的不占备用</span></div>'+
@@ -7856,6 +7882,7 @@ function bindConsole(){
    if(!/^\d+(\.\d+)?$/.test(qteRaw))throw Error('QTE 转速需为数字');
    next.qteSpeed=Number(qteRaw);
    if(!Number.isFinite(next.qteSpeed)||next.qteSpeed<.1||next.qteSpeed>5)throw Error('QTE 转速需在 0.1–5 之间');
+   next.showEnergy=byId('energyChk').checked;
    next.showStamina=byId('staminaChk').checked;
    next.muted=!byId('soundChk').checked;
    byId('rawDesk').querySelectorAll('[data-stock]').forEach(el=>{

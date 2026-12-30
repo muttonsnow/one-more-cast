@@ -613,14 +613,20 @@ function settings(seed) {
  const on = { pressureHidden: pressure.hidden,
   controlHidden: ctl.hidden, dir: ctl.dataset.dir, mode: pressure.dataset.mode,
   zoneLeft: $('zone').style.left, zoneWidth: $('zone').style.width, pinLeft: $('rodPin').style.left,
-  energyGone: !$('energy'), trackGone: !$('track'), titleGone: !$('energyTitle'),
-  arcGone: !$('tensionArc') && !$('tensionTrack') };
+  energyShown: !$('energyRow').hidden, energyPct: $('energyVal').textContent, energyFill: $('energy').firstElementChild.style.transform,
+  trackGone: !$('track'), arcGone: !$('tensionArc') && !$('tensionTrack') };
  cur().S.tension = 90; battleHUD();
  const danger = { mode: pressure.dataset.mode };
  cur().S.tension = 35;
  cur().P.showStamina = false; sync(); battleHUD();
- // Off hides the top steer rail only; tension now lives on the rod line (canvas).
- const off = { pressureHidden: pressure.hidden, controlHidden: ctl.hidden };
+ // 关掉顶部轨道后轨道隐藏，但体力条（默认显示）留在 #pressure 里。
+ const off = { pressureHidden: pressure.hidden, controlHidden: ctl.hidden, energyHidden: $('energyRow').hidden };
+ cur().P.showEnergy = false; sync(); battleHUD();
+ const bothOff = { pressureHidden: pressure.hidden, controlHidden: ctl.hidden, energyHidden: $('energyRow').hidden };
+ // 只关体力：轨道照常显示，体力条那一行隐藏。
+ cur().P.showStamina = true; cur().P.showEnergy = false; sync(); battleHUD();
+ const energyOff = { pressureHidden: pressure.hidden, controlHidden: ctl.hidden, energyHidden: $('energyRow').hidden };
+ cur().P.showEnergy = true; cur().S.tension = 34;
  // 鱼体力耗尽或提鱼出水时，外层 #pressure 圆角框也一起隐藏，不残留空框在屏幕上。
  cur().P.showStamina = true;
  cur().S.stamina = 0; cur().S.tension = 34; sync(); battleHUD();
@@ -633,7 +639,32 @@ function settings(seed) {
  sync();
  sw().click();
  const afterOn = { checked: sw() && sw().getAttribute('aria-checked'), value: cur().P.showStamina };
- return { hasBtn, opened, initial, afterOff, afterOn, on, danger, off, tired, finished };
+ return { hasBtn, opened, initial, afterOff, afterOn, on, danger, off, bothOff, energyOff, tired, finished };
+}
+
+// 控制台「显示体力」开关：默认勾选；取消保存后体力条隐藏并按存档持久化，再勾选恢复显示。
+function energy(seed) {
+ audio.play=()=>{};
+ State.P=State.blank();
+ enter(0,seed);
+ $('settings').click();
+ const btn=document.querySelector('#panel [data-act="console"]');
+ if(!btn)return {missing:true,page};
+ btn.click();
+ const chk=()=>$('energyChk');
+ const initial={page,present:!!chk(),checked:chk()?chk().checked:null,value:State.P.showEnergy};
+ const fake={phase:'fight',stamina:40,aim:0,aimCenter:0,band:.1,tension:35,rushing:false,distance:5,maxDistance:9,fish:{id:0,kg:.5},heavy:.2,tier:0,load:.3,bendSide:0,surge:0,home:0,swim:'pull',paceAge:0,runLength:1,runWarning:1,follow:0,finished:false,finishTime:0,counterFlash:0,facing:1,pulse:0,age:1,limit:3,stow:null,target:0,feedAge:1,feedForce:0,initial:9,tries:1,q:null};
+ chk().checked=false; $('saveAll').click();
+ let saved=null; try{ saved=JSON.parse(localStorage.getItem('lake-v3')).showEnergy; }catch(e){}
+ const off={value:State.P.showEnergy,saved,checked:chk()?chk().checked:null};
+ Object.assign(State.S,fake); sync(); battleHUD();
+ const hudOff={pressureHidden:$('pressure').hidden,controlHidden:$('control').hidden,energyHidden:$('energyRow').hidden};
+ chk().checked=true; $('saveAll').click();
+ const on={value:State.P.showEnergy,checked:chk()?chk().checked:null};
+ Object.assign(State.S,fake); sync(); battleHUD();
+ const hudOn={pressureHidden:$('pressure').hidden,controlHidden:$('control').hidden,energyHidden:$('energyRow').hidden,pct:$('energyVal').textContent,fill:$('energy').firstElementChild.style.transform,low:$('energyRow').dataset.low};
+ State.S.phase='ready'; sync();
+ return {initial,off,on,hudOff,hudOn};
 }
 
 // Trend cues: Motion.guideTrend predictions and charge water/rod-tip pre-swing.
@@ -1389,5 +1420,5 @@ function version(seed) {
   top:el?Math.round(el.getBoundingClientRect().top):0,aboveCoins:!!el&&panel.indexOf('版本 ')<panel.indexOf('金币')};
 }
 
-module.exports = { controls, play, menus, miss, sites, boot, gauge, resume, qte, bigfish, settings, trend, drag, rig, ripple, tapfull, rod, bamboo, shops, slip, version };
+module.exports = { controls, play, menus, miss, sites, boot, gauge, resume, qte, bigfish, settings, energy, trend, drag, rig, ripple, tapfull, rod, bamboo, shops, slip, version };
 

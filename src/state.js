@@ -7,7 +7,7 @@ const State = (() => {
   carry:{bag:'moss',basket:'reed'}, coins: 100, region: -1, stock: [0, 4, 2, 1, 0, 0, 0], bait: 0,
   bag: { '麦粉': 3, '玉米粉': 2, '虾粉': 1, '秘制香料': 0, '韧线纤维': 0, '润滑油': 0, '鱼骨': 0, '羽毛': 0, '软木': 0 },
   drag: 2, rigs:{rod:profile()}, handKey:"rod", unlocks:{}, rod: "hand", gear: { float: '', hook: '', spool: '', pad: '' }, parts: [],
-  smallReleased:0, basket: [], records: {}, lightestKg: {}, bestCm: {}, total: 0, muted: false, showStamina: true, gridV: 2, qteSpeed: 1
+  smallReleased:0, basket: [], records: {}, lightestKg: {}, bestCm: {}, total: 0, muted: false, showStamina: true, showEnergy: true, gridV: 2, qteSpeed: 1
  });
  const store = { P: blank(), S: {}, E: null, saveOK: true };
  try {

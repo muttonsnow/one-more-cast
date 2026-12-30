@@ -135,16 +135,33 @@ function dragHUD(){
  el.innerHTML=padDisc(color)+'<span class="padPips" aria-hidden="true">'+L.map((k,j)=>'<i class="'+(j<=pos?'on':'')+'"></i>').join('')+'</span>';
  el.setAttribute('aria-label','摩擦片卸力 '+dl.name+' '+dl.cap+'%，点按切到 '+next.name+' '+next.cap+'%');
 }
-// 顶部只保留左右控竿轨道（体力条已隐藏；张力直接画在竿梢到浮漂的鱼线上，见 art.js rod）。
+// 顶部仪表读数：0–100，写进度条缩放与 aria-valuenow；返回取整后的读数。
+function updateMeter(id,v){
+ const el=$(id),p=Math.ceil(clamp(v,0,100));
+ if(el.getAttribute('aria-valuenow')!==String(p)){
+  el.firstElementChild.style.transform='scaleX('+p*.01+')';el.setAttribute('aria-valuenow',p)
+ }
+ return p
+}
+// 顶部显示左右控竿轨道；体力条在轨道上方一行，由控制台「开关 → 显示体力」独立控制（默认显示）。
+// 鱼线张力直接画在竿梢到浮漂的鱼线上，见 art.js rod。
 function battleHUD(){
  const S=State.S,tired=S.stamina===0,band=braceBand(S),held=Math.abs(S.aim-S.aimCenter)<=band,danger=S.tension>=84||S.tension<=15;
- const box=$('control'),pressure=$('pressure'),advice=$('advice'),hudOn=State.P.showStamina!==false;
+ const box=$('control'),pressure=$('pressure'),advice=$('advice'),energyRow=$('energyRow');
+ const hudOn=State.P.showStamina!==false,energyOn=State.P.showEnergy!==false;
  wheel.hidden=!rodNow().reel||S.finished;
  spoolHUD();
- // 关闭「显示顶部仪表」时隐藏顶部控竿轨道（鱼线变色仍在），靠竿尖金色箭头与蓄力前摇判断。
- // 鱼力竭或收鱼出水后整条控竿轨道（含外层 #pressure 圆角框）一起隐藏，不留空框在屏幕上。
- pressure.hidden=!hudOn||tired||!!S.follow||!!S.finished;
- box.hidden=pressure.hidden;
+ // 关闭「显示顶部控竿轨道」时隐藏轨道（鱼线变色仍在），靠竿尖金色箭头与蓄力前摇判断。
+ // 鱼力竭或收鱼出水后整条顶部仪表（含体力条与外层 #pressure 圆角框）一起隐藏，不留空框在屏幕上。
+ const live=!tired&&!S.follow&&!S.finished;
+ pressure.hidden=!(live&&(hudOn||energyOn));
+ box.hidden=!(live&&hudOn);
+ energyRow.hidden=!energyOn;
+ if(energyOn){
+  const p=updateMeter('energy',S.stamina);
+  $('energyVal').textContent=p+'%';
+  energyRow.dataset.low=p<=25?'1':'';
+ }
  box.dataset.dir=held?'ok':S.aim>S.aimCenter?'left':'right';
  const left=Math.max(-1,S.aimCenter-band),right=Math.min(1,S.aimCenter+band);
  $('zone').style.left=(left+1)*50+'%';
