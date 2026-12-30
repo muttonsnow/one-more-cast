@@ -1420,5 +1420,49 @@ function version(seed) {
   top:el?Math.round(el.getBoundingClientRect().top):0,aboveCoins:!!el&&panel.indexOf('版本 ')<panel.indexOf('金币')};
 }
 
-module.exports = { controls, play, menus, miss, sites, boot, gauge, resume, qte, bigfish, settings, energy, trend, drag, rig, ripple, tapfull, rod, bamboo, shops, slip, version };
+// Use a fresh browser profile. Pass false on a device with WebGL disabled.
+function three(expectGL=true){
+ const check=(ok,what)=>{if(!ok)throw Error('Three.js: '+what)};
+ const {P,S}=State;
+ let maxTriangles=0;
+ function frame(label){
+  check(Rig3D.active===expectGL,label);
+  if(expectGL){
+   check(Rig3D.triangles>0&&Rig3D.triangles*3<=32768,label+' geometry');
+   maxTriangles=Math.max(maxTriangles,Rig3D.triangles)
+  }
+ }
+ const rods=[...Object.keys(rodModels),'bamboo'];
+ for(const key of rods){
+  if(key==='bamboo'){P.rod=key;sync()}
+  else{P.rigs[key]=profile();takeHandRod(key)}
+  art.paint(ctx,W,H,R,S,1,State.E);frame(key)
+ }
+ takeHandRod('rod');cast();
+ for(let i=0;i<=16;i++){
+  S.age=S.limit*i/16;
+  art.paint(ctx,W,H,R,S,2+i/24,State.E);frame('cast '+i)
+ }
+ resetState();
+ for(const [region,rain,season] of [[0,0,'春'],[7,1,'夏'],[11,1,'冬']]){
+  art.paint(ctx,W,H,R,S,4,{...State.E,region,rain,season,cloud:rain});
+  frame('weather '+region);check(WaterSurface.available()===expectGL,'lake '+region)
+ }
+ const fish=[1,2,37,57,63,76];
+ for(const n of fish){
+  const id=species.findIndex(f=>f.no===n);
+  check(id>=0,'fish '+n);
+  for(const shape of [0,1,2]){
+   for(const angle of [-.55,0,.55]){
+    drawTrophy(ctx,id,W/2,H/2,W*1.25,3+shape,shape,W,angle>0?1:0,angle);
+    frame('land '+n)
+   }
+   drawPenFish(ctx,id,83,shape,true,shape,1);
+   frame('net '+n)
+  }
+ }
+ return {rods:rods.length,fish:fish.length,maxTriangles,webgl:Rig3D.active}
+}
+
+module.exports = { three, controls, play, menus, miss, sites, boot, gauge, resume, qte, bigfish, settings, energy, trend, drag, rig, ripple, tapfull, rod, bamboo, shops, slip, version };
 

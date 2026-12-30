@@ -510,7 +510,7 @@ function makeScene(H,pixel,env,token,N,card){
   for(let i=0;i<105;i++)rain.push([rand()*W,rand()*H,range(.5,1.6)])
   const tint=m.createLinearGradient(0,0,0,H)
   tint.addColorStop(0,'#4a627dda');tint.addColorStop(.31,'#adc2cf63');tint.addColorStop(.63,'#1933525e')
-  return {img,base,pond,H,W,tint,spark,waves,flip,Z,sunX,sunY,token,rain,winter,spanL,spanR,night:N}
+  return {img,base,pond,H,W,tint,spark,waves,flip,Z,sunX,sunY,token,rain,winter,sea,drift:env.seed%2?1:-1,spanL,spanR,night:N}
 }
 window.drawLake=function(c,w,h,t,e,hit,mid){
   const scale=w/W,H=h/scale,pixel=Math.max(1,Math.min(2.35,(c.canvas.width||w)/W))
@@ -518,7 +518,7 @@ window.drawLake=function(c,w,h,t,e,hit,mid){
   const N=DayNight.night(),nb=Math.round(N*8)/8
   const token=[w,h,pixel,e.seed,e.season,e.kind,e.region,nb].join('/')
   if(!cached||cached.token!==token)cached=makeScene(H,pixel,e,token,nb)
-  const {flip,spark,waves,rain,Z,sunX,sunY,winter,night}=cached
+  const {flip,spark,waves,rain,Z,winter,night}=cached
   const sky=e.cloud||0,r=e.rain||0
   c.save()
   c.scale(scale,scale)
@@ -539,8 +539,30 @@ window.drawLake=function(c,w,h,t,e,hit,mid){
     c.fillRect(x-l*2*glow,y,l*4*glow,1.4)
     if(glow>.94&&l>1.7)c.fillRect(x-.8,y-l*1.45,1.6,l*3.2)
   }
+  if(r>.01&&!winter){
+    c.strokeStyle='#e2f8ff';c.lineWidth=1
+    c.beginPath();c.globalAlpha=r*.48
+    for(let i=0;i<32;i++){
+      let [x,y]=rain[i],v=(y+t*1.42)%1
+      if(v>.72)continue
+      const radius=v*(8+13*y/H),level=Z+H*.047+y*.48
+      if(hit&&Math.abs(x/W-(flip?1-hit.x:hit.x))<.065&&Math.abs(level/H-hit.y)<.049)continue
+      c.moveTo(x+radius,level);c.ellipse(x,level,radius,radius*(.12+.13*y/H),0,0,TAU)
+    }
+    c.stroke()
+  }
+  c.restore()
+  // Water-surface effects (ripples, splashes) are painted in screen space on
+  // top of the water sheet, then the shore overlay covers anything that would
+  // spill onto land, pads or reeds.
+  if(mid){c.save();mid();c.restore()}
+  c.save()
+  c.scale(scale,scale)
+  if(flip){c.translate(W,0);c.scale(-1,1)}
+  WaterSurface.overlay(c,cached)
+  // 雾、雪和雨要同时覆盖天际与水面，水上的雨点仍在岸线后面。
   if(night<.5){
-    c.globalAlpha=.85;c.fillStyle='#234e60'
+    c.globalAlpha=.85*(1-r);c.fillStyle='#234e60'
     for(let i=0;i<4;i++){
       let x=((t*9.2+200+16*i)%610)-60,y=Z*(.413+.052*sin(t*.4+i*.46))+[4,-8,3,10][i]
       let l=4+i*.89,b=-1.4+sin(t*5+i)*2.3
@@ -551,7 +573,7 @@ window.drawLake=function(c,w,h,t,e,hit,mid){
     c.globalAlpha=Math.min(1,sky*.84+r*.24)
     c.fillStyle=cached.tint;c.fillRect(0,0,W,H*.63)
     c.fillStyle='#1933525e';c.fillRect(0,H*.63,W,H*.37)
-    if(night<.5){c.globalAlpha=sky*.55;c.fillStyle='#b8cbdc';c.beginPath();c.arc(sunX,sunY,18,0,TAU);c.fill()}
+    c.globalAlpha=r*(night>.5?.18:.32);c.fillStyle=night>.5?'#152235':'#9ab1bf';c.fillRect(0,0,W,H)
   }
   if(r>.01){
     c.globalAlpha=r*.74;c.beginPath();c.fillStyle='#fff';c.strokeStyle='#e2f8ff';c.lineWidth=1
@@ -567,26 +589,7 @@ window.drawLake=function(c,w,h,t,e,hit,mid){
       }
     }
     c.fill()
-    if(!winter){
-      c.beginPath();c.globalAlpha=r*.48
-      for(let i=0;i<32;i++){
-        let [x,y,u]=rain[i],v=(y+t*1.42)%1
-        if(v>.72) continue
-        const radius=v*(8+13*y/H),level=Z+H*.047+y*.48
-        c.moveTo(x+radius,level);c.ellipse(x,level,radius,radius*(.12+.13*y/H),0,0,TAU)
-      }
-      c.stroke()
-    }
   }
-  c.restore()
-  // Water-surface effects (ripples, splashes) are painted in screen space on
-  // top of the water sheet, then the shore overlay covers anything that would
-  // spill onto land, pads or reeds.
-  if(mid){c.save();mid();c.restore()}
-  c.save()
-  c.scale(scale,scale)
-  if(flip){c.translate(W,0);c.scale(-1,1)}
-  WaterSurface.overlay(c,cached)
   c.restore()
 }
 window.drawLake.postcard=function(canvas,env){

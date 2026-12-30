@@ -3,17 +3,32 @@
 // On software-only browsers draw the same map in moving bands instead.
 const WaterSurface=(()=>{
  const vertex=`
- attribute vec2 pos;
- varying vec2 uv;
+ precision highp float;
+ attribute vec3 position;
+ uniform float time,wind,sea,drift;
+ varying vec2 uv,tilt;
+ varying float crest;
  void main(){
-   uv=vec2(.5+.5*pos.x,.5-.5*pos.y);
-   gl_Position=vec4(pos,0.,1.);
+   // Uneven world spacing keeps the same number of vertices per screen row.
+   uv=vec2(.5+.5*position.x,.5-.5*position.y);
+   float invZ=.17+uv.y*.82;
+   vec2 p=vec2(uv.x-.5,1.25)/invZ;
+   vec2 d1=vec2(.65*drift,1.),d2=vec2(-1.,.74*drift);
+   vec2 phase=vec2(dot(p,d1)*7.2-time*1.84,dot(p,d2)*13.4+time*2.45);
+   float gain=(.008+.011*sea+.011*wind)*smoothstep(.04,.29,uv.y);
+   vec2 wave=sin(phase)*vec2(1.,.42);
+   crest=wave.x+wave.y;
+   tilt=gain*(7.2*d1*cos(phase.x)+5.63*d2*cos(phase.y));
+   // Project height into screen space, pinning the far shore and lower edge.
+   float height=crest*gain*(1.-smoothstep(.86,1.,uv.y));
+   gl_Position=vec4(p.x*2.,position.y/invZ+height*2.,0.,1./invZ);
  }`;
  const fragment=`
  precision highp float;
- varying vec2 uv;
+ varying vec2 uv,tilt;
+ varying float crest;
  uniform sampler2D lake,slopes;
- uniform float time,aspect,sun,cloud,wind,wakeSize,night;
+ uniform float time,aspect,sun,cloud,wind,wakeSize,night,sea;
  uniform vec4 wake;
  void main(){
    // Intersect the view ray with the lake. A unit of water projects to a
@@ -27,13 +42,15 @@ const WaterSurface=(()=>{
    vec2 coarse=texture2D(slopes,p*vec2(.28,.39)+flow).rg-.5;
    vec2 fine=texture2D(slopes,p*vec2(.56,.88)-flow.yx+coarse*.018).rg-.5;
    vec2 facet=texture2D(slopes,p*vec2(.52,.92)+flow+fine*.012).ba-.5;
-   vec2 slope=(coarse*.51+fine*.49+facet*.36)*vec2(.57,.49)*(1.+.42*wind);
+   vec2 slope=(coarse*.51+fine*.49+facet*.36)*vec2(.49,.42)*(1.+.32*wind+.14*sea)+tilt*.27;
    // Widen a wave towards the camera. Each event starts at the real point
    // of contact, including the mirrored half of the seeded landscapes.
    // wakeSize is the float's perspective scale: nearer ripples are larger and
    // farther ones shrink, while the edge fade keeps the wake on the lake.
    vec2 d=vec2(uv.x-wake.x,(v-wake.y)*aspect/(.15+.35*wake.y));
    float radius=length(d);
+   float calm=mix(.24,1.,smoothstep(.018,.132,radius));
+   slope*=mix(.66,1.,calm);
    float edge=min(wake.x,1.-wake.x);
    float reach=min(.29*wakeSize,edge-.012);
    float pulse=0.;
@@ -62,7 +79,9 @@ const WaterSurface=(()=>{
    float glint=pow(h,2900.);
    float beam=1.-smoothstep(.012,.18+v*.23,abs(uv.x-sun+.13*slope.x));
    float light=(1.-cloud*.90)*(1.-smoothstep(.28,.78,v));
-   float calm=mix(.22,1.,smoothstep(.02,.14,radius));
+   float cap=smoothstep(.88,1.45,crest)*smoothstep(.03,.23,shade);
+   color+=vec3(.12,.23,.25)*cap*(sea+.48*wind)*calm*(1.-.68*night);
+   color=mix(color,vec3(.62,.76,.82)*(1.-.69*night),cloud*.14*(1.-smoothstep(.04,.53,v)));
    // 夜里水面的反光变成清亮月色，月光光路保留高光不被压暗
    vec3 gleam=mix(vec3(1.,.83,.52),vec3(.80,.90,1.),night)*(1.-.12*night);
    color+=gleam*light*beam*(.045+gloss*.135+glint*.68)*calm;
@@ -97,68 +116,61 @@ const WaterSurface=(()=>{
 
  let surface;
  function init(){
+  if(typeof THREE==='undefined')return null;
   const canvas=document.createElement('canvas');
-  const gl=canvas.getContext('webgl',{alpha:false,antialias:false,depth:false,stencil:false,
-   preserveDrawingBuffer:true,powerPreference:'low-power',failIfMajorPerformanceCaveat:true});
+  const options={alpha:false,antialias:false,depth:false,stencil:false,
+   preserveDrawingBuffer:true,powerPreference:'low-power',failIfMajorPerformanceCaveat:true};
+  const gl=canvas.getContext('webgl2',options)||canvas.getContext('webgl',options);
   if(!gl)return null;
-  canvas.addEventListener('webglcontextlost',e=>e.preventDefault());
-  canvas.addEventListener('webglcontextrestored',()=>{surface=undefined});
-  const program=gl.createProgram();
-  for(const [type,src] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
-   const sh=gl.createShader(type);
-   gl.shaderSource(sh,src);gl.compileShader(sh);
-   gl.attachShader(program,sh);gl.deleteShader(sh);
-  }
-  gl.linkProgram(program);
-  if(!gl.getProgramParameter(program,gl.LINK_STATUS)){
-   console.warn('Water shader unavailable',gl.getProgramInfoLog(program));
-   gl.deleteProgram(program);return null;
-  }
-  gl.useProgram(program);
-  const loc=n=>gl.getUniformLocation(program,n);
-  const u={};
-  for(const key of ['time','aspect','sun','wind','cloud','wake','wakeSize','night'])u[key]=loc(key);
-  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
-  const a=gl.getAttribLocation(program,'pos');
-  gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
-  function texture(name,unit,wrap){
-   gl.activeTexture(gl.TEXTURE0+unit);
-   gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
-   for(const p of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,p,wrap);
-   for(const p of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,p,gl.LINEAR);
-   gl.uniform1i(loc(name),unit);
-  }
-  texture('slopes',1,gl.REPEAT);
-  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,128,128,0,gl.RGBA,gl.UNSIGNED_BYTE,slopeMap());
-  texture('lake',0,gl.CLAMP_TO_EDGE);
+  const renderer=new THREE.WebGLRenderer({...options,canvas,context:gl});
+  const slopes=new THREE.DataTexture(slopeMap(),128,128);
+  slopes.wrapS=slopes.wrapT=THREE.RepeatWrapping;
+  slopes.minFilter=slopes.magFilter=THREE.LinearFilter;
+  slopes.needsUpdate=true;
+  const lake=new THREE.Texture();
+  lake.flipY=false;lake.generateMipmaps=false;
+  lake.minFilter=lake.magFilter=THREE.LinearFilter;
+  const u={lake:{value:lake},slopes:{value:slopes},wake:{value:new THREE.Vector4()}};
+  for(const key of ['time','aspect','sun','wind','cloud','wakeSize','night','sea','drift'])u[key]={value:0};
+  const material=new THREE.RawShaderMaterial({
+   vertexShader:vertex,fragmentShader:fragment,uniforms:u,depthTest:false,depthWrite:false,side:THREE.DoubleSide
+  });
+  const lean=navigator.deviceMemory<=4;
+  const geometry=new THREE.PlaneGeometry(2,2,lean?28:48,lean?40:68);
+  const plane=new THREE.Mesh(geometry,material),scene=new THREE.Scene(),camera=new THREE.Camera();
+  plane.frustumCulled=false;scene.add(plane);
   let previous,stamp=-1,lastPower=-1;
+  canvas.addEventListener('webglcontextrestored',()=>{
+   previous=null;stamp=-1;slopes.needsUpdate=true
+  });
+  renderer.debug.onShaderError=()=>{throw Error('湖面着色器不可用')};
   return (map,t,sky,rain,hit)=>{
    if(gl.isContextLost())return null;
    const {pond,sunX}=map;
    if(previous!==pond){
-    // Only the lake, at most 290k pixels even on high-DPI phones.
     const ratio=pond.height/pond.width;
-    canvas.width=Math.min(512,Math.floor(Math.sqrt(290000/ratio)));
-    canvas.height=Math.round(canvas.width*ratio);
-    gl.viewport(0,0,canvas.width,canvas.height);
-    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,pond);
-    gl.uniform1f(u.aspect,ratio);gl.uniform1f(u.sun,sunX/pond.width);
-    if(gl.getError()!==gl.NO_ERROR){surface=null;return null}
-    previous=pond;stamp=-1;
+    const w=Math.min(512,Math.floor(Math.sqrt((lean?192000:290000)/ratio)));
+    renderer.setSize(w,Math.round(w*ratio),false);
+    lake.image=pond;lake.needsUpdate=true;
+    u.aspect.value=ratio;u.sun.value=sunX/pond.width;
+    u.sea.value=map.sea?1:0;u.drift.value=map.drift;
+    previous=pond;stamp=-1
    }
-   const frame=Math.floor(t*30);
-   const power=hit?.power||0;
+   const frame=Math.floor(t*30),power=hit?.power||0;
    if(stamp!==frame||Math.abs(power-lastPower)>.1){
     lastPower=power;
-    gl.uniform1f(u.time,frame/30);gl.uniform1f(u.cloud,sky);
-    gl.uniform1f(u.wind,rain);gl.uniform1f(u.night,map.night||0);
-    gl.uniform1f(u.wakeSize,hit?hit.depth||1:1);
-    if(hit)gl.uniform4f(u.wake,map.flip?1-hit.x:hit.x,(hit.y*map.H-map.Z)/pond.height,hit.power,hit.phase);
-    else gl.uniform4f(u.wake,-1,0,0,0);
-    gl.drawArrays(gl.TRIANGLES,0,3);stamp=frame;
+    u.time.value=frame/30;u.cloud.value=sky;
+    u.wind.value=.22*sky+rain*(map.winter?.36:.78);u.night.value=map.night||0;
+    u.wakeSize.value=hit?.depth||1;
+    if(hit)u.wake.value.set(map.flip?1-hit.x:hit.x,(hit.y*map.H-map.Z)/pond.height,hit.power,hit.phase);
+    else u.wake.value.set(-1,0,0,0);
+    try{renderer.render(scene,camera)}catch(err){
+     lake.dispose();slopes.dispose();material.dispose();geometry.dispose();renderer.dispose();
+     throw err
+    }
+    stamp=frame
    }
-   return canvas;
+   return canvas
   }
  }
  function available(){
