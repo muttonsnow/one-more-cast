@@ -1219,7 +1219,7 @@ button.choice.perk{clip-path:var(--cut);background:linear-gradient(100deg,#29605
 </main>
 <script>// version
 // 当前版本：语义版本号在这里手改；构建标识（源码短哈希）与构建日期由 build.cjs 构建时写入。
-const APP_VERSION = { no: '1.0.0', build: '240dbd5', date: '2026-12-30' };
+const APP_VERSION = { no: '1.0.0', build: '9dd9dfd', date: '2026-12-30' };
 // 控制台顶部显示的一行版本信息
 function versionText() {
   return '版本 ' + APP_VERSION.no + ' · 构建 ' + APP_VERSION.build + ' · ' + APP_VERSION.date;
@@ -1703,31 +1703,31 @@ function rodChoices(key){
 }
 // 钩眼为原点。钩柄、钩底、尖刃共用同一套路径，缩放到图标、竿上及鱼竿缩略图。
 const hookForms={
- standard:{eyeX:47,bait:[-25,34],
+ standard:{pin:[30,22],eyeX:47,bait:[-25,34],
   bend:'M0 4V33C0 55-30 55-30 33V25',
   tip:'M-33 30L-30 14L-25 26L-29 24L-28 30Z'},
- midge:{eyeX:46,bait:[-27,35],
+ midge:{pin:[33,22],eyeX:46,bait:[-27,35],
   bend:'M0 4L-10 13L-5 23C5 50-33 54-36 34L-35 23',
   tip:'M-37 28L-36 21L-26 14L-30 26L-34 23L-33 28Z'},
- crescent:{eyeX:41,bait:[-21,39],
+ crescent:{pin:[30,17],eyeX:41,bait:[-21,39],
   bend:'M0 4C31 39-9 67-30 34Q-34 27-31 20',
   tip:'M-35 27Q-36 16-24 8L-27 23L-30 20L-30 28Z'},
- twin:{eyeX:32,bait:[-18,36],
+ twin:{pin:[23,18],eyeX:32,bait:[-18,36],
   bend:'M0 4V38M0 24C0 59-32 55-24 24M0 24C0 59 32 55 24 24',
   tip:'M-28 29L-23 11L-15 27L-22 22L-21 30ZM28 29L23 11L15 27L22 22L21 30Z'},
- fang:{eyeX:51,bait:[-34,31],
+ fang:{pin:[37,17],eyeX:51,bait:[-34,31],
   bend:'M0 4L-2 20L-12 38Q-28 54-39 35L-39 19',
   tip:'M-43 25L-42 15L-25 6L-29 23L-35 19L-36 27Z'},
- needle:{eyeX:40,bait:[-16,40],
+ needle:{pin:[18,22],eyeX:40,bait:[-16,40],
   bend:'M0 6V39C0 54-19 54-19 39L-18 26',
   tip:'M-20 31L-17 13L-16 31Z',eye:'M-3 3V-2A3 4 0 0 1 3-2V3A3 4 0 0 1-3 3Z'},
- barbed:{eyeX:49,bait:[-32,35],
+ barbed:{pin:[37,15],eyeX:49,bait:[-32,35],
   bend:'M0 4L5 13L-3 20V34Q-4 48-20 48Q-34 48-35 32L-37 20',
   tip:'M-39 31L-42 6L-26 21L-34 19L-24 33L-33 29L-32 36Z'},
- circle:{eyeX:49,bait:[-31,39],
+ circle:{pin:[35,22],eyeX:49,bait:[-31,39],
   bend:'M0 4Q6 14 4 30C2 57-38 54-38 30Q-38 15-24 19',
   tip:'M-30 15L-22 16L-13 26L-28 24L-24 21L-30 21Z'},
- rebar:{eyeX:51,bait:[-33,36],
+ rebar:{pin:[40,14],eyeX:51,bait:[-33,36],
   bend:'M0 4V34L-10 45H-31L-40 36V20',
   tip:'M-45 27L-41 4L-27 24L-36 20L-35 27Z',
   ribs:'M-5 13L5 9M-5 21L5 17M-5 29L5 25M-5 37L5 33M-12 41L-8 48M-20 40L-16 50M-28 40L-24 50M-45 34L-35 30'}
@@ -1787,50 +1787,18 @@ function gearIcon(slot,i){
  }
  return svg.replaceAll('#e7b869',tint).replaceAll('#b3cacc',tint).replaceAll('#bdd2d5',tint).replaceAll('#526e7f',i===3?'#462f42':i===2?'#226664':'#526e7f')
 }
-// 导环金属色与柄前绕线，依次是线宽、斜度和各道绕线的位置。
-const poleTrim={
- rod:['#ffd892',1.25,0,[0,3]],
- reed:['#fff0bf',1,0,[0,2,6]],
- stream:['#ffac73',1.6,.38,[-1,3,7]],
- mist:['#bcf1ff',1,0,[-3,3]],
- rapids:['#ffad64',2,-.4,[-2,3]],
- abyss:['#ffcd76',1.4,0,[-4,-1,2,5]],
- leviathan:['#ffb349',2.2,0,[0]]
-};
-// 竿身的四道棱、握把和轮座的五色切面，均与湖面上的实物共用。
+// 收竿长度、竿根半径、握把材质和导环。位置按从根到梢的比例表示。
 const poleLooks={
- rod:{width:1,shaft:['#0b212d','#174950','#5bb1a6','#90cdc0'],handle:['#5a321e','#c47d3c','#ffd28a','#dd9851','#9b562f'],seat:['#101d2a','#1e4952','#3d807b','#1b5051','#0e303c'],wrap:poleTrim.rod[0]},
- mist:{width:0.94,shaft:['#12293f','#466c96','#77afe1','#d2edff'],handle:['#52677e','#98adbf','#f3f3ec','#bccad4','#657d93'],seat:['#12293f','#446787','#c1e0ea','#6899bd','#213755'],wrap:poleTrim.mist[0]},
- abyss:{width:1.22,shaft:['#191325','#382444','#70537e','#dead65'],handle:['#0d0d18','#231f30','#53425b','#30263d','#160e25'],seat:['#13101d','#46304b','#b48c52','#48334f','#24162e'],wrap:poleTrim.abyss[0]},
- stream:{width:1,shaft:['#331f1a','#a44432','#ed6743','#ffc489'],handle:['#111f2b','#354957','#728794','#435563','#253240'],seat:['#3d201f','#843825','#e09757','#b44c2c','#491f13'],wrap:poleTrim.stream[0]},
- reed:{width:.86,shaft:['#193f32','#54844a','#9cc15f','#fff1aa'],handle:['#624d2e','#bda16e','#fff4cc','#e4cf9d','#998156'],seat:['#12342b','#286143','#bde192','#70a858','#1a4934'],wrap:'#f6e2ae'},
- rapids:{width:1.06,shaft:['#161b3c','#304496','#497ce2','#b4caff'],handle:['#16152d','#302d54','#736996','#483d6f','#241f44'],seat:['#331e23','#a1492b','#ffcb86','#eb783b','#75321e'],wrap:'#f48640'},
- leviathan:{rebar:true,width:1.5,shaft:['#13212b','#37424c','#89959f','#e5ecea'],handle:['#121b22','#272f36','#6e7d83','#37424d','#1a2632'],seat:['#241d1c','#a34b1e','#ffdc81','#f59d38','#75371e'],wrap:'#ffad3b'}
+ rod:{length:167,r:5.7,handle:'cork',wrap:'#e4b66f',shaft:['#0b212d','#16434a','#387875','#9adaae','#327071','#16343d'],seat:['#0d2429','#143f45','#368583','#76aaa0','#275c5c','#142935'],eyes:[.255,.585,.835,1]},
+ reed:{length:151,r:4.42,handle:'reed',wrap:'#eadcb1',shaft:['#132e29','#506c36','#91ad57','#fff3af','#7e9949','#35533c'],seat:['#1a342b','#385a34','#799d54','#d4d587','#476f42','#243f36'],eyes:[.32,.71,1]},
+ stream:{length:166,r:5.2,handle:'shell',wrap:'#ffc08b',shaft:['#381b1e','#8e3324','#d95e3f','#ffbe87','#b64a30','#632627'],seat:['#2b1c25','#90311d','#cf502c','#ff9968','#a84028','#4b2429'],eyes:[.29,.63,.835,1]},
+ mist:{length:183,r:5.26,handle:'pearl',wrap:'#c9edff',shaft:['#0d2433','#31517d','#84abdc','#d8f5ff','#507fba','#273854'],seat:['#102e48','#345776','#699dc1','#d0eeff','#6188a9','#2b4e6b'],eyes:[.235,.52,.74,.89,1]},
+ rapids:{length:174,r:5.85,handle:'braid',wrap:'#f18a42',shaft:['#101c38','#21397a','#4f84dc','#96d6ff','#385eb8','#192e69'],seat:['#111e36','#1c396f','#3e6196','#8da1bc','#283978','#182645'],eyes:[.22,.48,.715,.88,1]},
+ abyss:{length:184,r:6.35,handle:'leather',wrap:'#edbf6a',shaft:['#120f1c','#33213d','#72517e','#bd9da7','#523456','#231e34'],seat:['#100e1d','#33213e','#6c4774','#b0828a','#513555','#231b2c'],eyes:[.235,.56,.796,1]},
+ leviathan:{length:176,r:6.65,handle:'steel',wrap:'#df8535',shaft:['#101e29','#233e4e','#708590','#aabec2','#3f5661','#182b36'],seat:['#091923','#132e38','#294650','#45616b','#253e49','#0d2532'],eyes:[.23,.575,.824,1]},
+ bamboo:{length:188,r:5.7,handle:'bamboo',wrap:'#ba492d',shaft:['#23332a','#556133','#a6aa4b','#eddb86','#889244','#455b35'],eyes:[]}
 };
-function rodIcon(k){
- const [tone,weight,slant,turns]=poleTrim[k]||poleTrim.rod;
- const look=poleLooks[k]||poleLooks.rod;
- const {shaft,handle,seat,wrap,width}=look;
-  return `<svg viewBox="0 0 64 64" aria-hidden="true">
-   <g transform="rotate(-42 32 32)">
-    <g transform="translate(0 31) scale(1 ${width})">
-     <path d="M13-5L66-2V2L13 5Z" fill="${shaft[0]}"/>
-     <path d="M13-4L66-1.5V1L13 3Z" fill="${shaft[1]}"/>
-     <path d="M13-3L66-1.5V0L13 0Z" fill="${shaft[2]}"/>
-     <path d="M13-3L66-1.5" stroke="${shaft[3]}"/>
-     ${look.rebar?'<path d="M32-4L35 3M38-4L41 3M44-3L47 3M50-3L53 3M56-3L59 2M62-2L64 2" stroke="#151e2a" stroke-width="3"/><path d="M30-4L33 3M36-4L39 3M42-3L45 3M48-3L51 3M54-3L57 2M60-2L62 2" stroke="#d6dfde" stroke-width="1.5"/>':''}
-     <path d="M41-4V4M55-3V3" stroke="${wrap}" stroke-width="3"/>
-     <path d="${turns.map(y=>'M'+(29+y*.74-slant*4)+' -4l'+slant*8+' 8').join('')}" stroke="${tone}" stroke-width="${weight}"/>
-    </g>
-    <path d="M40 34L42 40H45L44 34M54 33L56 37H58L57 33" stroke="${tone}" fill="none" stroke-width="1.7"/>
-    <path d="M-4 25H11V37H-4Z" fill="${handle[3]}" stroke="${handle[0]}" stroke-width="2"/>
-    <path d="M-3 27H11" stroke="${handle[2]}" stroke-width="2"/>
-    <path d="M-1 36L2 26M4 36L7 26" stroke="${handle[1]}" stroke-width="2"/>
-    <path d="M11 25H20V37H11Z" fill="${seat[3]}"/>
-    <path d="M9 24V38M19 25V37" stroke="${wrap}" stroke-width="3"/>
-   </g>
-  </svg>`
-}
+function rodIcon(k){return art.shopRod(k)}
 
 ;
 // icons
@@ -4967,17 +4935,10 @@ function rings(x,y,w,h,t,strength=1,z=w/396,depth=1){
   ripple(x,y,rx,ry,.86*(1-k)*Math.min(1,k*12),z,i*2.7+.65*Math.sin(t*1.45+i))
  }
 }
-// 子线从漂脚连到钩眼。外沿压暗，银色内刃在浅色水面上也有轮廓。
-// 钩位配件改变钩门大小（scale）与钩条/线径（wire）。
-function leader(bare=false,gear=gearNow()){
- const hook=bare?parts.hook0:gear.hook;
- const {form,paths}=hookDrawing(hook);
- const hw=hook.look.wire/1.5,scale=hook.look.scale*.365;
- c.save();
- if(!bare)line('#d5eee6de',1+(hw-1)*.6,0,11,0,61);
- line('#163843',2.5+(hw-1)*.8,0,57,0,61);
- line('#eab66b',2.6+(hw-1)*.8,0,58,0,59);
- c.translate(0,62);c.scale(scale,scale);
+// 鱼钩形状与实际装备一致。钩尖位置用于收线时对准扣环。
+function hookEnd(gear,scale){
+ const hook=gear.hook,{form,paths}=hookDrawing(hook);
+ c.save();c.scale(scale,scale);
  c.lineJoin=c.lineCap='round';
  for(const layer of paths){
   const shape=layer.path??=new Path2D(layer.d);
@@ -4985,7 +4946,7 @@ function leader(bare=false,gear=gearNow()){
    c.strokeStyle=layer.color;c.lineWidth=layer.width;c.stroke(shape)
   }else{c.fillStyle=layer.color;c.fill(shape)}
  }
- if(!bare&&State.P.bait>=4){
+ if(gear.reel&&State.P.bait>=4){
   const [x,y]=form.bait;
   c.translate(x,y);c.scale(2.45,2.45);
   poly(State.P.bait===6?'#631435':'#a86431',-4,1,-2,-4,3,-5,6,-1,3,3,-2,4);
@@ -4996,7 +4957,7 @@ function leader(bare=false,gear=gearNow()){
 }
 // 漂身和竿身共用墨绿、黄铜和象牙白。入水前后保持同样大小。
 // 漂座配件决定漂尾长度 tip 与颈环配色/粗细（c1/c2/tailW）。
-function floatBody(afloat,tip,F=gearNow().float.look){
+function floatBody(tip,F){
  const cap=9.6,tw=F.tailW||2.3;
  const neck=cap-tip;
  if(F.slim||F.round||F.glow){
@@ -5042,31 +5003,28 @@ function floatBody(afloat,tip,F=gearNow().float.look){
  line('#efb954',1.25,-1.4,11.2,1.4,11.2);
  c.restore()
 }
-function bobber(x,y,surface,z,t,afloat,tilt,tip){
+function bobber(x,y,surface,z,t,tilt,tip){
  const F=gearNow().float.look;
  c.save();c.translate(x,surface);c.scale(z,z);
  const dip=(y-surface)/z;
- if(afloat){
-  c.save();c.globalAlpha=clamp(1-dip/tip)*clamp((dip+24)/12);
-  oval(0,1,13,2.8,'#103d5169');
-  for(let i=0;i<7;i++){
-   const x=Math.sin(t*3.1+i*1.76)*(1+i*.36),y=4+i*3.3;
-   const r=i<3?6-i:1.6+Math.sin(t*4+i)*.9;
-   poly(i<2?'#fffae090':i===3?'#573e3260':F.c1+'99',x-r,y,x+r,y-.6,x+r*.45,y+1.25,x-r*.5,y+1.55)
-  }
-  c.restore();
-  // 出水的漂身与湖面分离，倒影留在接触点，子线从漂脚延续到水面。
-  const top=Math.min(-70,dip-tip-4);
-  c.beginPath();c.rect(-28,top,56,2-top);c.clip();
-  if(dip < -12)line('#e6fbebbf',1.2,-12*Math.sin(tilt),dip+12*Math.cos(tilt),0,0)
+ c.save();c.globalAlpha=clamp(1-dip/tip)*clamp((dip+24)/12);
+ oval(0,1,13,2.8,'#103d5169');
+ for(let i=0;i<7;i++){
+  const x=Math.sin(t*3.1+i*1.76)*(1+i*.36),y=4+i*3.3;
+  const r=i<3?6-i:1.6+Math.sin(t*4+i)*.9;
+  poly(i<2?'#fffae090':i===3?'#573e3260':F.c1+'99',x-r,y,x+r,y-.6,x+r*.45,y+1.25,x-r*.5,y+1.55)
  }
- c.save();c.translate(0,dip);c.rotate(tilt);
- if(!afloat)leader();
- // 粗尾夜光漂：漂身周围一圈随水波轻轻呼吸的荧光晕。
- if(afloat&&F.glow){c.save();c.globalAlpha=.5+.22*Math.sin(t*3.4);oval(0,-tip*.62,11.5,12.5,F.c1+'38');oval(0,-tip*.62,5.5,6.5,F.c1+'4d');c.restore()}
- floatBody(afloat,tip);
  c.restore();
- if(afloat&&dip<tip&&dip>-13){oval(0,1,10-dip*.25,.95,'#effff0cf');oval(-13,.4,2,.6,'#fffada')}
+ // 出水的漂身与湖面分离，倒影留在接触点，子线从漂脚延续到水面。
+ const top=Math.min(-70,dip-tip-4);
+ c.beginPath();c.rect(-28,top,56,2-top);c.clip();
+ if(dip < -12)line('#e6fbebbf',1.2,-12*Math.sin(tilt),dip+12*Math.cos(tilt),0,0)
+ c.save();c.translate(0,dip);c.rotate(tilt);
+ // 粗尾夜光漂：漂身周围一圈随水波轻轻呼吸的荧光晕。
+ if(F.glow){c.save();c.globalAlpha=.5+.22*Math.sin(t*3.4);oval(0,-tip*.62,11.5,12.5,F.c1+'38');oval(0,-tip*.62,5.5,6.5,F.c1+'4d');c.restore()}
+ floatBody(tip,F);
+ c.restore();
+ if(dip<tip&&dip>-13){oval(0,1,10-dip*.25,.95,'#effff0cf');oval(-13,.4,2,.6,'#fffada')}
  c.restore()
 }
 // Hand in the handle's local frame. Draw palm behind the cork, then
@@ -5112,33 +5070,163 @@ function grip(front,angle,tight){
  line('#fff1cf',1.2,-2,-7,1,-10,6,-10);
  line('#bc6845',1,6,17,11,15,14,12);c.restore()
 }
-// Build the blank as continuous tapered facets along a quadratic spine.
-// 背包用同一根竿的静止姿态，配件取自该竿自己的存档。
-function storedRod(canvas,key,vertical){
- const mask=rodMask(key),gear=fittedGear(handGear(rodGear(key)),key);
- const prev=c;
- canvas.width=vertical?150:450;canvas.height=vertical?450:150;
- try{
-  c=canvas.getContext('2d');
-  c.scale(3,3);c.lineCap=c.lineJoin='round';
-  const x=vertical?29:39,y=vertical?110:21,angle=vertical?-Math.PI/2:-.136,len=104;
-  c.save();c.translate(x,y);
-  if(!vertical){c.rotate(angle);c.transform(0,-1,-1,0,0,0)}
-  drawPole(0,0,.355,0,-len,0,0,{bx:0,by:0,cx:0,cy:-len*.5,end:96},{},0,mask,gear);
-  c.restore();
-  const fl=gear.float.look,tip=fl.tip;
-  c.translate(x+len*Math.cos(angle),y+len*Math.sin(angle));
-  const sy=Math.min(.335,39/(tip+62+18*gear.hook.look.scale));
-  const offset=vertical?14:0,drop=vertical?16:3;
-  c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(offset,1,offset,drop+1);
-  c.lineWidth=.92;c.strokeStyle=mask&8?gear.line.color:'#fffde7';c.stroke();
-  c.translate(offset,drop+tip*sy);c.scale(.5,sy);
-  floatBody(false,tip,fl);leader(false,gear)
- }finally{c=prev}
+const ink='#081d29',iron=['#101e29','#233e4e','#708590','#aabec2','#3f5661','#182b36'];
+const black=['#091923','#132e38','#294650','#45616b','#253e49','#0d2532'];
+const steel=['#164054','#6d929a','#b9d4cf','#fff8dd','#a9c1bb','#365866'];
+const copper=['#48271d','#ad5926','#ffac4b','#ffdf90','#cc6928','#78351c'];
+function tube(a,b,r,q,p){
+ const u=[-1,-.82,-.57,-.34,-.18,.52,1];
+ poly(p[0],-r-.45,a,r+.45,a,q+.45,b,-q-.45,b);
+ for(let j=1;j<6;j++)poly(p[j],u[j]*r-.23,a,u[j+1]*r,a,u[j+1]*q,b,u[j]*q-.23,b)
 }
-function drawPole(w,h,z,tx,ty,load,side,pose,s,hand,mask=rodNow().reel?currentMask():null,gear=gearNow()){
- const fight=s.phase==='fight',tight=clamp(load+.18*Math.abs(s.power||0)),bamboo=mask==null,stream=mask&1,mist=gear.key==='mist',abyss=gear.key==='abyss';
- const look=poleLooks[gear.key]||poleLooks.rod,width=bamboo?1:look.width;
+function band(y,r,thick,mat=steel){
+ tube(y-.65,y+thick+.7,r+.5,r+.5,black);
+ tube(y,y+thick,r,r,mat)
+}
+
+const cork=['#493220','#966239','#d59758','#ffda92','#bf8250','#6f412e'];
+const straw=['#5c4b31','#a58954','#e3ce8a','#fff1cd','#ceb57c','#86704d'];
+const pearl=['#526778','#91acb8','#ccdad7','#fff7e6','#bdcfd0','#78949f'];
+function reelFrame(gear,spin){
+ const style=gear.reel.drag;
+ const size=style===22?1.09:style===18?1.06:style<10?.90:1;
+ const off=style===22?-39:style<10?-33:-36;
+ return {size,off,gripX:off+size*(-40+11*Math.sin(spin)),gripY:12+size*(17-14*Math.sin(spin*.5)**2)}
+}
+// 卷线轮的导线口、摇臂和左手统一使用轮座局部坐标。
+function spinner(gear,frame,spin,skin){
+ const {size,off,gripX,gripY}=frame;
+ const rim=gear.cup?.color||gear.reel.color,thread=gear.line.color||gear.spool.look.line;
+ const cup=gear.cup?.cap>10?1.11:gear.cup?.cap<0?.90:1;
+ c.save();c.translate(off,12);c.scale(size,size);c.rotate(-.08);
+ poly(ink,32,12,31,26,10,39,-5,35,-14,17,1,13,15,20,19,22);
+ poly('#506771',30,15,29,21,15,31,1,25,16,25);
+ line('#b9ccc7',1.3,30,15,17,24,12,22);
+ poly('#162935',-10,10,13,9,15,29,9,39,-4,38,-14,29);
+ poly('#38505e',-11,16,12,21,10,32,4,35,-5,34,-10,29);
+ poly('#779196',7,36,12,29,13,19,15,29,9,37);
+ c.save();c.scale(cup,1);tube(-18,-15,5,9,iron);tube(-15,-10,10,12,black);
+ tube(-10,10,13,13,black);tube(-9,4,11.4,12,['#132836','#6b867e','#a7c6ae','#fff1b9','#cdd29b','#667f75']);
+ for(let i=-8;i<=3;i+=2)line(thread,1.25,-11,i,11,i+.9);
+ band(-13,14.6,2.2,copper);band(-10.1,14,1.1,steel);
+ band(3,14.8,2.7,copper);line(rim,1.5,-13,-12,13,-12);line(rim,1.8,-13,4,13,4);
+ tube(6,13,15,12,skin.seat);
+ for(let i=-2;i<3;i++)oval(i*5,9,1.25,1.65,ink);
+ band(12.6,12,1.6,steel);c.restore();
+ for(const [tint,d] of [[ink,3.8],['#d4e2d5',1.65]]){
+  c.beginPath();c.moveTo(-13,14);
+  c.bezierCurveTo(-26,4,-27,-20,-3,-21);
+  c.bezierCurveTo(15,-21,23,-12,15,5);c.strokeStyle=tint;c.lineWidth=d;c.stroke()
+ }
+ poly('#13232e',-16,-1,-11,2,-8,15,-12,23,-17,17);
+ line('#6d9298',2.3,-16,0,-13,12,-8,19);oval(-16,0,3.3,3.1,'#c07736',ink,1);
+ oval(14,5,3.3,5.6,iron[2],ink,1);
+ oval(-4,25,10,9,ink,'#98b4b3',1);
+ oval(-4,25,7.6,6.9,gear.pad.look.color,gear.reel.color,1.8);
+ const x=(gripX-off)/size,y=(gripY-12)/size;
+ const xx=x*Math.cos(.08)-y*Math.sin(.08),yy=y*Math.cos(.08)+x*Math.sin(.08);
+ line(ink,6.9,-5,25,-18,26,xx+7,yy,xx,yy);
+ line('#516a74',4.2,-5,25,-18,26,xx+7,yy,xx,yy);
+ line('#d4dfd8',1.2,-5,23,-18,24,xx+7,yy-2,xx,yy-2);
+ oval(-4,25,4.1,4.1,iron[1],steel[2],1.1);
+ oval(-4,25,1.4,1.4,'#d38b42');
+ c.restore();
+ c.save();c.translate(gripX,gripY);c.scale(size,size);c.rotate(.21+.15*Math.sin(spin));
+ tube(-9,9,5,6,black);band(-10,5.6,1.35,copper);band(9.5,6.3,1.6,iron);
+ c.restore()
+}
+
+// 以小段包边、材质和握把轮廓识别钓竿，所有装饰都留在竿身内。
+function handleSkin(skin,end){
+ const {handle:type,seat,wrap}=skin;
+ if(type==='bamboo'){
+  tube(-18,end,6.7,10,skin.shaft);
+  for(const y of [-12,48,106]){
+   if(y+6>end)break;
+   const r=7+3*(y+15)/(end+18);
+   band(y,r,3,skin.shaft);line('#dad891',1.2,-r*.8,y,0,y)
+  }
+  for(let y=4;y<Math.min(42,end);y+=3)line('#633e2f',2,-7,y,7,y-2);
+  return
+ }
+ const mat=type==='cork'?cork:type==='reed'?straw:type==='pearl'?pearl:type==='leather'?seat:black;
+ const r=type==='reed'?8.3:type==='leather'?11.3:10;
+ tube(-19,end,7.1,10,seat);
+ band(-20,7.6,2,steel);
+ tube(-17,-7,7.5,r,seat);
+ for(let i=-15;i<-8;i+=3)line('#172a388c',1.1,-7.8,i,8,i-.75);
+ band(-7,r,1.5,steel);band(-4,r,2,seat);
+ line(wrap,1.65,-r,-3,r,-3);
+ tube(-1,29,r,r+.6,mat);
+ band(28,r+1,3.5,iron);band(32,r+1,2,copper);
+ tube(35,end,r+1,r+3,mat);
+ for(const start of [1,37]){
+  const limit=start===1?28:Math.min(end,145);
+  if(type==='cork'){
+   for(let y=start;y<limit;y+=3.7){
+    const x=Math.cos(y*8)*6;
+    line('#633c2e9c',1.2,x-2,y,x+2,y-.4)
+   }
+  }else if(type==='pearl'){
+   for(let y=start+3;y<limit;y+=13){
+    line('#507e9a',2,-r,y+3,0,y+1,r,y-4);line('#fff7e1',1,-r,y+4,0,y+2,r,y-3)
+   }
+  }else if(type==='shell'){
+   for(let y=start+2;y<limit;y+=8){
+    tube(y,y+4,r+1,r,seat);line('#fbad70',1.3,-r,y,r*.18,y)
+   }
+  }else if(type==='reed'){
+   for(let y=start+2;y<limit;y+=4)line('#997443',1.1,-r,y+2,r,y-1)
+  }else if(type==='braid'||type==='leather'){
+   for(let y=start+3;y<limit;y+=9){
+    line(type==='braid'?'#457fbc':'#170f22',2.4,-r,y+3,r,y-3);
+    line(type==='braid'?'#ec8944':'#b18152',1.2,-r,y-3,r,y+3)
+   }
+  }else for(let y=start+3;y<limit;y+=7)line('#0a192487',1.2,-r,y+1.7,r,y-3)
+ }
+ if(type==='steel')poly('#091c27',-4,0,6,0,6,27,-5,27);
+ if(end<120)band(end-2,r+3,2,seat)
+}
+function ferrule(skin,r){
+ const kind=skin.handle;
+ if(kind==='bamboo'){
+  band(-1,r+.58,2.8,skin.shaft);
+  line('#eaf2ad',1,-r*.8,-1.4,r*.54,-1.4);return
+ }
+ if(kind==='shell'){
+  tube(-5,1,r-.4,r+1,skin.seat);band(.8,r+1.2,1.45,copper)
+ }else{
+  band(-1,r+.44,2.3,skin.seat);
+  line(skin.wrap,1,-r,1.7,r,1.7);
+  if(kind==='pearl')line('#d7f0ff',1.2,-r,-3,r,-3)
+ }
+}
+function lowerTrim(skin,r){
+ const type=skin.handle;
+ if(type==='steel'){
+  line('#101e29',2.9,-r,1.3,-.08*r,-1.7,r*.91,.85);
+  line('#82969a',1.55,-r,.4,-.08*r,-2.8,r*.91,-.25);
+  line('#d6e3df',.86,-r*.86,0,-r*.43,-1.6)
+ }else if(type==='shell'){
+  line('#662c24',3.4,-r,1,0,2,r,-.8);
+  line('#ffd594',1.2,-r,.35,0,1,r,-1.8)
+ }else if(type==='braid'){
+  line('#092145',3,-r,1.5,r,-2);
+  line(skin.wrap,1.5,-r,.5,r,-3)
+ }else if(type==='reed'){
+  line('#3c5431',2.2,-r,0,r,-1);line('#ebe6a6',1,-r,-1,r,-2)
+ }else if(type==='leather'){
+  line('#181226',3.4,-r,-2,0,1,r,-2);
+  line('#d7a869',1.3,-r,-3,0,0,r,-3)
+ }else{
+  line(skin.wrap,1.35,-r,0,r,0);
+  line('#fffae3',.7,-r*.8,-.5,0,-.5)
+ }
+}
+// 静置、抛投、遛鱼和缩略图共用的竿身。所有尺寸在竿柄的局部坐标下定义。
+function drawPole(w,h,z,tx,ty,load,side,pose,s,hand,gear=gearNow()){
+ const fight=s.phase==='fight',tight=clamp(load+.18*Math.abs(s.power||0));
+ const bamboo=!gear.reel,skin=poleLooks[bamboo?'bamboo':gear.key],tipR=bamboo?1.45:1.17;
  const bx=pose?.bx??w*.50,by=(pose?.by??h*.858)-hand*42*z;
  // Bow the middle away from the pull, keeping the grip anchored.
  const bend=load*(.34+.66*load)+(fight&&s.rushing?.14*s.heavy:0);
@@ -5150,7 +5238,7 @@ function drawPole(w,h,z,tx,ty,load,side,pose,s,hand,mask=rodNow().reel?currentMa
   let f=1-k,dx=(cx-bx)*f+(tx-cx)*k,dy=(cy-by)*f+(ty-cy)*k;
   let norm=Math.hypot(dx,dy)||1;
   return {x:bx*f*f+2*cx*f*k+tx*k*k,y:by*f*f+2*cy*f*k+ty*k*k,
-          nx:-dy/norm,ny:dx/norm,r:z*width*(1.18+5.85*f*f+1.15*f)+(pose?.end!=null ? .45 : 0)}
+          nx:-dy/norm,ny:dx/norm,r:z*(skin.r-(skin.r-tipR)*Math.pow(k,.76)+(pose?.end!=null?1.45:0))}
  };
  let spine=[];
  for(let j=0;j<=24;j++)spine.push(point(j/24));
@@ -5160,22 +5248,56 @@ function drawPole(w,h,z,tx,ty,load,side,pose,s,hand,mask=rodNow().reel?currentMa
   for(let i=spine.length-1;i>=0;i--){let p=spine[i];c.lineTo(p.x+p.nx*p.r*r,p.y+p.ny*p.r*r)}
   c.closePath();c.fillStyle=color;c.fill()
  }
+
+ const {shaft,handle,wrap}=skin;
+ c.save();c.lineJoin='round';c.lineCap='round';
+ facet(shaft[0],-1,1);facet(shaft[1],-.82,.95);facet(shaft[2],-.59,.52);
+ facet(shaft[3],-.35,-.18);facet(shaft[4],-.18,.52);facet(shaft[5],.52,1);
+ const dist=Math.max(1,Math.hypot(tx-bx,ty-by)/z);
+ function at(p,paint){
+  c.save();c.translate(p.x,p.y);c.rotate(Math.atan2(p.ny,p.nx));c.scale(z,z);
+  paint(skin,p.r/z);c.restore()
+ }
+ const reach=bamboo?0:ease(s.crankGrip||0),spin=bamboo?0:(s.crankAngle||0);
+ const frame=bamboo?null:reelFrame(gear,spin);
+ let tipX=tx,tipY=ty;
  if(bamboo){
-  facet('#3e371d',-1,1);facet('#647035',-.85,.55);facet('#a3ac50',-.78,-.08);facet('#f4dc88',-.68,-.49)
+  for(const p of [.115,.29,.46,.61,.745,.862,.954])at(point(p),ferrule);
+  c.save();c.translate(tx,ty);c.rotate(Math.atan2(spine[24].ny,spine[24].nx));c.scale(z,z);
+  for(let y=1;y<10;y+=2)line('#d65629',1.7,-2,y,2,y-.6);
+  oval(0,0,1.55,1.5,'#ffe3a8','#713921',.8);c.restore()
  }else{
-  const [rim,base,light,glint]=look.shaft;
-  facet(rim,-1,1);facet(base,-.85,.55);facet(light,-.78,-.08);facet(glint,-.68,-.49)
-  if(look.rebar){
-   // 棱肋沿竿的法线排列，弯竿时每一段都贴到弧线上。
-   for(let j=1;j<=27;j++){
-    const p=point(j/30),r=p.r/z;
-    c.save();c.translate(p.x,p.y);c.rotate(Math.atan2(p.ny,p.nx));c.scale(z,z);
-    const rise=Math.min(r*.62,4);
-    line('#172834',Math.min(3.1,r*.76),-r,1,0,1-rise,r,1);
-    line('#bdc9cb',Math.min(1.65,r*.38),-r,-.6,0,-rise-.6,r,-.6);
-    c.restore()
+  const rings=skin.eyes;
+  const wraps=handle==='steel'||handle==='reed'?5:handle==='braid'||handle==='shell'?3:2;
+  for(let i=0;i<wraps;i++){
+   const d=24+i*6.25;
+   if(d/dist<rings[0]-.028)at(point(d/dist),lowerTrim)
+  }
+  if(handle==='shell')for(const p of [.43,.49,.55])at(point(p),ferrule);
+  else for(const p of handle==='reed'?[.44,.61,.79]:handle==='braid'?[.34,.605]:[.383,.685])at(point(p),ferrule);
+  // 导线轮与竿梢之间的线逐环穿过，不随竿弯而离开导环。
+  const guides=rings.map((u,j)=>{
+   const p=point(u),r=p.r/z,g=2.15+4.35*(1-j/(rings.length-1))**1.5*skin.r/6.65,d=r+g*1.73;
+   return {p,r,g,x:p.x-p.nx*d*z,y:p.y-p.ny*d*z,d}
+  });
+  const ax=frame.off-16*frame.size,ay=12+1.3*frame.size;
+  c.beginPath();c.moveTo(bx+z*(ax*Math.cos(angle)-ay*Math.sin(angle)),by+z*(ay*Math.cos(angle)+ax*Math.sin(angle)));
+  for(const a of guides)c.lineTo(a.x,a.y);
+  c.strokeStyle='#092d3d59';c.lineWidth=2*z;c.stroke();
+  c.strokeStyle=gear.line.color||'#eaf9e2cb';c.lineWidth=.91*z;c.stroke();
+  for(const {p,r,g,d,x,y} of guides){
+   tipX=x;tipY=y;
+   c.save();c.translate(p.x,p.y);c.rotate(Math.atan2(p.ny,p.nx));c.scale(z,z);
+   const sh=g*1.08;
+   tube(-sh,sh,r+.85,r+1.05,black);
+   line(wrap,1.4,-r-.7,sh-1,r+.7,sh-1);
+   if(g>4)line(wrap,1.15,-r-.7,-sh,r+.7,-sh);
+   for(const [color,size] of [[ink,2.45],['#91adb1',.96]]){
+    line(color,size,-r,sh,-d+g*.62,g*.36,-d+g*.62,-g*.36,-r,-sh)
    }
-   facet('#24323f',-.11,.1);facet('#b5c2c4',-.14,-.05)
+   oval(-d,0,g,g*.59,'#1036434d',ink,2.4);
+   oval(-d,0,g,g*.59,null,handle==='leather'?'#f2c678':'#bfcec8',.96);
+   c.restore()
   }
  }
  if(heat){
@@ -5183,153 +5305,120 @@ function drawPole(w,h,z,tx,ty,load,side,pose,s,hand,mask=rodNow().reel?currentMa
   for(let i=17;i<spine.length;i++)c.lineTo(spine[i].x,spine[i].y);
   c.strokeStyle=heat;c.lineWidth=2.5*z;c.stroke()
  }
- const spoolX=-22-9*hand,spoolY=42+14*hand;
- if(bamboo){
-  // 竹节：深色节环与浅色节唇，竿梢附近渐细。
-  for(let j=3;j<=23;j+=3){
-   const p=spine[j],ux=-p.ny,uy=p.nx,r=p.r*1.03;
-   line('#0f2d1f',1.45*z,p.x+p.nx*r,p.y+p.ny*r,p.x-p.nx*r,p.y-p.ny*r);
-   line('#d6ea9e',.95*z,p.x+p.nx*r*.9+ux*1.5*z,p.y+p.ny*r*.9+uy*1.5*z,p.x-p.nx*r*.6+ux*1.5*z,p.y-p.ny*r*.6+uy*1.5*z);
-   line('#5d9f55',.8*z,p.x-p.nx*r*.18+ux*2.2*z,p.y-p.ny*r*.18+uy*2.2*z,p.x-p.nx*r*.6+ux*2.2*z,p.y-p.ny*r*.6+uy*2.2*z)
+ c.translate(bx,by);c.rotate(angle);c.scale(z,z);
+ function hands(front,crank=false){
+  const left=pose?.left??hand;
+  if(hand>0&&!crank){
+   c.save();c.translate(53*(1-hand),194*(1-hand));grip(front,angle,tight);c.restore()
   }
-  // 竿梢短缠线。局部 y 轴朝向竿柄，结点就是主线的起点 (tx,ty)。
-  const p=spine[24];
-  c.save();c.translate(tx,ty);c.rotate(Math.atan2(p.ny,p.nx));c.scale(z,z);
-  poly('#582a1c',-1.6,-.7,1.6,-.7,1.85,9,-1.85,9);
-  for(const y of [1,3,5,7])line('#d7582e',1.55,-1.65,y,1.65,y-.45);
-  line('#f6cf83',1.3,-1.85,9,1.85,9);
-  oval(0,0,1.6,1.45,'#ffe0a1','#803822',.7);
-  c.restore();
- }else{
-  // 窄绕线贴在竿身上，跟随弯曲，不遮住线与导环。
-  const [metal,weight,slant,turns]=poleTrim[gear.key]||poleTrim.rod;
-  const collar=point(.266),r=collar.r/z;
-  c.save();c.translate(collar.x,collar.y);c.rotate(Math.atan2(collar.ny,collar.nx));c.scale(z,z);
-  for(const y of turns){
-   const l=y-r*slant,b=y+r*slant;
-   line('#102633',weight+1,-r,l,r,b);
-   line(metal,weight,-r,l,r,b);
-   line('#fff9db',weight*.85,-r*.72,y-r*slant*.72,-r*.31,y-r*slant*.31)
-  }
-  c.restore();
-  // Thread the line through the eyes on the water side.
-  const eyes=[.14,.41,.65,.84,.985].map(point);
-  c.beginPath();c.moveTo(bx+z*(spoolX*Math.cos(angle)-spoolY*Math.sin(angle)),by+z*(spoolY*Math.cos(angle)+spoolX*Math.sin(angle)));
-  for(let p of eyes)c.lineTo(p.x-p.nx*p.r*2.15,p.y-p.ny*p.r*2.15);
-  c.lineTo(tx,ty);c.strokeStyle=(mask&8)?'#d5f579':'#fffee299';c.lineWidth=pose?.end!=null ? .72 : .86*z;c.stroke();
-  for(let p of eyes){
-   c.save();c.translate(p.x,p.y);c.rotate(Math.atan2(p.ny,p.nx));c.scale(z,z);
-   let r=p.r/z,g=Math.max(r*.75,1.6);
-   line('#122632',2,-r*.7,5,-r*2.15,0,-r*.7,-3);
-   oval(-r*2.15,0,g,g*.71,'#11353b44','#132934',2);
-   oval(-r*2.15,0,g,g*.71,null,metal,.8);
-   let hh=r*1.48;
-   c.fillStyle='#132732';c.fillRect(-r,-hh,r*2,hh*2);
-   line(look.wrap,r*.77,-r,-hh*.24,r,-hh*.24);
-   for(let off of [-hh,hh]){line(look.seat[3],1.55,-r-.3,off,r+.3,off);line(look.shaft[3],1.55,-r*.76,off,0,off)}
-   c.restore()
+  if(left>0&&crank===(front&&reach>.25)){
+   const twist=(.21-angle*.65+.15*Math.sin(spin))*reach;
+   c.save();c.translate(-48*(1-left)+(frame?.gripX||0)*reach,194*(1-left)+lerp(83,(frame?.gripY||0)-13,reach));
+   c.rotate(twist);c.scale(-1,1);grip(front,-angle-twist,tight);c.restore()
   }
  }
- c.save();c.translate(bx,by);c.rotate(angle);c.scale(z,z);
- // Slide the lower hand from the butt to the crank, then turn the
- // wrist around the axle in sync with the player's actual rim travel.
- // 竹竿没有摇把：左手始终握在竿尾，不跟着线轮转。
- const reach=bamboo?0:ease(s.crankGrip||0),spin=bamboo?0:(s.crankAngle||0);
- const crankX=spoolX-42+9*Math.sin(spin),crankY=spoolY-18*Math.cos(spin);
- function drawGrip(front){
-  if(!hand)return;
-  c.save();c.translate(42*(1-hand),194*(1-hand));grip(front,angle,tight);c.restore()
- }
- function leftGrip(front){
-  if(!hand)return;
-  const twist=(.29-angle*.65+.15*Math.sin(spin))*reach;
-  c.save();
-  c.translate(-48*(1-hand)+crankX*reach,194*(1-hand)+lerp(83,crankY-13,reach));
-  c.rotate(twist);c.scale(-1,1);
-  grip(front,-angle-twist,tight);c.restore()
- }
- drawGrip(false);
- leftGrip(false);
- // Cork, dark reel seat, brass ferrules and braided trim.
- const end=pose?.end??Math.max(h*.18/z+24,((h-by)/Math.cos(angle)+15)/z);
- function barrel(y,b,r,R,palette){
-  let stops=[-1,-.82,-.54,.14,.64,1];
-  for(let i=0;i<5;i++){
-   const l=stops[i],q=stops[i+1];
-   poly(palette[i],l*r-.25,y,q*r+.25,y,q*R+.25,b,l*R-.25,b)
-  }
- }
- const brass=gear.reel?.drag===18?['#48301e','#b58643','#ffe2a1','#cc9653','#684425']:gear.reel?.drag===6?['#264549','#5bb1b5','#d7fff2','#6eb9ae','#365559']:mask&2||mist?['#344657','#728a96','#e7f5e7','#a4bdc1','#36495d']:['#714020','#e9a34e','#ffecac','#dfa055','#8d4c25'];
- const {handle,seat:jade}=look;
- if(gear.reel?.color&&mask&2)brass[1]=brass[3]=gear.reel.color;
- if(bamboo){
-  // 竹竿握把：青绿竹筒带节环，没有软木、黄铜轮座与渔轮。
-  const bam=['#28361c','#566832','#dfcf78','#8e9e48','#3a5228'];
-  const bamR=y=>8.3+(11.6-8.3)*clamp((y+18)/(end+18),0,1);
-  barrel(-18,end,8.3,11.6,bam);
-  for(let y=14;y<end;y+=48){
-   const r=bamR(y);
-   line('#0f2d1f',1.7,-r*1.02,y,r*1.02,y-1.4);
-   line('#d6ea9e',1.15,-r*.94,y+1.7,r*.72,y+1.1);
-   line('#0f2d1f',.9,-r*.94,y+3,r*.94,y+2.6);
-  }
-  drawGrip(true);
-  c.restore();
-  return
- }
- barrel(-16,end,8.6,14,jade);
- barrel(-16,-12,9,9.4,brass);barrel(-10,-8,9,9,brass);
- barrel(-4,2,9,11,handle);barrel(2,31,11,12,handle);
- barrel(68,end,12,16,handle);
- if(look.rebar||gear.key==='reed'||gear.key==='rapids'){
-  for(const start of [5,74]){
-   const limit=start===5?30:end;
-   for(let y=start;y<limit;y+=6){
-    const r=start===5?10.4:11.7+(y-68)*4/(end-68);
-    if(look.rebar){
-     line('#111d27',3.3,-r,y+1,0,y-3,r,y+1);
-     line('#8b999d',1.4,-r,y-1,0,y-5,r,y-1);
-     if(y===start||y===start+6)line(look.wrap,3,-r,y,r,y)
-    }else if(gear.key==='reed'){
-     line('#846a43',1.2,-r,y+1,r,y-3);
-     line(look.wrap,2.2,-r,y+3,r,y-1)
-    }else{
-     line(look.wrap,2,-r,y+1,-r*.4,y-3,r*.23,y+2,r,y-2)
-    }
-   }
-  }
- }else if(stream||mist||abyss){
-  for(const start of [5,74])for(let y=start;y<(start===5?30:end);y+=6){
-   const r=start===5?10.4:12+(y-68)*4/(end-68);
-   line('#0a19286b',1.45,-r,y,r,y-2);
-   line('#c2d8e33d',.8,-r*.72,y+1,-1,y)
-  }
- }else for(let j=0;j<26;j++){
-  let y=j*4+3;if(y>30)y+=37;
-  let x=6*Math.sin(j*67);
-  line('#6f351e85',1,x-2,y,x+1+j%4,y-.65)
- }
- barrel(30,36,12.2,12,brass);barrel(36,66,12,12.6,jade);
- barrel(65,70,13,13,brass);
- for(let j=0;j<4;j++)line(stream?'#ffd99566':'#97d9bd60',1,-9,42+j*5,8,39+j*5);
- drawGrip(true);
- // The spool stays fixed while the crank moves in perspective.
- c.save();
- line('#132e39',7,-3,spoolY+9,spoolX,spoolY+14,spoolX,spoolY-2);
- c.translate(spoolX,spoolY);c.rotate(-.13);barrel(-8,9,9,10,jade);
- for(let j=-5;j<=5;j+=2)line(gear.spool.look.line,1.2,-9,j,9,j-1);
- const jadeLip=gear.cup?.color?['#293349',gear.cup.color,'#fff2c0',gear.cup.color,'#302430']:["#421e18","#b5522f","#ffc37a","#db6a39","#723c2c"];for(let y of [-10,6])barrel(y,y+4,11,11,mask&4?jadeLip:brass);
- barrel(11,16,9,6,jade);c.restore();
- // 闲置时也画出摇把，渔轮才完整可辨。
- c.save();
- line('#112e38',6,spoolX-6,spoolY,spoolX-18,spoolY,crankX,crankY);
- line(brass[1],2,spoolX-6,spoolY-1,spoolX-18,spoolY-1,crankX,crankY-1);
- oval(spoolX-8,spoolY,5.1,5.1,gear.pad.look.color,brass[2],1.3);
- oval(spoolX-8,spoolY,1.8,1.8,'#132e39');
- c.translate(crankX,crankY);c.rotate(.29-angle*.65+.15*Math.sin(spin));
- if(mask&2)barrel(-12,13,7,7,["#101a26","#263340","#566679","#304453","#172536"]);else barrel(-8,9,6,6,jade);barrel(-9,-6,6,6,brass);barrel(7,10,6,6,brass);
+ hands(false);
+ handleSkin(skin,pose?.end??Math.max(125,Math.min(310,(h-by+16)/(z*Math.max(.32,Math.cos(angle))))));
+ hands(true);
+ if(frame)spinner(gear,frame,spin,skin);
+ if(reach>.25)hands(true,true);
  c.restore();
- leftGrip(true);c.restore()
+ return {bx,by,angle,z,tipX,tipY}
+}
+// 从竿尖到扣环的出线、摘钩后的悬垂和抛投飞线连续过渡。
+function airRig(r,p,gear){
+ const {bx,by,angle,z,tipX,tipY}=r;
+ const bamboo=!gear.reel,fl=gear.float.look,tip=fl.tip||27;
+ const hook=gear.hook.look,clip=p.clip,free=1-clip;
+ const co=Math.cos(angle),si=Math.sin(angle);
+ const skin=poleLooks[bamboo?'bamboo':gear.key];
+ const eye=skin.r+3.6;
+ const [dx,dy]=hookDrawing(gear.hook).form.pin;
+ const k=.145*hook.scale+.02;
+ const hx=eye+dx*k,hy=-40-dy*k;
+ const px=eye+(fl.round?5:3.3),py=hy-26;
+ const rot=clip*angle+free*p.tilt;
+ const body=lerp(p.zoom,.84*z,clip);
+ const x=lerp(p.fx,bx+(px*co-py*si)*z,clip);
+ const y=lerp(p.fy,by+(px*si+py*co)*z,clip);
+ // 钩先入水。无漂竹竿的线端沿轨迹收敛到水面接触点。
+ const drop=p.drop??1;
+ const length=51*body*drop;
+ const qx=lerp(p.fx-Math.sin(p.tilt)*length,bx+(hx*co-hy*si)*z,clip);
+ const qy=lerp(p.fy+Math.cos(p.tilt)*length,by+(hx*si+hy*co)*z,clip);
+ const endX=bamboo?qx:x+Math.sin(rot)*tip*body,endY=bamboo?qy:y-Math.cos(rot)*tip*body;
+ c.save();c.lineJoin=c.lineCap='round';
+ if(clip>0){
+  c.save();c.translate(bx,by);c.rotate(angle);c.scale(z,z);c.globalAlpha*=clip;
+  line('#122a32',3.3,3,-40,eye,-40);
+  oval(eye,-40,2.45,3.55,null,'#d1a15c',1.45);c.restore()
+ }
+ c.beginPath();c.moveTo(tipX,tipY);
+ const bend=(bamboo?6:14)*clip*z;
+ c.quadraticCurveTo((tipX+endX)*.5+co*bend-p.fly*40*z-10*(1-drop),(tipY+endY)*.5+si*bend-p.fly*108*z+9*(1-drop),endX,endY);
+ c.strokeStyle=gear.line?.color||'#e7f7e6dc';c.lineWidth=.94*z;c.stroke();
+ if(!bamboo){
+  if(length>10*body||clip>.1)line('#deeee4e6',.93*z,x-10*body*Math.sin(rot),y+10*body*Math.cos(rot),qx,qy);
+  c.save();c.translate(x,y);c.rotate(rot);c.scale(body*(.74+.26*p.fly),body);
+  floatBody(tip,fl);c.restore();
+  if(clip>0){
+   c.save();c.translate(bx,by);c.rotate(angle);c.scale(z,z);c.globalAlpha*=clip;
+   line('#132c34',2.9,3,py+4,px+2,py+4);line(skin.wrap,1,px-2,py+3.55,px+2,py+3.55);c.restore()
+  }
+ }
+ if(drop>.05){
+  c.globalAlpha*=ease((drop-.05)/.52);
+  c.translate(qx,qy);c.rotate(rot);hookEnd(gear,k*lerp(body,z,clip))
+ }
+ c.restore()
+}
+function cradle(w,h,t,front){
+ const sx=w/390,sy=Math.min(h/760,sx);
+ c.save();c.translate(0,h);c.scale(sx,sy);c.translate(0,1.18*Math.sin(t*1.72));
+ if(!front){
+  oval(114,-44,18,5,'#09212a77');oval(112,-47,16,5,iron[1],steel[3],1.1);
+  line(ink,12,112,-46,112,-61,116,-63);
+  line('#95b6b7',5,110,-46,110,-60,112,-64);
+  line('#d2dccd',1.4,108,-47,108,-60,113,-66);
+  oval(117,-62,13,7,ink,'#849da1',1.8)
+ }else{
+  c.translate(122,-51);c.rotate(-.355);c.scale(.89,.89);
+  tube(-18,-3.5,12,13,black);
+  band(-16,12.4,1.45,steel);band(-5,13.25,1.3,steel);
+  poly('#102735',-18,-15,-10,-15,-9,-4,-17,-4);
+  oval(-14,-9.5,3,3,'#b5915f',ink,1.2);line('#ffe7a9',1.25,-15,-11,-13,-9)
+ }
+ c.restore()
+}
+// 背包按持有的配件绘制。商店固定展示基础轮，图标只在首次打开时生成。
+function miniature(canvas,key,shop,vertical){
+ const prev=c,bamboo=key==='bamboo';
+ const gear=bamboo?{hook:parts.hook0,float:parts.float0}:shop?
+  {...handGear({}),key,line:models.line[0],reel:models.reel[0]}:
+  fittedGear(handGear(rodGear(key)),key);
+ try{
+  c=canvas.getContext('2d');c.scale(3,3);
+  if(shop){c.translate(19,46);c.rotate(.81)}
+  else if(vertical){c.translate(30,111)}
+  else{c.translate(39,19);c.rotate(-.078);c.transform(0,-1,-1,0,0,0)}
+  const z=shop?.221:.346,len=shop?55:103;
+  const p={bx:0,by:0,cx:0,cy:-len*.5,end:shop?85:91,clip:1,fx:0,fy:0,tilt:0,zoom:z,fly:0};
+  const r=drawPole(0,0,z,0,-len,0,0,p,{},0,gear);
+  airRig(r,p,gear)
+ }finally{c=prev}
+}
+function storedRod(canvas,key,vertical){
+ canvas.width=vertical?150:450;canvas.height=vertical?450:150;
+ miniature(canvas,key,false,vertical)
+}
+const icons=new Map();
+function shopRod(key){
+ if(!icons.has(key)){
+  const cv=document.createElement('canvas');cv.width=cv.height=192;
+  miniature(cv,key,true,false);
+  icons.set(key,'<svg viewBox="0 0 64 64" aria-hidden="true"><image width="64" height="64" href="'+cv.toDataURL()+'"/></svg>')
+ }
+ return icons.get(key)
 }
 // 遛鱼时湖面只画浮漂、水花与波纹，不再常驻整条鱼影。
 // 只有用力拉（鱼猛冲 / 竿线绷紧 / 持续收线）时才偶尔把一小截鱼背拉出水面。
@@ -5500,17 +5589,29 @@ function stillWater(w,h,t,alpha){
  c.restore()
 }
 const ease=u=>{u=clamp(u);return u*u*(3-2*u)};
-function restPose(w,h,t){
- // 宽钩比普通钩更靠左，给钩尖留出与竿身的间隙。
- const hook=gearNow().hook.look;
- const clearance=Math.max(0,(hookForms[hook.form].eyeX-3)*hook.scale*.365*1.14+6-17)/396;
- return {bx:w*.50,by:h*.89,cx:w*.50,cy:h*.748,tx:w*.50,ty:h*.606,
-  fx:w*(.543+clearance+.06*Math.max(0,w/h-.5)+.0025*Math.sin(t*1.9)),fy:h*.606+w*.148}
+// 左舷托架 → 右手斜持 → 甩竿。几何坐标、两手和钓线共用同一进度。
+function pickUp(w,h,t,gear,stage,hand){
+ const sx=w/390,sy=Math.min(h/760,sx),skin=poleLooks[gear.key||'bamboo'];
+ const z=lerp(.89,1.09,stage)*sx;
+ const bob=1.18*Math.sin(t*1.72)*sy;
+ const rot=lerp(-.355,-.445+.013*Math.cos(t*1.18),stage);
+ const length=(lerp(skin.length,skin.length+63,stage)-20)*Math.min(sx,sy+.04*sx)+20*sx;
+ const bx=lerp(122,217,stage)*sx;
+ const root=h+ bob-lerp(51,78,stage)*sy-24*sy*Math.sin(stage*Math.PI);
+ const tx=bx+Math.sin(rot)*length,ty=root-Math.cos(rot)*length;
+ const tilt=.034*Math.sin(t*1.76);
+ return {bx,by:root+hand*42*z,cx:(bx+tx)*.5,cy:(root+ty)*.5,tx,ty,z,hand,left:0,
+  clip:1-ease((stage-.08)/.85),tilt,zoom:.88*z,fly:0,drop:1,
+  fx:tx-(5+53*Math.sin(tilt))*z,fy:ty+53*z}
+}
+function mixPose(p,q,u){
+ for(const key of Object.keys(p))p[key]=lerp(p[key],q[key],u);
+ return p
 }
 // Keyed grip and tip positions: pick up, load behind the shoulder, snap, recover.
 // Values are fractions of the viewport. Interpolate with continuous velocity.
 const castPoses=[
- [0,.50,.89,.50,.748,.50,.606],
+ [0,.55,.93,.46,.76,.32,.66],
  [.18,.506,.833,.41,.608,.254,.437],
  [.36,.593,.786,.871,.506,.95,.155],
  [.44,.59,.792,.863,.515,1.142,.18],
@@ -5529,25 +5630,33 @@ function castingPose(w,h,s,t,k){
  const offset=s.aim*.29*forward+.016*Math.sin(t*1.2)*settle;
  const pose={bx:w*at(1),by:h*at(2),cx:w*(at(3)+offset*.38),cy:h*at(4),
   tx:w*(at(5)+offset),ty:h*at(6)+Math.sin(t*2)*2*settle};
- const start=restPose(w,h,t),lift=ease(k/.45),arc=clamp((k-.45)/.55);
+ const lift=ease(k/.45),arc=clamp((k-.45)/.55);
  const arcX=lerp(.998,.46+s.aim*.28,arc*(1.5-.5*arc));
- pose.fx=lerp(start.fx,w*arcX,lift);
- pose.fy=lerp(start.fy,h*(.306-.50*arc+.684*arc*arc)+Math.sin(t*2.6)*2*arc,lift);
- return pose
+ pose.fx=lerp(w*.32,w*arcX,lift);
+ pose.fy=lerp(h*.66,h*(.306-.50*arc+.684*arc*arc)+Math.sin(t*2.6)*2*arc,lift);
+ return {...pose,z:w/396,drop:1-ease((arc-.82)/.18),hand:1,left:ease((k-.21)/.52),clip:0,
+  zoom:w/396*lerp(.94,floatDepth(s),settle),fly:Math.sin(Math.PI*arc),
+  tilt:.065*Math.sin(t*2.8)-1.24*Math.sin(Math.PI*arc)+.65*Math.sin(Math.PI*clamp(k/.42))}
 }
-// Ease back onto the fork after retrieving an empty line. A quick second
-// tap continues from the same pose instead of locking out the next cast.
-function stowPose(p,w,h,s,t,amount){
- const a=1-ease(amount),lift=Math.sin(Math.PI*amount);
- const tip=w*(.65+s.aim*.29+.016*Math.sin(t*1.2));
- p.bx=lerp(p.bx,w*.5,a);
- p.by=lerp(p.by,h*.858,a)-lift*h*.035;
- p.cx=lerp(p.cx,w*.5+(tip-w*.5)*.38,a);
- p.cy=lerp(p.cy,h*.60,a)-lift*h*.06;
- p.tx=lerp(p.tx,tip,a);
- p.ty=lerp(p.ty,h*.364+Math.sin(t*2)*2,a)-lift*h*.11;
- p.fx=lerp(p.fx,w*(.46+s.stow.target*.28),a);
- p.fy=lerp(p.fy,h*s.stow.depth+Math.sin(t*2.6)*2,a)-lift*h*.18
+// 收线中的第二次点击从当时的竿位继续，避免先跳回托架。
+function dryPose(w,h,t,s,gear,k,stow){
+ const p=pickUp(w,h,t,gear,ease((k-.085)/.225),ease(k/.13));
+ if(k>.36){
+  const u=(k-.36)/.64;
+  mixPose(p,castingPose(w,h,s,t,u),ease(u/.19))
+ }
+ if(stow<1){
+  const wait=castingPose(w,h,s,t,1);
+  wait.fx=w*(.46+s.stow.target*.28);
+  wait.fy=h*s.stow.depth+Math.sin(t*2.6)*2;
+  wait.ty-=Math.sin(Math.PI*stow)*.11*h;
+  wait.cy-=Math.sin(Math.PI*stow)*.06*h;
+  wait.fy-=Math.sin(Math.PI*stow)*.18*h;
+  const back=pickUp(w,h,t,gear,1-ease((stow-.47)/.38),1-ease((stow-.78)/.22));
+  mixPose(back,wait,1-ease(stow/.51));
+  mixPose(p,back,1-ease(k/.35))
+ }
+ return p
 }
 function splashAt(x,y,z,k,squash=.22){
  c.save();c.translate(x,y);c.scale(z,z);c.globalAlpha=1-k;
@@ -5658,10 +5767,13 @@ function rod(w,h,s,t,hit){
  const stow=s.stow?clamp(((cast?s.stow.start:0)+age)/.42):1;
  let pose=null;
  if(ready||cast){
-  pose=ready?restPose(w,h,t):castingPose(w,h,s,t,k);
-  if(stow<1)stowPose(pose,w,h,s,t,stow);
+  const gear=gearNow();
+  pose=dryPose(w,h,t,s,gear,k,stow);
   if(k<.35)stillWater(w,h,t,stow*(1-ease(k/.35)));
-  ({tx,ty,fx,fy}=pose);
+  const r=drawPole(w,h,pose.z,pose.tx,pose.ty,0,0,pose,s,pose.hand,gear);
+  airRig(r,pose,gear);
+  if(pose.clip>.92&&pose.hand<.95)cradle(w,h,t,true);
+  return
  }
  if(fight){
   const stress=clamp((s.tension-67)/30);
@@ -5749,12 +5861,10 @@ function rod(w,h,s,t,hit){
   tension=.10*kick;
   pose=null;
  }
- const afloat=!ready&&!cast;
+ const head=drawPole(w,h,scale,tx,ty,tension,fight?s.bendSide:0,pose,s,1);
  const slack=fight?clamp((40-s.tension)/26):0;
  const strain=fight?clamp((s.tension-60)/24):0;
- const fly=cast?Math.sin(Math.PI*clamp((k-.42)/.58)):0;
- const rest=(ready||cast)?ease(stow)*(1-ease(k/.16)):0;
- const tilt=(.065-.053*rest)*Math.sin(t*2.8)-fly*1.24+(cast?.65*Math.sin(Math.PI*clamp(k/.42)):0)+(fight?s.surge*1.6:0);
+ const tilt=.065*Math.sin(t*2.8)+(fight?s.surge*1.6:0);
  const drag=fight&&s.rushing&&s.stamina>0?7*Math.sin(Math.PI*clamp(s.paceAge/s.runLength)):0;
  // 猛冲下潜：浮漂被拖入水下，dip 超过漂身长度即被水面裁掉（看不见浮标），回游后再浮起。
  const sink=dive*(tip+20);
@@ -5762,29 +5872,20 @@ function rod(w,h,s,t,hit){
  const raised=s.finished?.10*clamp(s.finishTime/.66)**2:
   s.phase==='hook'?.045*ease(clamp((liftU-.5)/.5)):fight?.045*(1-ease(age/.42)):0;
  const floatY=fy+(drag+sink)*z-raised*h;
- // 无漂竿的唯一一根线止于钩眼或入水点。抛投时将钩眼偏移逐渐收敛到落点。
- const hang=bamboo&&!afloat?62*z*ease(stow)*(1-ease((k-.38)/.62)):0;
- const endX=bamboo?fx-hang*Math.sin(tilt):fx+tip*z*Math.sin(tilt);
- const endY=bamboo?fy+hang*Math.cos(tilt):Math.min(waterline,floatY-tip*z*Math.cos(tilt));
- const taut=bamboo&&afloat?tug:0;
- const bendX=fight?scale*slack*32:lerp(-10-fly*w*.13,8*scale,rest)*(1-taut);
- const bendY=fight?scale*(4+slack*124):lerp(9-fly*h*.157,-7*scale,rest)*(1-taut);
- c.beginPath();c.moveTo(tx,ty);
- c.quadraticCurveTo((tx+endX)*.5+bendX,(ty+endY)*.5+bendY,endX,endY);
+ const endX=bamboo?fx:fx+tip*z*Math.sin(tilt);
+ const endY=bamboo?fy:Math.min(waterline,floatY-tip*z*Math.cos(tilt));
+ const taut=bamboo?tug:0;
+ const bendX=fight?scale*slack*32:-10*(1-taut);
+ const bendY=fight?scale*(4+slack*124):9*(1-taut);
+ c.beginPath();c.moveTo(head.tipX,head.tipY);
+ c.quadraticCurveTo((head.tipX+endX)*.5+bendX,(head.tipY+endY)*.5+bendY,endX,endY);
  if(fight){
   c.strokeStyle=strain>=.875?'#722a266b':'#06354259';c.lineWidth=scale*(3.1+strain);c.stroke()
  }
  c.strokeStyle=strain>=.875?'#ff6643':strain>.23?'#ffcb68':slack>.6?'#cbf6ff':demoOn(3)?gearNow().line.color:'#fffde7f2';
- c.lineWidth=(fight?1.7+strain:1.2-.22*rest)*scale;c.stroke();
- if(bamboo){
-  if(afloat)oval(fx,fy,3.2*z,.8*z,'#effff0cc');
-  else{
-   c.save();c.translate(endX,endY);c.rotate(tilt);c.scale(z,z);
-   c.translate(0,-62);leader(true);c.restore()
-  }
- }else if(dive<.98&&dip<.95)bobber(fx,floatY,waterline,z,t,afloat,tilt,tip);
- const hand=ready?1-ease((stow-.58)/.42):cast?Math.max(1-ease((stow-.58)/.42),ease(k/.12)):1;
- drawPole(w,h,scale,tx,ty,tension,fight?s.bendSide:0,pose,s,hand);
+ c.lineWidth=(fight?1.7+strain:1.2)*scale;c.stroke();
+ if(bamboo)oval(fx,fy,3.2*z,.8*z,'#effff0cc');
+ else if(dive<.98&&dip<.95)bobber(fx,floatY,waterline,z,t,tilt,tip);
  if(fight)rodGuide(s,tx,ty,scale,t)
 }
 function paint(ctx,w,h,ratio,s,t,env){
@@ -5800,6 +5901,7 @@ function paint(ctx,w,h,ratio,s,t,env){
   // 船头、围网和钓竿随昼夜变色。
   const n=DayNight.night();
   foredeck(w,h,ratio,n,t);
+  cradle(w,h,t,false);
   if(s.swept){
    const k=clamp(s.swept/.65)**2;
    c.save();c.translate(w*hit.x*k,h*hit.y*k);c.scale(1-.94*k,1-.94*k);c.globalAlpha=1-k
@@ -5811,7 +5913,7 @@ function paint(ctx,w,h,ratio,s,t,env){
 }
 // 切后台后重建船头和网衣。
 function reset(){deck=null;deckKey=''}
-return {paint,reset,storedRod};
+return {paint,reset,storedRod,shopRod};
 })();
 
 ;
@@ -8178,21 +8280,6 @@ function paintStoredFish(a){
  drawStoredFish(cv,a.owner)
 }
 
-// 姜太公之杆在背包里的样子：竹节、梢头绑线和单钩。
-function storedBamboo(vertical){
- const view=vertical?'0 0 50 150':'0 0 150 50';
- const angle=vertical?'translate(0 150) rotate(-90)':'';
- const nodes=[34,58,82,106,126].map(x=>{const y=33.5-(x-9)*.149;return `<path d="M${x} ${(y+2.6).toFixed(1)}l1.8-4.8" stroke="#123322" stroke-width="2.1" stroke-linecap="round"/><path d="M${(x+2.7).toFixed(1)} ${(y+2.4).toFixed(1)}l1.4-3.8" stroke="#d6ea9e" stroke-width=".95" stroke-linecap="round" opacity=".85"/>`}).join('');
- return `<svg class="stored-rod" viewBox="${view}" aria-hidden="true"><g transform="${angle}">
-  <path d="M9 37Q72 27 143 16L143 12.4Q72 21.4 9 30.4Z" fill="#1d4f34"/>
-  <path d="M9 36Q72 26 143 15L143 12.8Q72 22 9 32Z" fill="#3f9151"/>
-  <path d="M10 33.4Q72 23.4 142 13.2" fill="none" stroke="#a6d874" stroke-width="1.7" opacity=".9"/>
-  ${nodes}
-  <path d="M134 13l.8 3.9m2.6-4.3.8 3.9m2.6-4.4.8 4" stroke="#bc4930" stroke-width="2.3"/>
-  <path d="M143 14Q146 22 143 32" fill="none" stroke="#fbf1d3" stroke-width="1.1"/>
-  <path class="bamboo-hook" d="M143 32v5a4 4 0 0 1-8 0v-2l2 1" fill="none" stroke="#d0e5df" stroke-width="1.6" stroke-linejoin="round"/>
- </g></svg>`
-}
 
 function mountStorage(fish){
  let board=storageGrid(fish),z=0,selected=null,drag=null,suppress=false;
@@ -8380,8 +8467,7 @@ function mountStorage(fish){
   el.setAttribute('aria-label',a.name+(held||el.classList.contains('baitOn')?'（当前使用）':'')+(a.n?' × '+a.n:'')+' '+a.w+'×'+a.h+' 格');
   const vertical=a.h>a.w;
   if(el.dataset.vertical!==String(vertical)){
-   if(a.key==='bamboo')el.innerHTML=storedBamboo(vertical);
-   else if(isHandItem(a.key)){
+   if(a.key==='bamboo'||isHandItem(a.key)){
     const canvas=document.createElement('canvas');
     canvas.className='stored-rod';canvas.setAttribute('aria-hidden','true');
     art.storedRod(canvas,a.key,vertical);

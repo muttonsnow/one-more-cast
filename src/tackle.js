@@ -274,31 +274,31 @@ function rodChoices(key){
 }
 // 钩眼为原点。钩柄、钩底、尖刃共用同一套路径，缩放到图标、竿上及鱼竿缩略图。
 const hookForms={
- standard:{eyeX:47,bait:[-25,34],
+ standard:{pin:[30,22],eyeX:47,bait:[-25,34],
   bend:'M0 4V33C0 55-30 55-30 33V25',
   tip:'M-33 30L-30 14L-25 26L-29 24L-28 30Z'},
- midge:{eyeX:46,bait:[-27,35],
+ midge:{pin:[33,22],eyeX:46,bait:[-27,35],
   bend:'M0 4L-10 13L-5 23C5 50-33 54-36 34L-35 23',
   tip:'M-37 28L-36 21L-26 14L-30 26L-34 23L-33 28Z'},
- crescent:{eyeX:41,bait:[-21,39],
+ crescent:{pin:[30,17],eyeX:41,bait:[-21,39],
   bend:'M0 4C31 39-9 67-30 34Q-34 27-31 20',
   tip:'M-35 27Q-36 16-24 8L-27 23L-30 20L-30 28Z'},
- twin:{eyeX:32,bait:[-18,36],
+ twin:{pin:[23,18],eyeX:32,bait:[-18,36],
   bend:'M0 4V38M0 24C0 59-32 55-24 24M0 24C0 59 32 55 24 24',
   tip:'M-28 29L-23 11L-15 27L-22 22L-21 30ZM28 29L23 11L15 27L22 22L21 30Z'},
- fang:{eyeX:51,bait:[-34,31],
+ fang:{pin:[37,17],eyeX:51,bait:[-34,31],
   bend:'M0 4L-2 20L-12 38Q-28 54-39 35L-39 19',
   tip:'M-43 25L-42 15L-25 6L-29 23L-35 19L-36 27Z'},
- needle:{eyeX:40,bait:[-16,40],
+ needle:{pin:[18,22],eyeX:40,bait:[-16,40],
   bend:'M0 6V39C0 54-19 54-19 39L-18 26',
   tip:'M-20 31L-17 13L-16 31Z',eye:'M-3 3V-2A3 4 0 0 1 3-2V3A3 4 0 0 1-3 3Z'},
- barbed:{eyeX:49,bait:[-32,35],
+ barbed:{pin:[37,15],eyeX:49,bait:[-32,35],
   bend:'M0 4L5 13L-3 20V34Q-4 48-20 48Q-34 48-35 32L-37 20',
   tip:'M-39 31L-42 6L-26 21L-34 19L-24 33L-33 29L-32 36Z'},
- circle:{eyeX:49,bait:[-31,39],
+ circle:{pin:[35,22],eyeX:49,bait:[-31,39],
   bend:'M0 4Q6 14 4 30C2 57-38 54-38 30Q-38 15-24 19',
   tip:'M-30 15L-22 16L-13 26L-28 24L-24 21L-30 21Z'},
- rebar:{eyeX:51,bait:[-33,36],
+ rebar:{pin:[40,14],eyeX:51,bait:[-33,36],
   bend:'M0 4V34L-10 45H-31L-40 36V20',
   tip:'M-45 27L-41 4L-27 24L-36 20L-35 27Z',
   ribs:'M-5 13L5 9M-5 21L5 17M-5 29L5 25M-5 37L5 33M-12 41L-8 48M-20 40L-16 50M-28 40L-24 50M-45 34L-35 30'}
@@ -358,47 +358,15 @@ function gearIcon(slot,i){
  }
  return svg.replaceAll('#e7b869',tint).replaceAll('#b3cacc',tint).replaceAll('#bdd2d5',tint).replaceAll('#526e7f',i===3?'#462f42':i===2?'#226664':'#526e7f')
 }
-// 导环金属色与柄前绕线，依次是线宽、斜度和各道绕线的位置。
-const poleTrim={
- rod:['#ffd892',1.25,0,[0,3]],
- reed:['#fff0bf',1,0,[0,2,6]],
- stream:['#ffac73',1.6,.38,[-1,3,7]],
- mist:['#bcf1ff',1,0,[-3,3]],
- rapids:['#ffad64',2,-.4,[-2,3]],
- abyss:['#ffcd76',1.4,0,[-4,-1,2,5]],
- leviathan:['#ffb349',2.2,0,[0]]
-};
-// 竿身的四道棱、握把和轮座的五色切面，均与湖面上的实物共用。
+// 收竿长度、竿根半径、握把材质和导环。位置按从根到梢的比例表示。
 const poleLooks={
- rod:{width:1,shaft:['#0b212d','#174950','#5bb1a6','#90cdc0'],handle:['#5a321e','#c47d3c','#ffd28a','#dd9851','#9b562f'],seat:['#101d2a','#1e4952','#3d807b','#1b5051','#0e303c'],wrap:poleTrim.rod[0]},
- mist:{width:0.94,shaft:['#12293f','#466c96','#77afe1','#d2edff'],handle:['#52677e','#98adbf','#f3f3ec','#bccad4','#657d93'],seat:['#12293f','#446787','#c1e0ea','#6899bd','#213755'],wrap:poleTrim.mist[0]},
- abyss:{width:1.22,shaft:['#191325','#382444','#70537e','#dead65'],handle:['#0d0d18','#231f30','#53425b','#30263d','#160e25'],seat:['#13101d','#46304b','#b48c52','#48334f','#24162e'],wrap:poleTrim.abyss[0]},
- stream:{width:1,shaft:['#331f1a','#a44432','#ed6743','#ffc489'],handle:['#111f2b','#354957','#728794','#435563','#253240'],seat:['#3d201f','#843825','#e09757','#b44c2c','#491f13'],wrap:poleTrim.stream[0]},
- reed:{width:.86,shaft:['#193f32','#54844a','#9cc15f','#fff1aa'],handle:['#624d2e','#bda16e','#fff4cc','#e4cf9d','#998156'],seat:['#12342b','#286143','#bde192','#70a858','#1a4934'],wrap:'#f6e2ae'},
- rapids:{width:1.06,shaft:['#161b3c','#304496','#497ce2','#b4caff'],handle:['#16152d','#302d54','#736996','#483d6f','#241f44'],seat:['#331e23','#a1492b','#ffcb86','#eb783b','#75321e'],wrap:'#f48640'},
- leviathan:{rebar:true,width:1.5,shaft:['#13212b','#37424c','#89959f','#e5ecea'],handle:['#121b22','#272f36','#6e7d83','#37424d','#1a2632'],seat:['#241d1c','#a34b1e','#ffdc81','#f59d38','#75371e'],wrap:'#ffad3b'}
+ rod:{length:167,r:5.7,handle:'cork',wrap:'#e4b66f',shaft:['#0b212d','#16434a','#387875','#9adaae','#327071','#16343d'],seat:['#0d2429','#143f45','#368583','#76aaa0','#275c5c','#142935'],eyes:[.255,.585,.835,1]},
+ reed:{length:151,r:4.42,handle:'reed',wrap:'#eadcb1',shaft:['#132e29','#506c36','#91ad57','#fff3af','#7e9949','#35533c'],seat:['#1a342b','#385a34','#799d54','#d4d587','#476f42','#243f36'],eyes:[.32,.71,1]},
+ stream:{length:166,r:5.2,handle:'shell',wrap:'#ffc08b',shaft:['#381b1e','#8e3324','#d95e3f','#ffbe87','#b64a30','#632627'],seat:['#2b1c25','#90311d','#cf502c','#ff9968','#a84028','#4b2429'],eyes:[.29,.63,.835,1]},
+ mist:{length:183,r:5.26,handle:'pearl',wrap:'#c9edff',shaft:['#0d2433','#31517d','#84abdc','#d8f5ff','#507fba','#273854'],seat:['#102e48','#345776','#699dc1','#d0eeff','#6188a9','#2b4e6b'],eyes:[.235,.52,.74,.89,1]},
+ rapids:{length:174,r:5.85,handle:'braid',wrap:'#f18a42',shaft:['#101c38','#21397a','#4f84dc','#96d6ff','#385eb8','#192e69'],seat:['#111e36','#1c396f','#3e6196','#8da1bc','#283978','#182645'],eyes:[.22,.48,.715,.88,1]},
+ abyss:{length:184,r:6.35,handle:'leather',wrap:'#edbf6a',shaft:['#120f1c','#33213d','#72517e','#bd9da7','#523456','#231e34'],seat:['#100e1d','#33213e','#6c4774','#b0828a','#513555','#231b2c'],eyes:[.235,.56,.796,1]},
+ leviathan:{length:176,r:6.65,handle:'steel',wrap:'#df8535',shaft:['#101e29','#233e4e','#708590','#aabec2','#3f5661','#182b36'],seat:['#091923','#132e38','#294650','#45616b','#253e49','#0d2532'],eyes:[.23,.575,.824,1]},
+ bamboo:{length:188,r:5.7,handle:'bamboo',wrap:'#ba492d',shaft:['#23332a','#556133','#a6aa4b','#eddb86','#889244','#455b35'],eyes:[]}
 };
-function rodIcon(k){
- const [tone,weight,slant,turns]=poleTrim[k]||poleTrim.rod;
- const look=poleLooks[k]||poleLooks.rod;
- const {shaft,handle,seat,wrap,width}=look;
-  return `<svg viewBox="0 0 64 64" aria-hidden="true">
-   <g transform="rotate(-42 32 32)">
-    <g transform="translate(0 31) scale(1 ${width})">
-     <path d="M13-5L66-2V2L13 5Z" fill="${shaft[0]}"/>
-     <path d="M13-4L66-1.5V1L13 3Z" fill="${shaft[1]}"/>
-     <path d="M13-3L66-1.5V0L13 0Z" fill="${shaft[2]}"/>
-     <path d="M13-3L66-1.5" stroke="${shaft[3]}"/>
-     ${look.rebar?'<path d="M32-4L35 3M38-4L41 3M44-3L47 3M50-3L53 3M56-3L59 2M62-2L64 2" stroke="#151e2a" stroke-width="3"/><path d="M30-4L33 3M36-4L39 3M42-3L45 3M48-3L51 3M54-3L57 2M60-2L62 2" stroke="#d6dfde" stroke-width="1.5"/>':''}
-     <path d="M41-4V4M55-3V3" stroke="${wrap}" stroke-width="3"/>
-     <path d="${turns.map(y=>'M'+(29+y*.74-slant*4)+' -4l'+slant*8+' 8').join('')}" stroke="${tone}" stroke-width="${weight}"/>
-    </g>
-    <path d="M40 34L42 40H45L44 34M54 33L56 37H58L57 33" stroke="${tone}" fill="none" stroke-width="1.7"/>
-    <path d="M-4 25H11V37H-4Z" fill="${handle[3]}" stroke="${handle[0]}" stroke-width="2"/>
-    <path d="M-3 27H11" stroke="${handle[2]}" stroke-width="2"/>
-    <path d="M-1 36L2 26M4 36L7 26" stroke="${handle[1]}" stroke-width="2"/>
-    <path d="M11 25H20V37H11Z" fill="${seat[3]}"/>
-    <path d="M9 24V38M19 25V37" stroke="${wrap}" stroke-width="3"/>
-   </g>
-  </svg>`
-}
+function rodIcon(k){return art.shopRod(k)}

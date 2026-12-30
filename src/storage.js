@@ -82,21 +82,6 @@ function paintStoredFish(a){
  drawStoredFish(cv,a.owner)
 }
 
-// 姜太公之杆在背包里的样子：竹节、梢头绑线和单钩。
-function storedBamboo(vertical){
- const view=vertical?'0 0 50 150':'0 0 150 50';
- const angle=vertical?'translate(0 150) rotate(-90)':'';
- const nodes=[34,58,82,106,126].map(x=>{const y=33.5-(x-9)*.149;return `<path d="M${x} ${(y+2.6).toFixed(1)}l1.8-4.8" stroke="#123322" stroke-width="2.1" stroke-linecap="round"/><path d="M${(x+2.7).toFixed(1)} ${(y+2.4).toFixed(1)}l1.4-3.8" stroke="#d6ea9e" stroke-width=".95" stroke-linecap="round" opacity=".85"/>`}).join('');
- return `<svg class="stored-rod" viewBox="${view}" aria-hidden="true"><g transform="${angle}">
-  <path d="M9 37Q72 27 143 16L143 12.4Q72 21.4 9 30.4Z" fill="#1d4f34"/>
-  <path d="M9 36Q72 26 143 15L143 12.8Q72 22 9 32Z" fill="#3f9151"/>
-  <path d="M10 33.4Q72 23.4 142 13.2" fill="none" stroke="#a6d874" stroke-width="1.7" opacity=".9"/>
-  ${nodes}
-  <path d="M134 13l.8 3.9m2.6-4.3.8 3.9m2.6-4.4.8 4" stroke="#bc4930" stroke-width="2.3"/>
-  <path d="M143 14Q146 22 143 32" fill="none" stroke="#fbf1d3" stroke-width="1.1"/>
-  <path class="bamboo-hook" d="M143 32v5a4 4 0 0 1-8 0v-2l2 1" fill="none" stroke="#d0e5df" stroke-width="1.6" stroke-linejoin="round"/>
- </g></svg>`
-}
 
 function mountStorage(fish){
  let board=storageGrid(fish),z=0,selected=null,drag=null,suppress=false;
@@ -284,8 +269,7 @@ function mountStorage(fish){
   el.setAttribute('aria-label',a.name+(held||el.classList.contains('baitOn')?'（当前使用）':'')+(a.n?' × '+a.n:'')+' '+a.w+'×'+a.h+' 格');
   const vertical=a.h>a.w;
   if(el.dataset.vertical!==String(vertical)){
-   if(a.key==='bamboo')el.innerHTML=storedBamboo(vertical);
-   else if(isHandItem(a.key)){
+   if(a.key==='bamboo'||isHandItem(a.key)){
     const canvas=document.createElement('canvas');
     canvas.className='stored-rod';canvas.setAttribute('aria-hidden','true');
     art.storedRod(canvas,a.key,vertical);
