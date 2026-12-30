@@ -18,6 +18,20 @@ const Rig3D=(()=>{
   batch.begin(w,h,ratio,DayNight.night());
   scene.start(w,h,s,t);return scene
  }
+ // 船体模型与前景共用 WebGL 上下文。网口只需低频更新，水面位移每帧由船舷层处理。
+ function deck(ctx,w,h,ratio,t){
+  const k=w/390;
+  ctx.save();
+  try{
+   if(!begin(w,h,ratio,State.S,t))return false;
+   batch.place(0,h-6*k,0,0,k);
+   bowMesh3D(batch,t);netMesh3D(batch,t,State.P.basket.length);
+   ctx.translate(0,6-h/k);ctx.scale(1/k,1/k);
+   batch.render(ctx);
+   return true
+  }catch(error){fail(error);return false}
+  finally{ctx.restore()}
+ }
  function create(m){
   const curve=new THREE.CubicBezierCurve3(),thread=new THREE.QuadraticBezierCurve3();
   const temp=new THREE.Vector3();
@@ -127,6 +141,23 @@ const Rig3D=(()=>{
    m.place();
    return {bx,by,angle,z,tipX:tip[0],tipY:tip[1]}
   }
+  // 和真实摇柄共用握点。换手中途先向玩家方向抬手，再合拢手指。
+  function hands(r,hand,left,tight,reach,spin,frame){
+   const {bx,by,angle,z}=r,cs=Math.cos(angle),sn=Math.sin(angle);
+   function handAt(side,x,y,depth,twist,crank){
+    m.place(bx+z*(x*cs-y*sn),by+z*(x*sn+y*cs),z*depth,angle+twist,z);
+    gripMesh3D(m,side,angle+twist,tight,crank,t)
+   }
+   if(hand>0)handAt(1,53*(1-hand),194*(1-hand),0,0,0);
+   if(left>0){
+    const twist=(.18+.08*Math.sin(spin))*reach;
+    const x=-48*(1-left)+(frame?.gripX||0)*reach+13*Math.sin(twist);
+    const y=194*(1-left)+lerp(83,(frame?.gripY||0)-13*Math.cos(twist),reach);
+    const depth=(frame?.size||1)*(13+8*Math.cos(spin))*reach+30*Math.sin(Math.PI*reach);
+    handAt(-1,x,y,depth,twist,reach)
+   }
+   m.place()
+  }
   function handle(skin,end){
    const kind=skin.handle,trim=skin.wrap;
    const grip={cork:'#da9953',reed:'#d7c57a',shell:'#a83621',pearl:'#a9cddd',braid:'#152a46',leather:'#594032',steel:'#495865',bamboo:'#cbb858'}[kind];
@@ -233,7 +264,7 @@ const Rig3D=(()=>{
    const col=strain>=.875?'#ff6643':strain>.23?'#ffcb68':slack>.6?'#cbf6ff':gearNow().line?.color||'#fffde7';
    freeLine([endX,endY,-830],bendX,bendY,(fight?1.7+strain:1.21)*scale,col,fight?scale*(2.55+strain):0)
   }
-  return {start,pole,air,float,wet,idle,render:ctx=>m.render(ctx,cacheKey,cacheY)}
+  return {start,pole,hands,air,float,wet,idle,render:ctx=>m.render(ctx,cacheKey,cacheY)}
  }
- return {begin,fail,invalidate:()=>batch?.invalidate(),get active(){return !!batch&&!failed&&!batch.lost},get triangles(){return batch?.triangles||0}}
+ return {begin,fail,deck,invalidate:()=>batch?.invalidate(),get active(){return !!batch&&!failed&&!batch.lost},get triangles(){return batch?.triangles||0}}
 })();

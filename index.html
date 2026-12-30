@@ -1258,7 +1258,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 ;
 // version
 // 当前版本：语义版本号在这里手改；构建标识（源码短哈希）与构建日期由 build.cjs 构建时写入。
-const APP_VERSION = { no: '1.0.0', build: '61cc92d', date: '2026-12-30' };
+const APP_VERSION = { no: '1.0.0', build: 'bfd8a05', date: '2026-12-30' };
 // 控制台顶部显示的一行版本信息
 function versionText() {
   return '版本 ' + APP_VERSION.no + ' · 构建 ' + APP_VERSION.build + ' · ' + APP_VERSION.date;
@@ -4969,6 +4969,300 @@ function makeRigBatch(THREE){
 }
 
 ;
+// hands3d
+// 握竿坐标系里竿柄沿 +Y，手掌在竿后。四指各有三节，拇指单独对掌。
+// 一组指骨同时驱动两侧的皮肤截面，屈指时关节之间不会露出空隙。
+function gripMesh3D(m,side,angle,tight,crank,time){
+ const sin=Math.sin,cos=Math.cos;
+ const skin='#efa269',warm='#f8b57b',tan='#e18a58',shadow='#ab5e3d',nail='#ffd6a8';
+ const p=(x,y,z)=>[side*x,y,z];
+ const squeeze=Math.min(1,Math.max(0,tight));
+ const travel=4*crank*(1-crank),shiver=.045*sin(26*time)*squeeze*squeeze;
+ const close=.16*squeeze+shiver-.46*travel;
+ const wrist=19+crank*4;
+ function join(a,b,color){
+  for(let i=0;i<a.length;i++){
+   const j=(i+1)%a.length;
+   m.quad(a[i],a[j],b[j],b[i],color)
+  }
+ }
+ function cap(r,center,color){
+  for(let i=0;i<r.length;i++)m.tri(r[i],r[(i+1)%r.length],center,color)
+ }
+ // 雨衣袖管朝屏幕外侧折，袖口只跟随部分手腕转角。
+ const turn=Math.max(-.18,Math.min(1.1,side*angle*.81+.51+.11*crank));
+ const u=sin(turn),v=cos(turn);
+ function sleevePoint(l,r,a){
+  const x=cos(a)*r;
+  return p(wrist+l*u+x*v,60+l*v-x*u,-5+sin(a)*r*.8+.23*l)
+ }
+ let last;
+ function cuff(len,r,col,fold=0){
+  const next=Array.from({length:12},(_,i)=>{
+   const a=TAU*i/12;
+   return sleevePoint(len+fold*cos(a+.5),r+fold*.16*sin(3*a),a)
+  });
+  if(last)join(last,next,col);
+  last=next
+ }
+ cuff(-2,15);cuff(0,23,'#0f3038');cuff(2,25,'#356465');
+ cuff(13,25.7,'#346060');cuff(14,26,'#143540');
+ cuff(16.5,26,'#ffd17b');cuff(20,26,'#163c46');
+ cuff(24,24,'#112b34');cuff(29,29,'#347372',4);
+ cuff(49,34,'#245b62',9);cuff(68,33,'#184557',-5);
+ cuff(77,34,'#286069',-4);cuff(178,41,'#1c4957',10);cuff(450,55,'#10333d');
+ for(let i=0;i<12;i++){
+  const a=.08+i*.27;
+  m.quad(sleevePoint(2,25.1,a),sleevePoint(2,25.1,a+.054),
+   sleevePoint(13,25.8,a+.054),sleevePoint(13,25.8,a),'#183842')
+ }
+ // 腕骨延伸到掌缘，指根位于竿柄背面。
+ last=null;
+ function palm(y,x,z,rx,rz,col){
+  const next=Array.from({length:10},(_,i)=>{
+   const a=TAU*i/10;
+   return p(x+rx*cos(a),y, z+rz*sin(a))
+  });
+  if(last)join(last,next,col);else cap(next,p(x,y,z),col);
+  last=next
+ }
+ palm(-4,8,-12,11,5,tan);
+ palm(4,6,-12,21,10,skin);
+ palm(23,8,-9,24,14,skin);
+ palm(40,10,-7,23,16,tan);
+ palm(49,14,-5,21,16,skin);
+ palm(60,wrist,-4,17,14,skin);
+ palm(71,wrist+u*10,-3,16,12,shadow);
+ // 甲床沿末节指骨布置，指尖保留一圈皮肤。
+ function plate(x,y,z,a,length,width,slope){
+  const at=(l,w,h)=>p(x+cos(a)*l-sin(a)*w,y+sin(a)*l+cos(a)*w,z+h+l*slope);
+  const pts=[[-.5,-.28],[-.24,-.5],[.32,-.46],[.5,-.27],[.5,.29],[.3,.46],[-.28,.47],[-.5,.24]]
+   .map(([l,w])=>at(length*l,width*w,-.32));
+  cap(pts,at(0,0,.38),nail);
+  m.quad(at(length*.25,-width*.38,0),at(length*.45,-width*.3,-.17),
+    at(length*.45,width*.29,-.17),at(length*.25,width*.37,0),'#ffe5bf')
+ }
+ // 每根手指先按指节转角推演骨架，再沿其外侧包裹八面截面。
+ for(let j=0;j<4;j++){
+  const little=j===3,depth=crank*(j<2?4.7:6.8);
+  const radius=[7.6,7.85,7.45,6.68][j];
+  const baseY=[4.5,18.1,31,43.3][j]+(j===0?crank*2:0);
+  const axis=.17-.061*j+.105*crank;
+  const path=[];
+  let x=-6+depth*.32,z=-16+depth*.9;
+  function bone(y,r){path.push({x,y:baseY-y*axis,z,r:r*radius})}
+  function flex(a,length,y,r){
+   x+=cos(a)*length;z+=sin(a)*length;bone(y,r)
+  }
+  bone(-5,1.1);
+  const size=(little?.92:1)-depth*.021;
+  const joint=2.44-close*.17-(little?.09:0);
+  flex(joint,11*size,-3,1.05);
+  flex(joint-.51,6.5*size,-1,1.015);
+  const middle=1.33-close*.32-.06*j-.04*depth;
+  flex(middle+.25,5*size,1,.93);
+  flex(middle,5.7*size,4,.99);
+  flex(middle-.56,4.5*size,6,.88);
+  const distal=.22-close-.06*j-.024*depth;
+  flex(distal+.19,3.8*size,8,.925);
+  const nx=x,nz=z;
+  flex(distal,7.4*size,10,.90);
+  flex(distal-.20,(little?2.6:3.6)*size,13,.69);
+  flex(distal-.41,1.8*size,14,.34);
+  last=null;
+  const color=j===0?warm:j===3?'#dd8c5c':skin;
+  for(let k=0;k<path.length;k++){
+   const b=path[k],l=path[k-1]||b,r=path[k+1]||b;
+   const a=Math.atan2(r.z-l.z,r.x-l.x);
+   const ring=Array.from({length:8},(_,i)=>{
+    const t=TAU*i/8,v=b.r*cos(t);
+    return p(b.x-v*sin(a),b.y+b.r*sin(t),b.z+v*cos(a))
+   });
+   if(last)join(last,ring,k===3||k===6?'#dc8657':color);
+   last=ring
+  }
+  cap(last,p(x+.5,baseY-14*axis,z),tan);
+  plate(nx+3.5*size,baseY-axis*10,nz+radius*.92+.56+3.5*size*sin(distal),-.09,7.35*size,8.75*size,sin(distal)-.03);
+ }
+ // 拇指掌骨从虎口外侧转入食指上方，第一指节和末节有独立屈曲量。
+ const swing=.58+.105*squeeze-.32*travel,press=1.7*squeeze-6*travel;
+ const dx=sin(swing),dy=cos(swing);
+ const tx=4.1-press+crank,ty=-2.6+crank*5+press*.43,tz=24-4.7*crank+2*travel;
+ last=null;
+ function thumb(x,y,z,width,deep,turn,col){
+  const ring=Array.from({length:10},(_,i)=>{
+   const t=TAU*i/10;
+   return p(x+width*cos(t)*cos(turn),y-width*cos(t)*sin(turn),z+deep*sin(t))
+  });
+  if(last)join(last,ring,col);
+  last=ring
+ }
+ thumb(wrist,51,-4,12,10,.1,skin);
+ thumb(19.5,40,2,12,14,.17,skin);
+ thumb(19.2,29,9,13,13,.29,skin);
+ thumb(16.5,19,15,11.5,11,.38,warm);
+ thumb(tx+dx*12,ty+dy*12,tz-2,9.25,8.5,swing,skin);
+ thumb(tx+dx*9,ty+dy*9,tz,10.1,8.8,swing,skin);
+ thumb(tx+dx*5,ty+dy*5,tz,9.3,8.2,swing,warm);
+ thumb(tx-dx*3,ty-dy*3,tz-.7,8.35,7.8,swing,warm);
+ thumb(tx-dx*7,ty-dy*7,tz-1.8,6,5.8,swing,warm);
+ thumb(tx-dx*9,ty-dy*9,tz-3,3,3.6,swing,warm);
+ cap(last,p(tx-dx*10,ty-dy*10,tz-3),warm);
+ plate(tx,ty,tz+8.62,-Math.PI*.5-swing,10.6,10.4,-.14)
+}
+
+;
+// deck3d
+// 船首和围网共用船底坐标。上下起伏由调用方统一处理，托竿座和缆桩不会漂离船舷。
+function bowMesh3D(m,t){
+ const rubber='#18333e',iron='#355969',bright='#fff7d9',steel='#9dbdbe';
+ // 左半舷横截面，从外侧防撞条到内侧防滑底，每道折边在船首合拢。
+ const rail=[
+  [[21,8],[76,-47],[128,-76],[158,-84],[171,-85]],
+  [[25,8],[79,-46],[130,-75],[159,-83],[171,-84]],
+  [[29,8],[81,-44],[132,-74],[161,-82],[171,-82.5]],
+  [[32,8],[83,-43],[133,-72],[162,-80.8],[171,-81]],
+  [[35,8],[85,-42],[134,-71],[162,-79],[171,-79.4]],
+  [[39,8],[87,-41],[135,-69],[162,-77.6],[171,-78]],
+  [[57,8],[100,-35],[142,-60],[162,-61],[171,-61]],
+  [[60,8],[102,-34],[144,-58],[162,-59],[171,-59]],
+  [[64,8],[105,-32],[145,-55],[162,-56],[171,-56]],
+  [[72,8],[111,-29],[149,-48],[162,-49],[171,-49]],
+  [[76,8],[115,-27],[150,-44],[162,-45],[171,-45]],
+  [[81,8],[119,-24],[151,-39],[162,-40],[171,-40]],
+  [[85,8],[122,-21],[153,-36],[162,-37],[171,-37]]
+ ];
+ const levels=[-11,-9.8,-6,-1,1,2,3,2,0,-4,-6,-8,-8];
+ const swatches=['#113743','#497680',rubber,'#819fa3',bright,'#b1c7bc',
+  '#edf1d3','#78979a','#40616d',iron,'#152f3c','#335663'];
+ function shell(sign){
+  const section=(i,j)=>{
+   const [x,y]=rail[i][j];
+   return [171+sign*(171-x),y,levels[i]+(y+50)*.12]
+  };
+  let row=rail[0].map((_,j)=>section(0,j));
+  for(let i=1;i<rail.length;i++){
+   const next=rail[i].map((_,j)=>section(i,j));
+   for(let j=0;j<4;j++){
+    const enamel=i===6,side=sign<0?'#a6c0b8':'#c6d0be';
+    const col=enamel?(j<2?side:'#c6d2bc'):swatches[i-1];
+    m.quad(row[j],row[j+1],next[j+1],next[j],col)
+   }
+   row=next
+  }
+  // 舷边埋头螺栓。
+  for(const [x,y] of [[54,-6],[90,-38],[136,-64]]){
+   const a=171+sign*(171-x),z=3.1+(y+50)*.12;
+   m.ball([a,y,z],3.15,1.96,.94,'#faf5d8',4);
+   m.ball([a,y,z+.8],2.35,1.35,.72,iron,4);
+   m.quad([a-1.45,y-.3,z+1.6],[a+1.45,y-.5,z+1.6],[a+1.45,y+.14,z+1.6],[a-1.45,y+.4,z+1.6],steel)
+  }
+  // 向舱中收拢的防滑底，中央保留一条压筋。
+  for(let j=0;j<4;j++){
+   const a=row[j],b=row[j+1];
+   m.tri(a,b,[171,12,-1],sign===1?'#2d4856':'#395969')
+  }
+  for(let j=0;j<4;j++){
+   const a=171+sign*(9+14*j),y=[-31,-28,-21,-11][j],x=171+sign*(12+18*j);
+   m.quad([a-1.6,y,-5],[a+1.6,y,-5],[x+2,8,1],[x-2,8,1],'#203f4d');
+   m.quad([a+.45,y,-4.8],[a+1.3,y,-4.8],[x+1.7,8,1.2],[x+.6,8,1.2],'#537481')
+  }
+ }
+ shell(-1);shell(1);
+ // 拉丝金属双脚缆桩，顶缘高光与舱内的编绳。
+ m.ball([171,-66,3.3],16.2,4.2,1.55,iron,8);
+ m.ball([171,-67.3,4.45],15.2,3.55,1.75,steel,8);
+ for(const x of [165,177]){
+  m.tube([x,-67,5.5],[x,-75,8.7],3.1,2.45,iron,6);
+  m.tube([x,-68,7.4],[x,-75,10.6],1.05,1.1,steel,5,false)
+ }
+ m.tube([156,-75.8,10.5],[186,-75.8,10.5],2.55,2.55,steel,8);
+ m.tube([157,-77.1,12.5],[185,-77.1,12.5],.76,.76,bright,5,false);
+ for(let j=0;j<3;j++){
+  const turn=[];
+  for(let i=0;i<=12;i++){
+   const a=Math.PI*(1+i/12);
+   turn.push([121+Math.cos(a)*(25-j*.65),7-j*2.8+Math.sin(a)*9,1.1+j*1.6])
+  }
+  m.wire(turn,2.25,'#b59662',5)
+ }
+}
+
+function netMesh3D(m,t,count){
+ const deep='#143441',sun='#e7d2a1',sea='#65938d';
+ const pi=Math.PI,cols=28,full=Math.min(1,Math.sqrt(count/20));
+ // 浪沿圈口移动。鱼多时底边稍鼓，口沿始终贴近鱼获的裁剪椭圆。
+ const rim=a=>{
+  const u=Math.sin(a),v=Math.cos(a);
+  const ripple=.75*Math.sin(2.3*t+4*a)+.38*Math.sin(3.2*t-7*a);
+  const strain=full*(.75+.48*Math.sin(2*t+6*a));
+  return [398+(126+strain)*v,-74+(54+strain)*u+ripple,12*u+.5*ripple]
+ };
+ const at=i=>rim(pi*(.5+i/cols));
+ const edge=Array.from({length:cols+1},(_,i)=>at(i));
+ // 每条网绳只用一个面，不把水面填实。亮面随深度逐排消退。
+ function cord(a,b,width,col){
+  const dx=b[0]-a[0],dy=b[1]-a[1],scale=width/(2*Math.hypot(dx,dy)||1);
+  const x=-dy*scale,y=dx*scale;
+  m.quad([a[0]-x,a[1]-y,a[2]],[a[0]+x,a[1]+y,a[2]],
+   [b[0]+x,b[1]+y,b[2]],[b[0]-x,b[1]-y,b[2]],col)
+ }
+ const shade=['#679d98','#588b89','#477878','#365f69','#2d5562','#244d5c'];
+ let row=edge;
+ for(let j=1;j<=6;j++){
+  const next=[];
+  for(let i=0;i<=cols;i++){
+   const a=pi*(.5+(i+.5*(j%2))/cols),u=Math.sin(a),v=Math.cos(a);
+   const d=j/6,billow=Math.sin(3*a+t*1.6);
+   const pull=d*(10-6*full+2*billow);
+   next.push([398+(126-pull)*v,-74+(54-.54*pull)*u+j*5.85+1.6*billow*d,12*u-3*j])
+  }
+  for(let i=0;i<cols;i++){
+   const mid=(j%2?next:row)[i],pair=j%2?row:next;
+   for(let k=i;k<=i+1;k++){
+    const a=pair[k];
+    cord(mid,a,1.68-.14*j,deep);
+    cord([mid[0],mid[1]-.28,mid[2]+.5],[a[0],a[1]-.28,a[2]+.5],.89-.065*j,shade[j-1])
+   }
+  }
+  row=next
+ }
+ // 双股浸水围绳，浅色细股在浮子间露出。
+ m.wire(edge,3.3,deep,6);
+ m.wire(edge.map(([x,y,z])=>[x,y-1.35,z+2.35]),1.9,sea,5);
+ for(let i=0;i<cols;i++){
+  const [x,y,z]=edge[i],[X,Y,Z]=edge[i+1];
+  cord([x,y-2.5,z+4],[(x+X)*.5,(y+Y)*.5-2.5,(z+Z)*.5+4],.9,'#c1d7b9')
+ }
+ // 浮子沿椭圆切线排列，前近后远，端口收窄露出墨色限位圈。
+ for(let j=0;j<7;j++){
+  const a=pi*(.54+.153*j),[x,y,z]=rim(a),near=1+.13*Math.sin(a);
+  const ang=Math.atan2(-54*Math.cos(a),126*Math.sin(a))+.025*Math.sin(t*1.8+j);
+  const dx=near*Math.cos(ang),dy=near*Math.sin(ang),red=j%2===0;
+  const p=(v,h=0,d=0)=>[x+dx*v-dy*h,y-1.65+dy*v+dx*h,z+3+d];
+  const body=red?'#f47238':'#ffebbd';
+  m.tube(p(-7),p(7),5.95*near,5.95*near,body,8,false);
+  for(const side of [-1,1]){
+   m.tube(p(side*7),p(side*9.8),5.95*near,3.6*near,body,8,false);
+   m.tube(p(side*9.8),p(side*11.7),3.85*near,3.15*near,deep,8,false)
+  }
+  cord(p(-5,-3.7,5),p(5,-3.7,5),1.15,red?'#ffbd7d':'#fffce6')
+ }
+ // 右舷系缆由同一段网口驱动，不会在起伏时穿帮。
+ const end=rim(pi*.847),rope=[];
+ for(let i=0;i<=10;i++){
+  const k=i/10;
+  rope.push([240+k*(end[0]-240),-49+(end[1]+49)*k+22*k*(1-k),11+k*(end[2]+1)])
+ }
+ m.ball([240,-49,6],8.8,4.75,2.45,'#56747b',8);
+ m.ball([240,-50,7.8],6.9,3.05,2.4,'#c9dacb',8);
+ m.tube([240,-49,8.7],[240,-53,12],3.4,3.15,'#446068',8);
+ m.wire(rope,2.25,'#bc8750',6);
+ m.wire(rope.map(([x,y,z])=>[x,y-.85,z+1.85]),.67,sun,5);
+ m.wire([[237,-52,13],[239,-48.5,14],[244,-48,14],[246,-51.25,13]],1.45,sun,6)
+}
+
+;
 // reel3d
 // 以轮脚为原点。所有转动件使用同一根斜轴，摇柄末端与握轮手共用锚点。
 function reelMesh3D(m,gear,frame,spin,skin,s,fill,rotor){
@@ -5220,6 +5514,20 @@ const Rig3D=(()=>{
   batch.begin(w,h,ratio,DayNight.night());
   scene.start(w,h,s,t);return scene
  }
+ // 船体模型与前景共用 WebGL 上下文。网口只需低频更新，水面位移每帧由船舷层处理。
+ function deck(ctx,w,h,ratio,t){
+  const k=w/390;
+  ctx.save();
+  try{
+   if(!begin(w,h,ratio,State.S,t))return false;
+   batch.place(0,h-6*k,0,0,k);
+   bowMesh3D(batch,t);netMesh3D(batch,t,State.P.basket.length);
+   ctx.translate(0,6-h/k);ctx.scale(1/k,1/k);
+   batch.render(ctx);
+   return true
+  }catch(error){fail(error);return false}
+  finally{ctx.restore()}
+ }
  function create(m){
   const curve=new THREE.CubicBezierCurve3(),thread=new THREE.QuadraticBezierCurve3();
   const temp=new THREE.Vector3();
@@ -5329,6 +5637,23 @@ const Rig3D=(()=>{
    m.place();
    return {bx,by,angle,z,tipX:tip[0],tipY:tip[1]}
   }
+  // 和真实摇柄共用握点。换手中途先向玩家方向抬手，再合拢手指。
+  function hands(r,hand,left,tight,reach,spin,frame){
+   const {bx,by,angle,z}=r,cs=Math.cos(angle),sn=Math.sin(angle);
+   function handAt(side,x,y,depth,twist,crank){
+    m.place(bx+z*(x*cs-y*sn),by+z*(x*sn+y*cs),z*depth,angle+twist,z);
+    gripMesh3D(m,side,angle+twist,tight,crank,t)
+   }
+   if(hand>0)handAt(1,53*(1-hand),194*(1-hand),0,0,0);
+   if(left>0){
+    const twist=(.18+.08*Math.sin(spin))*reach;
+    const x=-48*(1-left)+(frame?.gripX||0)*reach+13*Math.sin(twist);
+    const y=194*(1-left)+lerp(83,(frame?.gripY||0)-13*Math.cos(twist),reach);
+    const depth=(frame?.size||1)*(13+8*Math.cos(spin))*reach+30*Math.sin(Math.PI*reach);
+    handAt(-1,x,y,depth,twist,reach)
+   }
+   m.place()
+  }
   function handle(skin,end){
    const kind=skin.handle,trim=skin.wrap;
    const grip={cork:'#da9953',reed:'#d7c57a',shell:'#a83621',pearl:'#a9cddd',braid:'#152a46',leather:'#594032',steel:'#495865',bamboo:'#cbb858'}[kind];
@@ -5435,9 +5760,9 @@ const Rig3D=(()=>{
    const col=strain>=.875?'#ff6643':strain>.23?'#ffcb68':slack>.6?'#cbf6ff':gearNow().line?.color||'#fffde7';
    freeLine([endX,endY,-830],bendX,bendY,(fight?1.7+strain:1.21)*scale,col,fight?scale*(2.55+strain):0)
   }
-  return {start,pole,air,float,wet,idle,render:ctx=>m.render(ctx,cacheKey,cacheY)}
+  return {start,pole,hands,air,float,wet,idle,render:ctx=>m.render(ctx,cacheKey,cacheY)}
  }
- return {begin,fail,invalidate:()=>batch?.invalidate(),get active(){return !!batch&&!failed&&!batch.lost},get triangles(){return batch?.triangles||0}}
+ return {begin,fail,deck,invalidate:()=>batch?.invalidate(),get active(){return !!batch&&!failed&&!batch.lost},get triangles(){return batch?.triangles||0}}
 })();
 
 ;
@@ -5585,17 +5910,22 @@ function heldFish(t,n){
 }
 function foredeck(w,h,ratio,n,t){
  const sx=w/390,sy=Math.min(sx,h/760),night=Math.round(n*8)/8;
- const key=[w,h,ratio,night].join('-');
+ const key=[w,h,ratio,night,Rig3D.active?Math.floor(t*8):-1,State.P.basket.length].join('-');
  c.save();c.translate(0,h);c.scale(sx,sy);
  c.translate(0,1.18*Math.sin(t*1.72));
  if(!deck||deckKey!==key){
   deckKey=key;
-  const cv=deck=document.createElement('canvas');
-  cv.width=Math.round(w*ratio);cv.height=Math.ceil(144*sy*ratio);
-  cv.addEventListener('contextlost',()=>{if(deck===cv)reset()});
-  const prev=c,ctx=cv.getContext('2d');c=night?nightCtx(ctx,night):ctx;
-  c.scale(cv.width/390,cv.height/144);c.translate(0,138);
-  enclosure();bow();tether();c=prev
+  if(!deck){
+   const cv=deck=document.createElement('canvas');
+   cv.addEventListener('contextlost',()=>{if(deck===cv)reset()})
+  }
+  const dw=Math.round(w*ratio),dh=Math.ceil(144*sy*ratio);
+  if(deck.width!==dw||deck.height!==dh){deck.width=dw;deck.height=dh}
+  const prev=c,ctx=deck.getContext('2d');c=night?nightCtx(ctx,night):ctx;
+  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,dw,dh);
+  ctx.scale(dw/390,dh/144);ctx.translate(0,138);
+  if(!Rig3D.deck(ctx,w,h,ratio,t)){enclosure();bow();tether()}
+  c=prev
  }
  oval(pen.x,pen.y,pen.rx,pen.ry,'#052c3940');
  // 几道短水光跨过鱼背。只缓存不随时间变化的船体和网衣。
@@ -5970,14 +6300,9 @@ function drawPole(w,h,z,tx,ty,load,side,pose,s,hand,gear=gearNow(),model=null){
  const frame=bamboo?null:reelFrame(gear,spin);
  if(model){
   const r=model.pole({bx,by,cx,cy,tx,ty,z,skin,gear,angle,frame,spin,load,pose});
-  // 手掌在竿柄后，手指在竿柄前。渔轮、穿线和漂钩共享一次深度测试。
-  function layer(front){
-   c.save();c.translate(bx,by);c.rotate(angle);c.scale(z,z);
-   hands(front);if(front&&reach>.25)hands(true,true);
-   c.restore()
-  }
+  model.hands(r,hand,pose?.left??hand,tight,reach,spin,frame);
   r.model=model;
-  r.finish=()=>{layer(false);model.render(c);layer(true)};
+  r.finish=()=>model.render(c);
   return r
  }
  const point=k=>{

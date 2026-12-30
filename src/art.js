@@ -141,17 +141,22 @@ function heldFish(t,n){
 }
 function foredeck(w,h,ratio,n,t){
  const sx=w/390,sy=Math.min(sx,h/760),night=Math.round(n*8)/8;
- const key=[w,h,ratio,night].join('-');
+ const key=[w,h,ratio,night,Rig3D.active?Math.floor(t*8):-1,State.P.basket.length].join('-');
  c.save();c.translate(0,h);c.scale(sx,sy);
  c.translate(0,1.18*Math.sin(t*1.72));
  if(!deck||deckKey!==key){
   deckKey=key;
-  const cv=deck=document.createElement('canvas');
-  cv.width=Math.round(w*ratio);cv.height=Math.ceil(144*sy*ratio);
-  cv.addEventListener('contextlost',()=>{if(deck===cv)reset()});
-  const prev=c,ctx=cv.getContext('2d');c=night?nightCtx(ctx,night):ctx;
-  c.scale(cv.width/390,cv.height/144);c.translate(0,138);
-  enclosure();bow();tether();c=prev
+  if(!deck){
+   const cv=deck=document.createElement('canvas');
+   cv.addEventListener('contextlost',()=>{if(deck===cv)reset()})
+  }
+  const dw=Math.round(w*ratio),dh=Math.ceil(144*sy*ratio);
+  if(deck.width!==dw||deck.height!==dh){deck.width=dw;deck.height=dh}
+  const prev=c,ctx=deck.getContext('2d');c=night?nightCtx(ctx,night):ctx;
+  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,dw,dh);
+  ctx.scale(dw/390,dh/144);ctx.translate(0,138);
+  if(!Rig3D.deck(ctx,w,h,ratio,t)){enclosure();bow();tether()}
+  c=prev
  }
  oval(pen.x,pen.y,pen.rx,pen.ry,'#052c3940');
  // 几道短水光跨过鱼背。只缓存不随时间变化的船体和网衣。
@@ -526,14 +531,9 @@ function drawPole(w,h,z,tx,ty,load,side,pose,s,hand,gear=gearNow(),model=null){
  const frame=bamboo?null:reelFrame(gear,spin);
  if(model){
   const r=model.pole({bx,by,cx,cy,tx,ty,z,skin,gear,angle,frame,spin,load,pose});
-  // 手掌在竿柄后，手指在竿柄前。渔轮、穿线和漂钩共享一次深度测试。
-  function layer(front){
-   c.save();c.translate(bx,by);c.rotate(angle);c.scale(z,z);
-   hands(front);if(front&&reach>.25)hands(true,true);
-   c.restore()
-  }
+  model.hands(r,hand,pose?.left??hand,tight,reach,spin,frame);
   r.model=model;
-  r.finish=()=>{layer(false);model.render(c);layer(true)};
+  r.finish=()=>model.render(c);
   return r
  }
  const point=k=>{
