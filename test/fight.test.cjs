@@ -262,9 +262,7 @@ function startFight(engine, state, fish) {
   assert.deepEqual([zonesFor(0.5).count, zonesFor(0.5).len], [1, 1]);
   assert.deepEqual([zonesFor(3).count, zonesFor(3).len], [2, 2]);
   assert.deepEqual([zonesFor(8).count, zonesFor(8).len], [3, 3]);
-  // 2/3 段绿区都被 .07 下限兜底（不再更窄）；1 段小鱼仍更宽。越多绿区只会更窄或持平。
-  assert.ok(zonesFor(3).half <= zonesFor(0.5).half && zonesFor(8).half <= zonesFor(3).half, 'more zones should not widen each zone');
-  assert.ok(zonesFor(8).half >= .07 - 1e-9 && zonesFor(3).half >= .07 - 1e-9, 'two/three zone layouts keep the .07 floor');
+  assert.ok(zonesFor(3).half < zonesFor(0.5).half && zonesFor(8).half < zonesFor(3).half, 'more zones should be narrower each');
 
   const { engine, state, log } = setup();
   const S = state.S;
@@ -619,7 +617,7 @@ function startFight(engine, state, fish) {
     // 先计入钩位加成，再对大型鱼的三个绿区分别应用半宽下限。
     const base = .082 - .012 * Math.log(7) / Math.log(19);
     for (const [hook, bonus] of [[undefined, 0], ['hookB', .0099], ['hookA', .0033], ['hookC', -.0033]]) {
-      const expected = Math.max(.07, (base + bonus) / Math.sqrt(3));
+      const expected = Math.max(.045, (base + bonus) / Math.sqrt(3));
       assert.ok(Math.abs(halfFor(hook) - expected) < 1e-9, hook);
     }
     assert.equal(halfFor('hookB', 'bamboo'), halfFor(undefined, 'bamboo'), 'bamboo rod ignores hook upgrades');
@@ -666,6 +664,27 @@ function startFight(engine, state, fish) {
     for (let i = 0; i < 30; i++) { S.age += DT; engine.pullFish(DT); }
     assert.ok(Math.abs(S.stamina - 40) < 1e-9, 'slack/untended rod must not restore stamina: ' + S.stamina);
   }
+}
+
+// --- 11. 遛鱼对带（左右控竿绿区）放大 1.35 倍、封顶 .55 --------------------------
+{
+  const bandFor = (kg) => {
+    const { engine, state } = setup();
+    startFight(engine, state, { id: 2, kg });
+    return state.S;
+  };
+  for (const kg of [0.5, 5, 68, 180]) {
+    const S = bandFor(kg);
+    const old = (.94 * (.416 - .20 * S.load - .028 * S.tier) - .012 * S.heavy) * S.pole.track;
+    assert.ok(Math.abs(S.band - Math.min(.55, 1.35 * old)) < 1e-9, kg + 'kg band ' + S.band + ' != min(.55, 1.35*' + old + ')');
+    assert.ok(S.band > old, kg + 'kg band should be wider than the old narrow band');
+  }
+  // 新手（total<3）额外 +.035 仍保留；带宽上限 .55 + .035 = .585 不越过 .6。
+  const S3 = bandFor(0.5);
+  const { engine: e0, state: s0 } = setup({ total: 0 });
+  startFight(e0, s0, { id: 2, kg: 0.5 });
+  assert.ok(Math.abs(s0.S.band - S3.band - .035) < 1e-9, 'starter band bonus .035 kept: ' + s0.S.band + ' vs ' + S3.band);
+  assert.ok(s0.S.band < .6, 'band ceiling stays under .6: ' + s0.S.band);
 }
 
 console.log('fight.test.cjs: all assertions passed');

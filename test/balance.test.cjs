@@ -1,7 +1,7 @@
 'use strict';
 // 平衡兜底单测（2026-12-30）：针对全组合审计里“人类操作不了”的三处放宽。
-// 1) QTE 绿区半宽下限 .07（大型鱼与中型鱼、螺纹钢钩等重惩罚钩的窗口都不再低于约 137ms）；
-// 2) 鱼回头（return）阶段对带容差放宽为 1+5×heavy 倍，回头收线不再要求精确对中带；
+// 1) 大型鱼 QTE 绿区半宽下限 .045（螺纹钢钩等重惩罚钩不再出现 <70ms 的窗口）；
+// 2) 遛鱼对带（左右控竿绿区）在旧公式上放大 1.35 倍、封顶 .55；鱼回头（return）阶段再按 1+5×heavy 倍放宽；
 // 3) 非新手读口窗口按鱼重兜底：满负荷大鱼顿口等短窗口至少 0.55 秒。
 const vm = require('node:vm');
 const fs = require('node:fs');
@@ -55,17 +55,17 @@ assert.ok(whale >= 0, 'species 鲸鲨 exists');
     assert.equal(State.S.phase, 'bite', label + ' enters QTE');
     const q = State.S.q;
     assert.equal(q.count, 3, 'large fish has 3 zones');
-    assert.ok(q.half >= .07 - 1e-9, label + ' large-fish QTE half >= .07, got ' + q.half);
+    assert.ok(q.half >= .045 - 1e-9, label + ' large-fish QTE half >= .045, got ' + q.half);
     const ms = 2 * q.half / q.speed * 1000;
-    assert.ok(ms >= 135, label + ' large-fish zone crossing >= 135ms, got ' + ms.toFixed(1));
+    assert.ok(ms >= 85, label + ' large-fish zone crossing >= 85ms, got ' + ms.toFixed(1));
   }
-  // 下限 .07 已覆盖大型鱼所有钩：绣花针（绿区加成）在 3 段鱼上同样落在下限 .07，不会被压到下限以下。
+  // 绣花针（绿区 +15%）仍比下限宽：下限不会削掉好钩的优势。
   freshP();
   State.P.rigs.rod.fit = { hook: 2 };
   Object.assign(State.S, { phase: 'submerged', hookFish: true, fish: { id: whale, kg: 180 }, age: 1, limit: 1, distance: 10, initial: 10, fx: .5, target: .2, tries: 0 });
   fight.beginBite();
-  assert.ok(State.S.q.half >= .07 - 1e-9, '绣花针 large-fish half stays at/above the .07 floor: ' + State.S.q.half);
-  // 好钩的优势在未触发下限的小鱼上仍然保留（0.5 kg，1 段绿区）。
+  assert.ok(State.S.q.half > .0455, '绣花针 keeps a wider zone than the floor: ' + State.S.q.half);
+  // 好钩的优势在未触发下限的小鱼上同样保留（0.5 kg，1 段绿区）。
   const smallHalf = (hook) => {
     freshP();
     if (hook !== undefined) State.P.rigs.rod.fit = { hook };
@@ -78,7 +78,19 @@ assert.ok(whale >= 0, 'species 鲸鲨 exists');
   assert.ok(fancy > plain, 'small fish: 绣花针 (' + fancy + ') keeps a wider zone than plain hook (' + plain + ')');
 }
 
-// --- 2. 回头阶段放宽对带 -------------------------------------------------------------
+// --- 2. 遛鱼对带（左右控竿绿区）整体放大 1.35 倍、封顶 .55 ----------------------------
+{
+  for (const kg of [0.5, 5, 68, 180]) {
+    freshP();
+    fight.setFish({ id: 2, kg }, 0);
+    const S = State.S;
+    const old = (.94 * (.416 - .20 * S.load - .028 * S.tier) - .012 * S.heavy) * S.pole.track;
+    assert.ok(Math.abs(S.band - Math.min(.55, 1.35 * old)) < 1e-9, kg + 'kg fight band ' + S.band + ' != min(.55, 1.35*' + old + ')');
+    assert.ok(S.band > old, kg + 'kg fight band should be wider than the old formula');
+  }
+}
+
+// --- 2b. 回头阶段再放宽对带 -----------------------------------------------------------
 {
   freshP();
   Object.assign(State.S, { swim: 'pull', aimCenter: .5, aim: .3, band: .12, heavy: 1 });
@@ -135,4 +147,4 @@ assert.ok(whale >= 0, 'species 鲸鲨 exists');
   assert.equal(flip({ rod: 'bamboo' }), 2.4);
 }
 
-console.log('balance.test.cjs: QTE half floor .07 (>=135ms), return-phase band 1+5*heavy, non-starter bite window floor .4+.15*load (dun 0.55s at full load) ok');
+console.log('balance.test.cjs: QTE half floor .045 (rebar 88ms), fight band x1.35 cap .55, return-phase band 1+5*heavy, non-starter bite window floor .4+.15*load (dun 0.55s at full load) ok');
