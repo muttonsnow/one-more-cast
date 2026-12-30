@@ -1,6 +1,8 @@
 // fight.js — 提竿 QTE、遛鱼与上岸的规则引擎。
 // createFight(fx) 只读写 State.S / State.P、Math.random 与下方纯函数；
 // 所有表现与跨模块动作（清理输入、音效、震动、HUD、阶段切换、上岸）都经由 fx 回调。
+// 控竿判定、竿尖箭头和顶部引导共用同一个范围。
+function braceBand(s){return s.swim==='return'?s.band*(1+5*s.heavy):s.band}
 function createFight(fx){
 const S=State.S;
 // 提竿 QTE：浮漂沉没时点水面提竿直接进这里（不再先播浮漂上浮段），环形判定（黎明杀机式）：
@@ -149,6 +151,8 @@ function setFish(f,bonus=0){
  const gear=gearNow();
  S.pole=poleResponse(gear.rod||rodModels.rod,f.kg,profile[2]);
  S.giant=clamp(Math.log10(Math.max(1,f.kg/18)));
+ // 小鱼沿用原有节奏。4～18 kg 逐步加力，巨物继续按对数增长。
+ S.runDrive=clamp((f.kg-4)/14)+2.25*S.giant;
  S.tier=tier;S.profile=profile;S.load=load;S.heavy=clamp((load-.30)/.57);
  S.effort=(.34+1.88*load)*[.89,1,1.05,.96,1.02,.95,1.09,1.12][style];
  S.endurance=1+.16*clamp((f.kg-.65)/1.6)+.42*clamp((f.kg-2)/4)+.12*clamp((f.kg-6)/12)+.65*S.giant;
@@ -171,8 +175,8 @@ function setFish(f,bonus=0){
  S.notice='';
  S.noticeUntil=S.age+.65;
  S.padHeat=0;S.bend=0;
- // 线杯配件决定余线：细线浅杯 −3 米，韧线中杯 +2 米，粗线深杯 +5 米。
- S.maxDistance=Math.max(18,S.initial+10)+tier*1.25+gear.spool.cap
+ // 总长只取决于装备，水中的线已经算在 distance 里。
+ S.maxDistance=gear.spool.capacity
 }
 function strike(power=0){
  if(fx.inPage()||(current()!=='bite'&&current()!=='hook'))return;
@@ -180,7 +184,7 @@ function strike(power=0){
  const p=clamp(power,0,1),bonus=clamp((S.q&&S.q.damage)||hookDamage(p),0,100);
  // 起手反馈不报数值：按力度分档给震感与水纹（越用力水花越大、震动越重）。
  fx.audio('strike');fx.buzz(p>=.8?[54,34,72]:p>=.5?[42,30,52]:[32,24,36]);
- S.initial=S.distance=clamp(S.distance,5.5,15);
+ S.initial=S.distance;
  S.fx=clamp(.5+S.target*.27,.24,.76);S.age=0;setFish(S.fish,bonus);
  S.pulse=clamp(.45+.55*p,0,1);S.spark=clamp(.4+.6*p,0,1);
  fx.phase('fight')
@@ -189,13 +193,13 @@ function strike(power=0){
 // 鱼回头（return）往岸线折返时带放宽为 1+5×heavy 倍（越重越宽）：回头时人只要大致跟着
 // 鱼的方向收线就能拿回距离，不必像正向拉锯那样精确对正中带——反应慢半拍也不会每轮净丢线。
 function braced(){
- const band=S.swim==='return'?S.band*(1+5*S.heavy):S.band;
- return Math.abs(S.aim-S.aimCenter)<=band
+ return Math.abs(S.aim-S.aimCenter)<=braceBand(S)
 }
 function moveRod(x){
  if(current()==='fight'&&(S.finished||S.stamina<=0))return;
  let old=S.aim;S.aim=clamp(x,-1,1);
  if(current()!=='fight'||S.follow)return;
+ if(S.aim!==old)S.untended=0;
  let closer=Math.abs(S.aimCenter-old)-Math.abs(S.aimCenter-S.aim);
  if(closer>0&&S.tension>=20&&S.tension<84&&S.swim!=='rush'){
   const used=Math.min(closer,1-S.rodWork);
@@ -228,8 +232,8 @@ function stage(mode){
   fx.audio('bite');fx.buzz([20,35,16])
  }else if(mode==='rush'){
   S.runs++;S.given=0;S.braceTime=0;S.dashSolved=false;
-  S.runLength=.72+.74*S.load+.19*Math.random()+.24*S.giant;
-  S.runForce=S.profile[1]*(.70+.51*S.load+.14*S.giant)*(.96+.08*Math.random());
+  S.runLength=.72+.74*S.load+.19*Math.random()+.24*S.giant+.055*S.runDrive;
+  S.runForce=S.profile[1]*(.70+.51*S.load+.14*S.giant+.045*S.runDrive)*(.96+.08*Math.random());
   if(S.fx>.72&&S.dir>0||S.fx<.28&&S.dir<0)chooseSide();
   fx.audio('splash');fx.buzz(30)
  }else if(mode==='return'){
@@ -278,7 +282,7 @@ function followFish(dt){
   let options=fx.fishPool().filter(i=>[3,4,5,6].includes(species[i].style??i)&&species[i].max>S.fish.kg+1.2);
   if(options.length){
    let prize=fx.makeFish(options[Math.floor(Math.random()*options.length)],S.fish.kg+1.2);
-   fx.clearControls();setFish(prize);S.distance=S.initial*.94;fx.audio('strike');
+   fx.clearControls();setFish(prize);fx.audio('strike');
    S.notice='大鱼抢钩！';S.noticeUntil=S.age+.9
   }
   S.follow=0
@@ -305,7 +309,7 @@ function checkLine(dt){
  }else S.bend=Math.max(0,(S.bend||0)-dt*.8);
  // 小钩容错更高（脱钩阈值略放宽），粗条大钩略收窄。
  if(S.slack>1.06+(hook.slack||0)){loseFish('脱钩了 · 鱼线太松');return false}
- if(S.distance>=S.maxDistance){loseFish('线杯见底 · 换深杯或松卸力');return false}
+ if(S.distance>=S.maxDistance){loseFish('线杯见底 · 换深杯或细线');return false}
  return true
 }
 const DRAG_SLIP=.022;
@@ -314,7 +318,7 @@ function dragCap(){
  const gear=gearNow(),pd=gear.pad,i=dragIndex(gear),cap=dragLevels[i].cap,heat=clamp(S.padHeat||0,0,1);
  const maxDrag=gear.reel?.drag??10;return Math.min(93,cap*(1+(maxDrag-10)*.018))*(1-pd.fade*heat)
 }
-// 体重只增加耗尽体力所需的有效操作量，不设强制等待时间。
+// 大鱼需要更多有效操作，冲刺时也能带走更多线。
 function pullFish(dt){
  const held=braced(),rush=S.rushing,relief=S.swim==='return';
  const pull=Math.max(0,S.power),feed=Math.max(0,-S.power);
@@ -359,7 +363,9 @@ function pullFish(dt){
  // A controlled burst spends line and fish energy together. On the turn,
  // recover the paid-out line by winding while the fish swims in.
  const returnSpeed=.78+(S.dashSolved?1.25*S.load*(1-S.heavy*.6):0);
- let drift=rush?(S.dashSolved?.58:1.12)*S.runForce:relief?-returnSpeed:(held?.14:.42)*(.48+S.load);
+ // 及时顺势放线并稳住竿尖，能压住大鱼后半段的冲程。
+ const drift=rush?(S.dashSolved ? .58*S.runForce+.28*S.runDrive : 1.12*S.runForce+1.2*S.runDrive)
+  :relief?-returnSpeed:(held?.14:.42)*(.48+S.load);
  if(relief&&S.dashSolved)gained+=pull*S.load*(held?3.2+1.8*S.heavy:1.6-S.heavy);
  S.distance+=dt*(drift+feed*(rush?1.15:1.85)-gained*S.pole.haul);
  if(!checkLine(dt))return;
@@ -408,7 +414,7 @@ function pullFish(dt){
   S.danger=0;S.slack=0;
   S.rushing=false;fx.audio('bite');fx.buzz([26,34,32])
  }
- S.distance=Math.max(.85+.026*S.stamina,S.distance)
+ S.distance=Math.max(Math.min(S.initial,.85+.026*S.stamina),S.distance)
 }
 // One shared reading for the line, the spool and the occasional safety cue.
 function waterRead(s){
@@ -442,10 +448,12 @@ function waterMotion(dt){
  S.lastReading=state
 }
 function tickFight(dt){
- // 每次遭遇最多判一次，避免按帧累乘。无操作包括没有控竿、摇轮或调卸力。
- if(!S.dragChecked&&!S.targeted&&S.fish.kg>=10&&S.stamina>0&&!S.finished){
-  S.untended=fx.handsOff()&&Math.abs(S.command)<.05?S.untended+dt:0;
-  if(S.untended>=3){
+ // 深线杯不能让放着不管的鱼无限等候。只在搏鱼时计时，控竿、摇轮或调卸力均重置。
+ if(S.stamina>0&&!S.finished&&!S.swept){
+  S.untended=fx.handsOff()&&Math.abs(S.command)<.05?(S.untended||0)+dt:0;
+  if(S.untended>=60-1e-8){loseFish('脱钩了 · 太久没控竿');return}
+  // 拖竿每次遭遇只判一次。
+  if(!S.dragChecked&&!S.targeted&&S.fish.kg>=10&&S.untended>=3){
    S.dragChecked=true;
    if(Math.random()<.005){
     S.swept=.001;fx.clearControls();fx.audio('splash');fx.buzz([75,60,90]);

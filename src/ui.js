@@ -82,22 +82,24 @@ function sync(){
 // 线轮缠线厚度直接表示余线：内径 20，满线厚 24.5，线越放越薄，余量 <3 米时转红。
 // 缠线画在压线盘孔位之上、中心轴与摇把之下，外加描边与 5 道绕线纹，保证一眼能看出线量。
 // 线杯配件改变满线厚度（look.full/thin）与线色（look.line/coil）：深杯更厚、细线浅杯更薄更白。
-// 不再在左侧显示米数，遛鱼时随 distance 每帧收放；非遛鱼阶段恢复满轮。
+// 从抛竿入水起扣除已放出的线，提竿和抢钩时保留相同余量。
 // 鱼线张力直接画在竿梢到浮漂的鱼线上（art.js rod：过紧/过松红、偏紧/偏松黄、正常绿），线轮只管余线厚度。
 const SPOOL_INNER=20,SPOOL_MAX=24.5,SPOOL_MIN=2.5;
 const SPOOL_COILS=[...document.querySelectorAll('#woundCoils circle')];
 let spoolKey='';
 function spoolHUD(){
  const s=State.S,fight=s.phase==='fight'&&s.maxDistance>0;
- const look=gearNow().spool.look,maxT=look.full||SPOOL_MAX,minT=look.thin||SPOOL_MIN;
- const left=fight?Math.max(0,s.maxDistance-s.distance):0;
- const frac=fight?clamp(left/s.maxDistance,0,1):1;
- const low=fight&&left<3;
+ const spool=gearNow().spool,look=spool.look,maxT=look.full||SPOOL_MAX,minT=look.thin||SPOOL_MIN;
+ const wet=fight||(spool.capacity>0&&['waiting','approach','submerged','bite','hook'].includes(s.phase));
+ const total=fight?s.maxDistance:spool.capacity;
+ const left=wet?Math.max(0,total-s.distance):0;
+ const frac=wet?clamp(left/total,0,1):1;
+ const low=wet&&left<3;
  const thick=minT+(maxT-minT)*frac;
  const width=thick.toFixed(2),r=(SPOOL_INNER+thick/2).toFixed(2),edge=(SPOOL_INNER+thick-.7).toFixed(2);
  const back=(thick+1.8).toFixed(2);
  const line=look.line||'#ffe9ae',coil=look.coil||'#8a6a34';
- const label=fight?'线轮，余线约 '+left.toFixed(1)+' 米，顺时针收线，逆时针放线':'线轮，顺时针收线，逆时针放线';
+ const label=wet?'线轮，余线约 '+left.toFixed(1)+' 米，顺时针收线，逆时针放线':'线轮，顺时针收线，逆时针放线';
  const key=[width,r,edge,back,low?1:0,line,coil,label].join('|');
  if(key===spoolKey)return;
  spoolKey=key;
@@ -135,7 +137,7 @@ function dragHUD(){
 }
 // 顶部只保留左右控竿轨道（体力条已隐藏；张力直接画在竿梢到浮漂的鱼线上，见 art.js rod）。
 function battleHUD(){
- const S=State.S,tired=S.stamina===0,held=Math.abs(S.aim-S.aimCenter)<=S.band,danger=S.tension>=84||S.tension<=15;
+ const S=State.S,tired=S.stamina===0,band=braceBand(S),held=Math.abs(S.aim-S.aimCenter)<=band,danger=S.tension>=84||S.tension<=15;
  const box=$('control'),pressure=$('pressure'),advice=$('advice'),hudOn=State.P.showStamina!==false;
  wheel.hidden=!rodNow().reel||S.finished;
  spoolHUD();
@@ -144,8 +146,9 @@ function battleHUD(){
  pressure.hidden=!hudOn||tired||!!S.follow||!!S.finished;
  box.hidden=pressure.hidden;
  box.dataset.dir=held?'ok':S.aim>S.aimCenter?'left':'right';
- $('zone').style.left=(S.aimCenter+1-S.band)*50+'%';
- $('zone').style.width=S.band*100+'%';
+ const left=Math.max(-1,S.aimCenter-band),right=Math.min(1,S.aimCenter+band);
+ $('zone').style.left=(left+1)*50+'%';
+ $('zone').style.width=(right-left)*50+'%';
  $('rodPin').style.left=(S.aim+1)*50+'%';
  pressure.dataset.mode=tired?'finish':danger?'danger':'';
  // 摩擦片打滑积热：垫片发烫时摇轮旁垫片转红，贴近过热时给出提醒。

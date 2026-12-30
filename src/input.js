@@ -28,6 +28,7 @@ function rotateReel(delta){
  if(current()==='waiting'||current()==='approach'){
   const gain=delta>0&&has(4)?1.25:1;
   State.S.distance=clamp(State.S.distance-1.8*delta/TAU*gain,3,19);
+  spoolHUD();
   const dist=State.S.distance.toFixed(1);
   if(dist!==State.S.shownDistance||$('tip').hidden){
    showCue('distance',dist+' m','距岸 '+dist+' 米');State.S.shownDistance=dist

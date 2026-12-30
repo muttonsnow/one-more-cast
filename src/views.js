@@ -8,7 +8,7 @@ const shopGoods=[
  null,null,null,null, // 保留旧商品编号
  ['半颗橘子','通用款配件：提竿窗口 +0.18 秒，轻口时咬钩率 −1%。',45,'part','floatB'],
  ['弯月钩','通用款配件：提竿绿区宽 12%，补竿更从容。',40,'part','hookB'],
- ['潮汐罐','通用款配件：余线 +2 米，断线阈值 +10%。',45,'part','spoolB'],
+ ['潮汐罐','中杯，断线阈值 +10%。',45,'part','spoolB'],
  ['锅巴片','通用款配件：耐热好，热衰减 −30%。',40,'part','padB']
 ];
 
@@ -326,7 +326,7 @@ function wareArt(i){
  if(i===9)return pic('<path fill="#162e3c" stroke="#76a99c" stroke-width="2" d="M12 19h56v9h-6v24h6v9H12v-9h6V28h-6Z"/><ellipse cx="40" cy="60" rx="28" ry="7" fill="#497474"/><path fill="#db9d49" d="M16 27h48v28Q40 63 16 55Z"/><path fill="none" stroke="#ffdf8c" stroke-width="3" d="M16 32q24 9 48 0M16 38q24 9 48 0M16 44q24 9 48 0M16 50q24 9 48 0"/><ellipse cx="40" cy="19" rx="28" ry="10" fill="#8bb5a5" stroke="#d8d893" stroke-width="2"/><ellipse cx="40" cy="19" rx="16" ry="6" fill="#133340"/>',-24)
  return pic('<circle cx="40" cy="43" r="21" fill="none" stroke="#0c1923" stroke-width="18"/><circle cx="40" cy="39" r="22" fill="none" stroke="#95adad" stroke-width="16"/><circle cx="40" cy="39" r="21" fill="none" stroke="#546777" stroke-width="11" stroke-dasharray="20 2"/><circle cx="40" cy="39" r="14" fill="none" stroke="#f7b85f" stroke-width="3"/>')
 }
-const shopNotes=['等候 −10% · 偏好 +15%','等候 −15% · 偏好 +18%','等候 −40% · 偏好 +25%',null,null,null,null,'提竿 +0.18 秒','绿区 +12%','余线 +2 米 · 强度 +10%','热衰减 −30%'];
+const shopNotes=['等候 −10% · 偏好 +15%','等候 −15% · 偏好 +18%','等候 −40% · 偏好 +25%',null,null,null,null,'提竿 +0.18 秒','绿区 +12%','断线阈值 +10%','热衰减 −30%'];
 const tradeOff={2:'被查没收钓具和活饵，罚 55 币',7:'咬钩率 −1%',8:'咬钩率 −2%',9:'收线速度 −4%',10:'出线 −8% · 最高偏紧'};
 // 商店钓竿和背包配件共用五格读数。
 function barsHTML(metrics){
@@ -342,12 +342,17 @@ function marketTrade(shop,id){
     button('buy',short?'金币不足':'购买 '+cash(price),'btn',id,short,'购买'+name+'，'+price+' 币，含'+packLabel(items))
  }
  const [title,note,cost,type,key]=shopGoods[id],own=bought(type,key),short=State.P.coins<cost;
+ const slot=type==='kit'?key.slice(0,-1):type==='part'?parts[key].slot:'';
+ const item=type==='kit'?models[slot][+key.at(-1)]:parts[key];
+ const preview=slot==='spool'||slot==='line'?lineSpec(slot,item,lastHandKey(),true):'';
  if(id>=30){
-  const spec=shopGoods[id][6],qty=type==='bait'?' × 5 · 持有 '+State.P.stock[key]:'';
+  const spec=preview||shopGoods[id][6];
+  const suffix=type==='bait'?' × 5 · 持有 '+State.P.stock[key]:slot==='line'&&item.kg?' · '+item.kg+' kg':'';
   const stats=type==='rod'?barsHTML(poleBars(rodModels[key])):'';
-  return '<div><strong>'+title+qty+'</strong><small>'+spec+'</small>'+stats+'<p>'+note+'</p></div>'+button('buy',own?icon('check')+'已拥有':short?'金币不足':'购买 '+cash(cost),'btn',id,own||short,own?'已拥有':'购买'+title+'，'+cost+' 币')
+  const effect=preview&&type==='part'?note+' · '+shopGoods[id][6]:note;
+  return '<div><strong>'+title+suffix+'</strong><small>'+spec+'</small>'+stats+'<p>'+effect+'</p></div>'+button('buy',own?icon('check')+'已拥有':short?'金币不足':'购买 '+cash(cost),'btn',id,own||short,own?'已拥有':'购买'+title+'，'+cost+' 币')
  }
- const held=type==='part'?'手竿专用':'持有 '+(type==='bait'?State.P.stock[key]:State.P.bag[key]);
+ const held=preview||(type==='part'?'手竿专用':'持有 '+(type==='bait'?State.P.stock[key]:State.P.bag[key]));
  return `<div><strong>${title}</strong><small>${held}</small><p>${shopNotes[id]}</p>${tradeOff[id]?'<small class="warning">'+tradeOff[id]+'</small>':''}</div>`+
   button('buy',own?icon('check')+'已拥有':short?'金币不足':'购买 '+cash(cost),'btn',id,own||short,own?'已拥有':'购买'+title+'，'+cost+' 币。'+note)
 }

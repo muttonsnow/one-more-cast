@@ -47,10 +47,10 @@ const parts = {
  floatD: { slot:'float', name:'芦苇梢', tier:2, source:'商店', gain:'细芯长尾，提竿多 0.45 秒', cost:'咬钩 −7%', window:.45, chance:-7, look:{tip:39,tailW:1.5,c1:'#ff7785',c2:'#fff5a7',slim:true} },
  floatE: { slot:'float', name:'守夜灯', tier:2, source:'商店', gain:'夜光粗尾，夜间提竿多 0.3 秒', cost:'白天少 0.1 秒', window:-.1, nightBonus:.4, chance:0, look:{tip:29,tailW:3.3,c1:'#70e7ff',c2:'#403b77',glow:true} },
  hookC: { slot: 'hook', name: '海怪门牙', tier: 2, source: '大鱼掉落', gain: '只钓 ≥5 kg，耐拉 12 kg', cost: '咬钩 −6%', minKg:5, chance: -6, qte: -.006, dmg: 2, rating: 12, slack: -.04, look: { scale: 1.22, wire: 2, tint:'#ff8456', form:'twin' } },
- spool0: { slot: 'spool', name: '基础线杯', tier: 0, source: '基础件', gain: '兜底不占背包，容量标准', cost: '细线普通，断线阈值不加成', line: 1, cap: 0, speed: 1, look: { full: 24.5, thin: 2.5, line: '#ffe9ae', coil: '#8a6a34', snd: 1 } },
- spoolA: { slot: 'spool', name: '半勺浪', tier: 1, source: '商店', gain: '出线轻快，收线速度 +12%', cost: '半勺浪：余线 −3 米，断线阈值 −15%', line: .85, cap: -3, speed: 1.12, look: { full: 21.5, thin: 2, line: '#f6f9df', coil: '#98a077', snd: 1.12 } },
- spoolB: { slot: 'spool', name: '潮汐罐', tier: 1, source: '商店', gain: '余线 +2 米，断线阈值 +10%', cost: '线身偏重，收线速度 −4%', line: 1.1, cap: 2, speed: .96, look: { full: 24.5, thin: 2.6, line: '#ffe9ae', coil: '#8a6a34', snd: .95 } },
- spoolC: { slot: 'spool', name: '无底壶', tier: 2, source: '大鱼掉落', gain: '余线 +5 米，断线阈值 +25%', cost: '粗线水阻大，收线速度 −10%', line: 1.25, cap: 5, speed: .9, look: { full: 26, thin: 2.8, line: '#dbe8b3', coil: '#6f6a3d', snd: .84 } },
+ spool0: { slot: 'spool', name: '基础线杯', tier: 0, source: '基础件', gain: '标准容量，收线均衡', cost: '断线阈值无加成', line: 1, metres: 120, speed: 1, look: { full: 24.5, thin: 2.5, line: '#ffe9ae', coil: '#8a6a34', snd: 1 } },
+ spoolA: { slot: 'spool', name: '半勺浪', tier: 1, source: '商店', gain: '出线轻快，收线速度 +12%', cost: '容量小，断线阈值 −15%', line: .85, metres: 90, speed: 1.12, look: { full: 21.5, thin: 2, line: '#f6f9df', coil: '#98a077', snd: 1.12 } },
+ spoolB: { slot: 'spool', name: '潮汐罐', tier: 1, source: '商店', gain: '断线阈值 +10%', cost: '收线速度 −4%', line: 1.1, metres: 135, speed: .96, look: { full: 24.5, thin: 2.6, line: '#ffe9ae', coil: '#8a6a34', snd: .95 } },
+ spoolC: { slot: 'spool', name: '无底壶', tier: 2, source: '大鱼掉落', gain: '断线阈值 +25%', cost: '收线速度 −10%', line: 1.25, metres: 150, speed: .9, look: { full: 26, thin: 2.8, line: '#dbe8b3', coil: '#6f6a3d', snd: .84 } },
  pad0: { slot: 'pad', name: '基础摩擦片', tier: 0, source: '基础件', gain: '兜底不占背包，偏松到偏紧三档通用', cost: '松不到头也紧不到头，用不了 松/紧 档', levels: [1, 2, 3], slip: 1, heat: 1, fade: .06, look: { color: '#b98a4e', snd: 1 } },
  padA: { slot: 'pad', name: '软饼片', tier: 1, source: '商店', gain: '出线顺滑，猛冲不顿（打滑出线 +15%）', cost: '片薄易热，久顶易过热（热衰减 −8%）', levels: [0, 1, 2], slip: 1.15, heat: 1.45, fade: .08, look: { color: '#d0855e', snd: .86 } },
  padB: { slot: 'pad', name: '锅巴片', tier: 1, source: '商店', gain: '耐热好，热衰减 −30%', cost: '出线略涩（打滑出线 −8%），只到 偏紧', levels: [1, 2, 3], slip: .92, heat: .7, fade: .045, look: { color: '#7d8c95', snd: 1.05 } },
@@ -68,7 +68,7 @@ const partRecipes = {
 const partMetrics = {
  float: [['读口', p => p.window], ['入口', p => p.chance], ['醒目', p => p.look.tailW]],
  hook: [['入口', p => p.chance], ['绿区', p => p.qte * 1000], ['承重', p => p.rating], ['刺鱼', p => p.dmg]],
- spool: [['线强', p => p.line], ['余线', p => p.cap], ['收线', p => p.speed]],
+ spool: [['线强', p => p.line], ['容量', p => p.metres], ['收线', p => p.speed]],
  pad: [['顺滑', p => p.slip], ['耐热', p => -p.heat - p.fade * 10]]
 };
 function partBars(p) {
@@ -127,16 +127,16 @@ function nextDragIndex() { const L = dragLevelsFor(), i = dragIndex(); return L[
 function gearSound() { const G = gearNow(); return { reel: G.spool.look.snd || 1, click: G.pad.look.snd || 1 } }
 // 抛竿前的一句话提醒：竹竿给一句愿者上钩的说明；手竿只在搭配里出现明显冲突或取舍时给一句，均衡搭配保持安静。
 function rigHintFor(G) {
- const line = G.spool.line/(G.rod?.limit||1), cap = G.spool.cap;
+ const mm = (G.line||models.line[0]).mm;
  const hard = G.pad.levels.includes(4), loose = G.pad.levels.includes(0);
- const lightLine = line < .95, heavyLine = line > 1.15, lightHook = G.hook.rating <= 3, heavyHook = G.hook.rating >= 12;
+ const lightLine = mm < .20, heavyLine = mm >= .28, lightHook = G.hook.rating <= 3, heavyHook = G.hook.rating >= 12;
  const dull = G.float.window+(G.float.nightBonus||0)*DayNight.night() < 0;
  if(G.rod&&G.hook.minKg>=G.rod.max)return G.hook.minKg+' kg 起钓，这根竿会吃力';
  if (lightLine && hard) return '细线配硬片，大鱼猛冲易断线';
  if (heavyLine && lightHook) return '粗线配小钩，线还结实钩先被拉直';
  if (lightLine && lightHook) return '细线小钩，轻口清晰，碰到大鱼别恋战';
- if (lightLine && cap < 0) return '浅杯细线，大鱼一冲线杯先见底';
- if (heavyLine && heavyHook && cap>0 && G.spool.speed<1) return '深杯重钩，回鱼时多收几圈';
+ if (G.spool.capacity < 45) return '粗线占杯，大鱼猛冲时留意余线';
+ if (heavyLine && heavyHook && G.spool.metres>parts.spool0.metres && G.spool.speed<1) return '深杯重钩，回鱼时多收几圈';
  if (lightHook && dull) return '漂钝钩小，轻口鱼容易错过一口';
  if (heavyHook && dull) return '大钩配钝漂，入口慢还容易错过一口';
  if (dull) return '粗尾漂醒目但偏钝，提竿要更快';

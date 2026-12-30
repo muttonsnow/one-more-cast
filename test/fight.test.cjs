@@ -10,7 +10,7 @@ const assert = require('node:assert/strict');
 const src = path.join(__dirname, '..', 'src');
 const sandbox = { console, window: {} };
 vm.createContext(sandbox);
-for (const f of ['utils.js', 'data.js', 'icons.js', 'species.js', 'fight.js']) {
+for (const f of ['utils.js', 'data.js', 'icons.js', 'species.js', 'tackle.js', 'fight.js']) {
   vm.runInContext(fs.readFileSync(path.join(src, f), 'utf8'), sandbox, { filename: f });
 }
 // species.js attaches to `window`, which is the global object in the browser.
@@ -37,7 +37,7 @@ function farTurn(q) {
   return best;
 }
 function freshGame({ total = 5, gear = {}, parts = [], drag, perks = [], rod = 'hand' } = {}) {
-  const store = { P: { total, rod, gear: { ...gear }, parts: [...parts], drag }, E: { perks, season: '夏', kind: 0, caught: 0 }, S: {} };
+  const store = { P: { total, rod, handKey: 'rod', rigs: { rod: { fit: {} } }, gear: { ...gear }, parts: [...parts], drag }, E: { perks, season: '夏', kind: 0, caught: 0 }, S: {} };
   const state = {
     get P() { return store.P }, get E() { return store.E }, get S() { return store.S },
     has(i) { return store.E.perks.includes(i) },
@@ -54,7 +54,7 @@ function makeFx(state, log) {
     audio: n => log.push('audio:' + n),
     buzz: () => log.push('buzz'),
     phase: (p, limit = 0) => { log.push('phase:' + p); S.phase = p; S.age = 0; S.limit = limit; },
-    releaseLine: () => log.push('release'),
+    releaseLine: () => { S.q = null; S.phase = 'ready'; log.push('release'); },
     toast: html => log.push('toast:' + html.replace(/<[^>]+>/g, '')),
     land: () => log.push('land'),
     landDirect: () => { log.push('landDirect'); S.q = null; S.phase = 'landed'; S.age = 0; },
@@ -174,8 +174,7 @@ function startFight(engine, state, fish) {
   assert.equal(taps, 1);
   assert.ok(S.stamina > 0 && S.stamina < 100);
   assert.ok(log.includes('audio:strike'));
-  assert.ok(S.notice.includes('提竿') && S.notice.endsWith('！'), 'strike notice should be a qualitative cue: ' + S.notice);
-  assert.ok(!/\d/.test(S.notice) && !S.notice.includes('暴击') && !S.notice.includes('体力'), 'strike notice must show no numbers or crit wording: ' + S.notice);
+  assert.equal(S.notice, '', 'successful strikes use sound and water feedback');
   // 点击精度决定起手伤害：正中 14、绿区边缘 4
   {
     const strikeWith = frac => {
@@ -202,8 +201,8 @@ function startFight(engine, state, fish) {
     assert.equal(strong.engine.hookDamage(.5), 9);
     // 每次点击都记录力度与时刻，竿梢据此小颤（点偏力度为 .35）
     assert.ok(weak.kick > 0 && strong.kick > weak.kick, 'center tap should record a stronger rod kick: ' + strong.kick + ' vs ' + weak.kick);
-    assert.ok(strong.notice.includes('完美提竿') && !/\d/.test(strong.notice), strong.notice);
-    assert.ok(weak.notice.includes('提竿成功') && !/\d/.test(weak.notice), weak.notice);
+    assert.equal(strong.notice, '');
+    assert.equal(weak.notice, '');
     assert.ok(strong.pulse > weak.pulse && strong.spark > weak.spark, 'center tap should drive stronger visual feedback');
   }
   // 指针在绿区外时点击：记一次失误、不改变阶段
@@ -217,7 +216,7 @@ function startFight(engine, state, fish) {
   assert.equal(S2.q.hits, 0);
   assert.equal(S2.q.miss, 1);
   assert.equal(S2.phase, 'bite');
-  assert.equal(S2.q.feedback, '没点在绿区，等指针再进绿区再点');
+  assert.equal(S2.q.feedback, '');
   assert.ok(log2.includes('audio:tap'));
   // 三次点偏鱼跑掉
   const { engine: e3, state: st3, log: log3 } = setup();
@@ -230,8 +229,9 @@ function startFight(engine, state, fish) {
     if (k < 2) e3.tapQTE(); else { const q = S3.q; e3.tapQTE(); assert.equal(q.hits, 0); assert.equal(q.miss, 3); }
   }
   assert.equal(S3.q, null, 'missBite clears the QTE state');
-  assert.ok(log3.includes('waitFish'));
-  assert.ok(log3.some(x => x.includes('提竿没抓准')));
+  assert.ok(log3.includes('release'));
+  assert.ok(log3.includes('audio:eddy'));
+  assert.equal(S3.phase, 'ready');
 }
 
 // --- 3b. 绿区数量随体重增加；手竿大型鱼（≥5 kg）要连续点中两次；竹竿命中一次直接钓到 ---
@@ -287,7 +287,8 @@ function startFight(engine, state, fish) {
   const firstDamage = S.q.damage;
   assert.ok(S.q.kickPower > .5, 'tap should record its precision for the rod flick');
   assert.ok(S.q.kickAt <= S.age, 'tap time should be recorded');
-  assert.ok(S.q.feedback.includes('再点一下'), S.q.feedback);
+  assert.equal(S.q.feedback, '');
+  assert.ok(log.includes('audio:dip'));
   assert.ok(!log.includes('phase:fight'), 'fight should not start after the first hit');
   waitZone();
   engine.tapQTE();
@@ -299,7 +300,7 @@ function startFight(engine, state, fish) {
   assert.equal(S.q.hits, 2);
   assert.ok(S.q.damage > firstDamage, 'second hit adds damage');
   assert.equal(S.stamina, 100 - S.q.damage, 'big fish opening stamina should subtract both hits');
-  assert.ok(S.notice.includes('补竿') && !/\d/.test(S.notice) && !S.notice.includes('暴击'), S.notice);
+  assert.equal(S.notice, '');
   assert.equal(log.filter(x => x === 'audio:strike').length, 1, 'strike sound only on the final hit');
 
   // 竹竿（姜太公之杆）：命中一次经双手提竿动画后直接钓到，不进入遛鱼；吃不到钩位配件加成
@@ -589,13 +590,13 @@ function startFight(engine, state, fish) {
     for (let i = 0; i < 60; i++) engine.checkLine(DT);
     assert.ok(!log.includes('release') && S.bend === 0, 'slack-ish tension lets the hook recover');
   }
-  // 9c 线杯容量：细线浅杯 −3 米、韧线中杯 +2 米、粗线深杯 +5 米；收线速度 1.12 / 0.96 / 0.90
+  // 9c 线杯容量：按普通鱼线实装米数比较；收线速度 1.12 / 0.96 / 0.90
   {
     const cap = spool => { const { engine, state } = setup(spool ? { gear: { spool } } : {}); startFight(engine, state, { id: 0, kg: 0.5 }); return state.S.maxDistance; };
-    const c0 = cap(undefined);
-    assert.equal(cap('spoolA'), c0 - 3);
-    assert.equal(cap('spoolB'), c0 + 2);
-    assert.equal(cap('spoolC'), c0 + 5);
+    assert.equal(cap(undefined), 120);
+    assert.equal(cap('spoolA'), 90);
+    assert.equal(cap('spoolB'), 135);
+    assert.equal(cap('spoolC'), 150);
     const wind = spool => {
       const { engine, state } = setup({ gear: { spool } });
       startFight(engine, state, { id: 0, kg: 0.5 });
@@ -613,10 +614,12 @@ function startFight(engine, state, fish) {
       engine.beginBite();
       return state.S.q.half;
     };
-    const base = halfFor(undefined), k = Math.sqrt(3); // 6 kg 大型鱼 3 个绿区
-    assert.ok(Math.abs(halfFor('hookB') - (base + .0099 / k)) < 1e-9, '中号韧钩 widens the green zone');
-    assert.ok(Math.abs(halfFor('hookA') - (base + .0033 / k)) < 1e-9, '细刃小钩 slightly widens the green zone');
-    assert.ok(Math.abs(halfFor('hookC') - (base - .0033 / k)) < 1e-9, '粗条大钩 narrows the green zone');
+    // 先计入钩位加成，再对大型鱼的三个绿区分别应用半宽下限。
+    const base = .082 - .012 * Math.log(7) / Math.log(19);
+    for (const [hook, bonus] of [[undefined, 0], ['hookB', .0099], ['hookA', .0033], ['hookC', -.0033]]) {
+      const expected = Math.max(.045, (base + bonus) / Math.sqrt(3));
+      assert.ok(Math.abs(halfFor(hook) - expected) < 1e-9, hook);
+    }
     assert.equal(halfFor('hookB', 'bamboo'), halfFor(undefined, 'bamboo'), 'bamboo rod ignores hook upgrades');
     const dmgFor = (hook, rod = 'hand') => {
       const { engine } = setup({ rod, ...(hook ? { gear: { hook } } : {}) });

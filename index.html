@@ -1219,7 +1219,7 @@ button.choice.perk{clip-path:var(--cut);background:linear-gradient(100deg,#29605
 </main>
 <script>// version
 // 当前版本：语义版本号在这里手改；构建标识（源码短哈希）与构建日期由 build.cjs 构建时写入。
-const APP_VERSION = { no: '1.0.0', build: '57e03fd', date: '2026-12-30' };
+const APP_VERSION = { no: '1.0.0', build: '7d67b4d', date: '2026-12-30' };
 // 控制台顶部显示的一行版本信息
 function versionText() {
   return '版本 ' + APP_VERSION.no + ' · 构建 ' + APP_VERSION.build + ' · ' + APP_VERSION.date;
@@ -1325,10 +1325,10 @@ const parts = {
  floatD: { slot:'float', name:'芦苇梢', tier:2, source:'商店', gain:'细芯长尾，提竿多 0.45 秒', cost:'咬钩 −7%', window:.45, chance:-7, look:{tip:39,tailW:1.5,c1:'#ff7785',c2:'#fff5a7',slim:true} },
  floatE: { slot:'float', name:'守夜灯', tier:2, source:'商店', gain:'夜光粗尾，夜间提竿多 0.3 秒', cost:'白天少 0.1 秒', window:-.1, nightBonus:.4, chance:0, look:{tip:29,tailW:3.3,c1:'#70e7ff',c2:'#403b77',glow:true} },
  hookC: { slot: 'hook', name: '海怪门牙', tier: 2, source: '大鱼掉落', gain: '只钓 ≥5 kg，耐拉 12 kg', cost: '咬钩 −6%', minKg:5, chance: -6, qte: -.006, dmg: 2, rating: 12, slack: -.04, look: { scale: 1.22, wire: 2, tint:'#ff8456', form:'twin' } },
- spool0: { slot: 'spool', name: '基础线杯', tier: 0, source: '基础件', gain: '兜底不占背包，容量标准', cost: '细线普通，断线阈值不加成', line: 1, cap: 0, speed: 1, look: { full: 24.5, thin: 2.5, line: '#ffe9ae', coil: '#8a6a34', snd: 1 } },
- spoolA: { slot: 'spool', name: '半勺浪', tier: 1, source: '商店', gain: '出线轻快，收线速度 +12%', cost: '半勺浪：余线 −3 米，断线阈值 −15%', line: .85, cap: -3, speed: 1.12, look: { full: 21.5, thin: 2, line: '#f6f9df', coil: '#98a077', snd: 1.12 } },
- spoolB: { slot: 'spool', name: '潮汐罐', tier: 1, source: '商店', gain: '余线 +2 米，断线阈值 +10%', cost: '线身偏重，收线速度 −4%', line: 1.1, cap: 2, speed: .96, look: { full: 24.5, thin: 2.6, line: '#ffe9ae', coil: '#8a6a34', snd: .95 } },
- spoolC: { slot: 'spool', name: '无底壶', tier: 2, source: '大鱼掉落', gain: '余线 +5 米，断线阈值 +25%', cost: '粗线水阻大，收线速度 −10%', line: 1.25, cap: 5, speed: .9, look: { full: 26, thin: 2.8, line: '#dbe8b3', coil: '#6f6a3d', snd: .84 } },
+ spool0: { slot: 'spool', name: '基础线杯', tier: 0, source: '基础件', gain: '标准容量，收线均衡', cost: '断线阈值无加成', line: 1, metres: 120, speed: 1, look: { full: 24.5, thin: 2.5, line: '#ffe9ae', coil: '#8a6a34', snd: 1 } },
+ spoolA: { slot: 'spool', name: '半勺浪', tier: 1, source: '商店', gain: '出线轻快，收线速度 +12%', cost: '容量小，断线阈值 −15%', line: .85, metres: 90, speed: 1.12, look: { full: 21.5, thin: 2, line: '#f6f9df', coil: '#98a077', snd: 1.12 } },
+ spoolB: { slot: 'spool', name: '潮汐罐', tier: 1, source: '商店', gain: '断线阈值 +10%', cost: '收线速度 −4%', line: 1.1, metres: 135, speed: .96, look: { full: 24.5, thin: 2.6, line: '#ffe9ae', coil: '#8a6a34', snd: .95 } },
+ spoolC: { slot: 'spool', name: '无底壶', tier: 2, source: '大鱼掉落', gain: '断线阈值 +25%', cost: '收线速度 −10%', line: 1.25, metres: 150, speed: .9, look: { full: 26, thin: 2.8, line: '#dbe8b3', coil: '#6f6a3d', snd: .84 } },
  pad0: { slot: 'pad', name: '基础摩擦片', tier: 0, source: '基础件', gain: '兜底不占背包，偏松到偏紧三档通用', cost: '松不到头也紧不到头，用不了 松/紧 档', levels: [1, 2, 3], slip: 1, heat: 1, fade: .06, look: { color: '#b98a4e', snd: 1 } },
  padA: { slot: 'pad', name: '软饼片', tier: 1, source: '商店', gain: '出线顺滑，猛冲不顿（打滑出线 +15%）', cost: '片薄易热，久顶易过热（热衰减 −8%）', levels: [0, 1, 2], slip: 1.15, heat: 1.45, fade: .08, look: { color: '#d0855e', snd: .86 } },
  padB: { slot: 'pad', name: '锅巴片', tier: 1, source: '商店', gain: '耐热好，热衰减 −30%', cost: '出线略涩（打滑出线 −8%），只到 偏紧', levels: [1, 2, 3], slip: .92, heat: .7, fade: .045, look: { color: '#7d8c95', snd: 1.05 } },
@@ -1346,7 +1346,7 @@ const partRecipes = {
 const partMetrics = {
  float: [['读口', p => p.window], ['入口', p => p.chance], ['醒目', p => p.look.tailW]],
  hook: [['入口', p => p.chance], ['绿区', p => p.qte * 1000], ['承重', p => p.rating], ['刺鱼', p => p.dmg]],
- spool: [['线强', p => p.line], ['余线', p => p.cap], ['收线', p => p.speed]],
+ spool: [['线强', p => p.line], ['容量', p => p.metres], ['收线', p => p.speed]],
  pad: [['顺滑', p => p.slip], ['耐热', p => -p.heat - p.fade * 10]]
 };
 function partBars(p) {
@@ -1405,16 +1405,16 @@ function nextDragIndex() { const L = dragLevelsFor(), i = dragIndex(); return L[
 function gearSound() { const G = gearNow(); return { reel: G.spool.look.snd || 1, click: G.pad.look.snd || 1 } }
 // 抛竿前的一句话提醒：竹竿给一句愿者上钩的说明；手竿只在搭配里出现明显冲突或取舍时给一句，均衡搭配保持安静。
 function rigHintFor(G) {
- const line = G.spool.line/(G.rod?.limit||1), cap = G.spool.cap;
+ const mm = (G.line||models.line[0]).mm;
  const hard = G.pad.levels.includes(4), loose = G.pad.levels.includes(0);
- const lightLine = line < .95, heavyLine = line > 1.15, lightHook = G.hook.rating <= 3, heavyHook = G.hook.rating >= 12;
+ const lightLine = mm < .20, heavyLine = mm >= .28, lightHook = G.hook.rating <= 3, heavyHook = G.hook.rating >= 12;
  const dull = G.float.window+(G.float.nightBonus||0)*DayNight.night() < 0;
  if(G.rod&&G.hook.minKg>=G.rod.max)return G.hook.minKg+' kg 起钓，这根竿会吃力';
  if (lightLine && hard) return '细线配硬片，大鱼猛冲易断线';
  if (heavyLine && lightHook) return '粗线配小钩，线还结实钩先被拉直';
  if (lightLine && lightHook) return '细线小钩，轻口清晰，碰到大鱼别恋战';
- if (lightLine && cap < 0) return '浅杯细线，大鱼一冲线杯先见底';
- if (heavyLine && heavyHook && cap>0 && G.spool.speed<1) return '深杯重钩，回鱼时多收几圈';
+ if (G.spool.capacity < 45) return '粗线占杯，大鱼猛冲时留意余线';
+ if (heavyLine && heavyHook && G.spool.metres>parts.spool0.metres && G.spool.speed<1) return '深杯重钩，回鱼时多收几圈';
  if (lightHook && dull) return '漂钝钩小，轻口鱼容易错过一口';
  if (heavyHook && dull) return '大钩配钝漂，入口慢还容易错过一口';
  if (dull) return '粗尾漂醒目但偏钝，提竿要更快';
@@ -1489,19 +1489,19 @@ const models={
  ],
  spool:[
   null,
-  rated('漏勺杯',111,'轻量浅杯','余线 −2 m · 收线 +8%',{cap:-2,speed:1.08,smooth:1,color:'#ed9152'}),
-  rated('蜂窝糖',230,'镂空浅杯 · 有点粘手','余线 −4 m · 收线 +15% · 顺滑 +18%',{cap:-4,speed:1.15,smooth:1.18,color:'#e6cb78'}),
-  rated('鲸肚杯',460,'深杯 · 吞得下一湾水','余线 +12 m · 收线 −10% · 顺滑 −8%',{cap:12,speed:.90,smooth:.92,color:'#84a4e7'}),
-  rated('飞碟杯',365,'宽口杯 · 快速卸线','余线 +3 m · 放线 +24%',{cap:3,speed:.97,smooth:1.24,color:'#68dac3'}),
-  rated('无底桶',860,'远海深杯 · 防长冲','余线 +20 m · 收线 −16%',{cap:20,speed:.84,smooth:.96,color:'#bb9cec'})
+  rated('漏勺杯',111,'轻量浅杯','收线 +8%',{metres:100,speed:1.08,smooth:1,color:'#ed9152'}),
+  rated('蜂窝糖',230,'镂空浅杯 · 有点粘手','收线 +15% · 顺滑 +18%',{metres:70,speed:1.15,smooth:1.18,color:'#e6cb78'}),
+  rated('鲸肚杯',460,'深杯 · 吞得下一湾水','收线 −10% · 顺滑 −8%',{metres:240,speed:.90,smooth:.92,color:'#84a4e7'}),
+  rated('飞碟杯',365,'宽口杯 · 快速卸线','放线 +24%',{metres:140,speed:.97,smooth:1.24,color:'#68dac3'}),
+  rated('无底桶',860,'远海深杯 · 防长冲','收线 −16%',{metres:300,speed:.84,smooth:.96,color:'#bb9cec'})
  ],
  line:[
-  {name:'普通鱼线',line:1,buffer:1,chance:0},
-  rated('水草辫',56,'水草编线 · 结实','抗拉 +15%',{line:1.15,buffer:1,chance:0,color:'#c3db6d'}),
-  rated('月光丝',120,'半透明 · 承重 4 kg','咬钩 +12% · 缓冲 +15%',{line:.8,kg:4,buffer:1.15,chance:12,color:'#d7f6ff'}),
-  rated('拴鲸绳',380,'粗编绳 · 耐拉 28 kg','咬钩 −8% · 缓冲 −10%',{line:1.72,kg:28,buffer:.90,chance:-8,color:'#70c6ee'}),
-  rated('牛筋面',210,'高延展尼龙 · 10 kg','缓冲 +30% · 咬钩 −3%',{line:1.04,kg:10,buffer:1.3,chance:-3,color:'#ffcb99'}),
-  rated('八股辫',790,'八股编织 · 60 kg','抗拉 +105% · 缓冲 −18% · 咬钩 −12%',{line:2.05,kg:60,buffer:.82,chance:-12,color:'#f29baf'})
+  {name:'普通鱼线',mm:.20,line:1,buffer:1,chance:0},
+  rated('水草辫',56,'水草编线 · 结实','抗拉 +15%',{mm:.22,line:1.15,buffer:1,chance:0,color:'#c3db6d'}),
+  rated('月光丝',120,'半透明 · 承重 4 kg','咬钩 +12% · 缓冲 +15%',{mm:.16,line:.8,kg:4,buffer:1.15,chance:12,color:'#d7f6ff'}),
+  rated('拴鲸绳',380,'粗编绳 · 耐拉 28 kg','咬钩 −8% · 缓冲 −10%',{mm:.28,line:1.72,kg:28,buffer:.90,chance:-8,color:'#70c6ee'}),
+  rated('牛筋面',210,'高延展尼龙 · 10 kg','缓冲 +30% · 咬钩 −3%',{mm:.24,line:1.04,kg:10,buffer:1.3,chance:-3,color:'#ffcb99'}),
+  rated('八股辫',790,'八股编织 · 60 kg','抗拉 +105% · 缓冲 −18% · 咬钩 −12%',{mm:.34,line:2.05,kg:60,buffer:.82,chance:-12,color:'#f29baf'})
  ],
  hook:[
   null,
@@ -1618,14 +1618,26 @@ function ownedChoices(slot){
  for(let i=1;i<(models[slot]?.length||0);i++)if(State.P.unlocks[slot+i])choices.push(i);
  return choices
 }
+// 每只线杯按普通线标注米数。填充体积固定，容线量与线径的平方成反比。
+function lineCapacity(spool,line){
+ return Math.round(spool.metres*(models.line[0].mm/line.mm)**2)
+}
+// 预览以正在编辑的竿为准；没有手竿时用基础搭配。
+function lineSpec(slot,item,key=lastHandKey(),showPair=false){
+ const line=slot==='line'?item:models.line[choice('line',key)]||models.line[0];
+ const spool=slot==='spool'?item:models.spool[choice('spool',key)]||gearPart('spool',key?rodGear(key):{});
+ const pair=showPair?'配'+(slot==='line'?spool:line).name+' · ':'';
+ return pair+line.mm.toFixed(2)+' mm · 容线 '+lineCapacity(spool,line)+' m'
+}
 function fittedGear(g,key=lastHandKey()){
  const f=State.P.rigs[key].fit,rod=rodModels[key];
  const reel=models.reel[f.reel||0],line=models.line[f.line||0],cup=models.spool[f.spool],s=cup?parts.spool0:g.spool;
  g.key=key;g.rod=rod;g.reel=reel;g.line=line;g.cup=cup;
  if(f.hook)g.hook=models.hook[f.hook];
  if(f.pad)g.pad=models.pad[f.pad];
- g.spool={...s,cap:cup?.cap??s.cap,speed:(cup?.speed??s.speed)*reel.speed,line:(f.line?line.line:s.line)*rod.limit,
-  look:{...s.look,...(cup?{full:cup.cap>0?27:21.5,thin:cup.cap>0?2.8:2}:{}),...(f.line?{line:line.color,coil:'#425e59'}:{}),snd:f.reel?1.16:s.look.snd}};
+ const spool=cup||s,deep=spool.metres>parts.spool0.metres;
+ g.spool={...s,name:spool.name,metres:spool.metres,capacity:lineCapacity(spool,line),speed:(cup?.speed??s.speed)*reel.speed,line:(f.line?line.line:s.line)*rod.limit,
+  look:{...s.look,...(cup?{full:deep?27:21.5,thin:deep?2.8:2}:{}),...(f.line?{line:line.color,coil:'#425e59'}:{}),snd:f.reel?1.16:s.look.snd}};
  return g
 }
 function rodButton(key){
@@ -1643,7 +1655,7 @@ function washerArt(carbon,look=gearNow().pad.look){
  '<circle r="14" fill="'+look.color+'" stroke="#f3d5a3"/><circle r="10" stroke="#342318" stroke-dasharray="1 2" stroke-width="4" opacity=".42" fill="none"/><circle r="6" stroke="#fee3ae" fill="#14242a"/>'
 }
 function demoWheel(){
- const high=demoOn(1),shallow=demoOn(2)&&gearNow().spool.cap<0,carbon=rodNow().reel&&choice('pad')===1;
+ const high=demoOn(1),shallow=demoOn(2)&&gearNow().spool.metres<parts.spool0.metres,carbon=rodNow().reel&&choice('pad')===1;
  const gear=gearNow(),rim=gear.reel?.color||'#d9a557',body=gear.reel?.drag===18?'#422d44':high?'#253444':'#17484d',trim=gear.cup?.color||rim;
  const key=[rim,trim,carbon,gear.pad.look.color,gear.spool.look.line].join('/');
  if(wheel.dataset.sample===key)return;
@@ -1654,7 +1666,7 @@ function demoWheel(){
   <circle r="51" fill="none" stroke="${rim}" stroke-width="4"/>
   ${loopMarks(high?6:8,high?'<path d="M-8-52H7L11-48H-6Z" fill="#384e61"/><circle cy="-50" r="1.3" fill="#ecf4ea"/>':'<circle cy="-50" r="1.8" fill="#654021"/>')}
   <circle r="45.3" fill="none" stroke="${trim}" stroke-width="${shallow?6:2}"/>
-  ${gear.cup?.cap>0?'<circle r="42" fill="none" stroke="'+trim+'" stroke-width="3" stroke-dasharray="11 4"/>':''}
+  ${gear.cup?.metres>parts.spool0.metres?'<circle r="42" fill="none" stroke="'+trim+'" stroke-width="3" stroke-dasharray="11 4"/>':''}
   ${gear.line?.color?'<circle r="38" fill="none" stroke="'+gear.line.color+'" stroke-width="1.7"/>':''}
   ${shallow?loopMarks(18,'<path d="M-4-45.5L4-45.5" stroke="#4e3026" stroke-width="3" stroke-linecap="round"/>'):''}
  </g>`;
@@ -1692,7 +1704,7 @@ function rodChoices(key){
   let metrics;
   switch(slot){
    case 'reel':metrics=[meter('收线',active.speed),meter('力量',active.power),meter('卸力',active.drag,10,4)];break;
-   case 'spool':metrics=[meter('余线',active.cap,0,3),meter('收线',active.speed,1,.08),meter('顺滑',active.smooth??1,1,.09)];break;
+   case 'spool':metrics=[meter('容量',active.metres,parts.spool0.metres,25),meter('收线',active.speed,1,.08),meter('顺滑',active.smooth??1,1,.09)];break;
    case 'line':metrics=[meter('抗拉',i?active.line:stock.spool.line),meter('缓冲',active.buffer,1,.08),meter('咬钩',active.chance,0,6)];break;
    case 'hook':metrics=[meter('入口',active.chance,0,8),meter('绿区',active.zone??1+active.qte*6,1,.08),meter('承重',active.rating,4,4),meter('防脱',1/(active.risk||1)+(active.slack||0),1,.08)];break;
    case 'pad':metrics=[meter('顺滑',active.slip),meter('耐热',1-active.heat,0,.25)];break;
@@ -5097,7 +5109,7 @@ function reelFrame(gear,spin){
 function spinner(gear,frame,spin,skin){
  const {size,off,gripX,gripY}=frame;
  const rim=gear.cup?.color||gear.reel.color,thread=gear.line.color||gear.spool.look.line;
- const cup=gear.cup?.cap>10?1.11:gear.cup?.cap<0?.90:1;
+ const cup=gear.cup?.metres>=200?1.11:gear.cup?.metres<parts.spool0.metres ? .90 : 1;
  c.save();c.translate(off,12);c.scale(size,size);c.rotate(-.08);
  poly(ink,32,12,31,26,10,39,-5,35,-14,17,1,13,15,20,19,22);
  poly('#506771',30,15,29,21,15,31,1,25,16,25);
@@ -5550,7 +5562,7 @@ function fightingWater(s,x,y,w,h,t,persp){
 // 竿尖提示：靠近竿尖的实心金箭头 = 现在该把竿往哪推（进当前绿框），不再画外侧预告箭头以免与它混淆。
 function rodGuide(s,tx,ty,z,t){
  if(!s.stamina||s.follow)return;
- const diff=s.aimCenter-s.aim,steady=Math.abs(diff)<=s.band;
+ const diff=s.aimCenter-s.aim,band=braceBand(s),steady=Math.abs(diff)<=band;
  c.save();c.translate(tx,ty);c.scale(z,z);
  if(s.tension>=81){
   const r=9+1.6*Math.sin(t*16);
@@ -5568,7 +5580,7 @@ function rodGuide(s,tx,ty,z,t){
  if(!steady){
   c.save();c.scale(Math.sign(diff),1);c.lineCap='round';c.lineJoin='round';
   const x=16+3*Math.sin(t*7);
-  for(let i=0;i<(Math.abs(diff)>s.band+.24?2:1);i++){
+  for(let i=0;i<(Math.abs(diff)>band+.24?2:1);i++){
    const a=x+i*10;
    line('#12383bd9',6,a-5,-7,a+2,0,a-5,7);
    line('#ffdb73',3.2,a-5,-7,a+2,0,a-5,7)
@@ -6370,6 +6382,8 @@ return {resetState,enter,phase,weather,fishPool,chooseFish,makeFish,cast,waitFis
 // fight.js — 提竿 QTE、遛鱼与上岸的规则引擎。
 // createFight(fx) 只读写 State.S / State.P、Math.random 与下方纯函数；
 // 所有表现与跨模块动作（清理输入、音效、震动、HUD、阶段切换、上岸）都经由 fx 回调。
+// 控竿判定、竿尖箭头和顶部引导共用同一个范围。
+function braceBand(s){return s.swim==='return'?s.band*(1+5*s.heavy):s.band}
 function createFight(fx){
 const S=State.S;
 // 提竿 QTE：浮漂沉没时点水面提竿直接进这里（不再先播浮漂上浮段），环形判定（黎明杀机式）：
@@ -6518,6 +6532,8 @@ function setFish(f,bonus=0){
  const gear=gearNow();
  S.pole=poleResponse(gear.rod||rodModels.rod,f.kg,profile[2]);
  S.giant=clamp(Math.log10(Math.max(1,f.kg/18)));
+ // 小鱼沿用原有节奏。4～18 kg 逐步加力，巨物继续按对数增长。
+ S.runDrive=clamp((f.kg-4)/14)+2.25*S.giant;
  S.tier=tier;S.profile=profile;S.load=load;S.heavy=clamp((load-.30)/.57);
  S.effort=(.34+1.88*load)*[.89,1,1.05,.96,1.02,.95,1.09,1.12][style];
  S.endurance=1+.16*clamp((f.kg-.65)/1.6)+.42*clamp((f.kg-2)/4)+.12*clamp((f.kg-6)/12)+.65*S.giant;
@@ -6540,8 +6556,8 @@ function setFish(f,bonus=0){
  S.notice='';
  S.noticeUntil=S.age+.65;
  S.padHeat=0;S.bend=0;
- // 线杯配件决定余线：细线浅杯 −3 米，韧线中杯 +2 米，粗线深杯 +5 米。
- S.maxDistance=Math.max(18,S.initial+10)+tier*1.25+gear.spool.cap
+ // 总长只取决于装备，水中的线已经算在 distance 里。
+ S.maxDistance=gear.spool.capacity
 }
 function strike(power=0){
  if(fx.inPage()||(current()!=='bite'&&current()!=='hook'))return;
@@ -6549,7 +6565,7 @@ function strike(power=0){
  const p=clamp(power,0,1),bonus=clamp((S.q&&S.q.damage)||hookDamage(p),0,100);
  // 起手反馈不报数值：按力度分档给震感与水纹（越用力水花越大、震动越重）。
  fx.audio('strike');fx.buzz(p>=.8?[54,34,72]:p>=.5?[42,30,52]:[32,24,36]);
- S.initial=S.distance=clamp(S.distance,5.5,15);
+ S.initial=S.distance;
  S.fx=clamp(.5+S.target*.27,.24,.76);S.age=0;setFish(S.fish,bonus);
  S.pulse=clamp(.45+.55*p,0,1);S.spark=clamp(.4+.6*p,0,1);
  fx.phase('fight')
@@ -6558,13 +6574,13 @@ function strike(power=0){
 // 鱼回头（return）往岸线折返时带放宽为 1+5×heavy 倍（越重越宽）：回头时人只要大致跟着
 // 鱼的方向收线就能拿回距离，不必像正向拉锯那样精确对正中带——反应慢半拍也不会每轮净丢线。
 function braced(){
- const band=S.swim==='return'?S.band*(1+5*S.heavy):S.band;
- return Math.abs(S.aim-S.aimCenter)<=band
+ return Math.abs(S.aim-S.aimCenter)<=braceBand(S)
 }
 function moveRod(x){
  if(current()==='fight'&&(S.finished||S.stamina<=0))return;
  let old=S.aim;S.aim=clamp(x,-1,1);
  if(current()!=='fight'||S.follow)return;
+ if(S.aim!==old)S.untended=0;
  let closer=Math.abs(S.aimCenter-old)-Math.abs(S.aimCenter-S.aim);
  if(closer>0&&S.tension>=20&&S.tension<84&&S.swim!=='rush'){
   const used=Math.min(closer,1-S.rodWork);
@@ -6597,8 +6613,8 @@ function stage(mode){
   fx.audio('bite');fx.buzz([20,35,16])
  }else if(mode==='rush'){
   S.runs++;S.given=0;S.braceTime=0;S.dashSolved=false;
-  S.runLength=.72+.74*S.load+.19*Math.random()+.24*S.giant;
-  S.runForce=S.profile[1]*(.70+.51*S.load+.14*S.giant)*(.96+.08*Math.random());
+  S.runLength=.72+.74*S.load+.19*Math.random()+.24*S.giant+.055*S.runDrive;
+  S.runForce=S.profile[1]*(.70+.51*S.load+.14*S.giant+.045*S.runDrive)*(.96+.08*Math.random());
   if(S.fx>.72&&S.dir>0||S.fx<.28&&S.dir<0)chooseSide();
   fx.audio('splash');fx.buzz(30)
  }else if(mode==='return'){
@@ -6647,7 +6663,7 @@ function followFish(dt){
   let options=fx.fishPool().filter(i=>[3,4,5,6].includes(species[i].style??i)&&species[i].max>S.fish.kg+1.2);
   if(options.length){
    let prize=fx.makeFish(options[Math.floor(Math.random()*options.length)],S.fish.kg+1.2);
-   fx.clearControls();setFish(prize);S.distance=S.initial*.94;fx.audio('strike');
+   fx.clearControls();setFish(prize);fx.audio('strike');
    S.notice='大鱼抢钩！';S.noticeUntil=S.age+.9
   }
   S.follow=0
@@ -6674,7 +6690,7 @@ function checkLine(dt){
  }else S.bend=Math.max(0,(S.bend||0)-dt*.8);
  // 小钩容错更高（脱钩阈值略放宽），粗条大钩略收窄。
  if(S.slack>1.06+(hook.slack||0)){loseFish('脱钩了 · 鱼线太松');return false}
- if(S.distance>=S.maxDistance){loseFish('线杯见底 · 换深杯或松卸力');return false}
+ if(S.distance>=S.maxDistance){loseFish('线杯见底 · 换深杯或细线');return false}
  return true
 }
 const DRAG_SLIP=.022;
@@ -6683,7 +6699,7 @@ function dragCap(){
  const gear=gearNow(),pd=gear.pad,i=dragIndex(gear),cap=dragLevels[i].cap,heat=clamp(S.padHeat||0,0,1);
  const maxDrag=gear.reel?.drag??10;return Math.min(93,cap*(1+(maxDrag-10)*.018))*(1-pd.fade*heat)
 }
-// 体重只增加耗尽体力所需的有效操作量，不设强制等待时间。
+// 大鱼需要更多有效操作，冲刺时也能带走更多线。
 function pullFish(dt){
  const held=braced(),rush=S.rushing,relief=S.swim==='return';
  const pull=Math.max(0,S.power),feed=Math.max(0,-S.power);
@@ -6728,7 +6744,9 @@ function pullFish(dt){
  // A controlled burst spends line and fish energy together. On the turn,
  // recover the paid-out line by winding while the fish swims in.
  const returnSpeed=.78+(S.dashSolved?1.25*S.load*(1-S.heavy*.6):0);
- let drift=rush?(S.dashSolved?.58:1.12)*S.runForce:relief?-returnSpeed:(held?.14:.42)*(.48+S.load);
+ // 及时顺势放线并稳住竿尖，能压住大鱼后半段的冲程。
+ const drift=rush?(S.dashSolved ? .58*S.runForce+.28*S.runDrive : 1.12*S.runForce+1.2*S.runDrive)
+  :relief?-returnSpeed:(held?.14:.42)*(.48+S.load);
  if(relief&&S.dashSolved)gained+=pull*S.load*(held?3.2+1.8*S.heavy:1.6-S.heavy);
  S.distance+=dt*(drift+feed*(rush?1.15:1.85)-gained*S.pole.haul);
  if(!checkLine(dt))return;
@@ -6777,7 +6795,7 @@ function pullFish(dt){
   S.danger=0;S.slack=0;
   S.rushing=false;fx.audio('bite');fx.buzz([26,34,32])
  }
- S.distance=Math.max(.85+.026*S.stamina,S.distance)
+ S.distance=Math.max(Math.min(S.initial,.85+.026*S.stamina),S.distance)
 }
 // One shared reading for the line, the spool and the occasional safety cue.
 function waterRead(s){
@@ -6811,10 +6829,12 @@ function waterMotion(dt){
  S.lastReading=state
 }
 function tickFight(dt){
- // 每次遭遇最多判一次，避免按帧累乘。无操作包括没有控竿、摇轮或调卸力。
- if(!S.dragChecked&&!S.targeted&&S.fish.kg>=10&&S.stamina>0&&!S.finished){
-  S.untended=fx.handsOff()&&Math.abs(S.command)<.05?S.untended+dt:0;
-  if(S.untended>=3){
+ // 深线杯不能让放着不管的鱼无限等候。只在搏鱼时计时，控竿、摇轮或调卸力均重置。
+ if(S.stamina>0&&!S.finished&&!S.swept){
+  S.untended=fx.handsOff()&&Math.abs(S.command)<.05?(S.untended||0)+dt:0;
+  if(S.untended>=60-1e-8){loseFish('脱钩了 · 太久没控竿');return}
+  // 拖竿每次遭遇只判一次。
+  if(!S.dragChecked&&!S.targeted&&S.fish.kg>=10&&S.untended>=3){
    S.dragChecked=true;
    if(Math.random()<.005){
     S.swept=.001;fx.clearControls();fx.audio('splash');fx.buzz([75,60,90]);
@@ -6942,22 +6962,24 @@ function sync(){
 // 线轮缠线厚度直接表示余线：内径 20，满线厚 24.5，线越放越薄，余量 <3 米时转红。
 // 缠线画在压线盘孔位之上、中心轴与摇把之下，外加描边与 5 道绕线纹，保证一眼能看出线量。
 // 线杯配件改变满线厚度（look.full/thin）与线色（look.line/coil）：深杯更厚、细线浅杯更薄更白。
-// 不再在左侧显示米数，遛鱼时随 distance 每帧收放；非遛鱼阶段恢复满轮。
+// 从抛竿入水起扣除已放出的线，提竿和抢钩时保留相同余量。
 // 鱼线张力直接画在竿梢到浮漂的鱼线上（art.js rod：过紧/过松红、偏紧/偏松黄、正常绿），线轮只管余线厚度。
 const SPOOL_INNER=20,SPOOL_MAX=24.5,SPOOL_MIN=2.5;
 const SPOOL_COILS=[...document.querySelectorAll('#woundCoils circle')];
 let spoolKey='';
 function spoolHUD(){
  const s=State.S,fight=s.phase==='fight'&&s.maxDistance>0;
- const look=gearNow().spool.look,maxT=look.full||SPOOL_MAX,minT=look.thin||SPOOL_MIN;
- const left=fight?Math.max(0,s.maxDistance-s.distance):0;
- const frac=fight?clamp(left/s.maxDistance,0,1):1;
- const low=fight&&left<3;
+ const spool=gearNow().spool,look=spool.look,maxT=look.full||SPOOL_MAX,minT=look.thin||SPOOL_MIN;
+ const wet=fight||(spool.capacity>0&&['waiting','approach','submerged','bite','hook'].includes(s.phase));
+ const total=fight?s.maxDistance:spool.capacity;
+ const left=wet?Math.max(0,total-s.distance):0;
+ const frac=wet?clamp(left/total,0,1):1;
+ const low=wet&&left<3;
  const thick=minT+(maxT-minT)*frac;
  const width=thick.toFixed(2),r=(SPOOL_INNER+thick/2).toFixed(2),edge=(SPOOL_INNER+thick-.7).toFixed(2);
  const back=(thick+1.8).toFixed(2);
  const line=look.line||'#ffe9ae',coil=look.coil||'#8a6a34';
- const label=fight?'线轮，余线约 '+left.toFixed(1)+' 米，顺时针收线，逆时针放线':'线轮，顺时针收线，逆时针放线';
+ const label=wet?'线轮，余线约 '+left.toFixed(1)+' 米，顺时针收线，逆时针放线':'线轮，顺时针收线，逆时针放线';
  const key=[width,r,edge,back,low?1:0,line,coil,label].join('|');
  if(key===spoolKey)return;
  spoolKey=key;
@@ -6995,7 +7017,7 @@ function dragHUD(){
 }
 // 顶部只保留左右控竿轨道（体力条已隐藏；张力直接画在竿梢到浮漂的鱼线上，见 art.js rod）。
 function battleHUD(){
- const S=State.S,tired=S.stamina===0,held=Math.abs(S.aim-S.aimCenter)<=S.band,danger=S.tension>=84||S.tension<=15;
+ const S=State.S,tired=S.stamina===0,band=braceBand(S),held=Math.abs(S.aim-S.aimCenter)<=band,danger=S.tension>=84||S.tension<=15;
  const box=$('control'),pressure=$('pressure'),advice=$('advice'),hudOn=State.P.showStamina!==false;
  wheel.hidden=!rodNow().reel||S.finished;
  spoolHUD();
@@ -7004,8 +7026,9 @@ function battleHUD(){
  pressure.hidden=!hudOn||tired||!!S.follow||!!S.finished;
  box.hidden=pressure.hidden;
  box.dataset.dir=held?'ok':S.aim>S.aimCenter?'left':'right';
- $('zone').style.left=(S.aimCenter+1-S.band)*50+'%';
- $('zone').style.width=S.band*100+'%';
+ const left=Math.max(-1,S.aimCenter-band),right=Math.min(1,S.aimCenter+band);
+ $('zone').style.left=(left+1)*50+'%';
+ $('zone').style.width=(right-left)*50+'%';
  $('rodPin').style.left=(S.aim+1)*50+'%';
  pressure.dataset.mode=tired?'finish':danger?'danger':'';
  // 摩擦片打滑积热：垫片发烫时摇轮旁垫片转红，贴近过热时给出提醒。
@@ -7353,7 +7376,7 @@ const shopGoods=[
  null,null,null,null, // 保留旧商品编号
  ['半颗橘子','通用款配件：提竿窗口 +0.18 秒，轻口时咬钩率 −1%。',45,'part','floatB'],
  ['弯月钩','通用款配件：提竿绿区宽 12%，补竿更从容。',40,'part','hookB'],
- ['潮汐罐','通用款配件：余线 +2 米，断线阈值 +10%。',45,'part','spoolB'],
+ ['潮汐罐','中杯，断线阈值 +10%。',45,'part','spoolB'],
  ['锅巴片','通用款配件：耐热好，热衰减 −30%。',40,'part','padB']
 ];
 
@@ -7671,7 +7694,7 @@ function wareArt(i){
  if(i===9)return pic('<path fill="#162e3c" stroke="#76a99c" stroke-width="2" d="M12 19h56v9h-6v24h6v9H12v-9h6V28h-6Z"/><ellipse cx="40" cy="60" rx="28" ry="7" fill="#497474"/><path fill="#db9d49" d="M16 27h48v28Q40 63 16 55Z"/><path fill="none" stroke="#ffdf8c" stroke-width="3" d="M16 32q24 9 48 0M16 38q24 9 48 0M16 44q24 9 48 0M16 50q24 9 48 0"/><ellipse cx="40" cy="19" rx="28" ry="10" fill="#8bb5a5" stroke="#d8d893" stroke-width="2"/><ellipse cx="40" cy="19" rx="16" ry="6" fill="#133340"/>',-24)
  return pic('<circle cx="40" cy="43" r="21" fill="none" stroke="#0c1923" stroke-width="18"/><circle cx="40" cy="39" r="22" fill="none" stroke="#95adad" stroke-width="16"/><circle cx="40" cy="39" r="21" fill="none" stroke="#546777" stroke-width="11" stroke-dasharray="20 2"/><circle cx="40" cy="39" r="14" fill="none" stroke="#f7b85f" stroke-width="3"/>')
 }
-const shopNotes=['等候 −10% · 偏好 +15%','等候 −15% · 偏好 +18%','等候 −40% · 偏好 +25%',null,null,null,null,'提竿 +0.18 秒','绿区 +12%','余线 +2 米 · 强度 +10%','热衰减 −30%'];
+const shopNotes=['等候 −10% · 偏好 +15%','等候 −15% · 偏好 +18%','等候 −40% · 偏好 +25%',null,null,null,null,'提竿 +0.18 秒','绿区 +12%','断线阈值 +10%','热衰减 −30%'];
 const tradeOff={2:'被查没收钓具和活饵，罚 55 币',7:'咬钩率 −1%',8:'咬钩率 −2%',9:'收线速度 −4%',10:'出线 −8% · 最高偏紧'};
 // 商店钓竿和背包配件共用五格读数。
 function barsHTML(metrics){
@@ -7687,12 +7710,17 @@ function marketTrade(shop,id){
     button('buy',short?'金币不足':'购买 '+cash(price),'btn',id,short,'购买'+name+'，'+price+' 币，含'+packLabel(items))
  }
  const [title,note,cost,type,key]=shopGoods[id],own=bought(type,key),short=State.P.coins<cost;
+ const slot=type==='kit'?key.slice(0,-1):type==='part'?parts[key].slot:'';
+ const item=type==='kit'?models[slot][+key.at(-1)]:parts[key];
+ const preview=slot==='spool'||slot==='line'?lineSpec(slot,item,lastHandKey(),true):'';
  if(id>=30){
-  const spec=shopGoods[id][6],qty=type==='bait'?' × 5 · 持有 '+State.P.stock[key]:'';
+  const spec=preview||shopGoods[id][6];
+  const suffix=type==='bait'?' × 5 · 持有 '+State.P.stock[key]:slot==='line'&&item.kg?' · '+item.kg+' kg':'';
   const stats=type==='rod'?barsHTML(poleBars(rodModels[key])):'';
-  return '<div><strong>'+title+qty+'</strong><small>'+spec+'</small>'+stats+'<p>'+note+'</p></div>'+button('buy',own?icon('check')+'已拥有':short?'金币不足':'购买 '+cash(cost),'btn',id,own||short,own?'已拥有':'购买'+title+'，'+cost+' 币')
+  const effect=preview&&type==='part'?note+' · '+shopGoods[id][6]:note;
+  return '<div><strong>'+title+suffix+'</strong><small>'+spec+'</small>'+stats+'<p>'+effect+'</p></div>'+button('buy',own?icon('check')+'已拥有':short?'金币不足':'购买 '+cash(cost),'btn',id,own||short,own?'已拥有':'购买'+title+'，'+cost+' 币')
  }
- const held=type==='part'?'手竿专用':'持有 '+(type==='bait'?State.P.stock[key]:State.P.bag[key]);
+ const held=preview||(type==='part'?'手竿专用':'持有 '+(type==='bait'?State.P.stock[key]:State.P.bag[key]));
  return `<div><strong>${title}</strong><small>${held}</small><p>${shopNotes[id]}</p>${tradeOff[id]?'<small class="warning">'+tradeOff[id]+'</small>':''}</div>`+
   button('buy',own?icon('check')+'已拥有':short?'金币不足':'购买 '+cash(cost),'btn',id,own||short,own?'已拥有':'购买'+title+'，'+cost+' 币。'+note)
 }
@@ -8340,7 +8368,8 @@ function mountStorage(fish){
   const unload=from==='slot'?`<button class="rigUnload" data-op="unload" data-v="${slot}" aria-label="卸下${p.name}放回背包">${icon('recall')}<span>卸下</span></button>`:'';
   const live=selected?.key===equippedKey()&&p.slot==='pad'&&(from==='slot'||from==='base');
   const range=rangeHTML(p,live);
-  const note='<p class="partUse">'+purpose[p.slot]+' '+p.gain+'，'+p.cost+'。</p>'+(from==='bag'?'<button class="popAct hot" data-op="install" data-v="'+rig.part+'">装上</button>':'');
+  const usage=p.slot==='spool'?lineSpec('spool',p,from==='bag'?selected.key:lastHandKey())+' · ':purpose[p.slot]+' ';
+  const note='<p class="partUse">'+usage+p.gain+'，'+p.cost+'。</p>'+(from==='bag'?'<button class="popAct hot" data-op="install" data-v="'+rig.part+'">装上</button>':'');
   return `<div class="rigCard${p.tier===0?' base':''}" aria-label="${p.name}：${p.gain}；${p.cost}"><div class="rigCardHead"><span class="rigIco p-${p.slot}">${spareArt(p)}</span><b>${p.name}</b>${tierPips(p.tier)}<span class="rigSrc" role="img" aria-label="${p.source}" title="${p.source}">${icon(srcIcon[p.source]||'shield')}</span>${unload}</div>${range}${barsHTML(partBars(p))}${note}</div>`
  }
  function rigHTML(a){
@@ -8367,7 +8396,11 @@ function mountStorage(fish){
    const also=alt&&spare?'<button class="popAct" data-op="install" data-v="'+spare+'">装上'+parts[spare].name+'</button>':'';
    const remove=chosenGear()[slot]&&!i?`<button class="rigUnload" data-op="unload" data-v="${slot}" aria-label="卸下${active.name}">卸下</button>`:'';
    const levels=slot==='pad'?rangeHTML(active,a.key===equippedKey()):'';
-   const info=i?slot==='hook'?active.spec:active.spec+' · '+active.note:active.gain||purpose[slot];
+   let info=i?slot==='hook'?active.spec:active.spec+' · '+active.note:active.gain||purpose[slot];
+   if(slot==='line'||slot==='spool'){
+    const stats=i?active.note:active.gain;
+    info=[lineSpec(slot,active,a.key),active.kg&&active.kg+' kg',stats].filter(Boolean).join(' · ')
+   }
    details=`<div class="chosen"><span>${label}</span><b>${active.name}</b>${remove}${swap}</div>${pick}${barsHTML(metrics)}${levels}<p class="partUse">${info}</p>${also}`
   }
   const unlocked=rodSlots.filter(k=>ownedChoices(k).length>1),all=unlocked.every(k=>choice(k,a.key));
@@ -8739,6 +8772,7 @@ function rotateReel(delta){
  if(current()==='waiting'||current()==='approach'){
   const gain=delta>0&&has(4)?1.25:1;
   State.S.distance=clamp(State.S.distance-1.8*delta/TAU*gain,3,19);
+  spoolHUD();
   const dist=State.S.distance.toFixed(1);
   if(dist!==State.S.shownDistance||$('tip').hidden){
    showCue('distance',dist+' m','距岸 '+dist+' 米');State.S.shownDistance=dist

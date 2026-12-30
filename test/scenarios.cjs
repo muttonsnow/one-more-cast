@@ -242,7 +242,7 @@ async function boot(ms) {
 
 // New-build only: verify the reel spool shows remaining line as wound thickness.
 // Wound ring thickness = 2.5 + 22 * (maxDistance - distance) / maxDistance during fights,
-// full outside fights, and the wheel turns red under 3 m of spare line.
+// paid out from the cast onwards, and the wheel turns red under 3 m of spare line.
 function gauge(seed, seconds) {
   const cur = () => (typeof State !== 'undefined') ? State : { P: P, S: S, E: E };
   const dt = 1 / 60;
@@ -261,10 +261,12 @@ function gauge(seed, seconds) {
   let prevPhase = '', fights = 0, fightFrames = 0, lowFrames = 0, minLeft = Infinity, maxLeft = 0, minThick = Infinity, maxThick = 0, samples = [];
   function expected(s) {
     const fight = s.phase === 'fight' && s.maxDistance > 0;
-    const left = fight ? Math.max(0, s.maxDistance - s.distance) : 0;
-    const frac = fight ? clamp(left / s.maxDistance, 0, 1) : 1;
-    const thick = 2.5 + 22 * frac, r = 20 + thick / 2, edge = 20 + thick - .7, low = fight && left < 3;
-    const label = fight ? '线轮，余线约 ' + left.toFixed(1) + ' 米，顺时针收线，逆时针放线' : '线轮，顺时针收线，逆时针放线';
+    const wet = fight || (rodNow().reel && ['waiting', 'approach', 'submerged', 'bite', 'hook'].includes(s.phase));
+    const total = fight ? s.maxDistance : gearNow().spool.capacity;
+    const left = wet ? Math.max(0, total - s.distance) : 0;
+    const frac = wet ? clamp(left / total, 0, 1) : 1;
+    const thick = 2.5 + 22 * frac, r = 20 + thick / 2, edge = 20 + thick - .7, low = wet && left < 3;
+    const label = wet ? '线轮，余线约 ' + left.toFixed(1) + ' 米，顺时针收线，逆时针放线' : '线轮，顺时针收线，逆时针放线';
     return { left, thick, tuple: [thick.toFixed(2), r.toFixed(2), edge.toFixed(2), low ? '1' : '0', label].join('|') };
   }
   function actual() {

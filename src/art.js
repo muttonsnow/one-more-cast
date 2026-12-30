@@ -384,7 +384,7 @@ function reelFrame(gear,spin){
 function spinner(gear,frame,spin,skin){
  const {size,off,gripX,gripY}=frame;
  const rim=gear.cup?.color||gear.reel.color,thread=gear.line.color||gear.spool.look.line;
- const cup=gear.cup?.cap>10?1.11:gear.cup?.cap<0?.90:1;
+ const cup=gear.cup?.metres>=200?1.11:gear.cup?.metres<parts.spool0.metres ? .90 : 1;
  c.save();c.translate(off,12);c.scale(size,size);c.rotate(-.08);
  poly(ink,32,12,31,26,10,39,-5,35,-14,17,1,13,15,20,19,22);
  poly('#506771',30,15,29,21,15,31,1,25,16,25);
@@ -837,7 +837,7 @@ function fightingWater(s,x,y,w,h,t,persp){
 // 竿尖提示：靠近竿尖的实心金箭头 = 现在该把竿往哪推（进当前绿框），不再画外侧预告箭头以免与它混淆。
 function rodGuide(s,tx,ty,z,t){
  if(!s.stamina||s.follow)return;
- const diff=s.aimCenter-s.aim,steady=Math.abs(diff)<=s.band;
+ const diff=s.aimCenter-s.aim,band=braceBand(s),steady=Math.abs(diff)<=band;
  c.save();c.translate(tx,ty);c.scale(z,z);
  if(s.tension>=81){
   const r=9+1.6*Math.sin(t*16);
@@ -855,7 +855,7 @@ function rodGuide(s,tx,ty,z,t){
  if(!steady){
   c.save();c.scale(Math.sign(diff),1);c.lineCap='round';c.lineJoin='round';
   const x=16+3*Math.sin(t*7);
-  for(let i=0;i<(Math.abs(diff)>s.band+.24?2:1);i++){
+  for(let i=0;i<(Math.abs(diff)>band+.24?2:1);i++){
    const a=x+i*10;
    line('#12383bd9',6,a-5,-7,a+2,0,a-5,7);
    line('#ffdb73',3.2,a-5,-7,a+2,0,a-5,7)

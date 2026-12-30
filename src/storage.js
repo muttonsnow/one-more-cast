@@ -133,7 +133,8 @@ function mountStorage(fish){
   const unload=from==='slot'?`<button class="rigUnload" data-op="unload" data-v="${slot}" aria-label="卸下${p.name}放回背包">${icon('recall')}<span>卸下</span></button>`:'';
   const live=selected?.key===equippedKey()&&p.slot==='pad'&&(from==='slot'||from==='base');
   const range=rangeHTML(p,live);
-  const note='<p class="partUse">'+purpose[p.slot]+' '+p.gain+'，'+p.cost+'。</p>'+(from==='bag'?'<button class="popAct hot" data-op="install" data-v="'+rig.part+'">装上</button>':'');
+  const usage=p.slot==='spool'?lineSpec('spool',p,from==='bag'?selected.key:lastHandKey())+' · ':purpose[p.slot]+' ';
+  const note='<p class="partUse">'+usage+p.gain+'，'+p.cost+'。</p>'+(from==='bag'?'<button class="popAct hot" data-op="install" data-v="'+rig.part+'">装上</button>':'');
   return `<div class="rigCard${p.tier===0?' base':''}" aria-label="${p.name}：${p.gain}；${p.cost}"><div class="rigCardHead"><span class="rigIco p-${p.slot}">${spareArt(p)}</span><b>${p.name}</b>${tierPips(p.tier)}<span class="rigSrc" role="img" aria-label="${p.source}" title="${p.source}">${icon(srcIcon[p.source]||'shield')}</span>${unload}</div>${range}${barsHTML(partBars(p))}${note}</div>`
  }
  function rigHTML(a){
@@ -160,7 +161,11 @@ function mountStorage(fish){
    const also=alt&&spare?'<button class="popAct" data-op="install" data-v="'+spare+'">装上'+parts[spare].name+'</button>':'';
    const remove=chosenGear()[slot]&&!i?`<button class="rigUnload" data-op="unload" data-v="${slot}" aria-label="卸下${active.name}">卸下</button>`:'';
    const levels=slot==='pad'?rangeHTML(active,a.key===equippedKey()):'';
-   const info=i?slot==='hook'?active.spec:active.spec+' · '+active.note:active.gain||purpose[slot];
+   let info=i?slot==='hook'?active.spec:active.spec+' · '+active.note:active.gain||purpose[slot];
+   if(slot==='line'||slot==='spool'){
+    const stats=i?active.note:active.gain;
+    info=[lineSpec(slot,active,a.key),active.kg&&active.kg+' kg',stats].filter(Boolean).join(' · ')
+   }
    details=`<div class="chosen"><span>${label}</span><b>${active.name}</b>${remove}${swap}</div>${pick}${barsHTML(metrics)}${levels}<p class="partUse">${info}</p>${also}`
   }
   const unlocked=rodSlots.filter(k=>ownedChoices(k).length>1),all=unlocked.every(k=>choice(k,a.key));

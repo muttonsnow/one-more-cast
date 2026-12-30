@@ -60,19 +60,19 @@ const models={
  ],
  spool:[
   null,
-  rated('漏勺杯',111,'轻量浅杯','余线 −2 m · 收线 +8%',{cap:-2,speed:1.08,smooth:1,color:'#ed9152'}),
-  rated('蜂窝糖',230,'镂空浅杯 · 有点粘手','余线 −4 m · 收线 +15% · 顺滑 +18%',{cap:-4,speed:1.15,smooth:1.18,color:'#e6cb78'}),
-  rated('鲸肚杯',460,'深杯 · 吞得下一湾水','余线 +12 m · 收线 −10% · 顺滑 −8%',{cap:12,speed:.90,smooth:.92,color:'#84a4e7'}),
-  rated('飞碟杯',365,'宽口杯 · 快速卸线','余线 +3 m · 放线 +24%',{cap:3,speed:.97,smooth:1.24,color:'#68dac3'}),
-  rated('无底桶',860,'远海深杯 · 防长冲','余线 +20 m · 收线 −16%',{cap:20,speed:.84,smooth:.96,color:'#bb9cec'})
+  rated('漏勺杯',111,'轻量浅杯','收线 +8%',{metres:100,speed:1.08,smooth:1,color:'#ed9152'}),
+  rated('蜂窝糖',230,'镂空浅杯 · 有点粘手','收线 +15% · 顺滑 +18%',{metres:70,speed:1.15,smooth:1.18,color:'#e6cb78'}),
+  rated('鲸肚杯',460,'深杯 · 吞得下一湾水','收线 −10% · 顺滑 −8%',{metres:240,speed:.90,smooth:.92,color:'#84a4e7'}),
+  rated('飞碟杯',365,'宽口杯 · 快速卸线','放线 +24%',{metres:140,speed:.97,smooth:1.24,color:'#68dac3'}),
+  rated('无底桶',860,'远海深杯 · 防长冲','收线 −16%',{metres:300,speed:.84,smooth:.96,color:'#bb9cec'})
  ],
  line:[
-  {name:'普通鱼线',line:1,buffer:1,chance:0},
-  rated('水草辫',56,'水草编线 · 结实','抗拉 +15%',{line:1.15,buffer:1,chance:0,color:'#c3db6d'}),
-  rated('月光丝',120,'半透明 · 承重 4 kg','咬钩 +12% · 缓冲 +15%',{line:.8,kg:4,buffer:1.15,chance:12,color:'#d7f6ff'}),
-  rated('拴鲸绳',380,'粗编绳 · 耐拉 28 kg','咬钩 −8% · 缓冲 −10%',{line:1.72,kg:28,buffer:.90,chance:-8,color:'#70c6ee'}),
-  rated('牛筋面',210,'高延展尼龙 · 10 kg','缓冲 +30% · 咬钩 −3%',{line:1.04,kg:10,buffer:1.3,chance:-3,color:'#ffcb99'}),
-  rated('八股辫',790,'八股编织 · 60 kg','抗拉 +105% · 缓冲 −18% · 咬钩 −12%',{line:2.05,kg:60,buffer:.82,chance:-12,color:'#f29baf'})
+  {name:'普通鱼线',mm:.20,line:1,buffer:1,chance:0},
+  rated('水草辫',56,'水草编线 · 结实','抗拉 +15%',{mm:.22,line:1.15,buffer:1,chance:0,color:'#c3db6d'}),
+  rated('月光丝',120,'半透明 · 承重 4 kg','咬钩 +12% · 缓冲 +15%',{mm:.16,line:.8,kg:4,buffer:1.15,chance:12,color:'#d7f6ff'}),
+  rated('拴鲸绳',380,'粗编绳 · 耐拉 28 kg','咬钩 −8% · 缓冲 −10%',{mm:.28,line:1.72,kg:28,buffer:.90,chance:-8,color:'#70c6ee'}),
+  rated('牛筋面',210,'高延展尼龙 · 10 kg','缓冲 +30% · 咬钩 −3%',{mm:.24,line:1.04,kg:10,buffer:1.3,chance:-3,color:'#ffcb99'}),
+  rated('八股辫',790,'八股编织 · 60 kg','抗拉 +105% · 缓冲 −18% · 咬钩 −12%',{mm:.34,line:2.05,kg:60,buffer:.82,chance:-12,color:'#f29baf'})
  ],
  hook:[
   null,
@@ -189,14 +189,26 @@ function ownedChoices(slot){
  for(let i=1;i<(models[slot]?.length||0);i++)if(State.P.unlocks[slot+i])choices.push(i);
  return choices
 }
+// 每只线杯按普通线标注米数。填充体积固定，容线量与线径的平方成反比。
+function lineCapacity(spool,line){
+ return Math.round(spool.metres*(models.line[0].mm/line.mm)**2)
+}
+// 预览以正在编辑的竿为准；没有手竿时用基础搭配。
+function lineSpec(slot,item,key=lastHandKey(),showPair=false){
+ const line=slot==='line'?item:models.line[choice('line',key)]||models.line[0];
+ const spool=slot==='spool'?item:models.spool[choice('spool',key)]||gearPart('spool',key?rodGear(key):{});
+ const pair=showPair?'配'+(slot==='line'?spool:line).name+' · ':'';
+ return pair+line.mm.toFixed(2)+' mm · 容线 '+lineCapacity(spool,line)+' m'
+}
 function fittedGear(g,key=lastHandKey()){
  const f=State.P.rigs[key].fit,rod=rodModels[key];
  const reel=models.reel[f.reel||0],line=models.line[f.line||0],cup=models.spool[f.spool],s=cup?parts.spool0:g.spool;
  g.key=key;g.rod=rod;g.reel=reel;g.line=line;g.cup=cup;
  if(f.hook)g.hook=models.hook[f.hook];
  if(f.pad)g.pad=models.pad[f.pad];
- g.spool={...s,cap:cup?.cap??s.cap,speed:(cup?.speed??s.speed)*reel.speed,line:(f.line?line.line:s.line)*rod.limit,
-  look:{...s.look,...(cup?{full:cup.cap>0?27:21.5,thin:cup.cap>0?2.8:2}:{}),...(f.line?{line:line.color,coil:'#425e59'}:{}),snd:f.reel?1.16:s.look.snd}};
+ const spool=cup||s,deep=spool.metres>parts.spool0.metres;
+ g.spool={...s,name:spool.name,metres:spool.metres,capacity:lineCapacity(spool,line),speed:(cup?.speed??s.speed)*reel.speed,line:(f.line?line.line:s.line)*rod.limit,
+  look:{...s.look,...(cup?{full:deep?27:21.5,thin:deep?2.8:2}:{}),...(f.line?{line:line.color,coil:'#425e59'}:{}),snd:f.reel?1.16:s.look.snd}};
  return g
 }
 function rodButton(key){
@@ -214,7 +226,7 @@ function washerArt(carbon,look=gearNow().pad.look){
  '<circle r="14" fill="'+look.color+'" stroke="#f3d5a3"/><circle r="10" stroke="#342318" stroke-dasharray="1 2" stroke-width="4" opacity=".42" fill="none"/><circle r="6" stroke="#fee3ae" fill="#14242a"/>'
 }
 function demoWheel(){
- const high=demoOn(1),shallow=demoOn(2)&&gearNow().spool.cap<0,carbon=rodNow().reel&&choice('pad')===1;
+ const high=demoOn(1),shallow=demoOn(2)&&gearNow().spool.metres<parts.spool0.metres,carbon=rodNow().reel&&choice('pad')===1;
  const gear=gearNow(),rim=gear.reel?.color||'#d9a557',body=gear.reel?.drag===18?'#422d44':high?'#253444':'#17484d',trim=gear.cup?.color||rim;
  const key=[rim,trim,carbon,gear.pad.look.color,gear.spool.look.line].join('/');
  if(wheel.dataset.sample===key)return;
@@ -225,7 +237,7 @@ function demoWheel(){
   <circle r="51" fill="none" stroke="${rim}" stroke-width="4"/>
   ${loopMarks(high?6:8,high?'<path d="M-8-52H7L11-48H-6Z" fill="#384e61"/><circle cy="-50" r="1.3" fill="#ecf4ea"/>':'<circle cy="-50" r="1.8" fill="#654021"/>')}
   <circle r="45.3" fill="none" stroke="${trim}" stroke-width="${shallow?6:2}"/>
-  ${gear.cup?.cap>0?'<circle r="42" fill="none" stroke="'+trim+'" stroke-width="3" stroke-dasharray="11 4"/>':''}
+  ${gear.cup?.metres>parts.spool0.metres?'<circle r="42" fill="none" stroke="'+trim+'" stroke-width="3" stroke-dasharray="11 4"/>':''}
   ${gear.line?.color?'<circle r="38" fill="none" stroke="'+gear.line.color+'" stroke-width="1.7"/>':''}
   ${shallow?loopMarks(18,'<path d="M-4-45.5L4-45.5" stroke="#4e3026" stroke-width="3" stroke-linecap="round"/>'):''}
  </g>`;
@@ -263,7 +275,7 @@ function rodChoices(key){
   let metrics;
   switch(slot){
    case 'reel':metrics=[meter('收线',active.speed),meter('力量',active.power),meter('卸力',active.drag,10,4)];break;
-   case 'spool':metrics=[meter('余线',active.cap,0,3),meter('收线',active.speed,1,.08),meter('顺滑',active.smooth??1,1,.09)];break;
+   case 'spool':metrics=[meter('容量',active.metres,parts.spool0.metres,25),meter('收线',active.speed,1,.08),meter('顺滑',active.smooth??1,1,.09)];break;
    case 'line':metrics=[meter('抗拉',i?active.line:stock.spool.line),meter('缓冲',active.buffer,1,.08),meter('咬钩',active.chance,0,6)];break;
    case 'hook':metrics=[meter('入口',active.chance,0,8),meter('绿区',active.zone??1+active.qte*6,1,.08),meter('承重',active.rating,4,4),meter('防脱',1/(active.risk||1)+(active.slack||0),1,.08)];break;
    case 'pad':metrics=[meter('顺滑',active.slip),meter('耐热',1-active.heat,0,.25)];break;

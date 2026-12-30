@@ -15,7 +15,7 @@ const api=vm.runInContext(`
  const {S,P}=State;
  State.E={region:-1,perks:[]};P.total=10;
  const noop=()=>{};
- const fight=createFight({audio:noop,buzz:noop,battleHUD:noop,clearControls:noop,releaseLine:()=>S.phase='lost',toast:msg=>S.loss=msg.split('>').pop(),land:()=>S.phase='landed'});
+ const fight=createFight({handsOff:()=>false,audio:noop,buzz:noop,battleHUD:noop,clearControls:noop,releaseLine:()=>S.phase='lost',toast:msg=>S.loss=msg.split('>').pop(),land:()=>S.phase='landed'});
  function start(key,id,kg,seed=7,fit={}){
   Math.random=()=>seeded(seed++);
   P.rigs[key]=profile();P.handKey=key;P.rigs[key].fit=fit;
