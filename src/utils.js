@@ -7,7 +7,7 @@ const $ = id => document.getElementById(id);
 const upDown = d => d < 0 ? '上滑' : '下滑';
 // 鱼被提上岸、随托鱼动画落到手里的时长（秒）：rules 的随机脱手与 Landing.paint 的上升段共用。
 function handRise(kg) { return .29 + .15 * clamp(Math.sqrt(kg / 70)) }
-// 千分之一的随机脱手鱼落到手里后至少停留的时间（秒）：留出看清渔获、点放入鱼篮的反应窗口。
+// 千分之一的随机脱手鱼落到手里后至少停留的时间（秒）：留出看清渔获、点放入渔网的反应窗口。
 const HAND_SLIP_HOLD = 4;
 function handSlipAt(kg) { return handRise(kg) + HAND_SLIP_HOLD }
 function randomSeed() { return Math.floor(Math.random() * 900000) + 100000 }

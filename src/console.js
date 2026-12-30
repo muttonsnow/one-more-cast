@@ -42,7 +42,7 @@ function consoleView(){
   '<div class="ln"><span class="k">鱼饵库存</span>'+stockRows+'</div>'+
   '<div class="ln"><span class="k">经典散件</span>'+gearRow+'</div>'+
   '<div class="ln"><span class="k">备用配件</span>'+partRows+'<span class="note">勾选 = 拥有；已装到竿上的不占备用</span></div>'+
-  '<div class="ln"><span class="k">鱼篮</span><span class="note">'+P.basket.length+' / 32 条：'+basket+'</span><button class="rawBtn" id="basketClear" type="button">清空鱼篮</button></div>'+
+  '<div class="ln"><span class="k">渔网</span><span class="note">'+P.basket.length+' / '+NET_CAPACITY+' 条：'+basket+'</span><button class="rawBtn" id="basketClear" type="button">清空渔网</button></div>'+
   '<div class="ln"><span class="k">图鉴</span><span class="note">已记录 '+records+' 种</span><button class="rawBtn" id="recordsClear" type="button">清空记录</button></div>'+
   '<div class="ln"><button class="rawBtn" id="saveAll" type="button">保存修改</button><button class="rawBtn" id="stateReset" type="button">还原默认存档</button><span class="note">逐项校验，类型不对会提示且不写入</span></div>'+
  '</div>'
@@ -133,7 +133,7 @@ function bindConsole(){
   }catch(e){say(e.message)}
  };
  byId('basketClear').onclick=()=>{
-  State.P.basket=[];State.save();sync();consoleNote='鱼篮已清空';openPage('console')
+  State.P.basket=[];State.save();sync();consoleNote='渔网已清空';openPage('console')
  };
  byId('recordsClear').onclick=()=>{
   State.P.records={};State.P.lightestKg={};State.P.bestCm={};State.save();sync();consoleNote='图鉴记录已清空';openPage('console')

@@ -45,11 +45,14 @@ function sync(){
  spoolHUD();padHUD();demoWheel();dragHUD();
  if(catching){$('toast').hidden=true;$('rigHint').hidden=true;return}
  $('place').textContent=State.E.site;showClimate();
- $('coins').innerHTML=icon('coin')+hudBalance(State.P.coins);
+ const balance=hudBalance(State.P.coins);
+ $('top').classList.toggle('longBalance',String(balance).length>=5);
+ $('coins').innerHTML=icon('coin')+balance;
  $('coins').setAttribute('aria-label',localShop().name+'，余额 '+State.P.coins);
+ $('packBtn').innerHTML=icon('pack');
  $('settings').innerHTML=icon('cog');
- // 鱼篮图标上方不再显示数量数字；数量只保留在屏幕阅读器的 aria-label 里。
- $('basketBtn').setAttribute('aria-label','鱼篮，'+State.P.basket.length+' 条鱼');
+ // 渔网上方不再显示数量数字；数量只保留在屏幕阅读器的 aria-label 里。
+ $('basketBtn').setAttribute('aria-label','渔网，'+State.P.basket.length+' 条鱼');
  // 首次使用竹竿提醒长等待。装备提示只在抛竿前短暂出现。
  const hintEl=$('rigHint');
  const hint=ready?(State.targetFish!=null?'':reel?rigHint():!Rules.didCast?'愿者上钩':''):'';
@@ -161,7 +164,7 @@ function battleHUD(){
  advice.hidden=!msg
 }
 // 上岸面板由规则层传入结果（record = 'max'/'min' 体重纪录；flee = 千分之一的随机脱手鱼），这里只负责排版。
-// 挣扎时高亮入篮操作，不在鱼获信息旁插入文字。
+// 挣扎时高亮入网操作，不在鱼获信息旁插入文字。
 function recordCrown(record){
  if(record!=='max'&&record!=='min')return '';
  const large=record==='max',label=large?'个人最大':'个人最小';
@@ -178,12 +181,12 @@ function showLanded(f,record,flee){
  $('landed').removeAttribute('data-struggle');
  const title=`<div class="title"><div class="stars" role="img" aria-label="${rarity[sp.rarity]}">${icon('star').repeat(sp.rarity+1)}</div>
  <h1>${sp.name}${recordCrown(record)}</h1></div>`;
- // 随机脱手的鱼也先正常显示数值与放生/入篮按钮：落到手里有 4 秒反应窗口，最后 1.5 秒按钮闪动提示，没点才会溜走。
+ // 随机脱手的鱼也先正常显示数值与放生/入网按钮：落到手里有 4 秒反应窗口，最后 1.5 秒按钮闪动提示，没点才会溜走。
  $('landed').innerHTML=title+`<div class="stats">
  <div class="values">
  <span aria-label="重量 ${f.kg} 千克">${f.kg.toFixed(2)} <small>kg</small></span>
  <span aria-label="${sp.reward?'放流奖励':'本地售价'} ${price} 币">${cash(price)}</span></div>
- <div class="catchActions"><button class="letGo" data-act="releaseFish">${icon('waves')}放生</button><button class="primary hot" data-act="keep" aria-label="放入鱼篮">${icon('stash')}放入鱼篮</button></div></div>`
+ <div class="catchActions"><button class="letGo" data-act="releaseFish">${icon('waves')}放生</button><button class="primary hot" data-act="keep" aria-label="放入渔网">${icon('basket')}放入渔网</button></div></div>`
 }
 function showEscape(){
  $('landed').removeAttribute('data-struggle');
@@ -229,7 +232,7 @@ function sizeScene(){
  let box=$('game').getBoundingClientRect();W=box.width;H=box.height;R=Math.min(2,window.devicePixelRatio||1,Math.sqrt(1650000/(W*H)));
  scene.width=Math.round(W*R);scene.height=Math.round(H*R);refreshBack=true;
 }
-// 手机浏览器切到后台会回收画布内容（湖景/木台缓存画布变空白）：
+// 手机浏览器切到后台会回收画布内容（湖景和船头的缓存画布变空白）：
 // 回到前台、上下文恢复时丢掉缓存并强制重绘，桌面端的模糊背景也会跟着重画。
 function resumeScene(){
  art.reset();drawLake.invalidate();lastFrame=-1;mainTimer=-1;sizeScene();

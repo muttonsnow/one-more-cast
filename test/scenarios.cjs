@@ -512,7 +512,7 @@ function qte(seed) {
     phase: S.phase, qteHidden: qteEl.hidden };
 }
 
-// 由纯文字控制台改金币、指定鲸鲨、免费换图后通过竹竿提竿和 QTE 真正钓到，入篮即恢复随机。
+// 由纯文字控制台改金币、指定鲸鲨、免费换图后通过竹竿提竿和 QTE 真正钓到，入网即恢复随机。
 function bigfish(seed) {
  audio.play=()=>{};
  State.P=State.blank();
@@ -1014,7 +1014,7 @@ function ripple(seed) {
  };
 }
 
-// 鱼篮满 32/32 时点水面抛竿会弹出鱼篮页；触屏随后补发的 click 会落到新页面同位置的鱼上，
+// 渔网满 96/96 时点水面抛竿会弹出渔网页；触屏随后补发的 click 会落到新页面同位置的鱼上，
 // 必须被拦下来（不能"点水面顺手选中鱼/弹出拆解出售浮窗"），而之后正常点鱼仍要能选中。
 function tapfull(seed) {
   try { Object.defineProperty(Document.prototype, 'hidden', { get() { return true; }, configurable: true }); } catch (e) {}
@@ -1023,13 +1023,13 @@ function tapfull(seed) {
   const ev = (type, x, y) => game.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, button: 0, pointerId: 1, clientX: x, clientY: y }));
   const cx = Math.round(box.left + box.width * .45), cy = Math.round(box.top + box.height * .42);
   const tapLake = () => { ev('pointerdown', cx, cy); ev('pointerup', cx, cy); };
-  // 1) 鱼篮未满：点水面照常抛竿
+  // 1) 渔网未满：点水面照常抛竿
   State.P.basket = []; State.P.gridV = 0; sync();
   tapLake();
   const normal = { phase: S.phase, page, overlayHidden: $('overlay').hidden };
-  // 2) 鱼篮满：点水面弹出鱼篮页，同一次点击补发的 click 必须被吞掉
+  // 2) 渔网满：点水面弹出渔网页，同一次点击补发的 click 必须被吞掉
   enter(0, seed); T = 0;
-  State.P.basket = Array.from({ length: 32 }, (_, i) => ({ id: 1, kg: 3.1 + i * .01, price: 26 }));
+  State.P.basket = Array.from({ length: 96 }, (_, i) => ({ id: 1, kg: 3.1 + i * .01, price: 26 }));
   State.P.gridV = 0; sync();
   tapLake();
   const opened = { phase: S.phase, page, overlayHidden: $('overlay').hidden, toast: $('toast').textContent.trim() };
@@ -1260,7 +1260,7 @@ function bamboo() {
     const returnedFromQte = stepUntil(() => S.phase === 'waiting');
     const afterQteMiss = { reached: reachedBite, returned: returnedFromQte, phase: S.phase, biteWait: +S.biteWait.toFixed(2), biteAt: +S.biteAt.toFixed(2) };
     releaseLine(); P.rod = 'bamboo'; State.save(); sync();
-    // 顺手验证鱼篮图标上方不显示数量角标（aria-label 无障碍读数仍保留）
+    // 顺手验证渔网上方不显示数量角标（aria-label 无障碍读数仍保留）
     P.basket = [{ id: 1, kg: 2, price: 20 }, { id: 2, kg: 1.5, price: 12 }]; sync();
     const badgeEl = document.getElementById('basketLabel');
     const basketBadge = { hidden: badgeEl ? badgeEl.hidden : null, text: badgeEl ? badgeEl.textContent : '', display: badgeEl ? getComputedStyle(badgeEl).display : 'missing', aria: document.getElementById('basketBtn').getAttribute('aria-label') };
@@ -1331,8 +1331,8 @@ function shops() {
   return {visits, bait, flour, disabled, basics: pack(State.P)};
 }
 
-// 随机脱手：千分之一的鱼落到手里后仍有 4 秒反应窗口（显示完整渔获与放生/入篮按钮），
-// 最后 1.5 秒按钮闪动并甩水声，没点才会转 escaped；这期间点入篮仍可保住。
+// 随机脱手：千分之一的鱼落到手里后仍有 4 秒反应窗口（显示完整渔获与放生/入网按钮），
+// 最后 1.5 秒按钮闪动并甩水声，没点才会转 escaped；这期间点入网仍可保住。
 function slip(seed) {
  const plays=[];
  const play=n=>plays.push(n);
@@ -1352,7 +1352,7 @@ function slip(seed) {
  let frames=0;
  while(frames<60){tick(1/60);frames++}
  const after1s={phase:S.phase,age:+S.age.toFixed(2),buttons:$('landed').querySelectorAll('button').length,
-  flop:plays.includes('flop'),stillHasKeep:$('landed').innerHTML.includes('放入鱼篮')};
+  flop:plays.includes('flop'),stillHasKeep:$('landed').innerHTML.includes('放入渔网')};
  // 挣扎提示开始：水声响起
  while(S.age<S.struggleAt+.05&&S.phase==='landed'){tick(1/60);frames++}
  const atWarn={phase:S.phase,flop:plays.includes('flop'),struggled:!!S.struggled};
@@ -1361,7 +1361,7 @@ function slip(seed) {
  const after={phase:S.phase,frames,html:$('landed').innerHTML};
  releaseLine();
  const back=State.S.phase;
- // 同样抽中脱手的鱼，落到手后立刻点入篮可以保住
+ // 同样抽中脱手的鱼，落到手后立刻点入网可以保住
  const basket0=State.P.basket.length,total0=State.P.total;
  plays.length=0;
  landFlee();

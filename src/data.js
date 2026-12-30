@@ -1,4 +1,6 @@
 // data.js — 静态玩法数据：稀有度、鱼饵名、钓点、强化词条、卸力档位与钓竿四部件。只读。
+// 围网只限制总条数。每页仍按鱼的体重和体型占格。
+const NET_CAPACITY = 96;
 const rarity = ['常见', '少见', '稀有', '传说'], baitNames = ['麦香饵', '玉米饵', '鲜虾饵', '活饵','麦雪','醉谷','血潮'];
 // 真口漂相（四种）：weight 为出现权重；window 为读口窗口倍率（顿口短、黑漂最长）；
 // dip 为浮漂下沉量（负数=送漂上浮，1=整支没入）；drift 为走漂时的横向漂移。
@@ -39,10 +41,12 @@ const parts = {
  floatA: { slot: 'float', name: '听风漂', tier: 1, source: '商店', gain: '漂尾细长，提竿窗口 +0.35 秒', cost: '浪里漂相乱，咬钩率 −4%', window: .35, chance: -4, look: { tip: 34, tailW: 1.7, c1: '#53e9cd', c2: '#fff194', slim:true } },
  floatB: { slot: 'float', name: '半颗橘子', tier: 1, source: '商店', gain: '提竿窗口 +0.18 秒', cost: '漂尾中粗，轻口时咬钩率 −1%', window: .18, chance: -1, look: { tip: 25, tailW: 2.8, c1: '#ff912d', c2: '#ffea89', round:true } },
  floatC: { slot: 'float', name: '夜猫眼', tier: 2, source: '大鱼掉落', gain: '漂尾粗壮夜光，咬钩率 +6%', cost: '漂身重钝，提竿窗口 −0.18 秒', window: -.18, chance: 6, look: { tip: 22, tailW: 3.6, c1: '#b7f56a', c2: '#254a20', glow: true } },
- hook0: { slot: 'hook', name: '普通钩', tier: 0, source: '基础件', gain: '兜底不占背包，入口轻', cost: '钩条一般，4 kg 以上大鱼易拉直', chance: 0, qte: 0, dmg: 0, rating: 4, slack: 0, look: { scale: 1, wire: 1.5 } },
- hookA: { slot: 'hook', name: '蚊子牙', tier: 1, source: '商店', gain: '入口轻，咬钩率 +9%', cost: '钩条细，超过 3 kg 的鱼容易拉直', chance: 9, qte: .006, dmg: 0, rating: 3, slack: .08, look: { scale: .82, wire: 1.15, tint:'#a1e6fa', narrow:true } },
- hookB: { slot: 'hook', name: '弯月钩', tier: 1, source: '商店', gain: '提竿绿区宽 12%，补竿更从容', cost: '钩门中规中矩，咬钩率 −2%', chance: -2, qte: .018, dmg: 1, rating: 7, slack: 0, look: { scale: 1, wire: 1.55, tint:'#ffbb5e', curved:true } },
- hookC: { slot: 'hook', name: '海怪门牙', tier: 2, source: '大鱼掉落', gain: '钩条粗壮，12 kg 内拉不直', cost: '钩重入口差，咬钩率 −6%', chance: -6, qte: -.006, dmg: 2, rating: 12, slack: -.04, look: { scale: 1.22, wire: 2, tint:'#ff8456', barb:true } },
+ hook0: { slot: 'hook', name: '普通钩', tier: 0, source: '基础件', gain: '兜底不占背包，入口轻', cost: '钩条一般，4 kg 以上大鱼易拉直', chance: 0, qte: 0, dmg: 0, rating: 4, slack: 0, look: { form:'standard', scale: 1, wire: 1.5 } },
+ hookA: { slot: 'hook', name: '蚊子牙', tier: 1, source: '商店', gain: '入口轻，咬钩率 +9%', cost: '钩条细，超过 3 kg 的鱼容易拉直', chance: 9, qte: .006, dmg: 0, rating: 3, slack: .08, look: { scale: .82, wire: 1.15, tint:'#a1e6fa', form:'midge' } },
+ hookB: { slot: 'hook', name: '弯月钩', tier: 1, source: '商店', gain: '提竿绿区宽 12%，补竿更从容', cost: '钩门中规中矩，咬钩率 −2%', chance: -2, qte: .018, dmg: 1, rating: 7, slack: 0, look: { scale: 1, wire: 1.55, tint:'#ffbb5e', form:'crescent' } },
+ floatD: { slot:'float', name:'芦苇梢', tier:2, source:'商店', gain:'细芯长尾，提竿多 0.45 秒', cost:'咬钩 −7%', window:.45, chance:-7, look:{tip:39,tailW:1.5,c1:'#ff7785',c2:'#fff5a7',slim:true} },
+ floatE: { slot:'float', name:'守夜灯', tier:2, source:'商店', gain:'夜光粗尾，夜间提竿多 0.3 秒', cost:'白天少 0.1 秒', window:-.1, nightBonus:.4, chance:0, look:{tip:29,tailW:3.3,c1:'#70e7ff',c2:'#403b77',glow:true} },
+ hookC: { slot: 'hook', name: '海怪门牙', tier: 2, source: '大鱼掉落', gain: '只钓 ≥5 kg，耐拉 12 kg', cost: '咬钩 −6%', minKg:5, chance: -6, qte: -.006, dmg: 2, rating: 12, slack: -.04, look: { scale: 1.22, wire: 2, tint:'#ff8456', form:'twin' } },
  spool0: { slot: 'spool', name: '基础线杯', tier: 0, source: '基础件', gain: '兜底不占背包，容量标准', cost: '细线普通，断线阈值不加成', line: 1, cap: 0, speed: 1, look: { full: 24.5, thin: 2.5, line: '#ffe9ae', coil: '#8a6a34', snd: 1 } },
  spoolA: { slot: 'spool', name: '半勺浪', tier: 1, source: '商店', gain: '出线轻快，收线速度 +12%', cost: '半勺浪：余线 −3 米，断线阈值 −15%', line: .85, cap: -3, speed: 1.12, look: { full: 21.5, thin: 2, line: '#f6f9df', coil: '#98a077', snd: 1.12 } },
  spoolB: { slot: 'spool', name: '潮汐罐', tier: 1, source: '商店', gain: '余线 +2 米，断线阈值 +10%', cost: '线身偏重，收线速度 −4%', line: 1.1, cap: 2, speed: .96, look: { full: 24.5, thin: 2.6, line: '#ffe9ae', coil: '#8a6a34', snd: .95 } },
@@ -126,7 +130,8 @@ function rigHintFor(G) {
  const line = G.spool.line/(G.rod?.limit||1), cap = G.spool.cap;
  const hard = G.pad.levels.includes(4), loose = G.pad.levels.includes(0);
  const lightLine = line < .95, heavyLine = line > 1.15, lightHook = G.hook.rating <= 3, heavyHook = G.hook.rating >= 12;
- const dull = G.float.window < 0;
+ const dull = G.float.window+(G.float.nightBonus||0)*DayNight.night() < 0;
+ if(G.rod&&G.hook.minKg>=G.rod.max)return G.hook.minKg+' kg 起钓，这根竿会吃力';
  if (lightLine && hard) return '细线配硬片，大鱼猛冲易断线';
  if (heavyLine && lightHook) return '粗线配小钩，线还结实钩先被拉直';
  if (lightLine && lightHook) return '细线小钩，轻口清晰，碰到大鱼别恋战';

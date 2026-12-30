@@ -21,12 +21,18 @@ function listGoods(id,kind,key,item,count){
 }
 const storeRods=Object.entries(rodModels).map(([key,pole])=>listGoods(pole.sku,'rod',key,pole));
 const storeBaits=[4,5,6].map(i=>listGoods(30+i,'bait',i,specials[i],5));
-const storeKit=rodSlots.map((slot,j)=>[slotLabels[slot],[1,2,3].map(i=>listGoods(40+j*3+i,'kit',slot+i,models[slot][i]))]);
+// 兼容原商品编号 41–55，60–71 留给散件。
+const storeKit=rodSlots.map((slot,j)=>[slotLabels[slot],models[slot].slice(1).map((model,n)=>
+ listGoods(n<3?41+j*3+n:72+(n-3)*rodSlots.length+j,'kit',slot+(n+1),model))]);
 const classic=partSlots.map(({key,name},j)=>[name,['A','B','C'].map((suffix,i)=>{
  const k=key+suffix,p=parts[k];
  if(i===1){equipmentIndex[k]=7+j;return 7+j}
  return listGoods(60+j*3+i,'part',k,{name:p.name,cost:i?180:30,note:p.gain,spec:p.cost})
 })]);
+for(const [k,cost,id] of [['floatD',145,82],['floatE',260,83]]){
+ const p=parts[k];
+ classic[0][1].push(listGoods(id,'part',k,{name:p.name,cost,note:p.cost,spec:p.gain}))
+}
 function bought(kind,k){
  return kind==='kit'?!!State.P.unlocks[k]:kind==='rod'?hasRod(k):kind==='part'&&ownsPart(k)
 }
@@ -252,7 +258,7 @@ function pageView(kind,arg,state){
  title='选择强化';coins=false;
  html=state.offers.map(i=>button('pick',perkBody(i)+icon('plus'),'choice perk',i,false,i===3&&waters[State.E.region]?'黄金水色，稀有及以上鱼种权重乘六':traits[i].join('，'))).join('');break;
  case 'basket':
- title='鱼篮';html='<div id="trays"></div>';break;
+ title='渔网';html='<div id="trays"></div>';break;
  case 'notice':title='水域通知';coins=false;html='<p class="news">'+arg+'</p>'+button('close',icon('check')+'知道了','wide');break;
  case 'console':
  title='控制台';back='settings';coins=false;html=consoleView();break;
@@ -284,7 +290,7 @@ function gameGuide(){
  ['gear','装配','点背包里的手竿换配件。断线或断钩只损失对应配件。点摩擦片调卸力。'],
  ['pin','出行','跨区需买单程票，返程同价。外区之间经旧日湖中转。记得留足回程票钱。'],
  ['rod','守竿','10 公斤以上的大鱼可能趁你松手把竿拖走。散件会退回背包，丢失的竿可到商店补买。'],
- ['fish','鱼获','小型鱼放生后，大型及以上的机会逐次增加，最多提高 30%。手持满一分钟会逃跑。每入篮三条鱼可选强化。']
+ ['fish','鱼获','小型鱼放生后，大型及以上的机会逐次增加，最多提高 30%。手持满一分钟会逃跑。每入网三条鱼可选强化。']
  ];
  return '<div class="logbook">'+rows.map(([s,title,tip,key])=>'<details><summary>'+icon(s)+title+(key?'<kbd>'+key+'</kbd>':'')+icon('down')+'</summary><p>'+tip+'</p></details>').join('')+
  '<details><summary>'+icon('sound')+'声音署名'+icon('down')+'</summary><p>配乐 Meditation Impromptu 01/02 · Kevin MacLeod（CC BY 3.0）<br>湖畔水声 Slap Alert（CC0）</p></details></div>'+
@@ -294,11 +300,11 @@ function gameGuide(){
 // 货架实物。与背包相同的几种配色，单独画出线杯、垫片和原料。
 // 背包、装配栏和店铺使用同一幅散件图，按实际型号匹配涂装。
 function spareArt(p){
+ if(p.slot==='hook')return hookIcon(p);
  const l=p.look;
  const model=p===parts[p.slot+'A']?1:p===parts[p.slot+'B']?2:p===parts[p.slot+'C']?3:0;
- let svg=wareArt({float:7,hook:8,spool:9,pad:10}[p.slot]);
+ let svg=wareArt({float:7,spool:9,pad:10}[p.slot]);
  if(p.slot==='float')return svg.replace('#ffc454',['#90572f','#62c5dc','#ffc454','#b7f56a'][model]).replaceAll('#fc6a32',l.c1).replaceAll('#f8753f',l.c1).replaceAll('#fff5c9',l.c2).replace('stroke-width="5"','stroke-width="'+(l.tailW*2.4)+'"');
- if(p.slot==='hook')return svg.replace('#f49045',['#ab8052','#64baba','#f49045','#d0523f'][model]).replace('stroke-width="8"','stroke-width="'+(l.wire*4.7)+'"');
  if(p.slot==='spool')return svg.replaceAll('#ffdf8c',l.line).replaceAll('#db9d49',l.coil).replace('#8bb5a5',['#7e999c','#8bc2c1','#c4a775','#587395'][model]);
  return svg.replace('#546777',l.color).replace('20 2',['10 4','5 3','20 2','3 1'][model])
 }
@@ -316,7 +322,7 @@ function wareArt(i){
  }
  if(i===6)return pic('<path fill="#d38442" d="M30 4h21v18H30Z"/><path fill="#fbda89" d="M31 4h17v6H31Z"/><path fill="#143438" stroke="#91cbb9" stroke-width="2" d="M24 15h32v8h-4v6l13 13v24l-9 7H23l-8-7V42l12-13v-6h-3Z"/><path fill="#b34a36" d="M18 47h44v16l-8 7H26l-8-7Z"/><path fill="#ee8243" d="m18 47 22-8 22 8-22 7Z"/><path fill="#fff6c4" d="m32 24-8 18v20l5 4V45l8-15Z"/><path fill="#ffda81" d="m44 43 4 8 10 3-10 3-4 8-4-8-9-3 9-3Z"/>',12)
  if(i===7)return pic('<path stroke="#efe4bc" stroke-width="3" d="M40 6v68"/><path stroke="#f8753f" stroke-width="5" stroke-dasharray="6 5" d="M40 3v27"/><path fill="#113847" stroke="#122d35" stroke-width="3" d="M39 24Q13 43 40 60Q67 43 41 24Z"/><path fill="#fc6a32" d="M30 38q10-24 20 0Z"/><path fill="#fff5c9" d="M30 39h20q-1 13-10 17-10-8-10-17"/><path stroke="#ffc454" stroke-width="3" d="M31 46h18"/>',29)
- if(i===8)return pic('<path d="M54 22v27C54 77 17 76 17 49V34" stroke="#718484" stroke-width="8" fill="none"/><path d="M52 22v27C52 70 19 73 19 48V33" fill="none" stroke="#ecf1d4" stroke-width="3"/><circle cx="54" cy="16" r="8" stroke="#efe5c2" stroke-width="4.5" fill="none"/><path fill="#b4d4d0" d="m13 44 4-22 12 20-9-5Z"/><path stroke="#f49045" stroke-width="10" d="M54 23v12"/><path stroke="#ffd870" stroke-width="10" d="M54 25v3"/>',20)
+ if(i===8)return hookIcon(parts.hookB);
  if(i===9)return pic('<path fill="#162e3c" stroke="#76a99c" stroke-width="2" d="M12 19h56v9h-6v24h6v9H12v-9h6V28h-6Z"/><ellipse cx="40" cy="60" rx="28" ry="7" fill="#497474"/><path fill="#db9d49" d="M16 27h48v28Q40 63 16 55Z"/><path fill="none" stroke="#ffdf8c" stroke-width="3" d="M16 32q24 9 48 0M16 38q24 9 48 0M16 44q24 9 48 0M16 50q24 9 48 0"/><ellipse cx="40" cy="19" rx="28" ry="10" fill="#8bb5a5" stroke="#d8d893" stroke-width="2"/><ellipse cx="40" cy="19" rx="16" ry="6" fill="#133340"/>',-24)
  return pic('<circle cx="40" cy="43" r="21" fill="none" stroke="#0c1923" stroke-width="18"/><circle cx="40" cy="39" r="22" fill="none" stroke="#95adad" stroke-width="16"/><circle cx="40" cy="39" r="21" fill="none" stroke="#546777" stroke-width="11" stroke-dasharray="20 2"/><circle cx="40" cy="39" r="14" fill="none" stroke="#f7b85f" stroke-width="3"/>')
 }
@@ -351,7 +357,7 @@ function marketView(selected){
   const pack=i===sku;
   const [name,,price,kind,k,amount]=pack?[shop.special.name,'',shop.special.price]:shopGoods[i];
   const owned=bought(kind,k);
-  return `<button class="stock" data-act="inspect" data-v="${i}" aria-pressed="${selected===i}" aria-label="${name}，${owned?'已拥有':price+' 币'}"><i>${pack?packIcon(shop):goodsArt(i)}</i>${i>=30&&i<60?'<b>'+name+'</b>':''}${pack?'<sup class="portStar">'+icon('spark')+'</sup>':amount?'<sup>×'+amount+'</sup>':''}<small>${owned?icon('check'):cash(price)}</small></button>`
+  return `<button class="stock" data-act="inspect" data-v="${i}" aria-pressed="${selected===i}" aria-label="${name}，${owned?'已拥有':price+' 币'}"><i>${pack?packIcon(shop):goodsArt(i)}</i>${kind==='kit'||kind==='rod'||(kind==='bait'&&i>=30)?'<b>'+name+'</b>':''}${pack?'<sup class="portStar">'+icon('spark')+'</sup>':amount?'<sup>×'+amount+'</sup>':''}<small>${owned?icon('check'):cash(price)}</small></button>`
  }).join('')+'</div></section>';
  const rows=shelves().find(([,rows])=>rows.some(([,ids])=>ids.includes(selected)))[1];
  const intake=State.P.basket.some(f=>!f.trial)?'<button class="intake" data-act="basket" aria-label="查看本店收鱼报价">'+icon('basket')+'收鱼</button>':'';

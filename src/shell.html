@@ -13,9 +13,12 @@
 <canvas id="scene" aria-label="点水面抛竿或收竿，观察浮漂：轻点后回稳是试探，听见咕咚声或看到水花时点水面提竿，错过后重新抛竿，有鱼才会在圆环指针转进绿区时点屏幕提竿，不足 1 公斤一个绿区，1 至不足 5 公斤两个，5 公斤及以上三个，手竿钓 5 公斤及以上的鱼要连续两次。左右拖动控竿，顺时针转动线轮收线，逆时针放线"></canvas>
 <div id="hud">
 <div id="top">
-<button class="coin" id="coins" data-act="shop" aria-label="渔具店"></button>
+<button data-act="bag" id="packBtn" aria-label="背包"></button>
 <button id="location" data-act="map" aria-label="选择地图"><span id="place"></span><small id="climate"></small></button>
+<div class="topTools">
+<button class="coin" id="coins" data-act="shop" aria-label="渔具店"></button>
 <button class="round" id="settings" data-act="settings" aria-label="设置"></button>
+</div>
 </div>
 <div id="conditions"></div>
 <div id="fishing">
@@ -97,9 +100,8 @@
 </div>
 <div id="rigHint" role="status" hidden></div>
 <div id="deck">
-<button data-act="bag" id="packBtn" aria-label="背包"></button>
 <div class="wheelTools"><button data-act="drag" id="hudDrag" aria-label="摩擦片卸力，点按切换"></button><button data-act="quickBait" id="hudBait" aria-label="挂饵"></button></div>
-<button data-act="basket" id="basketBtn" aria-label="鱼篮"><span id="basketLabel" hidden></span></button>
+<button data-act="basket" id="basketBtn" aria-label="渔网"><span id="basketLabel" hidden></span></button>
 </div>
 </div>
 </div>

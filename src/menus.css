@@ -637,6 +637,10 @@
 .rackNav button{flex:1;min-height:38px;color:var(--mist);font-size:14px;letter-spacing:.14em}
 .rackNav [aria-pressed=true]{color:var(--gold);box-shadow:inset 0 -2px var(--gold);background:linear-gradient(transparent,#e4bc6c14)}
 .market .cols3>div{grid-template-columns:repeat(3,minmax(0,1fr))}
+.market .cols5>div{grid-template-columns:repeat(5,minmax(0,1fr));gap:1px}
+#panel .market .cols5 .stock i svg{width:min(12.5cqw,5.8cqh);height:min(12.5cqw,5.8cqh);transform:none}
+.market .cols5 .stock b{white-space:nowrap;font-size:clamp(10px,3.1cqw,13px)}
+@media(max-height:690px){#panel .market .cols5 .stock i svg{width:26px;height:26px}}
 .market .stock b{color:var(--ivory);font-size:12px;font-weight:500}
 .market .stock[aria-pressed=true] b{color:var(--gold)}
 #panel[data-view=shop] .trade p{line-height:1.35;margin-top:3px}
@@ -687,7 +691,7 @@
 #panel .baitChoice:disabled{color:var(--gold);opacity:1;background:radial-gradient(ellipse,#dca55030,transparent 72%)}
 #trays:not(:has(.aquatic)) .caseInfo:has(#trayPop[hidden]){display:none}
 
-/* 帆布包的滚边与皮扣，藤篮的编织边与绑带。 */
+/* 帆布包的滚边与皮扣，围网的菱形网眼与浮子。 */
 .trayCase[data-material]{--rim:clamp(9px,3cqw,14px);padding:var(--rim);border-radius:12px;background:var(--case-base);box-shadow:0 7px 13px #00131785,0 0 0 2px var(--case-shade),inset 0 1px 1px var(--case-light)}
 .trayCase[data-material] #gridTray{box-shadow:0 0 0 2px var(--case-shade),0 1px 0 2px var(--case-light),inset 0 2px 9px #03181cd9}
 .trayCase[data-material=canvas]{background:repeating-linear-gradient(43deg,transparent 0 2px,#091a1226 2px 3px),linear-gradient(155deg,var(--case-light),var(--case-base) 26%,var(--case-base) 82%,var(--case-shade))}
@@ -699,10 +703,10 @@
 .trayCase[data-material] .brass:is(.tl,.tr){top:-4px}
 .trayCase[data-material] .brass:is(.bl,.br){bottom:-4px}
 .trayCase[data-material] .brass:is(.bl,.br):before{inset:34% 37%;border:none;background:var(--case-metal);border-radius:50%}
-.trayCase[data-material=wicker]{background:repeating-linear-gradient(112deg,transparent 0 6px,#502d1755 6px 7px),repeating-linear-gradient(23deg,var(--case-base) 0 2px,var(--case-edge) 2px 4px,var(--case-light) 4px 6px,var(--case-shade) 6px 7px);border-radius:16px}
-.trayCase[data-material=wicker]:before{inset:2px;border:2px solid var(--case-metal);box-shadow:0 1px 0 var(--case-shade);border-radius:14px;background:none}
-.trayCase[data-material=wicker] .brass{background:repeating-linear-gradient(85deg,var(--case-trim) 0 3px,var(--case-shade) 3px 4px);width:12px}
-.trayCase[data-material=wicker] .brass:before{inset:33% 31%;border:none;border-radius:50%;background:var(--case-metal)}
+.trayCase[data-material=net]{background:repeating-linear-gradient(43deg,transparent 0 5px,#87b8a97a 5px 6px),repeating-linear-gradient(-43deg,transparent 0 5px,#87b8a97a 5px 6px),var(--case-base)}
+.trayCase[data-material=net]:before{inset:2px;border:1px solid var(--case-light);box-shadow:0 1px 0 var(--case-shade);border-radius:10px;background:none}
+.trayCase[data-material=net] .brass{background:linear-gradient(var(--case-metal),var(--case-edge) 30%,var(--case-trim));border-radius:9px;width:calc(var(--rim)*2.2);height:calc(var(--rim)*1.12)}
+.trayCase[data-material=net] .brass:is(.tl,.tr,.bl,.br):before{inset:4% 19%;border:0 solid var(--case-metal);border-inline-width:2px;border-radius:1px;background:none}
 @media(max-height:670px){
  #overlay:not(.compact) #panel[data-view=bag]{height:calc(100% - var(--safe) - var(--foot));max-height:calc(100% - var(--safe) - var(--foot))}
  #panel[data-view=bag] #trays .caseTools{min-height:36px}
@@ -711,6 +715,10 @@
 
 #trayPop .partUse{margin:7px 0 0;color:var(--mist);font-size:13px;line-height:1.52;text-align:left;letter-spacing:.02em;white-space:normal}
 #trayPop .rigCard .partUse{grid-column:1/-1}
+#trayPop .kitPick{display:flex;gap:3px;margin:0 0 7px}
+#trayPop .kitPick button{flex:1;display:grid;place-items:center;min-height:38px;background:#77adac0c}
+#trayPop .kitPick svg{height:29px;width:29px}
+#trayPop .kitPick button[aria-pressed=true]{box-shadow:inset 0 -2px var(--gold);background:linear-gradient(0deg,#f9c35930,transparent)}
 
 #panel .fieldUnknown span{font-size:clamp(12px,3.4cqw,15px);line-height:1.6;letter-spacing:.025em;color:#afc9bf;text-wrap:pretty}
 

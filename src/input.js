@@ -2,7 +2,7 @@ const game=$('game'),wheel=$('wheel'),rotor=$('rotor'),heldKeys=new Set();
 // Fingers own their controls until release, even when their paths cross.
 let finger=null,reelFinger=null,trophyFinger=null,rotorAngle=0,clickTravel=0,reelTravel=0;
 let reelDriving=false,idleDist=null,lastReelPhase='',biteSpinAge=1;
-// 点水面后若同一拍里弹出了页面（如鱼篮满 32/32 自动打开鱼篮），触屏随后补发的 click 会落在新页面同位置的鱼/按钮上；
+// 点水面后若同一拍里弹出了页面（如渔网满 96/96 自动打开渔网），触屏随后补发的 click 会落在新页面同位置的鱼/按钮上；
 // 置位后在捕获阶段吞掉这一次 click，下一次 pointerdown 重新放行。
 let swallowClick=false;
 // 自动空转只影响观感与棘轮声密度，不影响放线距离；上限压在 1.6 圈/秒内，避免 8 个压线盘孔在 60 帧下频闪/跳格。

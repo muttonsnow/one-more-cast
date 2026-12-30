@@ -15,7 +15,7 @@ const icons={
  coin:'<circle cx="12" cy="12" r="10.6" fill="#ffca5b" stroke="#ffeaa8" stroke-width="1.4"/><circle cx="12" cy="12" r="7.5" stroke="#c47a21" stroke-width="1.3"/><path fill="#b57322" stroke="none" d="M8.5 8.5h7v7h-7z"/>',
  bait:'<path d="M5 19C2 16 3 9 7 9s3 6 6 6 1-8 4-10 6 2 3 5M6 4l3 1m-5 0-2 2"/><circle cx="5" cy="18" r="1"/>',
  cast:'<path d="M15 4v11a6 6 0 11-12 0v-4l4 4"/><circle cx="15" cy="4" r="2.1"/><path d="m19 9 2 2m-2 3 2 2"/>',
- basket:'<path d="M3 9h18l-2 11H5L3 9zM6 9a6 6 0 0112 0M9 13v3m6-3v3"/>',
+ basket:'<ellipse cx="12" cy="6.5" rx="10" ry="3.5"/><path d="M2 7l3 11q7 5 14 0l3-11M4 10l10 10m-3-10 8 8m1-8L10 20m3-10-8 8"/>',
  store:'<path d="M4 12v9h16v-9M2 10l3-7h14l3 7q-2.5 4-5 0-2.5 4-5 0-2.5 4-5 0-2.5 4-5 0zM9 21v-6h6v6"/>',
  book:'<path d="M12 6q-5-4-10-2v15q5-2 10 2 5-4 10-2V4q-5-2-10 2v15"/>',
  bowl:'<path d="M2 11h20q-2 9-10 9T2 11zM13 10l7-8M5 7h4M7 5v4"/>',

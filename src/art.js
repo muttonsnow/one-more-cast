@@ -1,7 +1,7 @@
 // 主页实物与格子外框共用款式。新款注册在对应类别，存档只保存款式名。
 const carryLooks={
  bag:{moss:{material:'canvas',base:'#4b694e',light:'#93a66a',shade:'#304140',trim:'#ba6c36',edge:'#e2a354',metal:'#ffda8d'}},
- basket:{reed:{material:'wicker',base:'#cd843e',light:'#ffca75',shade:'#754221',trim:'#91441c',edge:'#edaf57',metal:'#ffd68b'}}
+ basket:{reed:{material:'net',base:'#31555a',light:'#79a69a',shade:'#0e3039',trim:'#9c482d',edge:'#f28147',metal:'#fff1c6'}}
 };
 function carryStyle(kind){
  const key=State.P.carry?.[kind],options=carryLooks[kind];
@@ -17,76 +17,157 @@ let c,deck,deckKey='';
 function poly(fill,...p){c.fillStyle=fill;c.beginPath();c.moveTo(p[0],p[1]);for(let j=2;j<p.length;j+=2)c.lineTo(p[j],p[j+1]);c.closePath();c.fill()}
 function line(col,w,...p){c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(p[0],p[1]);for(let j=2;j<p.length;j+=2)c.lineTo(p[j],p[j+1]);c.stroke()}
 function oval(x,y,a,b,col,edge,width=1,r=0){c.beginPath();c.ellipse(x,y,a,b,r,0,TAU);if(col){c.fillStyle=col;c.fill()}if(edge){c.lineWidth=width;c.strokeStyle=edge;c.stroke()}}
-function bag(){
- const skin=carryStyle('bag');
- c.save();c.translate(62,-3);c.rotate(-.095);
- oval(0,34,54,11,'#3a23167a');
- line('#482e24',8,-13,-38,-10,-49,9,-49,13,-38);line('#bc8a4e',3,-13,-40,-10,-51,9,-51,13,-40);
- poly(skin.shade,-36,-21,-31,-37,-17,-45,21,-44,34,-33,41,24,32,37,-32,36,-41,23);
- poly('#88704a',-43,-16,-29,-19,-28,24,-41,26,-47,20,-47,-10);
- poly('#556345',-40,-10,-30,-13,-31,21,-42,24,-45,12);
- poly('#d48b48',-43,-23,-35,-30,-29,-28,-29,-5,-44,-4);
- line('#fff2ca',3,-42,-9,-47,-36);oval(-47,-35,4,9,'#d34429');
- poly('#7c9a69',-30,-32,-12,-42,25,-37,34,-23,37,26,30,33,-28,32,-35,22);
- poly(skin.base,-29,-21,28,-20,32,25,23,32,-26,30,-33,15);
- poly('#39503f',29,-29,38,-13,40,25,27,32,22,0);
- poly(skin.light,-35,-30,-21,-41,15,-43,29,-38,31,-23,22,-12,-23,-11,-33,-17);
- poly('#b9be7e',-35,-30,-21,-41,15,-43,29,-38,-4,-34);
- poly('#79905d',-35,-30,2,-22,29,-38,31,-23,22,-12,-23,-11,-33,-17);
- line('#f7db93',1.5,-32,-19,-26,-14,22,-15,28,-21);
- poly(skin.trim,-26,7,-17,-1,17,-1,23,3,24,24,16,29,-18,28,-25,25);
- poly(skin.edge,-26,6,-19,-1,17,-1,23,4,15,11,-21,12);
- poly('#754321',-26,6,-18,13,22,9,16,13,-21,16);
- for(let i of [-20,16]){
- poly('#744125',i-4,-39,i+4,-40,i+6,-4,i+1,0,i-3,-3);poly('#ca8743',i-3,-39,i+2,-40,i+4,-7,i-1,-6);
- c.strokeStyle=skin.metal;c.lineWidth=2;c.strokeRect(i-4,-19,9,9)}
- poly('#ffe6a2',-8,-29,0,-35,9,-29,1,-22);poly('#395840',-5,-29,0,-33,5,-29,0,-26);
- line('#f5cf7d',3,-6,9,4,9);c.restore()
-}
-function basket(){
- const skin=carryStyle('basket');
- c.save();c.translate(334,0);c.rotate(.09);oval(0,32,54,12,'#3824196f');
- line('#523521',6,-43,-14,-40,-35,-25,-49,0,-53,25,-50,40,-36,43,-14);
- line('#f3ba6b',3,-43,-14,-40,-35,-25,-49,0,-53,25,-50,40,-36,43,-14);
- poly(skin.shade,-46,-14,46,-14,34,30,22,37,-22,37,-34,30);
- for(let j=0;j<6;j++){let y=-14+j*7.5,w=46-j*2;
- for(let i=0;i<12;i++){let a=i/6-1,b=(i+1)/6-1;
- let yy=y+12*(1-a*a),zz=y+12*(1-b*b);
- poly([[skin.base,skin.edge],['#e4a250',skin.light],['#b46a33','#d58e45']][i<2||i>8?2:i<6?1:0][(i+j)%2],a*w,yy,b*w,zz,b*(w-2),zz+6.9,a*(w-2),yy+6.9)}}
- oval(0,-14,47,19,'#815234','#583c27',1);oval(0,-16,45,17,'#173d3d',skin.metal,5);
- oval(0,-13,40,11,'#306868');oval(0,-16,41.5,14,null,'#87522c',2);
- for(let i=0;i<22;i++){let a=i*TAU/22;line('#ad692d',2,Math.cos(a)*43,-16+Math.sin(a)*15,Math.cos(a)*48,-16+Math.sin(a)*20)}
- line('#fff4ba',1,-26,-15,-16,-15);line('#a4ded2',1,8,-11,24,-11);
- line('#734224',3,-42,1,-21,11,11,13,41,2);line('#ffe08d',2,-42,-1,-21,9,11,11,41,0);
- poly(skin.trim,-6,10,6,10,5,24,0,27,-5,23);oval(0,16,2.5,2.5,'#ffde74');c.restore();
-}
-// 木台按昼夜档位缓存：夜里把木台整体压暗，只在重建缓存时算一次，不逐帧套滤镜。
-function pier(w,h,ratio,n){
- n=n||0;
- let key=[w,h,ratio,n.toFixed(3),State.P.carry?.bag,State.P.carry?.basket].join('-');if(deckKey!==key){
- deckKey=key;const cv=document.createElement('canvas');deck=cv;cv.width=Math.round(w*ratio);cv.height=Math.ceil(h*.245*ratio);
- cv.addEventListener('contextlost',()=>{if(deck===cv){deck=null;deckKey=''}});
- let prev=c;c=cv.getContext('2d');c.scale(ratio,ratio);c.translate(0,cv.height/ratio);
- let y=-h*.152;
- c.fillStyle='#502e1d';c.fillRect(0,y,w,-y+1);
- for(let j=0;j<4;j++){let size=h*(.033+j*.006),b=y+size;
- poly(['#b97743','#c88850','#b97c4a','#a76639'][j],0,y,w,y,w,b-2,0,b-2);
- poly('#ffdb9d7f',0,y,w,y,w,y+2,0,y+2);
- for(let i=0;i<18;i++){let u=Math.sin(j*5+i*31.2)*.5+.5,x=(u*1.26-.15)*w,yy=y+(i+.5)/19*size;
- poly(i%3===0?'#ffdf962f':'#62321b32',x,yy,x+w*.11,yy-1,x+w*(i%2?.17:.38),yy,x+w*.084,yy+1)}
- let join=w*(j%2?.27:.73);
- line('#643b23',1.2,join,y,join+(join-w/2)*.08,b-1);for(let x of [join-8,join+8,w*.045,w*.955])oval(x,(y+b)*.5,2,1.7,'#5f4838','#dfad78',.7);
- y=b}
- let s=Math.min(w/396,h*.00144);c.translate(w/2,-h*.093);c.scale(s,s);c.translate(-198,0);bag();basket();c=prev;
- if(n>.02){
-  const tmp=document.createElement('canvas');tmp.width=cv.width;tmp.height=cv.height;
-  const t=tmp.getContext('2d');t.filter='brightness('+(1-.26*n).toFixed(3)+') saturate('+(1-.20*n).toFixed(3)+')';
-  t.drawImage(cv,0,0);
-  tmp.addEventListener('contextlost',()=>{if(deck===tmp){deck=null;deckKey=''}});
-  deck=tmp;
+// 船头和系在右舷的围网共用 390 宽的局部坐标，水面仍透过网眼。
+function bow(){
+ // 船身在水中的投影和亮水线。
+ poly('#041f2d59',21,6,78,-48,132,-77,173,-86,218,-74,270,-46,323,6);
+ line('#acede594',1.5,29,2,82,-45,127,-71,164,-82,186,-81,218,-70,270,-42,312,2);
+ poly('#102f3a',31,7,82,-42,133,-72,166,-81,183,-81,217,-71,266,-42,314,7);
+ poly('#42656b',31,7,82,-42,133,-72,166,-81,183,-81,217,-71,266,-42,314,7,279,7,247,-32,199,-53,155,-53,105,-30,70,7);
+ // 象牙白玻璃钢舷边，斜面收进深色防滑舱。
+ poly('#eff0d6',34,4,84,-42,134,-71,167,-80,182,-80,216,-70,264,-42,310,4);
+ poly('#a6c1bd',34,4,84,-42,134,-71,166,-79,143,-65,100,-36,67,5);
+ poly('#cedeCF',134,-71,167,-80,183,-80,217,-70,205,-56,142,-57);
+ poly('#becdc4',216,-70,264,-42,310,4,290,4,251,-35,208,-59);
+ poly('#718e93',55,5,100,-36,144,-60,203,-60,251,-35,294,5);
+ poly('#2f5360',67,5,110,-30,149,-50,197,-50,242,-31,282,5);
+ poly('#173340',74,5,119,-25,150,-39,196,-39,239,-22,275,5);
+ poly('#385561',84,4,121,-21,155,-35,194,-35,228,-21,263,4);
+ poly('#294453',174,-35,194,-35,228,-21,263,4,186,5);
+ line('#fff9dc',2.6,39,2,86,-41,136,-70,167,-79,181,-79,215,-69,263,-41,305,1);
+ line('#faffee',1.6,56,4,101,-35,144,-59,203,-59,251,-34,292,4);
+ line('#adc5bb',1.6,69,3,111,-30,149,-49,197,-49,242,-30,280,3);
+ for(const [x,y] of [[89,-37],[137,-64],[211,-64],[259,-37],[55,-6],[292,-7]]){
+  oval(x,y,3,1.95,'#46616a','#fcf5dc',.8);line('#afbfbb',1,x-1.2,y,x+1.2,y)
  }
+ // 船首短缆桩。
+ oval(173,-66,16,4,'#56727b');
+ oval(172,-68,15.5,3,'#91aeb1','#fff9d8',1);
+ poly('#1e3942',165,-68,164,-75,181,-75,180,-68,177,-68,176,-72,170,-72,169,-68);
+ poly('#92afb2',157,-77,188,-77,185,-73,160,-73);
+ line('#feffec',1.8,158,-77,187,-77);
+ for(let j=0;j<3;j++){
+  oval(120,7-j*2,25,10,null,'#152c34',5);
+  oval(120,6-j*2,25,10,null,'#b19769',3.5);
+  oval(120,5-j*2,25,10,null,'#ebcd90',1)
  }
- c.drawImage(deck,0,h-deck.height/ratio,w,deck.height/ratio)
+}
+const pen={x:398,y:-74,rx:126,ry:54};
+function enclosure(){
+ const {x,y,rx,ry}=pen;
+ const arc=(dx,dy,tint,thick)=>{
+  c.beginPath();c.ellipse(x+dx,y+dy,rx,ry,0,Math.PI*.5,Math.PI*1.5);
+  c.strokeStyle=tint;c.lineWidth=thick;c.stroke()
+ };
+ // 网衣贴着水面垂下。两组斜线随弧长和远近收紧。
+ const pt=(i,j)=>{
+  const a=Math.PI*(.5+i/30),d=j/5;
+  return [x+(rx-9*d)*Math.cos(a),y+(ry-4*d)*Math.sin(a)+j*7]
+ };
+ c.save();c.lineJoin='round';c.lineCap='round';
+ for(const start of [15,0]){
+  for(let j=0;j<5;j++){
+   c.save();c.globalAlpha=(1-j*.18)*(start?.64:1);
+   for(let i=start;i<start+15;i++){
+    const a=pt(i,j),b=pt(i+1,j),e=pt(i+1,j+1),d=pt(i,j+1);
+    poly('#061f304f',...a,...b,...e,...d);
+    line('#051f2b',1.65,...a,...e);
+    line('#051f2b',1.65,...b,...d);
+    line('#7fc4ba',.75,a[0],a[1]-.6,e[0],e[1]-.6);
+    line('#7fc4ba',.75,b[0],b[1]-.6,d[0],d[1]-.6)
+   }
+   c.restore()
+  }
+ }
+ arc(0,4,'#001e2877',6);
+ arc(-.6,0,'#062632',6);
+ arc(0,-.6,'#629585',3.7);
+ arc(0,-1.85,'#dde1bb',1);
+ c.setLineDash([1.5,4]);arc(0,-.5,'#143d43',3);c.setLineDash([]);
+ // 珊瑚红和米白的浮子，暗面略浸入水，网口在屏幕右边继续延伸。
+ for(let j=0;j<7;j++){
+  const a=Math.PI*(.54+j*.153),px=x+rx*Math.cos(a),py=y+ry*Math.sin(a);
+  const sun=j%2===0,near=1+Math.sin(a)*.14;
+  oval(px,py+4,12*near,3,'#07283d82');
+  c.save();c.translate(px,py-1.8);c.rotate(Math.atan2(-ry*Math.cos(a),rx*Math.sin(a)));c.scale(near,near);
+  poly('#122e37',-12,-2,-7,-6,7,-6,12,-2,12,3,7,6,-7,6,-12,3);
+  poly(sun?'#ac3d29':'#829389',-11,-2,-7,-5,7,-5,11,-2,11,2,7,5,-7,5,-11,2);
+  poly(sun?'#ff7232':'#fff1c6',-10,-2,-7,-5,7,-5,10,-2,7,2,-7,2);
+  line(sun?'#ffd294':'#fffef0',1.7,-6,-3.7,5,-3.7);
+  for(const s of [-1,1])line('#213f40',1.35,s*8,-3,s*9,2);
+  c.restore()
+ }
+ c.restore()
+}
+function tether(){
+ c.save();c.lineCap='round';
+ for(const [paint,dy,width] of [['#132f33',2,5],['#c19257',0,3.6],['#ffe4a3',-1,1.2]]){
+  c.beginPath();c.moveTo(240,-49+dy);c.quadraticCurveTo(264,-40+dy,283,-52+dy);c.strokeStyle=paint;c.lineWidth=width;c.stroke()
+ }
+ oval(240,-49,8,4,'#36525d','#eef7e3',1);
+ oval(240,-51,4,3,'#b6c8bc','#29434b',1);
+ line('#ffdf9a',2,238,-51,242,-47,246,-49,246,-52);
+ c.restore()
+}
+let lastCatch=null,arrival=0;
+function heldFish(t,n){
+ const stock=State.P.basket,count=stock.length;
+ if(stock[0]!==lastCatch){lastCatch=stock[0];arrival=t}
+ if(!count)return;
+ const {x,y,rx,ry}=pen;
+ c.save();c.beginPath();c.ellipse(x,y,rx-3,ry-3,0,0,TAU);c.clip();
+ // 只画游近船舷的鱼。每轮从右边入画，向下转身，再回到网的深处。
+ const time=Math.max(0,t-arrival)+1.65;
+ const interval=count===1?10.8:8.6,pass=Math.floor(time/interval);
+ // 偶尔有第二条跟在后面；鱼多时也保留水面平静的间隔。
+ const pair=count>2&&pass%3===1;
+ for(let lane=Number(pair);lane>=0;lane--){
+  const j=pass+lane,age=time-pass*interval-lane*1.55,duration=6.1+.75*Math.sin(j*3.76);
+  if(age<0||age>=duration)continue;
+  const f=stock[(pass+lane*2)%count],p=age/duration,near=Math.sin(p*Math.PI);
+  const size=bodyLoad(f),len=43+size*53;
+  const turn=Math.tanh((p-.5)*17),toward=1-Math.abs(turn);
+  const px=x+len*.55+5-(85+len*.36+9*Math.cos(j*4.2))*near;
+  const path=pair?(lane?-17:15)+(p-.5)*12:(-20+40*p)*(j%2?-1:1);
+  const py=y+path+3*Math.sin(t*2+j)+3*Math.cos(j*7);
+  if(px-len*.55>390)continue;
+  c.save();c.translate(px,py);c.rotate(.085*Math.sin(t*2.1+j)+toward*(j%2?-.3:.3));
+  c.scale(.23+.77*Math.abs(turn),.75-.12*toward);
+  c.globalAlpha=(.27+.56*near)*(1-.48*n)*(1-.5*toward)*(lane?.66:1);
+  drawFish(c,f.id,0,0,len,t*1.18+j,p<.5,false,bodyShape(f));c.restore()
+ }
+ c.fillStyle='#167a881e';c.fillRect(x-rx,y-ry,rx,ry*2);
+ c.restore()
+}
+function foredeck(w,h,ratio,n,t){
+ const sx=w/390,sy=Math.min(sx,h/760),night=Math.round(n*8)/8;
+ const key=[w,h,ratio,night].join('-');
+ c.save();c.translate(0,h);c.scale(sx,sy);
+ c.translate(0,1.18*Math.sin(t*1.72));
+ if(!deck||deckKey!==key){
+  deckKey=key;
+  const cv=deck=document.createElement('canvas');
+  cv.width=Math.round(w*ratio);cv.height=Math.ceil(144*sy*ratio);
+  cv.addEventListener('contextlost',()=>{if(deck===cv)reset()});
+  const prev=c,ctx=cv.getContext('2d');c=night?nightCtx(ctx,night):ctx;
+  c.scale(cv.width/390,cv.height/144);c.translate(0,138);
+  enclosure();bow();tether();c=prev
+ }
+ oval(pen.x,pen.y,pen.rx,pen.ry,'#052c3940');
+ heldFish(t,n);
+ // 几道短水光跨过鱼背。只缓存不随时间变化的船体和网衣。
+ for(let i=0;i<7;i++){
+  const px=301+(i*47)%92+4*Math.sin(t+i),py=-95+((i*19)%48)+1.8*Math.sin(t*1.5+i);
+  line('#b4f2e74a',.85,px,py,px+6+i,py-.2)
+ }
+ c.drawImage(deck,0,-138,390,144);
+ for(let i=0;i<3;i++){
+  const a=t*.38+i*.34,k=a%1;
+  c.save();c.globalAlpha=.35*Math.sin(k*Math.PI)*(1-.6*n);
+  oval([272,336,325][i],[-70,-25,-118][i],9+15*k,1.6+3.1*k,null,'#dbf8ea',1);
+  c.restore()
+ }
+ c.restore()
 }
 // 夜色下把钓竿/鱼线/浮漂的颜色按同一套 RGB 公式压暗（代理 ctx 的 fillStyle/strokeStyle），
 // 避免对主画布逐帧使用 canvas filter（软件渲染会掉到几帧）。
@@ -133,7 +214,7 @@ function shoreTop(x){
 function rings(x,y,w,h,t,strength=1,z=w/396,depth=1){
  const squash=surfaceSquash(y/h);
  const max=.135*w*strength*depth,top=y-(shoreTop(x/w)*h+5),bottom=h*.75-y-5;
- // 不越过湖面：横向留出到左右边缘的余量，纵向不顶到远岸与木台。
+ // 不越过湖面：横向留出到左右边缘的余量，纵向不顶到远岸与船头。
  const fit=clamp(Math.min((x-5)/max,(w-x-5)/max,top/(max*squash),bottom/(max*squash)),0,1);
  for(let i=0;i<3;i++){
   const k=(t*.52+i/3)%1;
@@ -143,31 +224,29 @@ function rings(x,y,w,h,t,strength=1,z=w/396,depth=1){
 }
 // 子线从漂脚连到钩眼。外沿压暗，银色内刃在浅色水面上也有轮廓。
 // 钩位配件改变钩门大小（scale）与钩条/线径（wire）。
-function leader(bare=false,gear=gearNow(),mask=rodNow().reel?currentMask():0){
- const lk=gear.hook.look,hs=lk.scale||1,hw=(lk.wire||1.5)/1.5;
+function leader(bare=false,gear=gearNow()){
+ const hook=bare?parts.hook0:gear.hook;
+ const {form,paths}=hookDrawing(hook);
+ const hw=hook.look.wire/1.5,scale=hook.look.scale*.365;
  c.save();
  if(!bare)line('#d5eee6de',1+(hw-1)*.6,0,11,0,61);
  line('#163843',2.5+(hw-1)*.8,0,57,0,61);
  line('#eab66b',2.6+(hw-1)*.8,0,58,0,59);
- c.translate(0,62);
- const metal=bare?'#a0bec2':gear.hook.color||lk.tint||'#a0bec2';
- const barb=lk.barb||gear.hook.rating>=12,curved=lk.curved||gear.hook.rating===7;
- c.scale(hs*(lk.narrow||hs<.85?.8:barb?1.15:1),hs);
+ c.translate(0,62);c.scale(scale,scale);
  c.lineJoin=c.lineCap='round';
- c.beginPath();c.moveTo(0,1.5);c.lineTo(0,11);
- if(curved)c.bezierCurveTo(1,21,-14,19,-10.2,11.4);else c.bezierCurveTo(0,18.6,-10.2,18.6,-10.2,11.4);
- c.lineTo(-9.8,8.4);
- c.strokeStyle='#0b2935';c.lineWidth=2.7*hw;c.stroke();
- c.strokeStyle=metal;c.lineWidth=1.38*hw;c.stroke();
- line('#f7fbe7',.8*hw,-.36,2.2,-.36,11.3,-.95,13.3);
- line('#fff7cc',.85*hw,-8.5,14.8,-6.8,15.8,-4.8,16.1);
- poly('#0c2933',-11.7,11,-9.8,5.4,-6.7,11.3,-9.5,10);
- if(barb)poly(metal,-10,6,-5,9,-8.2,9.3,-9,12);
- if(!bare&&lk.tint)line(metal,2.6,0,3,0,7);
- poly('#ffeabc',-10.6,9.6,-9.7,6.7,-8,10,-9.6,8.9);
- if(!bare&&State.P.bait>=4){poly(State.P.bait===6?'#631435':'#a86431',-12,13,-10,8,-5,7,-2,11,-5,15,-10,16);poly(State.P.bait===6?'#ec7044':State.P.bait===5?'#eba83c':'#f3cb84',-12,12,-10,8,-6,7,-3,11,-7,14);oval(-8,10,1.6,1,'#fff1ba')}
- oval(0,0,1.6,1.8,'#143943','#0c2731',1.7);
- oval(0,0,1.46,1.55,null,'#fbe1a4',.95);
+ for(const layer of paths){
+  const shape=layer.path??=new Path2D(layer.d);
+  if(layer.width){
+   c.strokeStyle=layer.color;c.lineWidth=layer.width;c.stroke(shape)
+  }else{c.fillStyle=layer.color;c.fill(shape)}
+ }
+ if(!bare&&State.P.bait>=4){
+  const [x,y]=form.bait;
+  c.translate(x,y);c.scale(2.45,2.45);
+  poly(State.P.bait===6?'#631435':'#a86431',-4,1,-2,-4,3,-5,6,-1,3,3,-2,4);
+  poly(State.P.bait===6?'#ec7044':State.P.bait===5?'#eba83c':'#f3cb84',-4,0,-2,-4,2,-5,5,-1,1,2,-2,3);
+  oval(0,-2,1.6,1,'#fff1ba')
+ }
  c.restore()
 }
 // 漂身和竿身共用墨绿、黄铜和象牙白。入水前后保持同样大小。
@@ -239,7 +318,7 @@ function bobber(x,y,surface,z,t,afloat,tilt,tip){
  c.save();c.translate(0,dip);c.rotate(tilt);
  if(!afloat)leader();
  // 粗尾夜光漂：漂身周围一圈随水波轻轻呼吸的荧光晕。
- if(afloat&&F.glow){c.save();c.globalAlpha=.5+.22*Math.sin(t*3.4);oval(0,-tip*.62,11.5,12.5,'#b7f56a38');oval(0,-tip*.62,5.5,6.5,'#e2ffa84d');c.restore()}
+ if(afloat&&F.glow){c.save();c.globalAlpha=.5+.22*Math.sin(t*3.4);oval(0,-tip*.62,11.5,12.5,F.c1+'38');oval(0,-tip*.62,5.5,6.5,F.c1+'4d');c.restore()}
  floatBody(afloat,tip);
  c.restore();
  if(afloat&&dip<tip&&dip>-13){oval(0,1,10-dip*.25,.95,'#effff0cf');oval(-13,.4,2,.6,'#fffada')}
@@ -309,12 +388,12 @@ function storedRod(canvas,key,vertical){
   c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(offset,1,offset,drop+1);
   c.lineWidth=.92;c.strokeStyle=mask&8?gear.line.color:'#fffde7';c.stroke();
   c.translate(offset,drop+tip*sy);c.scale(.5,sy);
-  floatBody(false,tip,fl);leader(false,gear,mask)
+  floatBody(false,tip,fl);leader(false,gear)
  }finally{c=prev}
 }
 function drawPole(w,h,z,tx,ty,load,side,pose,s,hand,mask=rodNow().reel?currentMask():null,gear=gearNow()){
  const fight=s.phase==='fight',tight=clamp(load+.18*Math.abs(s.power||0)),bamboo=mask==null,stream=mask&1,mist=gear.key==='mist',abyss=gear.key==='abyss';
- const look=bamboo?null:poleLooks[gear.key],width=look?.width??(abyss?1.22:mist?.94:1);
+ const look=poleLooks[gear.key]||poleLooks.rod,width=bamboo?1:look.width;
  const bx=pose?.bx??w*.50,by=(pose?.by??h*.858)-hand*42*z;
  // Bow the middle away from the pull, keeping the grip anchored.
  const bend=load*(.34+.66*load)+(fight&&s.rushing?.14*s.heavy:0);
@@ -338,13 +417,21 @@ function drawPole(w,h,z,tx,ty,load,side,pose,s,hand,mask=rodNow().reel?currentMa
  }
  if(bamboo){
   facet('#3e371d',-1,1);facet('#647035',-.85,.55);facet('#a3ac50',-.78,-.08);facet('#f4dc88',-.68,-.49)
- }else if(look){
+ }else{
   const [rim,base,light,glint]=look.shaft;
   facet(rim,-1,1);facet(base,-.85,.55);facet(light,-.78,-.08);facet(glint,-.68,-.49)
- }else{
-  if(mist){facet('#12293f',-1,1);facet('#466c96',-.85,.55);facet('#77afe1',-.78,-.08);facet('#d2edff',-.68,-.49)}
-  else if(abyss){facet('#191325',-1,1);facet('#382444',-.85,.55);facet('#70537e',-.78,-.08);facet('#dead65',-.68,-.49)}
-  else if(stream){facet('#331f1a',-1,1);facet('#a44432',-.85,.55);facet('#ed6743',-.78,-.08);facet('#ffc489',-.68,-.49)}else{facet('#0b212d',-1,1);facet('#174950',-.85,.55);facet('#5bb1a6',-.78,-.08);facet('#90cdc0',-.68,-.49)}
+  if(look.rebar){
+   // 棱肋沿竿的法线排列，弯竿时每一段都贴到弧线上。
+   for(let j=1;j<=27;j++){
+    const p=point(j/30),r=p.r/z;
+    c.save();c.translate(p.x,p.y);c.rotate(Math.atan2(p.ny,p.nx));c.scale(z,z);
+    const rise=Math.min(r*.62,4);
+    line('#172834',Math.min(3.1,r*.76),-r,1,0,1-rise,r,1);
+    line('#bdc9cb',Math.min(1.65,r*.38),-r,-.6,0,-rise-.6,r,-.6);
+    c.restore()
+   }
+   facet('#24323f',-.11,.1);facet('#b5c2c4',-.14,-.05)
+  }
  }
  if(heat){
   c.beginPath();
@@ -369,15 +456,17 @@ function drawPole(w,h,z,tx,ty,load,side,pose,s,hand,mask=rodNow().reel?currentMa
   oval(0,0,1.6,1.45,'#ffe0a1','#803822',.7);
   c.restore();
  }else{
-  // 竿徽随竿身弯曲，沿用商店图案。
-  const mark=poleMarks[gear.key];
-  if(mark){
-   const p=point(.27),u=look?Math.max(p.r/6,z*.85):p.r/8;
-   c.save();c.translate(p.x,p.y);c.rotate(Math.atan2(p.ny,p.nx));c.scale(u,u);
-   poly('#142832',0,-16,10,-6,10,6,0,16,-10,6,-10,-6);
-   line(mark[0],1.4,0,-16,10,-6,10,6,0,16,-10,6,-10,-6,0,-16);
-   c.fillStyle=mark[0];c.fill(mark[2]??=new Path2D(mark[1]),'evenodd');c.restore()
+  // 窄绕线贴在竿身上，跟随弯曲，不遮住线与导环。
+  const [metal,weight,slant,turns]=poleTrim[gear.key]||poleTrim.rod;
+  const collar=point(.266),r=collar.r/z;
+  c.save();c.translate(collar.x,collar.y);c.rotate(Math.atan2(collar.ny,collar.nx));c.scale(z,z);
+  for(const y of turns){
+   const l=y-r*slant,b=y+r*slant;
+   line('#102633',weight+1,-r,l,r,b);
+   line(metal,weight,-r,l,r,b);
+   line('#fff9db',weight*.85,-r*.72,y-r*slant*.72,-r*.31,y-r*slant*.31)
   }
+  c.restore();
   // Thread the line through the eyes on the water side.
   const eyes=[.14,.41,.65,.84,.985].map(point);
   c.beginPath();c.moveTo(bx+z*(spoolX*Math.cos(angle)-spoolY*Math.sin(angle)),by+z*(spoolY*Math.cos(angle)+spoolX*Math.sin(angle)));
@@ -388,11 +477,11 @@ function drawPole(w,h,z,tx,ty,load,side,pose,s,hand,mask=rodNow().reel?currentMa
    let r=p.r/z,g=Math.max(r*.75,1.6);
    line('#122632',2,-r*.7,5,-r*2.15,0,-r*.7,-3);
    oval(-r*2.15,0,g,g*.71,'#11353b44','#132934',2);
-   oval(-r*2.15,0,g,g*.71,null,mark&&look?mark[0]:'#ffe0a0',.8);
+   oval(-r*2.15,0,g,g*.71,null,metal,.8);
    let hh=r*1.48;
    c.fillStyle='#132732';c.fillRect(-r,-hh,r*2,hh*2);
-   line(look?.wrap||'#dc562c',r*.77,-r,-hh*.24,r,-hh*.24);
-   for(let off of [-hh,hh]){line(look?.seat[3]||'#d89b4b',1.55,-r-.3,off,r+.3,off);line(look?.shaft[3]||'#ffefb7',1.55,-r*.76,off,0,off)}
+   line(look.wrap,r*.77,-r,-hh*.24,r,-hh*.24);
+   for(let off of [-hh,hh]){line(look.seat[3],1.55,-r-.3,off,r+.3,off);line(look.shaft[3],1.55,-r*.76,off,0,off)}
    c.restore()
   }
  }
@@ -426,8 +515,8 @@ function drawPole(w,h,z,tx,ty,load,side,pose,s,hand,mask=rodNow().reel?currentMa
   }
  }
  const brass=gear.reel?.drag===18?['#48301e','#b58643','#ffe2a1','#cc9653','#684425']:gear.reel?.drag===6?['#264549','#5bb1b5','#d7fff2','#6eb9ae','#365559']:mask&2||mist?['#344657','#728a96','#e7f5e7','#a4bdc1','#36495d']:['#714020','#e9a34e','#ffecac','#dfa055','#8d4c25'];
- const handle=look?look.handle:mist?['#52677e','#98adbf','#f3f3ec','#bccad4','#657d93']:abyss?['#0d0d18','#231f30','#53425b','#30263d','#160e25']:stream?['#111f2b','#354957','#728794','#435563','#253240']:['#5a321e','#c47d3c','#ffd28a','#dd9851','#9b562f'];
- const jade=look?look.seat:mist?['#12293f','#446787','#c1e0ea','#6899bd','#213755']:abyss?['#13101d','#46304b','#b48c52','#48334f','#24162e']:stream?['#3d201f','#843825','#e09757','#b44c2c','#491f13']:['#101d2a','#1e4952','#3d807b','#1b5051','#0e303c'];
+ const {handle,seat:jade}=look;
+ if(gear.reel?.color&&mask&2)brass[1]=brass[3]=gear.reel.color;
  if(bamboo){
   // 竹竿握把：青绿竹筒带节环，没有软木、黄铜轮座与渔轮。
   const bam=['#28361c','#566832','#dfcf78','#8e9e48','#3a5228'];
@@ -447,19 +536,20 @@ function drawPole(w,h,z,tx,ty,load,side,pose,s,hand,mask=rodNow().reel?currentMa
  barrel(-16,-12,9,9.4,brass);barrel(-10,-8,9,9,brass);
  barrel(-4,2,9,11,handle);barrel(2,31,11,12,handle);
  barrel(68,end,12,16,handle);
- if(look){
+ if(look.rebar||gear.key==='reed'||gear.key==='rapids'){
   for(const start of [5,74]){
    const limit=start===5?30:end;
    for(let y=start;y<limit;y+=6){
     const r=start===5?10.4:11.7+(y-68)*4/(end-68);
-    if(gear.key==='reed'){
+    if(look.rebar){
+     line('#111d27',3.3,-r,y+1,0,y-3,r,y+1);
+     line('#8b999d',1.4,-r,y-1,0,y-5,r,y-1);
+     if(y===start||y===start+6)line(look.wrap,3,-r,y,r,y)
+    }else if(gear.key==='reed'){
      line('#846a43',1.2,-r,y+1,r,y-3);
      line(look.wrap,2.2,-r,y+3,r,y-1)
-    }else if(gear.key==='rapids'){
-     line(look.wrap,2,-r,y+1,-r*.4,y-3,r*.23,y+2,r,y-2)
     }else{
-     line('#0e1725',2,-r,y,r,y);
-     if(y===start||y===start+12)line(look.wrap,2.5,-r,y-2,r,y-2)
+     line(look.wrap,2,-r,y+1,-r*.4,y-3,r*.23,y+2,r,y-2)
     }
    }
   }
@@ -666,8 +756,11 @@ function stillWater(w,h,t,alpha){
 }
 const ease=u=>{u=clamp(u);return u*u*(3-2*u)};
 function restPose(w,h,t){
+ // 宽钩比普通钩更靠左，给钩尖留出与竿身的间隙。
+ const hook=gearNow().hook.look;
+ const clearance=Math.max(0,(hookForms[hook.form].eyeX-3)*hook.scale*.365*1.14+6-17)/396;
  return {bx:w*.50,by:h*.89,cx:w*.50,cy:h*.748,tx:w*.50,ty:h*.606,
-  fx:w*(.543+.06*Math.max(0,w/h-.5)+.0025*Math.sin(t*1.9)),fy:h*.606+w*.148}
+  fx:w*(.543+clearance+.06*Math.max(0,w/h-.5)+.0025*Math.sin(t*1.9)),fy:h*.606+w*.148}
 }
 // Keyed grip and tip positions: pick up, load behind the shoulder, snap, recover.
 // Values are fractions of the viewport. Interpolate with continuous velocity.
@@ -775,7 +868,7 @@ function waterContact(h,s,t){
   s.phase==='approach'&&s.willBite&&!s.visit?.5*Math.abs(dip):0)+(splash?1.6*clamp(1-age/.53):0);
  return {x,y,power,dip,phase:t*10,depth:floatDepth(s)}
 }
-// 湖面涟漪与水花：在湖面层绘制（前景岸线/水草/木台在它们之上），全部走同一套湖面透视——
+// 湖面涟漪与水花：在湖面层绘制（前景水草/小船/围网在它们之上），全部走同一套湖面透视——
 // depth 是浮漂的纵深缩放（hit.depth），半径、线宽、水花、竖向压扁都由它和湖面高度算出。
 // 鱼群动静放在浮漂之外的远岸，既不提示鱼种，也不冒充提竿水花。
 function shoalWater(w,h,t,env){
@@ -823,11 +916,6 @@ function rod(w,h,s,t,hit){
   pose=ready?restPose(w,h,t):castingPose(w,h,s,t,k);
   if(stow<1)stowPose(pose,w,h,s,t,stow);
   if(k<.35)stillWater(w,h,t,stow*(1-ease(k/.35)));
-  if(k<.16){
-   c.save();c.globalAlpha=(1-ease(k/.16))*ease((stow-.78)/.22);
-   line('#45231561',18*scale,w*.466,h*.851,w*.67,h*1.02);
-   oval(w*.485,h*.948,24*scale,6*scale,'#50291666');c.restore()
-  }
   ({tx,ty,fx,fy}=pose);
  }
  if(fight){
@@ -964,9 +1052,9 @@ function paint(ctx,w,h,ratio,s,t,env){
  if(s.phase==='landed')Landing.paint(c,w,h,s,t);
  else rings(w*.5,h*.51,w,h,t,2)
  }else{
-  // 夜景的湖/天/山由 drawLake 直接按夜色重绘；前景木台用夜间缓存，钓竿颜色跟着压暗。
+  // 船头、围网和钓竿随昼夜变色。
   const n=DayNight.night();
-  pier(w,h,ratio,n);
+  foredeck(w,h,ratio,n,t);
   if(s.swept){
    const k=clamp(s.swept/.65)**2;
    c.save();c.translate(w*hit.x*k,h*hit.y*k);c.scale(1-.94*k,1-.94*k);c.globalAlpha=1-k
@@ -976,7 +1064,7 @@ function paint(ctx,w,h,ratio,s,t,env){
   if(s.swept){c.restore();if(s.swept>.42)splashAt(w*hit.x,h*hit.y,w/396,clamp((s.swept-.42)/.9),.42)}
  }
 }
-// 丢掉缓存的木台画布，下次 pier() 按尺寸重建（切后台回来背景/木台丢失时用）。
+// 切后台后重建船头和网衣。
 function reset(){deck=null;deckKey=''}
 return {paint,reset,storedRod};
 })();

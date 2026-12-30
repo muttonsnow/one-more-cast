@@ -1,7 +1,7 @@
-// grid.js — 背包/鱼篮的网格摆放算法：占位与越界判定、旧存档坐标迁移、面积优先自动排布、压缩空页。
+// grid.js — 背包/渔网的网格摆放算法：占位与越界判定、旧存档坐标迁移、面积优先自动排布、压缩空页。
 // 不碰 DOM、不读写存档：坐标回写到 item.owner[item.key]，落盘与重建由调用方（storage.js）负责。
 // 返回的 board 结构：{items, cols, rows, count, fits, place, compact, overflow}。
-// 鱼篮和背包都可翻页，装不下的整件优先排入下一页。
+// 渔网和背包都可翻页，装不下的整件优先排入下一页。
 function createBoard({cols,rows,items,fish=false,pack=false}){
  const board={items,cols,rows,count:1,fits,place,compact,overflow:false};
  function fits(a,x,y,z,w=a.w,h=a.h){
@@ -14,12 +14,12 @@ function createBoard({cols,rows,items,fish=false,pack=false}){
   a.owner[a.key]=[x,y,z,Number(a.h>a.w)]
  }
  // 旧版三值鱼位用了不同的坐标系：首次打开时尽量沿用兼容的坐标，其余重新排。
- // 竿、钩、饵与材料的三值/四值坐标都兼容，只有鱼篮会丢弃三值旧坐标。
+ // 竿、钩、饵与材料的三值/四值坐标都兼容，只有渔网会丢弃三值旧坐标。
  if(!pack)for(const a of items){
   const p=a.owner[a.key];
   if(!Array.isArray(p)||!(p.length===4||!fish&&p.length===3)||!p.every(Number.isInteger))continue;
   const [x,y,z,r]=p;
-  if(z>=0&&z<(fish?32:Math.max(32,items.length))&&fits(a,x,y,z,r?a.h:a.w,r?a.w:a.h))place(a,x,y,z,r)
+  if(z>=0&&z<(fish?NET_CAPACITY:Math.max(32,items.length))&&fits(a,x,y,z,r?a.h:a.w,r?a.w:a.h))place(a,x,y,z,r)
  }
  const waiting=items.filter(a=>a.z==null);
  if(pack||!fish)waiting.sort((a,b)=>b.w*b.h-a.w*a.h);
@@ -45,7 +45,7 @@ function createBoard({cols,rows,items,fish=false,pack=false}){
  return board;
 }
 
-// 鱼篮按 16×16 的实际格数计算。每行依次是重量下限（kg）、普通、细长、宽体的宽高。
+// 渔网按 16×16 的实际格数计算。每行依次是重量下限（kg）、普通、细长、宽体的宽高。
 const basketSizes=[
  [1,   [2,1], [3,1],  [2,2]],
  [2,   [3,1], [5,1],  [3,2]],
@@ -58,7 +58,8 @@ const basketSizes=[
  [150, [16,6],[16,4], [16,10]]
 ];
 function basketFootprint(f){
- if(f.kg<1)return {w:1,h:1};
+ // 不足 1 kg 统一横放两格，旋转后竖放两格。
+ if(f.kg<1)return {w:2,h:1};
  const sp=species[f.id];
  const long=sp.name==='黑鱼'||['pike','gar','snake','eel','bichir','lung','dragon','saw','paddle','bill','sail','ribbon'].includes(sp.form)||sp.depth<52;
  const broad=['disc','ray','lion','flat','trigger','puff'].includes(sp.form)||sp.depth>=90;

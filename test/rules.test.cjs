@@ -158,11 +158,11 @@ function startGame(opts) {
   assert.equal(g2.state.S.castingBait, 1);
   // full basket opens the basket page instead of casting
   const g3 = startGame();
-  g3.state.P.basket = Array.from({ length: 32 }, () => ({ id: 0, kg: 0.2, price: 2 }));
+  g3.state.P.basket = Array.from({ length: 96 }, () => ({ id: 0, kg: 0.2, price: 2 }));
   g3.rules.cast();
   assert.equal(g3.state.S.phase, 'ready');
   assert.equal(g3.ui.lastPage[0], 'basket');
-  assert.ok(g3.log.some(x => x.startsWith('toast:') && x.includes('32 / 32')));
+  assert.ok(g3.log.some(x => x.startsWith('toast:') && x.includes('96 / 96')));
   // stale bait selection (empty stock) is cleared before casting
   const g4 = startGame();
   g4.state.P.bait = 2; g4.state.P.stock[2] = 0;
@@ -601,7 +601,7 @@ function startGame(opts) {
   restoreRandom();
 }
 
-// --- 12. 指定鱼种跨区、错过后保留、正常提竿与入篮、一次性恢复随机。 ---
+// --- 12. 指定鱼种跨区、错过后保留、正常提竿与入网、一次性恢复随机。 ---
 {
   for (const rod of ['hand', 'bamboo']) {
     for (const id of [0, species.length - 1]) {

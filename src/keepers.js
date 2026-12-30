@@ -114,7 +114,10 @@ function keeperLine(shop,advance=false){
  '鱼回头了，顺时针摇轮，趁机收线。',
  '小鱼放得多了，大鱼也敢来了。',
  '买机票前，记得留一份回程钱。',
- '摩擦片热了，放点线，让它缓缓。'
+ '摩擦片热了，放点线，让它缓缓。',
+ '大钩也会闹小鱼。没吞进去，别急着提。',
+ '看钩门挑鱼，看钩条扛劲。可别看反了。',
+ '怕鱼一冲就断线？试试牛筋面。'
  ];
  if(turn%3===2)return local.name+'爱吃'+baitNames[local.bait]+'，带点去。';
  return tips[(chat.tip+Math.floor(turn/3))%tips.length]

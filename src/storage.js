@@ -1,4 +1,4 @@
-// storage.js — 背包与鱼篮的界面层：把 State.P 组装成网格物品，渲染、选中、拖拽、旋转与翻页。
+// storage.js — 背包与渔网的界面层：把 State.P 组装成网格物品，渲染、选中、拖拽、旋转与翻页。
 // 纯摆放算法在 grid.js（createBoard）；这里只负责物品外观、DOM 与交互，坐标变化后调用 State.save()。
 // 物品下方是详情区，选中后同屏操作，不遮挡物品与空位。
 // 点手竿显示六个配件位。持有浮漂时另在操作栏显示漂座。
@@ -76,7 +76,7 @@ function drawStoredFish(cv,f){
  c.restore()
 }
 function paintStoredFish(a){
- const cv=a.el.firstChild,unit=a.w*a.h===1?72:48;
+ const cv=a.el.firstChild,unit=a.owner.kg<1?72:48;
  if(cv.width===unit*a.w&&cv.height===unit*a.h)return;
  cv.width=a.w*unit;cv.height=a.h*unit;
  drawStoredFish(cv,a.owner)
@@ -111,7 +111,7 @@ function mountStorage(fish){
  const sellable=basket.filter(f=>!f.trial),sellLabel=sellable.some(f=>species[f.id].reward)?'全部结算':sellable.length===basket.length?'全部出售':'卖出非试钓鱼';
  const total=FishTrade.total(sellable);
  const weight=basket.reduce((sum,f)=>sum+f.kg,0);
- const loadout=fish?icon('fish')+basket.length+' / 32':icon('pack')+board.items.length+' 件';
+ const loadout=fish?icon('fish')+basket.length+' / '+NET_CAPACITY:icon('pack')+board.items.length+' 件';
  const resting=fish?
    (basket.length?`<span class="caseWeight">${icon('weight')}${weight.toFixed(2)} kg</span>
     ${sellable.length?`<button class="popAct hot" data-act="sellAll" aria-label="${sellLabel}，共 ${total} 币">${sellLabel} ${cash(total)}</button>`:'<span>试钓鱼可放生</span>'}`:''):
@@ -126,7 +126,7 @@ function mountStorage(fish){
     <div id="gridTray" class="${fish?'aquatic':''}" style="--cols:${cols};--rows:${rows}">
     ${Array.from({length:rows*cols},(_,k)=>'<i style="grid-area:'+area(k%cols,Math.floor(k/cols),1,1)+'"></i>').join('')}
     <div id="dropSlot" hidden></div></div></div>
-    <div id="trayEmpty" role="status"${board.items.length?' hidden':''}>${icon('basket')}<span>${fish?'鱼篮空空':'暂无物品'}</span></div>
+    <div id="trayEmpty" role="status"${board.items.length?' hidden':''}>${icon('basket')}<span>${fish?'网里还没有鱼':'暂无物品'}</span></div>
    </div>
    <div class="caseInfo">${resting?'<div id="trayRest">'+resting+'</div>':''}<div id="trayPop" role="group" hidden></div></div>`;
  styleTray(host.querySelector('.trayCase'),fish?'basket':'bag');
@@ -164,13 +164,19 @@ function mountStorage(fish){
   else if(item){
    const {slot,label,i,metrics,active,alt}=item;
    const spare=State.P.parts.find(id=>parts[id]?.slot===slot);
-   const swap=alt?`<button class="swap" data-op="change" data-v="${slot}" aria-label="换用${alt.name}">换用 ${alt.name} ⇄</button>`:
+   const choices=ownedChoices(slot);
+   const pick=choices.length>2?'<div class="kitPick">'+choices.map(n=>{
+    const part=models[slot][n]||handGear(chosenGear())[slot];
+    return `<button data-op="change" data-v="${slot}" data-pick="${n}" aria-pressed="${n===i}" aria-label="换用${part.name}">${!n&&part.look?spareArt(part):gearIcon(slot,n)}</button>`
+   }).join('')+'</div>':'';
+   const swap=pick?'':alt?`<button class="swap" data-op="change" data-v="${slot}" aria-label="换用${alt.name}">换用 ${alt.name} ⇄</button>`:
     spare?`<button class="swap" data-op="install" data-v="${spare}">装上 ${parts[spare].name}</button>`:
     `<button class="swap" data-op="supply" data-v="${equipmentIndex[slot==='float'?'floatB':slot+'1']}">商店 ${icon('arrow')}</button>`;
    const also=alt&&spare?'<button class="popAct" data-op="install" data-v="'+spare+'">装上'+parts[spare].name+'</button>':'';
    const remove=chosenGear()[slot]&&!i?`<button class="rigUnload" data-op="unload" data-v="${slot}" aria-label="卸下${active.name}">卸下</button>`:'';
    const levels=slot==='pad'?rangeHTML(active,a.key===equippedKey()):'';
-   details=`<div class="chosen"><span>${label}</span><b>${active.name}</b>${remove}${swap}</div>${barsHTML(metrics)}${levels}<p class="partUse">${purpose[slot]} ${active.note||active.gain||""}</p>${also}`
+   const info=i?slot==='hook'?active.spec:active.spec+' · '+active.note:active.gain||purpose[slot];
+   details=`<div class="chosen"><span>${label}</span><b>${active.name}</b>${remove}${swap}</div>${pick}${barsHTML(metrics)}${levels}<p class="partUse">${info}</p>${also}`
   }
   const unlocked=rodSlots.filter(k=>ownedChoices(k).length>1),all=unlocked.every(k=>choice(k,a.key));
   const toggle=unlocked.length?`<button class="all" data-op="change" data-v="${all?'base':'all'}">${all?'全部卸下':'全部装上'}</button>`:'';
@@ -257,7 +263,7 @@ function mountStorage(fish){
    if(!isHandItem(selected?.key)||drag)return;
    clearPending();rig.part=null;
    if(op==='takeRod')takeHandRod(selected.key);
-   else editFit(selected.key,b.dataset.v);
+   else editFit(selected.key,b.dataset.v,Number(b.dataset.pick));
    audio.play('tick',gearSound());afterGear();return
   }
   if(op==='rotate')rotate();

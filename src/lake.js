@@ -498,29 +498,8 @@ function makeScene(H,pixel,env,token,N,card){
     rect(g,0,Z,W,H*.3)
   }
   c=m
-  for(let side=0;side<2;side++){
-    m.save();if(side){m.translate(W,0);m.scale(-1,1)}
-    if(sea){
-      // 礁石留在码头两侧，画面正中留给钓线。
-      for(let j=0;j<6;j++){
-        const x=range(-4,38),y=H*range(.81,.86),r=range(22,49);
-        shape(zone.deep,x-r,y,x-r*.7,y-r*1.54,x+r*.23,y-r*1.86,x+r*.64,y-r,x+r,y);
-        shape(region===11?'#c8f1f5':'#618897',x-r*.7,y-r*1.54,x+r*.23,y-r*1.86,x+r*.64,y-r,x+r*.14,y-r*1.5,x-r*.6,y-r*1.27);
-        shape('#0f293a66',x-r*.6,y-r*1.27,x+r*.14,y-r*1.5,x-r*.35,y-r*.3);
-      }
-    }
-    if(!sea&&!winter)for(let i=0;i<9;i++){let y=H*(.53+i*.022+side*.037);leaf(range(0,i<3?50:88),y,.38+i*.1,i===4||i===8)}
-    if(!sea)for(let i=0;i<49;i++){
-      let x=range(-4,41),y=H*range(.82,.91),h=range(.06,.21)*H,dx=range(-33,60)
-      let col=winter||fall?pick(['#957143','#e6ad55','#c39850','#ffe693']):pick(['#2e723c','#438b47','#80b444','#d4e354'])
-      shape(col,x,y,x+.48*dx-3,y-h*.71,x+dx,y-h,x+.48*dx+3,y-h*.68,x+7,y)
-      if(i%12===1){
-        shape('#655937',x,y,x+dx,y-h,x+dx+2,y-h,x+2,y)
-        shape('#8c4a26',x+dx-1,y-h+8,x+dx-5,y-h-20,x+dx,y-h-24,x+dx+4,y-h+8)
-      }
-    }
-    m.restore()
-  }
+  // 船在开阔水面。岸边的芦苇和礁石不随船移动。
+  if(!sea&&!winter)for(let i=0;i<6;i++)leaf(range(0,44),H*(.56+i*.02),.38+i*.085,i===4)
   section.width=section.height=1
   let spark=[],waves=[],rain=[]
   for(let i=0;i<70;i++){

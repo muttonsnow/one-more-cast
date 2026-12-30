@@ -143,37 +143,57 @@ function targetId(){
  const id=State.targetFish;
  return Number.isInteger(id)&&species[id]?id:null
 }
-function chooseFish(b){
+// 钩门决定能不能吞钩，钩条强度仅在遛鱼时参与判定。竹竿没有可换钩。
+function hookFloor(){return rodNow().reel?gearNow().hook.minKg||0:0}
+// 原体重分布及其逆函数。只从能吞钩的部分抽样，避免把轻鱼直接抬到门槛重量。
+function weightRoll(f,bait,minimum){
+ const curve=has(7)?1.5:3,boost=specials[bait]?.large||0;
+ const care=targetId()===null?Math.min(15,State.P.smallReleased||0)*.02:0;
+ const steps=[];
+ if(care){
+  const half=.5**(1/curve);
+  steps.push([half-(1-half)*care,half])
+ }
+ if(boost&&f.min<SIZE_CUTS[1]&&f.max>SIZE_CUTS[1]){
+  const cut=((SIZE_CUTS[1]-f.min)/(f.max-f.min))**(1/curve);
+  steps.push([Math.max(0,1-(1-cut)*(1+boost)),cut])
+ }
+ const warp=(r,a,b)=>r<a?r*b/a:b+(r-a)*(1-b)/(1-a);
+ // 游戏中的体重按 0.01 kg 四舍五入，保留上限恰好等于起钓重量的鱼。
+ let low=minimum<=f.min?0:minimum>f.max?1:((minimum-.004999-f.min)/(f.max-f.min))**(1/curve);
+ for(let i=steps.length-1;i>=0;i--)low=warp(low,steps[i][1],steps[i][0]);
+ return {chance:1-low,draw(){
+  let r=low+(1-low)*Math.random();
+  for(const [a,b] of steps)r=warp(r,a,b);
+  return f.min+(f.max-f.min)*r**curve
+ }}
+}
+function chooseFish(b,minimum=hookFloor()){
  const target=targetId();
- if(target!==null)return target;
+ if(target!==null)return species[target].max>=minimum?target:null;
  const {dark,twilight}=nightMood();
  const odd=rodNow().reel?Feeding.activity(State.E).odd:0;
  let ids=fishPool(),weights=ids.map(id=>{
  let f=species[id],scale=[1,.59,.108,.013][f.rarity];
+ if(minimum)scale*=weightRoll(f,b,minimum).chance;
  // 夜晚：常见鱼口变少、少见/稀有/传说鱼权重上升；清晨黄昏整体略好口。
  const mood=(f.rarity>0?1+.38*dark:1-.22*dark)*(1+.14*twilight);
  const active=waters[State.E.region]?activityWeight(f,State.E,DayNight.hour()):1;
  return active*scale*(f.rarity>=2?1+2*odd:f.rarity===0?1-.45*odd:1)*(likesBait(f,b)?2.1:1)*(f.rarity>=2?1+(specials[b]?.rare||0):1)*(has(3)&&(waters[State.E.region]?f.rarity>=2:id===7)?6:1)*(State.E.depth>4&&f.rarity>0?1.15:1)*mood
  });
- let n=Math.random()*weights.reduce((a,v)=>a+v,0);return ids.find((id,i)=>(n-=weights[i])<0)??ids[0];
+ const sum=weights.reduce((a,v)=>a+v,0);
+ if(!sum)return null;
+ let n=Math.random()*sum,last=null;
+ for(let i=0;i<ids.length;i++){
+  if(weights[i]>0)last=ids[i];
+  if((n-=weights[i])<0)return ids[i]
+ }
+ return last;
 }
-function makeFish(id,min=0,bait=0){
+function makeFish(id,min=0,bait=0,minimum=hookFloor()){
  const f=species[id];
- const curve=has(7)?1.5:3,boost=specials[bait]?.large||0;
- let roll=Math.random();
- // 每放生一条同种小型鱼，大型及以上的相对概率加 2%，最多加 30%。
- const care=Math.min(15,State.P.smallReleased||0)*.02;
- if(care&&targetId()===null){
-  const edge=.5**(1/curve),cut=edge-(1-edge)*care;
-  roll=roll<cut?roll*edge/cut:edge+(roll-cut)*(1-edge)/(1-cut)
- }
- // 只调整体型分档的抽样权重，鱼种的最小和最大体重不变。
- if(boost&&f.min<SIZE_CUTS[1]&&f.max>SIZE_CUTS[1]){
-  const cut=((SIZE_CUTS[1]-f.min)/(f.max-f.min))**(1/curve);
-  const edge=Math.max(0,1-(1-cut)*(1+boost));
-  roll=roll<edge?roll*cut/edge:cut+(roll-edge)*(1-cut)/(1-edge)
- }
- let v=f.min+(f.max-f.min)*roll**curve;
+ if(!f||f.max<minimum)return null;
+ let v=weightRoll(f,bait,minimum).draw();
  v=+Math.min(f.max,Math.max(min,v)).toFixed(2);
  const caught={id,kg:v,premium:!!has(6)};
  caught.cm=rollFishCm(caught);
@@ -181,7 +201,13 @@ function makeFish(id,min=0,bait=0){
 }
 function cast(){
  if(fx.inPage()||current()!=='ready')return;
- if(State.P.basket.length>=32){fx.openPage('basket');fx.toast(icon('basket')+'32 / 32 '+icon('warn'));return}
+ if(State.P.basket.length>=NET_CAPACITY){
+  fx.openPage('basket');fx.toast(icon('basket')+State.P.basket.length+' / '+NET_CAPACITY+' '+icon('warn'));return
+ }
+ const minimum=hookFloor(),target=targetId();
+ if(minimum&&!(target===null?fishPool():[target]).some(id=>species[id].max>=minimum)){
+  fx.toast(icon('hook')+(target===null?'这里的鱼吞不下':'指定鱼吞不下')+'，换小钩',2200);return
+ }
  if(State.P.bait&&State.P.stock[State.P.bait]<=0)State.P.bait=0;
  fx.hideToast();didCast=true;State.S.castingBait=State.P.bait;if(State.P.bait)State.P.stock[State.P.bait]--;if(State.P.bait)State.save();
  const rod=rodNow();
@@ -206,8 +232,11 @@ function waitFish(){
   phase('waiting',Math.max(.12,s.biteAt-s.biteWait))
  }else{
   if(missed){s.sinceBite=0;s.refusals=0}
-  const id=chooseFish(s.castingBait);
-  s.encounterFish=makeFish(id,0,s.castingBait);
+  // 第一拨允许小鱼试饵，之后只抽能吞钩的鱼，保底也不能让小鱼强行上钩。
+  const floor=hookFloor(),minimum=floor&&!s.tries&&s.sinceBite<25&&Math.random()<.5?0:floor;
+  const id=chooseFish(s.castingBait,minimum);
+  if(id===null){releaseLine('换小钩再试');return}
+  s.encounterFish=makeFish(id,0,s.castingBait,minimum);
   const fromCast=s.landing?.82:0;
   const lead=Math.max(.32,biteDelay(s.encounterFish)-fromCast);
   // 首次接触不迟于 30 秒，若游走后已经接近 45 秒，优先留出吞钩动作。
@@ -220,12 +249,15 @@ function approach(){
  if(s.targeted||rod.bite!=null){
   if(!s.targeted&&s.biteWait<s.biteAt){waitFish();return}
   s.fish=makeFish(chooseFish(b),0,b);
+  if(!s.fish){releaseLine('指定鱼吞不下，换小钩');return}
   s.tries++;s.willBite=true;
   s.biteKind=pickKind(biteKinds);
   phase('approach',1.87+Math.random()*.34-.35*fishLoad(s.fish));
   return
  }
- const fish=s.encounterFish||makeFish(chooseFish(b),0,b),f=species[fish.id];
+ const fish=s.encounterFish||makeFish(chooseFish(b),0,b);
+ if(!fish){releaseLine('换小钩再试');return}
+ const f=species[fish.id];
  s.encounterFish=null;s.fish=fish;s.tries++;
  const env=Feeding.conditions(State.E,nightMood());
  // 现有图鉴没有单列异种。异常期内，部分稀有及以上个体会出现逆向漂相。
@@ -233,16 +265,20 @@ function approach(){
  const odds=Feeding.chance(f,b,gearNow(),env,odd,s.refusals,State.P.total<3,has(0));
  const swallow=(!State.P.total&&s.tries===1)||Math.random()<odds;
  const person=Feeding.personality(f,fish,odd);
- const v=s.visit=Feeding.visit(person,swallow,45-s.sinceBite);
+ const fits=fish.kg>=hookFloor();
+ const v=s.visit=Feeding.visit(person,fits&&swallow,fits?45-s.sinceBite:Infinity);
  s.willBite=v.swallow;s.biteKind=v.kind;
  phase('approach',v.duration)
 }
 function takeFloat(){
+ if(State.S.fish.kg<hookFloor()){waitFish();return}
+ State.S.willBite=true;
  // 漂座配件决定读口窗口：细尾漂 +0.35 秒，粗尾夜光漂 −0.18 秒（保底 0.4 秒）。
  // 不同漂相窗口不同：顿口短（要快），黑漂最长，送漂/走漂居中。
  // 竹竿没有浮漂，咬钩时统一给固定提竿窗口（BAMBOO_WINDOW），不吃漂相倍率与漂座配件。
  const kind=biteKinds[State.S.biteKind]||biteKinds.hei;
- const base=Math.max(.4,(State.P.total>=3?1.07-.36*fishLoad(State.S.fish):1.4)+gearNow().float.window);
+ const float=gearNow().float;
+ const base=Math.max(.4,(State.P.total>=3?1.07-.36*fishLoad(State.S.fish):1.4)+float.window+(float.nightBonus||0)*DayNight.night());
  const windowTime=(rodNow().bite!=null?BAMBOO_WINDOW:Math.max(.28,base*kind.window))+(has(5)?1.2:0);
  State.S.sinceBite=0;State.S.refusals=0;
  phase('submerged',windowTime);
@@ -267,7 +303,7 @@ function releaseLine(msg){
  if(State.P.bait&&!State.P.stock[State.P.bait])State.P.bait=0;State.save();fx.sync();if(msg)fx.toast(msg)
 }
 // 随机脱手只抽一次：抽中的鱼照常提到手里、显示完整渔获面板，在手里待满 HAND_SLIP_HOLD 秒才挣脱
-// （最后 1.5 秒高亮入篮按钮并甩水声）；这期间点「放入鱼篮」仍可保住，没点才会变成 escaped。
+// （最后 1.5 秒高亮入网按钮并甩水声）；这期间点「放入渔网」仍可保住，没点才会变成 escaped。
 // 没抽中的鱼提满 60 秒才会挣脱。
 function presentFish(){
  const f=State.S.fish;
@@ -296,7 +332,7 @@ function landDirect(){
  State.S.q=null;
  presentFish();
 }
-// 大型稀有/传说鱼入篮时，按顺序送一件高级专用件（浮漂→钩→线杯→摩擦片）；集齐后不再掉。
+// 大型稀有/传说鱼入网时，按顺序送一件高级专用件（浮漂→钩→线杯→摩擦片）；集齐后不再掉。
 function rareDrop(f){
  if(bodyTier(f)!==2||species[f.id].rarity<2)return null;
  State.P.parts=State.P.parts||[];
@@ -382,7 +418,7 @@ function tick(dt){
    const at=beat.start+beat.duration*.45;
    if(beat.style!=='strike'&&State.S.age-dt<at&&State.S.age>=at)fx.audio('dip')
   }
-  if(State.S.sinceBite>=45){State.S.willBite=true;takeFloat();return}
+  if(State.S.sinceBite>=45){takeFloat();return}
  }else if(current()==='approach'&&State.S.willBite){
   for(const at of Motion.dipBeats)if(State.S.age-dt<at*State.S.limit&&State.S.age>=at*State.S.limit)fx.audio('dip')
  }

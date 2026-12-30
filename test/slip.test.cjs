@@ -18,7 +18,7 @@ assert.equal(a.slip, false, 'flee fish is not doomed on landing: slip starts fal
 assert.ok(a.escapeAt >= 4.2 && a.escapeAt <= 4.6, 'random slip waits ~4 s in hand after handRise: ' + a.escapeAt);
 assert.ok(Math.abs(+a.struggleAt - (a.escapeAt - 1.5)) < 1e-9, 'struggle warning starts 1.5 s before escape');
 assert.equal(a.buttons, 2, 'flee fish shows release + keep buttons');
-assert.ok(a.html.includes(a.name) && a.html.includes('放入鱼篮') && a.html.includes('放生'), 'full catch panel for flee fish');
+assert.ok(a.html.includes(a.name) && a.html.includes('放入渔网') && a.html.includes('放生'), 'full catch panel for flee fish');
 assert.equal(r.after1s.phase, 'landed', 'not escaped after 1 s without tapping');
 assert.ok(r.after1s.age >= .95 && r.after1s.age <= 1.05);
 assert.equal(r.after1s.buttons, 2, 'catch buttons still available after 1 s');
