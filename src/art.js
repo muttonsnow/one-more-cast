@@ -134,7 +134,7 @@ function heldFish(t,n){
   c.save();c.translate(px,py);c.rotate(.085*Math.sin(t*2.1+j)+toward*(j%2?-.3:.3));
   c.scale(.23+.77*Math.abs(turn),.75-.12*toward);
   c.globalAlpha=(.27+.56*near)*(1-.48*n)*(1-.5*toward)*(lane?.66:1);
-  drawFish(c,f.id,0,0,len,t*1.18+j,p<.5,false,bodyShape(f));c.restore()
+  drawPenFish(c,f.id,len,t*1.18+j,p<.5,bodyShape(f),lane);c.restore()
  }
  c.fillStyle='#167a881e';c.fillRect(x-rx,y-ry,rx,ry*2);
  c.restore()

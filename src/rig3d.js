@@ -1,4 +1,4 @@
-// 船边钓具。场景、水面以及双手继续沿用 Canvas；背包小图和不支持 WebGL 的设备保留旧绘制。
+// 船边钓具。场景由 Canvas 合成；背包小图和不支持 WebGL 的设备保留旧绘制。
 const Rig3D=(()=>{
  let batch,scene,failed=false;
  const ink='#102331',silver='#c5dcda',brass='#efae55';
@@ -31,6 +31,37 @@ const Rig3D=(()=>{
    return true
   }catch(error){fail(error);return false}
   finally{ctx.restore()}
+ }
+ const fishMeshes={1:carpFishMesh3D,2:carpFishMesh3D,37:longFishMesh3D,57:oceanFishMesh3D,63:oceanFishMesh3D,76:longFishMesh3D};
+ function catchModel(ctx,no,profile,x,y,len,angle,t,shape,flop,yaw){
+  if(!fishMeshes[no])return false;
+  try{
+   if(!begin(W,H,R,State.S,t))return false;
+   batch.place(x,y,0,angle,len/100,yaw+.044*Math.sin(t*1.8));
+   fishMeshes[no](batch,no,t,shape,flop,profile);
+   batch.render(ctx);return true
+  }catch(err){fail(err);return false}
+ }
+ // 网口最多两条鱼。转身和游动用原来的轨迹，鱼鳍与摆尾按每秒 12 帧缓存。
+ const swimmers=[];
+ function penFish(ctx,no,profile,len,t,flip,body,lane){
+  if(!fishMeshes[no]||!batch||batch.lost||failed)return false;
+  let slot=swimmers[lane];
+  if(!slot){
+   const cv=document.createElement('canvas');
+   cv.width=cv.height=240;
+   swimmers[lane]=slot={cv,c:cv.getContext('2d')}
+  }
+  const key=[no,body,Math.floor(t*12),Math.round(DayNight.night()*8)].join('/');
+  if(key!==slot.key){
+   const c=slot.c;
+   c.setTransform(2,0,0,2,120-W,120-H);c.clearRect(0,0,W,H);
+   if(!catchModel(c,no,profile,W/2,H/2,100,0,t,body,0,.16*Math.cos(t*2)))return false;
+   slot.key=key
+  }
+  ctx.save();if(flip)ctx.scale(-1,1);
+  ctx.drawImage(slot.cv,-.6*len,-.6*len,len*1.2,len*1.2);ctx.restore();
+  return true
  }
  function create(m){
   const curve=new THREE.CubicBezierCurve3(),thread=new THREE.QuadraticBezierCurve3();
@@ -266,5 +297,5 @@ const Rig3D=(()=>{
   }
   return {start,pole,hands,air,float,wet,idle,render:ctx=>m.render(ctx,cacheKey,cacheY)}
  }
- return {begin,fail,deck,invalidate:()=>batch?.invalidate(),get active(){return !!batch&&!failed&&!batch.lost},get triangles(){return batch?.triangles||0}}
+ return {begin,fail,deck,catchModel,penFish,invalidate:()=>batch?.invalidate(),get active(){return !!batch&&!failed&&!batch.lost},get triangles(){return batch?.triangles||0}}
 })();

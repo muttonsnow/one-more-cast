@@ -1139,7 +1139,11 @@
     ctx.restore();
     ctx.restore();
   }
-  window.drawTrophy=function(ctx,id,cx,cy,length,t=0,body=1,width=length/(.62+.30*(isFinite(body)?body:1)),flop=0){
+  window.drawPenFish=function(ctx,id,len,t,flip,body,lane){
+    if(!Rig3D.penFish(ctx,species[id].no,models[id],len,t,flip,body,lane))
+      drawFish(ctx,id,0,0,len,t,flip,false,body)
+  };
+  window.drawTrophy=function(ctx,id,cx,cy,length,t=0,body=1,width=length/(.62+.30*(isFinite(body)?body:1)),flop=0,yaw=0){
     const p=(models[id]||models[0]).p,def=shapeAt(body);
     const speed=def.tempo,tt=t*(1+.9*flop),thrash=sin(tt*19)*flop;
     const burst=pow(.5+.5*cos(2.72*tt*speed+.57),7);
@@ -1156,6 +1160,7 @@
         side*max(-.42,min(.42,tilt+wrist)));
     }
     const angle=wrist+sin(t*2.45)*.016+leap*.033+thrash*.055;
+    if(typeof Rig3D!=='undefined'&&Rig3D.catchModel(ctx,species[id].no,models[id],cx,cy+leap*.011*length,length,angle,tt,body,flop,yaw))return;
     ctx.save();ctx.translate(cx,cy+leap*.011*length);ctx.rotate(angle);
     ctx.scale(z,z);ctx.translate(-250,0);
     // 电鳗的躯干在两只手之间起伏，手掌的造型、握点和角度沿用原版。

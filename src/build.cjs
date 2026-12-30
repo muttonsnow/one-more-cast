@@ -1,6 +1,6 @@
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');process.chdir(__dirname);
 const read=f=>fs.readFileSync(f,'utf8');
-const parts=['version','utils','data','tackle','icons','motion','species','water','lake','fish','landing','sound','state','travel','rig-batch','hands3d','deck3d','reel3d','terminal3d','rig3d','art','rules','fight','ui','shops','keepers','views','console','menus','actions','grid','storage','input','game','main'];
+const parts=['version','utils','data','tackle','icons','motion','species','water','lake','fish','landing','sound','state','travel','rig-batch','hands3d','deck3d','reel3d','terminal3d','fish-carp3d','fish-long3d','fish-ocean3d','rig3d','art','rules','fight','ui','shops','keepers','views','console','menus','actions','grid','storage','input','game','main'];
 const shell=read('shell.html'),style=read('style.css'),menus=read('menus.css');
 // 保留独立 HTML：第三方库只嵌入一次，无需联网或本地服务器。
 const three='/* '+read('../vendor/three/LICENSE')+' */\n'+read('../vendor/three/build/three.min.js').replace(/<\/script/gi,'<\\/script')+';\n';

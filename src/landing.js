@@ -33,6 +33,7 @@ const Landing=(()=>{
  }
  function move(s,w,h,dx){
   const q=layout(s.fish,w,h);
+  s.trophyYaw=clamp((s.trophyYaw||0)+dx/w*1.55,-.55,.55);
   s.trophyPan=clamp((s.trophyPan??q.center)+dx/w,q.lo,q.hi)
  }
  function paint(c,w,h,s,t){
@@ -42,7 +43,7 @@ const Landing=(()=>{
   const cy=q.cy+(1-u)**3*h*.79-.012*h*(1-v)**2*(1+2*v)*u;
   const cx=w*clamp(s.trophyPan??q.center,q.lo,q.hi);
   const flop=clamp((s.age-(s.struggleAt??Infinity))/.9);
-  drawTrophy(c,f.id,cx,cy,q.length,t,bodyShape(f),w,flop)
+  drawTrophy(c,f.id,cx,cy,q.length,t,bodyShape(f),w,flop,s.trophyYaw||0)
  }
  return {layout,move,paint}
 })();
