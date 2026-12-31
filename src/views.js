@@ -104,7 +104,9 @@ function paintCharts(panel,previous){
  const paint=canvas=>{
   const region=Number(canvas.dataset.chart);
   const view={region,season:State.E.season,seed:region===State.E.region?State.E.seed:4242,kind:0};
-  drawLake.postcard(canvas,view)
+  drawLake.postcard(canvas,view);
+  // 原画是异步解码的：缩略图首次绘制时若图片还没就绪，等它加载完再补画一次，避免航图显示兜底画风。
+  if(typeof MapArt!=='undefined'&&!MapArt.ready(region+1))MapArt.onload(region+1,()=>{if(canvas.isConnected)drawLake.postcard(canvas,view)});
  };
  const hero=panel.querySelector('.chartView canvas');
  if(hero)paint(hero);

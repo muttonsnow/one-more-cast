@@ -15,6 +15,30 @@ function parseHex(s){
  const v=parseInt(h.slice(0,6),16)
  return [v>>16&255,v>>8&255,v&255,h.length===8?parseInt(h.slice(6,8),16)/255:1]
 }
+// 原画夜景：与程序化场景的 nc() 同一套压暗＋冷蓝月光底亮，作用在完全不透明的图片区域上。
+function tintCtx(ctx,x,y,w,h,N){
+ if(N<=.001)return
+ const k=1-.40*N
+ ctx.save()
+ ctx.globalCompositeOperation='multiply'
+ ctx.fillStyle='rgb('+Math.round(255*k*(1-.05*N))+','+Math.round(255*k*(1-.01*N))+','+Math.round(255*k*(1+.08*N))+')'
+ ctx.fillRect(x,y,w,h)
+ ctx.globalCompositeOperation='lighter'
+ ctx.fillStyle='rgb('+Math.round(14*N)+','+Math.round(19*N)+','+Math.round(30*N)+')'
+ ctx.fillRect(x,y,w,h)
+ ctx.restore()
+}
+function hexA(s,a){
+ const p=parseHex(s)||[255,196,106,1]
+ return 'rgba('+p[0]+','+p[1]+','+p[2]+','+Math.max(0,Math.min(1,a)).toFixed(3)+')'
+}
+// 单色夜色换算：与 nc()/tintCtx 同一套公式，给航图缩略图的渐变用。
+function nightCol(s,N){
+ if(N<=.001)return s
+ const p=parseHex(s);if(!p)return s
+ const k=1-.40*N
+ return 'rgb('+Math.min(255,Math.round(p[0]*k*(1-.05*N)+14*N))+','+Math.min(255,Math.round(p[1]*k*(1-.01*N)+19*N))+','+Math.min(255,Math.round(p[2]*k*(1+.08*N)+30*N))+')'
+}
 function makeScene(H,pixel,env,token,N,card){
   N=clampN(N||0,0,1)
   const nc=s=>{
@@ -54,10 +78,20 @@ function makeScene(H,pixel,env,token,N,card){
   function lrect(col,x,y,w,h){c.fillStyle=lit(col);c.fillRect(x,y,w,h)}
   function ldisk(x,y,r,col){c.fillStyle=lit(col);c.beginPath();c.arc(x,y,r,0,TAU);c.fill()}
   const crowns=[]
-  const flip=rand()<.5, warm=env.seed%4===1, jade=env.seed%3===1
-  const lowSun=region===3&&N<.5;
-  const sunX=lowSun?301:range(97,169),sunY=(lowSun?221:range(91,112))*sy
   const night=N>=.5
+  // 有原画的钓点：上半部分直接用原画图片层，程序化绘制只作为图片未就绪/缺失时的兜底。
+  const mi=region+1,meta=MapArt.META[mi],artImg=MapArt.get(mi),wImg=MapArt.getWater(mi),artMode=!!(artImg&&wImg)
+  let flip=false,warm=false,jade=false,sunX=0,sunY=0,cutH=0
+  if(artMode){
+   // 原画按远岸水线对齐到 Z（宽 W），下缘在拼上层时渐隐；夜景直接按当前夜色烘焙进这一层。
+   cutH=meta.cut*Z/meta.wl
+   a.drawImage(artImg,0,0,artImg.naturalWidth,artImg.naturalHeight,0,0,W,cutH)
+   tintCtx(a,0,0,W,cutH,N)
+   sunX=meta.sun[0]*W;sunY=meta.sun[1]*Z
+  }else{
+  flip=rand()<.5; warm=env.seed%4===1; jade=env.seed%3===1
+  const lowSun=region===3&&N<.5;
+  sunX=lowSun?301:range(97,169);sunY=(lowSun?221:range(91,112))*sy
   a.save();a.scale(1,sy)
   if(night){
     // 月光夜空：明亮的蓝调渐变（深蓝天顶到银蓝地平线），不用死黑，也不直接用白天的艳蓝天
@@ -297,6 +331,7 @@ function makeScene(H,pixel,env,token,N,card){
   }
   }
   a.restore()
+  }
   // 航图只需远景和一小段倒影。不要创建游戏水面或改写当前钓点的缓存。
   if(card){
     const w=card.width,h=card.height,line=Math.round(h*.62),cut=Math.round(Z*pixel);
@@ -305,8 +340,8 @@ function makeScene(H,pixel,env,token,N,card){
     if(flip){pen.translate(w,0);pen.scale(-1,1)}
     pen.drawImage(section,0,cut-line,w,line,0,0,w,line);
     const tint=pen.createLinearGradient(0,line,0,h);
-    tint.addColorStop(0,custom?zone.horizon:'#9adee1');
-    tint.addColorStop(1,custom?zone.deep:'#175968');
+    tint.addColorStop(0,artMode?nightCol(meta.water[1],N):custom?zone.horizon:'#9adee1');
+    tint.addColorStop(1,artMode?nightCol(meta.water[3],N):custom?zone.deep:'#175968');
     pen.fillStyle=tint;pen.fillRect(0,line,w,h-line);
     pen.save();pen.translate(0,line);pen.scale(1,-1);
     for(let d=0;d<h-line;d+=2){
@@ -362,8 +397,21 @@ function makeScene(H,pixel,env,token,N,card){
     a.clearRect(0,0,W,section.height/pixel)
   }
   c=water
+  if(artMode){
+   // 水面贴图直接取自原画水线以下：保留原画的倒影、水色与阳光光路，
+   // 由 WaterSurface 的波浪、菲涅尔与高光着色器逐帧做实时扭曲和反光。
+   const wc=meta.water
+   const wg=water.createLinearGradient(0,Z,0,H)
+   wc.forEach((v,i)=>wg.addColorStop(i/(wc.length-1),v))
+   water.fillStyle=wg;water.fillRect(0,Z,W,H-Z)
+   const sy2=Z/meta.wl, y0=meta.cut*sy2
+   const hArt=wImg.naturalHeight*(artImg.naturalWidth/W)*sy2
+   water.drawImage(wImg,0,0,wImg.naturalWidth,wImg.naturalHeight,0,y0,W,hArt)
+   tintCtx(water,0,Z,W,H-Z,N)
+  }else{
   rect(custom?grad(Z,Z+H*.59,zone.horizon,zone.water,zone.deep):jade?grad(Z,Z+H*.6,'#afdccc','#65c8b9','#29a7a0','#168a84','#096767','#124953','#123543'):grad(Z,Z+H*.6,'#b1dbdc','#59b7ca','#299db5','#097896','#095e76','#0c4359','#102e45'),0,0,W,H)
   merge(Z,.68,.8)
+  }
   if(N>.05){
     // 月光洒在水面上的大片银色漫射光：扁椭圆径向渐变从月亮下方水面散开，两条渲染路径共用
     const mg=water.createRadialGradient(0,0,6,0,0,175)
@@ -372,7 +420,7 @@ function makeScene(H,pixel,env,token,N,card){
     water.fillStyle=mg;water.fillRect(-180,-70,360,H*.95)
     water.restore()
   }
-  for(let i=0;i<380;i++){
+  if(!artMode)for(let i=0;i<380;i++){
     let v=rand(),x=range(-130,480),y=Z+v*(H-Z),w=range(22,230),h=range(3,34)*(v+.1)
     shape(pick(['#c4fff00c','#cef9f506','#0067980b','#06366108','#ffffe80b']),x,y,x+w,y+h*.1,x+w*range(.1,1.1),y+h)
   }
@@ -471,13 +519,13 @@ function makeScene(H,pixel,env,token,N,card){
     for(let i=0;i<46;i++)rect(pick(['#c5ede948','#e1ffed52','#01383e43']),x+rand()*span,y+rand()**2*25,range(3,24),range(.3,1.4))
     c=a
   }
-  const spanL=range(82,221),spanR=range(127,212)
-  if(!custom){
+  const spanL=artMode?meta.spans[0]:range(82,221),spanR=artMode?meta.spans[1]:range(127,212)
+  if(!custom&&!artMode){
   land(true,spanL,H*.019,1,false)
   land(false,spanR,H*.044,2,true)
   }
   c=water
-  for(let i=0;i<390;i++){
+  if(!artMode)for(let i=0;i<390;i++){
     let x=range(-40,W),v=rand()**1.7,y=Z+v*(H-Z),w=range(3,22)*(1+v*2),h=range(.28,1.05)+v*.6
     shape(pick(['#deffff2d','#d9fffb32','#abdedd33','#145e7425','#1c6c8420']),x,y,x+w,y+h*.2,x+w*.4,y+h)
   }
@@ -503,7 +551,15 @@ function makeScene(H,pixel,env,token,N,card){
   }
   c=m
   // 船在开阔水面。岸边的芦苇和礁石不随船移动。
-  if(!sea&&!winter)for(let i=0;i<6;i++)leaf(range(0,44),H*(.56+i*.02),.38+i*.085,i===4)
+  if(!artMode&&!sea&&!winter)for(let i=0;i<6;i++)leaf(range(0,44),H*(.56+i*.02),.38+i*.085,i===4)
+  // 原画上层：天空、远山、岸景盖在实时水面之上，底部渐隐与水面贴图无缝衔接。
+  if(artMode){
+    const fade=Math.min(cutH*.5,24*Z/meta.wl)
+    m.drawImage(section,0,0,section.width,Math.min(section.height,Math.ceil(cutH*pixel)),0,0,W,cutH)
+    const fg=m.createLinearGradient(0,cutH-fade,0,cutH)
+    fg.addColorStop(0,'rgba(0,0,0,1)');fg.addColorStop(1,'rgba(0,0,0,0)')
+    m.save();m.globalCompositeOperation='destination-in';m.fillStyle=fg;m.fillRect(0,0,W,H);m.restore()
+  }
   section.width=section.height=1
   let spark=[],waves=[]
   for(let i=0;i<70;i++){
@@ -511,10 +567,65 @@ function makeScene(H,pixel,env,token,N,card){
     spark.push([x,Z+H*(.055+y*.27),range(.28,2.3),rand()*TAU])
   }
   for(let i=0;i<87;i++)waves.push([rand()*W,Z+rand()**1.3*(H-Z),range(4,26),rand()*TAU])
+  const stars=[]
+  if(artMode)for(let i=0;i<44;i++)stars.push([range(4,W-4),range(4,Z*.8),range(.45,1.25),rand()])
   const skyFX=SkyPaint.prepare(W,H,Z,rand)
   const tint=m.createLinearGradient(0,0,0,H)
   tint.addColorStop(0,'#4a627dda');tint.addColorStop(.31,'#adc2cf63');tint.addColorStop(.63,'#1933525e')
-  return {img,base,pond,H,W,tint,spark,waves,flip,Z,sunX,sunY,token,skyFX,crowns,winter,spanL,spanR,night:N}
+  return {img,base,pond,H,W,tint,spark,waves,flip,Z,sunX,sunY,token,skyFX,crowns,winter,spanL,spanR,night:N,art:artMode,meta:artMode?meta:null,cutH,stars,lights:artMode?meta.lights:[]}
+}
+// 原画上层（天空、远山、岸景）盖在实时水面上。大风时按高度分层轻微横摆，让岸边的树梢、
+// 柳条和灯笼随风摇动：越靠水线（树根与岸）摆幅越大，天空不动，避免整张图像贴纸一样平移。
+function overlayArt(c,m,t,e){
+ const wind=e.wind||0
+ if(wind>.15&&m.Z>60){
+  const amp=clamp((wind-.15)*1.6,0,1)*3.2,sx=e.windX||0,bands=14,pr=m.img.width/m.W,h=m.Z/bands
+  for(let i=0;i<bands;i++){
+   const v=(i+.5)/bands,y0=i*h,y1=(i+1)*h
+   const dx=sx*amp*v*v*(Math.sin(t*1.9+v*3.4)+.35*Math.sin(t*4.1+v*7.3))
+   c.drawImage(m.img,0,y0*pr,m.W*pr,(y1-y0)*pr,dx-3,y0,m.W+6,y1-y0+.6)
+  }
+  const yb=Math.ceil(m.Z)
+  c.drawImage(m.img,0,yb*pr,m.W*pr,(m.H-yb)*pr,0,yb,m.W,m.H-yb)
+ }else c.drawImage(m.img,0,0,m.W,m.H)
+}
+// 夜景灯光（灯笼、窗灯、灯塔、火山口）与月光、星空：加色叠在最上层，不随夜色压暗，带轻微闪烁。
+function drawLights(c,m,t,e){
+ const N=m.night,W=m.W,Z=m.Z
+ if(N<=.02)return
+ const lit=clamp((N-.12)/.5,0,1),calm=1-clamp((e.rain||0)*.55,0,.45)
+ c.save();c.globalCompositeOperation='lighter'
+ const halo=c.createRadialGradient(m.sunX,m.sunY,1,m.sunX,m.sunY,46)
+ halo.addColorStop(0,'rgba(222,236,255,'+(.42*N).toFixed(3)+')')
+ halo.addColorStop(.34,'rgba(190,214,255,'+(.17*N).toFixed(3)+')')
+ halo.addColorStop(1,'rgba(170,200,255,0)')
+ c.fillStyle=halo;c.beginPath();c.arc(m.sunX,m.sunY,46,0,TAU);c.fill()
+ c.fillStyle='#eef5ff'
+ for(const s of m.stars){
+  const tw=.4+.6*Math.abs(Math.sin(t*(.6+s[3]*.9)+s[3]*19))
+  c.globalAlpha=(N-.22)*tw*calm
+  if(c.globalAlpha<=0)continue
+  c.fillRect(s[0],s[1],s[2],s[2]*1.15)
+ }
+ c.globalAlpha=1
+ for(let i=0;i<m.lights.length;i++){
+  const L=m.lights[i],x=L[0]*W,y=L[1]*Z,r=L[2],col=L[3]||'#ffc46a'
+  const fl=.82+.18*Math.sin(t*(2.1+i*.63)+i*1.9)+.07*Math.sin(t*6.7+i*2.3)
+  const a=lit*fl
+  if(a<=.01)continue
+  const R=r*4.8,g=c.createRadialGradient(x,y,0,x,y,R)
+  g.addColorStop(0,'rgba(255,238,196,'+(.9*a).toFixed(3)+')')
+  g.addColorStop(.2,hexA(col,.52*a));g.addColorStop(.52,hexA(col,.17*a));g.addColorStop(1,hexA(col,0))
+  c.fillStyle=g;c.beginPath();c.arc(x,y,R,0,TAU);c.fill()
+  if(y<Z-2){
+   // 灯光在水面上的竖向倒影光斑（随夜色出现，随灯闪烁）
+   c.save();c.translate(x,Z+(Z-y)*.9);c.scale(r*1.3,r*2.8)
+   const g2=c.createRadialGradient(0,0,0,0,0,1)
+   g2.addColorStop(0,hexA(col,.3*a));g2.addColorStop(.55,hexA(col,.1*a));g2.addColorStop(1,hexA(col,0))
+   c.fillStyle=g2;c.beginPath();c.arc(0,0,1,0,TAU);c.fill();c.restore()
+  }
+ }
+ c.restore()
 }
 window.drawLake=function(c,w,h,t,e,hit,mid){
   const scale=w/W,H=h/scale,pixel=Math.max(1,Math.min(2.35,(c.canvas.width||w)/W))
@@ -555,7 +666,7 @@ window.drawLake=function(c,w,h,t,e,hit,mid){
   c.save()
   c.scale(scale,scale)
   if(flip){c.translate(W,0);c.scale(-1,1)}
-  WaterSurface.overlay(c,cached)
+  if(cached.art)overlayArt(c,cached,t,e);else WaterSurface.overlay(c,cached)
   SkyPaint.trees(c,cached,e,t)
   if(night<.5&&r<.65){
     c.globalAlpha=.85*(1-clamp(r/.65));c.fillStyle='#234e60'
@@ -569,6 +680,12 @@ window.drawLake=function(c,w,h,t,e,hit,mid){
   c.save();c.scale(scale,scale)
   SkyPaint.air(c,cached,e,t,hit)
   c.restore()
+  if(cached.art){
+   c.save();c.scale(scale,scale)
+   if(flip){c.translate(W,0);c.scale(-1,1)}
+   drawLights(c,cached,t,e)
+   c.restore()
+  }
 }
 window.drawLake.postcard=function(canvas,env){
   const pixel=canvas.width/W;
