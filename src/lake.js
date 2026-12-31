@@ -63,7 +63,11 @@ function makeScene(H,pixel,env,token,N,card){
   const zone=waters[env.region],region=env.region,sea=region>=6,custom=!!zone&&region!==0;
   const winter=region===11||(!custom||region===1||region===9)&&env.season==='冬',fall=env.season==='秋',spring=env.season==='春'
   const Z=Math.round(H*.318), sy=Z/322
-  const section=sheet(Z+Math.ceil(H*.09)),a=section.getContext('2d')
+  // 有原画的钓点：上半部分直接用原画图片层，程序化绘制只作为图片未就绪/缺失时的兜底。
+  const mi=region+1,meta=MapArt.META[mi],artImg=MapArt.get(mi),wImg=MapArt.getWater(mi),artMode=!!(artImg&&wImg)
+  // 原画上层要画到 cut 行（旧日湖的岸坡伸到水线以下），section 至少要这么高。
+  const artK=artMode?W/meta.w:0, artH=artMode?Z+(meta.cut-meta.line)*artK:0
+  const section=sheet(artMode?Math.max(Z+Math.ceil(H*.09),artH+1):Z+Math.ceil(H*.09)),a=section.getContext('2d')
   a.scale(pixel,pixel)
   let c=a
   function shape(color,...p){
@@ -79,15 +83,22 @@ function makeScene(H,pixel,env,token,N,card){
   function ldisk(x,y,r,col){c.fillStyle=lit(col);c.beginPath();c.arc(x,y,r,0,TAU);c.fill()}
   const crowns=[]
   const night=N>=.5
-  // 有原画的钓点：上半部分直接用原画图片层，程序化绘制只作为图片未就绪/缺失时的兜底。
-  const mi=region+1,meta=MapArt.META[mi],artImg=MapArt.get(mi),wImg=MapArt.getWater(mi),artMode=!!(artImg&&wImg)
   let flip=false,warm=false,jade=false,sunX=0,sunY=0,cutH=0
   if(artMode){
-   // 原画按远岸水线对齐到 Z（宽 W），下缘在拼上层时渐隐；夜景直接按当前夜色烘焙进这一层。
-   cutH=meta.cut*Z/meta.wl
-   a.drawImage(artImg,0,0,artImg.naturalWidth,artImg.naturalHeight,0,0,W,cutH)
+   // 原画按远岸水线对齐到 Z：上下统一按 k=W/w 缩放保持原画比例；水线以上放进上层，
+   // 顶部若不够高就把天空那一段（0..SKY 行）纵向拉满，水线以下整段留给水面贴图。
+   // 两层在 line 行处用同一行原画像素相接（各多盖半像素），拼接处没有接缝也没有渐隐带。
+   const k=artK,top=Z-meta.line*k,SKY=180
+   cutH=artH
+   if(top>0){
+    const skyH=top+SKY*k
+    a.drawImage(artImg,0,0,meta.w,SKY,0,0,W,skyH+.5)
+    a.drawImage(artImg,0,SKY,meta.w,meta.cut-SKY,0,skyH,W,(meta.cut-SKY)*k+.5)
+   }else a.drawImage(artImg,0,0,meta.w,meta.cut,0,top,W,meta.cut*k)
    tintCtx(a,0,0,W,cutH,N)
-   sunX=meta.sun[0]*W;sunY=meta.sun[1]*Z
+   const sr=meta.sun[1]
+   sunX=meta.sun[0]*k
+   sunY=top>0&&sr<SKY?sr*(top+SKY*k)/SKY:Z+(sr-meta.line)*k
   }else{
   flip=rand()<.5; warm=env.seed%4===1; jade=env.seed%3===1
   const lowSun=region===3&&N<.5;
@@ -398,15 +409,13 @@ function makeScene(H,pixel,env,token,N,card){
   }
   c=water
   if(artMode){
-   // 水面贴图直接取自原画水线以下：保留原画的倒影、水色与阳光光路，
-   // 由 WaterSurface 的波浪、菲涅尔与高光着色器逐帧做实时扭曲和反光。
+   // 水面贴图直接取自原画水线以下（line 行到画底）：保留原画的倒影、水色与阳光光路，
+   // 由 WaterSurface 的波浪、菲涅尔与高光着色器逐帧做实时扭曲和反光；纵向铺满 Z..H。
    const wc=meta.water
    const wg=water.createLinearGradient(0,Z,0,H)
    wc.forEach((v,i)=>wg.addColorStop(i/(wc.length-1),v))
    water.fillStyle=wg;water.fillRect(0,Z,W,H-Z)
-   const sy2=Z/meta.wl, y0=meta.cut*sy2
-   const hArt=wImg.naturalHeight*(artImg.naturalWidth/W)*sy2
-   water.drawImage(wImg,0,0,wImg.naturalWidth,wImg.naturalHeight,0,y0,W,hArt)
+   water.drawImage(wImg,0,0,wImg.naturalWidth,wImg.naturalHeight,0,Z,W,H-Z+1)
    tintCtx(water,0,Z,W,H-Z,N)
   }else{
   rect(custom?grad(Z,Z+H*.59,zone.horizon,zone.water,zone.deep):jade?grad(Z,Z+H*.6,'#afdccc','#65c8b9','#29a7a0','#168a84','#096767','#124953','#123543'):grad(Z,Z+H*.6,'#b1dbdc','#59b7ca','#299db5','#097896','#095e76','#0c4359','#102e45'),0,0,W,H)
@@ -552,14 +561,9 @@ function makeScene(H,pixel,env,token,N,card){
   c=m
   // 船在开阔水面。岸边的芦苇和礁石不随船移动。
   if(!artMode&&!sea&&!winter)for(let i=0;i<6;i++)leaf(range(0,44),H*(.56+i*.02),.38+i*.085,i===4)
-  // 原画上层：天空、远山、岸景盖在实时水面之上，底部渐隐与水面贴图无缝衔接。
-  if(artMode){
-    const fade=Math.min(cutH*.5,24*Z/meta.wl)
-    m.drawImage(section,0,0,section.width,Math.min(section.height,Math.ceil(cutH*pixel)),0,0,W,cutH)
-    const fg=m.createLinearGradient(0,cutH-fade,0,cutH)
-    fg.addColorStop(0,'rgba(0,0,0,1)');fg.addColorStop(1,'rgba(0,0,0,0)')
-    m.save();m.globalCompositeOperation='destination-in';m.fillStyle=fg;m.fillRect(0,0,W,H);m.restore()
-  }
+  // 原画上层：天空、远山、岸景（以及旧日湖伸到水线以下的近岸小屋/雪岸）盖在实时水面之上。
+  // 切分处与水面贴图来自同一行原画像素，不做渐隐——渐隐会透出底下的渐变水色，在远处拉出亮带/黑边。
+  if(artMode)m.drawImage(section,0,0,section.width,Math.min(section.height,Math.ceil(cutH*pixel)),0,0,W,cutH)
   section.width=section.height=1
   let spark=[],waves=[]
   for(let i=0;i<70;i++){
@@ -609,7 +613,7 @@ function drawLights(c,m,t,e){
  }
  c.globalAlpha=1
  for(let i=0;i<m.lights.length;i++){
-  const L=m.lights[i],x=L[0]*W,y=L[1]*Z,r=L[2],col=L[3]||'#ffc46a'
+  const L=m.lights[i],k=W/m.meta.w,x=L[0]*k,y=Z+(L[1]-m.meta.line)*k,r=L[2],col=L[3]||'#ffc46a'
   const fl=.82+.18*Math.sin(t*(2.1+i*.63)+i*1.9)+.07*Math.sin(t*6.7+i*2.3)
   const a=lit*fl
   if(a<=.01)continue
