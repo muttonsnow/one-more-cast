@@ -63,12 +63,14 @@ function openPage(kind,arg){
  if(current()==='hook'||(kind!=='help'&&['fight','bite','approach','submerged','casting'].includes(current())))return;
  if(current()==='waiting'&&!(kind==='bait'&&arg?.quick)&&['bag','bait','shop','map','book','traits'].includes(kind))return toast(badge('recall','先收竿'));
  releaseMenu?.();releaseMenu=null;
- let prev=page,panel=$('panel'),old=$('menuBody')?.scrollTop||0;page=kind;pageArg=arg;
+ let prev=page,panel=$('panel'),old=$('menuBody')?.scrollTop||0;page=kind;
  $('toast').hidden=true;
+ if(kind==='basket'&&(prev==='shop'||prev==='basket'&&pageArg?.fromShop))arg={fromShop:true};
+ pageArg=arg;
  if(kind==='shop'&&prev!=='shop'&&shopChats.has(localShop()))keeperLine(localShop(),true);
  if(kind==='shop'&&(prev!=='shop'||!onShelf(selected))){
   // 通过“补货”进店时，直接选中正在使用的饵料。
-  selected=localSku();
+  selected=prev==='basket'&&onShelf(selected)?selected:1;
   if(prev==='bait')selected=equipmentIndex[State.P.bait]??Math.max(0,State.P.bait-1);
  }
  if(kind==='shop'&&onShelf(arg?.product))selected=arg.product;
@@ -94,26 +96,71 @@ function openPage(kind,arg){
  if(prevKey!==kind||prev!==kind)panel.animate?.([{opacity:.3,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:175,easing:'ease-out'});
  panel.querySelectorAll('[data-fish]').forEach(paintPreview);
  if(kind==='map'||kind==='book'||kind==='ticket')paintCharts(panel,previous);
+ if(kind==='shop')bindCounter();
  if(kind==='console')bindConsole();
  if(kind==='basket'||kind==='bag')mountStorage(kind==='basket');
  if(kind==='bait')bindBaitRow(panel.querySelector('.baitChoices'));
  $('menuBody').scrollTop=prev===kind?old:0
 }
 
-// 保留店主的交谈与局部动画，只更新商品详情和购买状态。
+// 只换柜台货物，店主的动作、对话和场景不重置。
+function paintDisplay(){
+ const canvas=$('panel').querySelector('.poleStage canvas');
+ if(canvas)art.displayRod(canvas,shopGoods[selected][4]);
+ const reel=$('panel').querySelector('.reelStage');
+ if(reel)art.displayReel(reel,Number(shopGoods[selected][4].at(-1)))
+}
 function updateShop(i,bought=false){
+ const view=counterSelection(i),before=counterSelection(selected);
+ const panel=$('panel'),market=panel.querySelector('.market');
  selected=i;$('toast').hidden=true;
- const panel=$('panel');
+ if(before.row[0]!==view.row[0]||!bought&&market.querySelector('.showcase')){
+  const focus=document.activeElement;
+  market.innerHTML=counterGoods(i,view);paintDisplay();
+  if(focus?.matches('.showArrow,.slotNav button,.showDots button')){
+   const target=[...market.querySelectorAll('button')].find(el=>el.dataset.act===focus.dataset.act&&el.dataset.v===focus.dataset.v);
+   target?.focus({preventScroll:true})
+  }
+ }
+ const pack=panel.querySelector('.shopPack');
+ pack.hidden=view.group!==0;pack.setAttribute('aria-pressed',i===localSku());
+ panel.querySelectorAll('.rackNav [data-act=rack]').forEach((el,j)=>el.setAttribute('aria-pressed',view.group===j));
  for(const el of panel.querySelectorAll('.stock')){
   const active=Number(el.dataset.v)===i;
   el.setAttribute('aria-pressed',active);
-  if(bought&&active&&['part','kit','rod'].includes(shopGoods[i]?.[3])){
+  if(bought&&active&&['part','kit'].includes(shopGoods[i]?.[3])){
    el.querySelector('small').innerHTML=icon('check');
    el.setAttribute('aria-label',shopGoods[i][0]+'，已拥有')
   }
  }
  if(bought)panel.querySelector('.bar .cash').outerHTML=cash(shopBalance());
  panel.querySelector('.trade').innerHTML=marketTrade(localShop(),i)
+}
+function browseCounter(delta){
+ const ids=counterSelection(selected).row[1];
+ updateShop(ids[(ids.indexOf(selected)+delta+ids.length)%ids.length])
+}
+function bindCounter(){
+ paintDisplay();
+ const market=$('panel').querySelector('.market');
+ let drag;
+ // 切换展品不产生浏览器惯性滚动，避免快速点分类时第一下被吞。
+ market.addEventListener('touchmove',e=>{if(drag&&e.cancelable)e.preventDefault()},{passive:false});
+ market.onpointerdown=e=>{
+  if(!e.isPrimary||e.button!==0||!e.target.closest('.showArt'))return;
+  drag={x:e.clientX,y:e.clientY,id:e.pointerId,el:e.target.closest('.showArt')};
+  market.setPointerCapture(e.pointerId)
+ };
+ market.onpointermove=e=>{
+  if(drag?.id===e.pointerId)drag.el.style.translate=clamp((e.clientX-drag.x)*.42,-50,50)+'px'
+ };
+ market.onpointerup=e=>{
+  if(drag?.id!==e.pointerId)return;
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+  drag.el.style.translate='';drag=null;
+  if(Math.abs(dx)>Math.max(28,Math.abs(dy)*1.3))browseCounter(dx<0?1:-1)
+ };
+ market.onlostpointercapture=market.onpointercancel=()=>{if(drag)drag.el.style.translate='';drag=null}
 }
 
 function bindBaitRow(row){

@@ -41,7 +41,8 @@ function act(a,v){
   if(trip.short||trip.coins!==pageArg.coins||trip.fare!==pageArg.fare)return openPage('ticket',trip);
   return depart(trip)}
  case 'talk':return keeperTalk();
- case 'rack':if(page==='shop'&&onShelf(i))openPage('shop',{product:i});return;
+ case 'turnStock':if(page==='shop'&&Math.abs(i)===1)browseCounter(i);return;
+ case 'rack':
  case 'inspect':if(page==='shop'&&onShelf(i))updateShop(i);return;
  case 'buy':{
   if(page!=='shop'||!onShelf(i))return;

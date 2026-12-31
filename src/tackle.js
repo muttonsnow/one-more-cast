@@ -265,16 +265,19 @@ function sampleIcon(i){
 
 
 // 数值以同一槽位的基础款作参照。
+function meter(k,value,base=1,unit=.15){return {k,n:clamp(Math.round(3+(value-base)/unit),1,5),d:Math.sign(value-base)}}
+function reelBars(active){
+ return [meter('收线',active.speed),meter('力量',active.power),meter('卸力',active.drag,10,4)]
+}
 function rodChoices(key){
  const stock=handGear(rodGear(key)),fit=State.P.rigs[key].fit;
- const meter=(k,value,base=1,unit=.15)=>({k,n:clamp(Math.round(3+(value-base)/unit),1,5),d:Math.sign(value-base)});
  return ['reel','spool','line','hook','float','pad'].map(slot=>{
   const i=fit[slot]||0,base=stock[slot]||models[slot][0],active=models[slot]?.[i]||base;
   const owned=ownedChoices(slot),next=owned[(owned.indexOf(i)+1)%owned.length];
   const alt=next?models[slot][next]:base;
   let metrics;
   switch(slot){
-   case 'reel':metrics=[meter('收线',active.speed),meter('力量',active.power),meter('卸力',active.drag,10,4)];break;
+   case 'reel':metrics=reelBars(active);break;
    case 'spool':metrics=[meter('容量',active.metres,parts.spool0.metres,25),meter('收线',active.speed,1,.08),meter('顺滑',active.smooth??1,1,.09)];break;
    case 'line':metrics=[meter('抗拉',i?active.line:stock.spool.line),meter('缓冲',active.buffer,1,.08),meter('咬钩',active.chance,0,6)];break;
    case 'hook':metrics=[meter('入口',active.chance,0,8),meter('绿区',active.zone??1+active.qte*6,1,.08),meter('承重',active.rating,4,4),meter('防脱',1/(active.risk||1)+(active.slack||0),1,.08)];break;

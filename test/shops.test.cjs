@@ -7,7 +7,7 @@ const res = JSON.parse(execFileSync(process.execPath, [
   path.join(__dirname, 'run.cjs'), '--html', path.join(__dirname, '..', 'index.html'), '--scenario', 'shops'
 ], { encoding: 'utf8', maxBuffer: 1 << 26 }));
 assert.equal(res.ok, true, res.errors.join(' | '));
-const {visits, bait, flour, disabled, basics} = res.result;
+const {visits, bait, first, last, wrapped, slots, disabled, basics} = res.result;
 assert.equal(visits.length, 13);
 for (const field of ['label', 'merchant', 'picture']) {
   assert.equal(new Set(visits.map(v => v[field])).size, 13, 'distinct ' + field);
@@ -19,7 +19,8 @@ for (const v of visits) {
   assert.ok(v.name && v.label.includes(v.name), msg);
   assert.ok(v.keeper && v.merchant.includes(v.keeper), msg);
   assert.equal(v.picture, String(v.portrait), msg);
-  assert.deepEqual(v.shelf, [0,1,2,3,4,5,6,7,8,9,10,sku], msg);
+  assert.equal(v.initial,1,msg);
+  assert.deepEqual(v.shelf, [0,1,2,sku,34,35,36], msg);
   assert.equal(v.featured, sku, msg);
   assert.equal(v.unaffordable, true, msg);
   assert.deepEqual(v.afterShort, v.before, msg);
@@ -39,9 +40,12 @@ for (const v of visits) {
   if (v.saved) assert.deepEqual(v.saved, expected, msg + ' saved');
 }
 assert.equal(bait, 1);
-assert.equal(flour, 3);
+assert.equal(first,33);
+assert.equal(last,39);
+assert.equal(wrapped,first);
+assert.deepEqual(slots,['渔轮','线杯','鱼线','鱼钩','浮漂','摩擦片']);
 assert.equal(basics.stock[2], 7);
-assert.equal(basics.bag['麦粉'], 5);
+
 assert.deepEqual(basics.parts, ['floatB']);
 assert.equal(disabled, true);
-assert.equal(basics.coins, 100 - 13 - 3 - 45);
+assert.equal(basics.coins, 100 - 13 - 45);

@@ -37,13 +37,13 @@ function bought(kind,k){
  return kind==='kit'?!!State.P.unlocks[k]:kind==='rod'?hasRod(k):kind==='part'&&ownsPart(k)
 }
 function shelves(){
- return [
- ['补给',[['本地',[localSku(),0,1,2]],['特饵',storeBaits]]],
- ['钓竿',[['轻巧',storeRods.slice(0,4)],['强力',storeRods.slice(4)]]],
- ['渔轮',storeKit.slice(0,2)],
- ['配件',storeKit.slice(2)],
- ['散件',classic]
- ]
+ // 同一部位的解锁款和可拆散件排在一起，沿用存档里的商品编号。
+ const slots=['reel','spool','line','hook','float','pad'];
+ const equipment=slots.map(slot=>{
+  const kit=storeKit[rodSlots.indexOf(slot)],spare=classic[partSlots.findIndex(s=>s.key===slot)];
+  return [slotLabels[slot]||'浮漂',[...(kit?.[1]||[]),...(spare?.[1]||[])]]
+ });
+ return [['鱼饵',[['鱼饵',[0,1,2,...storeBaits,localSku()]]]],['钓竿',[['钓竿',storeRods]]],['配件',equipment]]
 }
 function goodsArt(i){
  const [,,price,type,k]=shopGoods[i];
@@ -53,11 +53,6 @@ function goodsArt(i){
  if(type==='part')return spareArt(parts[k]);
  return wareArt(i)
 }
-function rackNav(selected){
- const tabs=shelves(),group=tabs.findIndex(([,rows])=>rows.some(([,ids])=>ids.includes(selected)));
- return '<nav class="rackNav">'+tabs.map(([name,rows],j)=>'<button data-act="rack" data-v="'+rows[0][1][0]+'" aria-pressed="'+(group===j)+'">'+name+'</button>').join('')+'</nav>'
-}
-
 function button(action,label,cls='btn',arg='',off=false,aria=''){
  return `<button class="${cls}" data-act="${action}" data-v="${arg}" ${aria?'aria-label="'+aria+'" title="'+aria+'"':''} ${off?'disabled':''}>${label}</button>`
 }
@@ -260,7 +255,7 @@ function pageView(kind,arg,state){
  title='选择强化';coins=false;
  html=state.offers.map(i=>button('pick',perkBody(i)+icon('plus'),'choice perk',i,false,i===3&&waters[State.E.region]?'黄金水色，稀有及以上鱼种权重乘六':traits[i].join('，'))).join('');break;
  case 'basket':
- title='渔网';html='<div id="trays"></div>';break;
+ title='渔网';if(arg?.fromShop)back='shop';html='<div id="trays"></div>';break;
  case 'notice':title='水域通知';coins=false;html='<p class="news">'+arg+'</p>'+button('close',icon('check')+'知道了','wide');break;
  case 'console':
  title='控制台';back='settings';coins=false;html=consoleView();break;
@@ -334,40 +329,70 @@ const tradeOff={2:'被查没收钓具和活饵，罚 55 币',7:'咬钩率 −1%'
 function barsHTML(metrics){
  return `<div class="rigBars">${metrics.map(b=>`<span class="rigStat${b.d>0?' up':b.d<0?' down':''}" role="img" aria-label="${b.k} ${b.n} 格，共 5 格"><i>${b.k}</i><b>${[0,1,2,3,4].map(i=>`<s${i<b.n?' class="on"':''}></s>`).join('')}</b></span>`).join('')}</div>`
 }
+function buyButton(id,name,price,owned=false,detail=''){
+ const short=State.P.coins<price;
+ const label=owned?icon('check')+'已拥有':short?'金币不足'+cash(price):'购买 '+cash(price);
+ const title=owned?'已拥有'+name:(short?'金币不足，':'购买')+name+'，'+price+' 币'+detail;
+ return button('buy',label,short&&!owned?'btn short':'btn',id,owned||short,title)
+}
 function marketTrade(shop,id){
  if(id===localSku()){
-  const {name,price,items}=shop.special,short=State.P.coins<price;
+  const {name,price,items}=shop.special;
   const rewards=items.map(([key,n])=>typeof key==='number'?
    '<span>'+baitIcon(key)+baitNames[key]+' × '+n+'</span>':
    '<span>'+matIcon(key)+matShort(key)+' × '+n+'</span>').join('');
   return '<div><small class="signature">'+icon('spark')+' 本店独售</small><strong>'+name+'</strong><p class="packList">'+rewards+'</p></div>'+
-    button('buy',short?'金币不足':'购买 '+cash(price),'btn',id,short,'购买'+name+'，'+price+' 币，含'+packLabel(items))
+    buyButton(id,name,price,false,'，含'+packLabel(items))
  }
- const [title,note,cost,type,key]=shopGoods[id],own=bought(type,key),short=State.P.coins<cost;
+ const [title,note,cost,type,key]=shopGoods[id],own=bought(type,key);
  const slot=type==='kit'?key.slice(0,-1):type==='part'?parts[key].slot:'';
  const item=type==='kit'?models[slot][+key.at(-1)]:parts[key];
  const preview=slot==='spool'||slot==='line'?lineSpec(slot,item,lastHandKey(),true):'';
  if(id>=30){
-  const spec=preview||shopGoods[id][6];
-  const suffix=type==='bait'?' × 5 · 持有 '+State.P.stock[key]:slot==='line'&&item.kg?' · '+item.kg+' kg':'';
-  const stats=type==='rod'?barsHTML(poleBars(rodModels[key])):'';
+  const spec=type==='bait'?'持有 '+State.P.stock[key]+' · '+shopGoods[id][6]:preview||shopGoods[id][6];
+  const suffix=type==='bait'?' × '+shopGoods[id][5]:slot==='line'&&item.kg?' · '+item.kg+' kg':'';
+  const stats=type==='rod'?barsHTML(poleBars(rodModels[key])):slot==='reel'?barsHTML(reelBars(item)):'';
   const effect=preview&&type==='part'?note+' · '+shopGoods[id][6]:note;
-  return '<div><strong>'+title+suffix+'</strong><small>'+spec+'</small>'+stats+'<p>'+effect+'</p></div>'+button('buy',own?icon('check')+'已拥有':short?'金币不足':'购买 '+cash(cost),'btn',id,own||short,own?'已拥有':'购买'+title+'，'+cost+' 币')
+  return '<div><strong>'+title+suffix+'</strong><small>'+spec+'</small>'+stats+(type==='rod'?'':'<p>'+effect+'</p>')+'</div>'+buyButton(id,title,cost,own)
  }
  const held=preview||(type==='part'?'手竿专用':'持有 '+(type==='bait'?State.P.stock[key]:State.P.bag[key]));
- return `<div><strong>${title}</strong><small>${held}</small><p>${shopNotes[id]}</p>${tradeOff[id]?'<small class="warning">'+tradeOff[id]+'</small>':''}</div>`+
-  button('buy',own?icon('check')+'已拥有':short?'金币不足':'购买 '+cash(cost),'btn',id,own||short,own?'已拥有':'购买'+title+'，'+cost+' 币。'+note)
+ return `<div><strong>${title}</strong><small>${held}</small><p>${type==='bait'&&id!==2?note:shopNotes[id]}</p>${tradeOff[id]?'<small class="warning">'+tradeOff[id]+'</small>':''}</div>`+
+  buyButton(id,title,cost,own,'。'+note)
 }
-function marketView(selected){
- const shop=localShop(),sku=localSku();
- const shelf=(label,ids)=>'<section class="rack cols'+ids.length+(storeRods.includes(ids[0])?' poleRack':'')+'"><h3>'+label+'</h3><div>'+ids.map(i=>{
-  const pack=i===sku;
-  const [name,,price,kind,k,amount]=pack?[shop.special.name,'',shop.special.price]:shopGoods[i];
-  const owned=bought(kind,k);
-  return `<button class="stock" data-act="inspect" data-v="${i}" aria-pressed="${selected===i}" aria-label="${name}，${owned?'已拥有':price+' 币'}"><i>${pack?packIcon(shop):goodsArt(i)}</i>${kind==='kit'||kind==='rod'||(kind==='bait'&&i>=30)?'<b>'+name+'</b>':''}${pack?'<sup class="portStar">'+icon('spark')+'</sup>':amount?'<sup>×'+amount+'</sup>':''}<small>${owned?icon('check'):cash(price)}</small></button>`
- }).join('')+'</div></section>';
- const rows=shelves().find(([,rows])=>rows.some(([,ids])=>ids.includes(selected)))[1];
- const intake=State.P.basket.some(f=>!f.trial)?'<button class="intake" data-act="basket" aria-label="查看本店收鱼报价">'+icon('basket')+'收鱼</button>':'';
- return '<div class="counterHead">'+shopSign(shop)+intake+'</div>'+rackNav(selected)+'<div class="market">'+rows.map(([name,ids])=>shelf(name,ids)).join('')+'</div>'+
-  '<div class="trade">'+marketTrade(shop,selected)+'</div>'
+function counterSelection(id){
+ const tabs=shelves(),group=tabs.findIndex(([,rows])=>rows.some(([,ids])=>ids.includes(id)));
+ const rows=tabs[group][1],row=rows.find(([,ids])=>ids.includes(id));
+ return {tabs,group,rows,row}
+}
+function rackNav({tabs,group}){
+ return '<nav class="rackNav" aria-label="商店分类">'+tabs.map(([name,rows],j)=>
+  `<button data-act="rack" data-v="${rows[0][1][0]}" aria-pressed="${group===j}">${name}</button>`).join('')+
+  '<button data-act="basket" aria-label="卖鱼，查看本店报价">卖鱼</button></nav>'
+}
+function counterStock(i,selected){
+ const [name,,price,kind,key]=shopGoods[i],owned=bought(kind,key);
+ const item=kind==='bait'?`<span class="baitProp" style="--col:${(key-1)%3};--row:${key>3?1:0}"></span>`:goodsArt(i);
+ return `<button class="stock" data-act="inspect" data-v="${i}" aria-pressed="${i===selected}" aria-label="${name}，${owned?'已拥有':price+' 币'}"><i>${item}</i><small>${owned?icon('check'):cash(price)}</small></button>`
+}
+function showcase(ids,id){
+ const pos=ids.indexOf(id),rod=shopGoods[id][3]==='rod';
+ const visual=rod?'<span class="poleStage"><i></i><i></i><canvas width="960" height="480"></canvas></span>':'<canvas class="reelStage" width="360" height="300"></canvas>';
+ const arrow=d=>button('turnStock',icon('back'),'showArrow',d,false,d<0?'上一件':'下一件');
+ const dots=ids.map((sku,i)=>`<button data-act="inspect" data-v="${sku}" aria-pressed="${i===pos}" aria-label="${shopGoods[sku][0]}"></button>`).join('');
+ return `<div class="showcase" aria-label="${shopGoods[id][0]}"><div class="showArt">${visual}</div>${arrow(-1)}${arrow(1)}<div class="showDots">${dots}</div></div>`
+}
+function counterGoods(id,view){
+ const {group,rows,row}=view;
+ const slots=group===2?'<nav class="slotNav" aria-label="配件部位">'+rows.map(([name,ids])=>
+  `<button data-act="rack" data-v="${ids[0]}" aria-pressed="${row[1]===ids}">${goodsArt(ids[0])}${name}</button>`).join('')+'</nav>':'';
+ const ids=row[1].filter(i=>i!==localSku());
+ const content=group===1||group===2&&row===rows[0]?showcase(ids,id):
+   `<div class="stockGrid" style="--cols:${ids.length>6?4:3};--rows:${ids.length<=3?1:2}">${ids.map(i=>counterStock(i,id)).join('')}</div>`;
+ return slots+content
+}
+function marketView(id){
+ const shop=localShop(),view=counterSelection(id);
+ const pack=`<button class="shopPack" data-act="inspect" data-v="${localSku()}" aria-label="本店独售，${shop.special.name}，${shop.special.price} 币" aria-pressed="${id===localSku()}" ${view.group?'hidden':''}>${packIcon(shop)}<span>独售</span></button>`;
+ return '<div class="counterHead">'+shopSign(shop)+pack+'</div>'+rackNav(view)+
+  '<div class="market">'+counterGoods(id,view)+'</div><div class="trade" aria-live="polite">'+marketTrade(shop,id)+'</div>'
 }

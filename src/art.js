@@ -17,7 +17,7 @@ let c,deck,deckKey='';
 function poly(fill,...p){c.fillStyle=fill;c.beginPath();c.moveTo(p[0],p[1]);for(let j=2;j<p.length;j+=2)c.lineTo(p[j],p[j+1]);c.closePath();c.fill()}
 function line(col,w,...p){c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(p[0],p[1]);for(let j=2;j<p.length;j+=2)c.lineTo(p[j],p[j+1]);c.stroke()}
 function oval(x,y,a,b,col,edge,width=1,r=0){c.beginPath();c.ellipse(x,y,a,b,r,0,TAU);if(col){c.fillStyle=col;c.fill()}if(edge){c.lineWidth=width;c.strokeStyle=edge;c.stroke()}}
-// 船头和系在右舷的围网共用 390 宽的局部坐标，水面仍透过网眼。
+// 船头和系在右舷的鱼护共用 390 宽的局部坐标，水面仍透过网眼。
 function bow(){
  // 船身在水中的投影和亮水线。
  poly('#041f2d59',21,6,78,-48,132,-77,173,-86,218,-74,270,-46,323,6);
@@ -52,98 +52,91 @@ function bow(){
   oval(120,5-j*2,25,10,null,'#ebcd90',1)
  }
 }
-const pen={x:398,y:-74,rx:126,ry:54};
-function enclosure(){
+const pen={x:337,y:-90,rx:78,ry:36};
+// 网筒、网口和系绳随船头一起缓存。网眼越深越暗，远端隐入水色。
+function keepnet(){
  const {x,y,rx,ry}=pen;
- const arc=(dx,dy,tint,thick)=>{
-  c.beginPath();c.ellipse(x+dx,y+dy,rx,ry,0,Math.PI*.5,Math.PI*1.5);
-  c.strokeStyle=tint;c.lineWidth=thick;c.stroke()
+ c.save();c.translate(x,y);c.lineCap='round';c.lineJoin='round';
+ const pt=(a,h)=>[(rx-h*.135)*Math.cos(a)+h*.04,(ry-h*.05)*Math.sin(a)+h];
+ const hoop=(h,col,w)=>{
+  c.beginPath();c.ellipse(h*.04,h,rx-h*.135,ry-.05*h,0,0,Math.PI);
+  c.strokeStyle=col;c.lineWidth=w;c.stroke()
  };
- // 网衣贴着水面垂下。两组斜线随弧长和远近收紧。
- const pt=(i,j)=>{
-  const a=Math.PI*(.5+i/30),d=j/5;
-  return [x+(rx-9*d)*Math.cos(a),y+(ry-4*d)*Math.sin(a)+j*7]
- };
- c.save();c.lineJoin='round';c.lineCap='round';
- for(const start of [15,0]){
-  for(let j=0;j<5;j++){
-   c.save();c.globalAlpha=(1-j*.18)*(start?.64:1);
-   for(let i=start;i<start+15;i++){
-    const a=pt(i,j),b=pt(i+1,j),e=pt(i+1,j+1),d=pt(i,j+1);
-    poly('#061f304f',...a,...b,...e,...d);
-    line('#051f2b',1.65,...a,...e);
-    line('#051f2b',1.65,...b,...d);
-    line('#7fc4ba',.75,a[0],a[1]-.6,e[0],e[1]-.6);
-    line('#7fc4ba',.75,b[0],b[1]-.6,d[0],d[1]-.6)
+ c.beginPath();c.ellipse(0,0,rx,ry,0,0,Math.PI,true);
+ c.lineTo(-58,112);c.lineTo(67,112);c.fillStyle='#03212b89';c.fill();
+ c.save();
+ c.beginPath();c.moveTo(-rx,0);c.lineTo(-60,110);c.lineTo(68,110);c.lineTo(rx,0);c.clip();
+ for(let j=0;j<10;j++){
+  c.globalAlpha=.62-j*.056;
+  for(let i=0;i<26;i++){
+   const k=Math.PI/26,a=i*k,h=j*11;
+   for(const dir of [-1,1]){
+    const u=pt(a+(dir<0?k:0),h),v=pt(a+(dir>0?k:0),h+11);
+    line('#021e26',1.8,...u,...v);
+    line('#589387',.78,u[0],u[1]-.5,v[0],v[1]-.5)
    }
-   c.restore()
   }
  }
- arc(0,4,'#001e2877',6);
- arc(-.6,0,'#062632',6);
- arc(0,-.6,'#629585',3.7);
- arc(0,-1.85,'#dde1bb',1);
- c.setLineDash([1.5,4]);arc(0,-.5,'#143d43',3);c.setLineDash([]);
- // 珊瑚红和米白的浮子，暗面略浸入水，网口在屏幕右边继续延伸。
- for(let j=0;j<7;j++){
-  const a=Math.PI*(.54+j*.153),px=x+rx*Math.cos(a),py=y+ry*Math.sin(a);
-  const sun=j%2===0,near=1+Math.sin(a)*.14;
-  oval(px,py+4,12*near,3,'#07283d82');
-  c.save();c.translate(px,py-1.8);c.rotate(Math.atan2(-ry*Math.cos(a),rx*Math.sin(a)));c.scale(near,near);
-  poly('#122e37',-12,-2,-7,-6,7,-6,12,-2,12,3,7,6,-7,6,-12,3);
-  poly(sun?'#ac3d29':'#829389',-11,-2,-7,-5,7,-5,11,-2,11,2,7,5,-7,5,-11,2);
-  poly(sun?'#ff7232':'#fff1c6',-10,-2,-7,-5,7,-5,10,-2,7,2,-7,2);
-  line(sun?'#ffd294':'#fffef0',1.7,-6,-3.7,5,-3.7);
-  for(const s of [-1,1])line('#213f40',1.35,s*8,-3,s*9,2);
+ c.restore();
+ for(const h of [29,59,88]){
+  c.globalAlpha=.59-h*.005;
+  hoop(h,'#001b25',4.5);hoop(h-1,'#629180',2);hoop(h-1.9,'#a6a678',.75)
+ }
+ c.globalAlpha=1;
+ // 水面开口有一层映光，内侧过渡到近乎黑色。
+ c.save();c.scale(1,ry/rx);
+ const g=c.createRadialGradient(7,15,4,0,0,rx);
+ g.addColorStop(0,'#021b25');g.addColorStop(.72,'#05343cec');g.addColorStop(1,'#176064dc');
+ oval(0,0,rx,rx,g);c.restore();
+ oval(0,3,rx-3,ry-1,null,'#05202dc9',5);
+ oval(0,0,rx,ry,null,'#041c26',7.5);
+ oval(0,0,rx,ry,null,'#836341',5.8);
+ oval(0,-1,rx,ry,null,'#efc379',4.5);
+ oval(0,-.35,rx,ry,null,'#20444a',3.8);
+ oval(0,-1.1,rx,ry,null,'#56837a',1.7);
+ c.beginPath();c.ellipse(0,-2,rx,ry,0,2.4,4.85);c.strokeStyle='#ffe3a1';c.lineWidth=1.3;c.stroke();
+ // 局部绳结与单个朱红木浮子。
+ for(const a of [-2.63,-1.77,-.98,.99,1.78,2.66,Math.PI]){
+  const [u,v]=pt(a,0);
+  c.save();c.translate(u,v-.7);c.rotate(Math.atan2(ry*Math.cos(a),-rx*Math.sin(a)));
+  for(let i=-3;i<=3;i+=3){
+   line('#433c2a',3.8,i-1,-4,i+1,4);
+   line('#c49252',2.7,i-1,-4,i+1,4);
+   line('#ffe3a4',1.25,i-1,-3.5,i,1.6)
+  }
   c.restore()
  }
+ c.translate(14,35);c.rotate(-.11);
+ poly('#492b24',-13,-3,-10,-6,9,-6,13,-3,13,3,10,6,-10,6,-13,3);
+ poly('#ad4126',-12,-3,-9,-5,9,-5,12,-2,12,3,9,5,-10,5,-12,2);
+ poly('#ec6937',-11,-3,-9,-5,9,-5,11,-2,9,1,-10,1);
+ line('#ffb663',1.7,-8,-3,6,-3);
  c.restore()
 }
 function tether(){
  c.save();c.lineCap='round';
- for(const [paint,dy,width] of [['#132f33',2,5],['#c19257',0,3.6],['#ffe4a3',-1,1.2]]){
-  c.beginPath();c.moveTo(240,-49+dy);c.quadraticCurveTo(264,-40+dy,283,-52+dy);c.strokeStyle=paint;c.lineWidth=width;c.stroke()
+ const x=pen.x-pen.rx*Math.cos(.48),y=pen.y+pen.ry*Math.sin(.48);
+ for(const [paint,dy,width] of [['#12242d',1,5.8],['#b27a43',0,4.5],['#f5ce89',-1,2]]){
+  c.beginPath();c.moveTo(230,-55+dy);c.quadraticCurveTo(249,-50+dy,x,y+dy);
+  c.strokeStyle=paint;c.lineWidth=width;c.stroke()
  }
- oval(240,-49,8,4,'#36525d','#eef7e3',1);
- oval(240,-51,4,3,'#b6c8bc','#29434b',1);
- line('#ffdf9a',2,238,-51,242,-47,246,-49,246,-52);
- c.restore()
-}
-let lastCatch=null,arrival=0;
-function heldFish(t,n){
- const stock=State.P.basket,count=stock.length;
- if(stock[0]!==lastCatch){lastCatch=stock[0];arrival=t}
- if(!count)return;
- const {x,y,rx,ry}=pen;
- c.save();c.beginPath();c.ellipse(x,y,rx-3,ry-3,0,0,TAU);c.clip();
- // 只画游近船舷的鱼。每轮从右边入画，向下转身，再回到网的深处。
- const time=Math.max(0,t-arrival)+1.65;
- const interval=count===1?10.8:8.6,pass=Math.floor(time/interval);
- // 偶尔有第二条跟在后面；鱼多时也保留水面平静的间隔。
- const pair=count>2&&pass%3===1;
- for(let lane=Number(pair);lane>=0;lane--){
-  const j=pass+lane,age=time-pass*interval-lane*1.55,duration=6.1+.75*Math.sin(j*3.76);
-  if(age<0||age>=duration)continue;
-  const f=stock[(pass+lane*2)%count],p=age/duration,near=Math.sin(p*Math.PI);
-  const size=bodyLoad(f),len=43+size*53;
-  const turn=Math.tanh((p-.5)*17),toward=1-Math.abs(turn);
-  const px=x+len*.55+5-(85+len*.36+9*Math.cos(j*4.2))*near;
-  const path=pair?(lane?-17:15)+(p-.5)*12:(-20+40*p)*(j%2?-1:1);
-  const py=y+path+3*Math.sin(t*2+j)+3*Math.cos(j*7);
-  if(px-len*.55>390)continue;
-  c.save();c.translate(px,py);c.rotate(.085*Math.sin(t*2.1+j)+toward*(j%2?-.3:.3));
-  c.scale(.23+.77*Math.abs(turn),.75-.12*toward);
-  c.globalAlpha=(.27+.56*near)*(1-.48*n)*(1-.5*toward)*(lane?.66:1);
-  drawFish(c,f.id,0,0,len,t*1.18+j,p<.5,false,bodyShape(f));c.restore()
+ for(let i=1;i<9;i++){
+  const f=i/9,u=230+38*f+(x-268)*f*f,v=-55+10*f+(y+45)*f*f;
+  line('#714d3599',1,u-1.6,v-1,u+1.5,v+1)
  }
- c.fillStyle='#167a881e';c.fillRect(x-rx,y-ry,rx,ry*2);
+ oval(230,-54,10,4,'#415a61','#ffefd1',1);
+ poly('#152934',224,-54,224,-62,236,-62,236,-54);
+ line('#90a3a1',2,226,-55,226,-61);
+ oval(230,-62,7.8,3.7,'#203b43','#b0c8bc',1.6);
+ line('#ebb773',2.5,223,-57,231,-55,238,-58);
+ oval(x,y,4,3,'#b78444','#f2d599',1);
  c.restore()
 }
 function heave(t){
  const w=State.E?.wind||0;
  return 1.18*Math.sin(t*1.72)+w*(3.5*Math.sin(t*2.45)+1.4*Math.sin(t*4.9+.4))
 }
-function foredeck(w,h,ratio,n,t){
+function foredeck(w,h,ratio,n,t,s){
  const sx=w/390,sy=Math.min(sx,h/760),night=Math.round(n*8)/8;
  const key=[w,h,ratio,night].join('-');
  c.save();c.translate(0,h);c.scale(sx,sy);
@@ -155,29 +148,16 @@ function foredeck(w,h,ratio,n,t){
   cv.addEventListener('contextlost',()=>{if(deck===cv)reset()});
   const prev=c,ctx=cv.getContext('2d');c=night?nightCtx(ctx,night):ctx;
   c.scale(cv.width/390,cv.height/144);c.translate(0,138);
-  enclosure();bow();tether();c=prev
- }
- oval(pen.x,pen.y,pen.rx,pen.ry,'#052c3940');
- // 几道短水光跨过鱼背。只缓存不随时间变化的船体和网衣。
- for(let i=0;i<7;i++){
-  const px=301+(i*47)%92+4*Math.sin(t+i),py=-95+((i*19)%48)+1.8*Math.sin(t*1.5+i);
-  line('#b4f2e74a',.85,px,py,px+6+i,py-.2)
+  keepnet();bow();tether();c=prev
  }
  c.drawImage(deck,0,-138,390,144);
+ NetSwim.draw(c,pen,State.P.basket,t,n,!page&&(s.phase==='ready'||s.phase==='waiting'));
  if(State.E?.rain&&!State.E.snow){
   for(let j=0;j<13;j++){
    const f=(t*1.42+j*.61)%1;
    c.save();c.globalAlpha=State.E.rain*(1-f)*.7;
    oval(120+j*11,-29-(j*17)%23,1+5*f,.75,'#e0f9ff');c.restore()
   }
- }
- // 鱼获画在网衣之上：从网口能看到游动的鱼身，而不是被网衣压在下面。
- heldFish(t,n);
- for(let i=0;i<3;i++){
-  const a=t*.38+i*.34,k=a%1;
-  c.save();c.globalAlpha=.35*Math.sin(k*Math.PI)*(1-.6*n);
-  oval([272,336,325][i],[-70,-25,-118][i],9+15*k,1.6+3.1*k,null,'#dbf8ea',1);
-  c.restore()
  }
  c.restore()
 }
@@ -718,6 +698,40 @@ function miniature(canvas,key,shop,vertical){
   airRig(r,p,gear)
  }finally{c=prev}
 }
+// 用实际竿身、导环和基础渔轮绘制横向展品，不放大背包小图。
+function displayRod(canvas,key){
+ const prev=c,gear={...handGear({}),key,line:models.line[0],reel:models.reel[0]};
+ try{
+  c=canvas.getContext('2d');c.save();
+  c.scale(3,3);c.translate(92,83);c.rotate(-.305);c.transform(0,-1,-1,0,0,0);
+  drawPole(0,0,.86,0,-224,0,0,{bx:0,by:0,cx:0,cy:-112,end:93},{},0,gear);
+  c.scale(.86,.86);
+  const cap=key==='reed'?11.6:key==='abyss'?14.6:13.3;
+  band(87,cap,5,copper);oval(0,92,cap,3.5,ink,'#daa65c',1.2);
+  oval(0,92,cap*.75,2,'#614636')
+ }finally{c.restore();c=prev}
+}
+// 陈列时沿用游戏中的轮座、摇臂、线杯和金属件。颜色和尺寸按轮型变化。
+function displayReel(canvas,index){
+ const prev=c,reel=models.reel[index],color=reel.color;
+ const gear={...handGear({}),reel,line:models.line[0]};
+ const frame=reelFrame(gear,.6);
+ try{
+  c=canvas.getContext('2d');c.save();c.scale(3,3);
+  c.translate(67,10);c.rotate(-.18);c.transform(0,-1,-1,0,0,0);
+  poly(ink,4,-21,4,41,0,45,-5,40,-4,12,-19,26,-22,17,-5,0,-5,-17);
+  poly(color,2,-19,2,40,-2,40,-2,-15);
+  line('#ffedc3',1.4,2,-13,2,32);
+  c.save();c.translate(frame.off,12);c.scale(frame.size,frame.size);
+  oval(-5,22,19,21,'#12212a',color,1.7);
+  for(let k=0;k<7;k++){
+   const a=k*.56+.4;
+   oval(-5+15*Math.cos(a),22+17*Math.sin(a),1.6,1.5,color)
+  }
+  c.restore();
+  spinner(gear,frame,.6,{seat:[ink,'#344653',color,'#ffeeb9',color,'#1b3441']})
+ }finally{c.restore();c=prev}
+}
 function storedRod(canvas,key,vertical){
  canvas.width=vertical?150:450;canvas.height=vertical?450:150;
  miniature(canvas,key,false,vertical)
@@ -1004,7 +1018,7 @@ function waterContact(h,s,t){
   s.phase==='approach'&&s.willBite&&!s.visit?.5*Math.abs(dip):0)+(splash?1.6*clamp(1-age/.53):0);
  return {x,y,power,dip,phase:t*10,depth:floatDepth(s)}
 }
-// 湖面涟漪与水花：在湖面层绘制（前景水草/小船/围网在它们之上），全部走同一套湖面透视——
+// 湖面涟漪与水花：在湖面层绘制（前景水草/小船/鱼护在它们之上），全部走同一套湖面透视——
 // depth 是浮漂的纵深缩放（hit.depth），半径、线宽、水花、竖向压扁都由它和湖面高度算出。
 // 鱼群动静放在浮漂之外的远岸，既不提示鱼种，也不冒充提竿水花。
 function shoalWater(w,h,t,env){
@@ -1186,9 +1200,9 @@ function paint(ctx,w,h,ratio,s,t,env){
  if(s.phase==='landed')Landing.paint(c,w,h,s,t);
  else rings(w*.5,h*.51,w,h,t,2)
  }else{
-  // 船头、围网和钓竿随昼夜变色。
+  // 船头、鱼护和钓竿随昼夜变色。
   const n=DayNight.night(),shade=Math.min(1,n+(env.storm||0)*.24+(env.cloud||0)*.095);
-  foredeck(w,h,ratio,shade,t);
+  foredeck(w,h,ratio,shade,t,s);
   cradle(w,h,t,false);
   if(s.swept){
    const k=clamp(s.swept/.65)**2;
@@ -1201,5 +1215,5 @@ function paint(ctx,w,h,ratio,s,t,env){
 }
 // 切后台后重建船头和网衣。
 function reset(){deck=null;deckKey=''}
-return {paint,reset,storedRod,shopRod};
+return {paint,reset,storedRod,shopRod,displayRod,displayReel};
 })();

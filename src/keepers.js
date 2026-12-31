@@ -125,7 +125,7 @@ function keeperLine(shop,advance=false){
 function shopSign(shop){
  const site=Travel.airport(State.E.region).site;
  return `<button class="shopScene" data-act="talk" style="--room:${shop.portrait%4*100/3}% ${Math.floor(shop.portrait/4)*100/3}%" aria-label="和${shop.keeper}交谈">
-  ${shopPortrait(shop)}<span class="shopStory">
+  ${shopPortrait(shop)}<span class="oilLamp" aria-hidden="true"></span><span class="shopStory">
    <span class="storeSite">${icon('pin')}${site}</span>
    <strong class="shopName">${shop.name}</strong>
    <span class="merchantName">${shop.keeper}<svg viewBox="0 0 24 20" aria-hidden="true"><path fill="currentColor" d="M2 1h20v14H9l-5 4v-4H2Z"/><path stroke="#14323d" stroke-width="2.5" d="M6 8h2m3 0h2m3 0h2"/></svg></span>

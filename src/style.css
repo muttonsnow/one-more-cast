@@ -44,8 +44,8 @@ button:active{transform:scale(.965);filter:brightness(.91)}button:disabled{opaci
 #top .topTools{display:flex;align-items:center;justify-self:end;white-space:nowrap;gap:2px}
 #top .topTools button{flex-shrink:0;min-width:44px}
 /* 热区跟随船边半露的网口，左上角留给点水抛竿。 */
-#basketBtn{position:absolute;bottom:0;right:0;width:32%;height:min(35cqw,18cqh);clip-path:ellipse(106% 54% at 103% 51%)}
-#basketBtn:active{background:radial-gradient(ellipse at 94% 49%,#fff9bb48,transparent 72%)}
+#basketBtn{position:absolute;bottom:0;right:0;width:35%;height:min(34cqw,17.45cqh);clip-path:polygon(19% 7%,48% 0,100% 0,100% 100%,33% 100%,12% 73%,0 35%,4% 18%)}
+#basketBtn:active{background:radial-gradient(ellipse 64% 31% at 61% 32%,#fff9bb48,transparent)}
 /* 底部正中常驻的摩擦片图标：圆形深底＋当前摩擦片，下面的小圆点是它在自己档位里的位置。 */
 #deck #hudDrag{position:absolute;left:5%;bottom:calc(100% - 12px);width:clamp(40px,11.2cqw,48px);height:clamp(40px,11.2cqw,48px);border-radius:50%;justify-content:center;background:radial-gradient(circle at 50% 36%,#0e2c36,#04161ee0 78%);border:1px solid rgba(216,184,120,.42);box-shadow:0 2px 8px #021921b3;color:#d8b878;z-index:2}
 #deck #hudDrag svg{width:60%;height:60%;display:block;transform:translateY(-9%);transition:transform .18s}

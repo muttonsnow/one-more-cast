@@ -1333,8 +1333,9 @@ function shops() {
     State.P.coins = special.price - 1;
     if (region === -1) openPage('book', 3);
     openPage('shop');
+    const initial=chosen();query('.shopPack').click();
     const visit = {
-      region, name, keeper, portrait, special,
+      region, name, keeper, portrait, special, initial,
       label: query('.shopName').textContent.trim(),
       merchant: query('.merchantName').textContent.trim(),
       picture: query('.keeperPic[data-portrait]').dataset.portrait,
@@ -1365,14 +1366,20 @@ function shops() {
   openPage('bait'); openPage('shop');
   const bait = chosen();
   buy().click();
-  State.P.bag['麦粉'] = 0;
-  openPage('craft'); openPage('shop');
-  const flour = chosen();
+  query('.rackNav button:nth-child(2)').click();
+  const first = chosen();
+  query('.showArrow[data-v="-1"]').click();
+  const last = chosen();
+  query('.showArrow[data-v="1"]').click();
+  const wrapped = chosen();
+  query('.rackNav button:nth-child(3)').click();
+  const slots = Array.from(panel.querySelectorAll('.slotNav button'),b=>b.textContent);
+  query('.slotNav button:nth-child(5)').click();
+  query('[data-act="inspect"][data-v="7"]').click();
   buy().click();
-  act('inspect', 7); buy().click();
   const disabled = buy().disabled;
   act('buy', 7);
-  return {visits, bait, flour, disabled, basics: pack(State.P)};
+  return {visits, bait, first, last, wrapped, slots, disabled, basics: pack(State.P)};
 }
 
 // 随机脱手：千分之一的鱼落到手里后仍有 4 秒反应窗口（显示完整渔获与放生/入网按钮），

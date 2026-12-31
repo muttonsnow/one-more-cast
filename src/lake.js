@@ -583,7 +583,7 @@ function makeScene(H,pixel,env,token,N,card){
   if(artMode)for(let i=0;i<44;i++)stars.push([range(4,W-4),range(4,Z*.8),range(.45,1.25),rand()])
   const skyFX=SkyPaint.prepare(W,H,Z,rand)
   const tint=m.createLinearGradient(0,0,0,H)
-  tint.addColorStop(0,'#4a627dda');tint.addColorStop(.31,'#adc2cf63');tint.addColorStop(.63,'#1933525e')
+  tint.addColorStop(0,'#324b6885');tint.addColorStop(.31,'#64809785');tint.addColorStop(.63,'#1933525e')
   return {img,base,pond,H,W,tint,spark,waves,flip,Z,sunX,sunY,sunR:artMode?meta.sun[2]*artK:0,token,skyFX,crowns,winter,spanL,spanR,night:N,art:artMode,meta:artMode?meta:null,cutH,stars,lights:artMode?meta.lights:[]}
 }
 // 只给日轮的亮部加月色，保留遮在前面的树冠、云带和山脊。
@@ -713,7 +713,7 @@ window.drawLake=function(c,w,h,t,e,hit,mid){
   const token=[w,h,pixel,e.seed,e.season,e.kind,e.region,nb].join('/')
   if(!cached||cached.token!==token)cached=makeScene(H,pixel,e,token,nb)
   const {flip,spark,waves,Z,night}=cached
-  const sky=e.cloud||0
+  const sky=clamp((e.cloud||0)*1.28)
   c.save()
   c.scale(scale,scale)
   if(flip){c.translate(W,0);c.scale(-1,1)}
@@ -748,6 +748,7 @@ window.drawLake=function(c,w,h,t,e,hit,mid){
   if(cached.art)overlayArt(c,cached,t,e);else WaterSurface.overlay(c,cached)
   SkyPaint.trees(c,cached,e,t)
   if(cached.art)drawLights(c,cached,t,e)
+  SkyPaint.clouds(c,cached,e,t)
   flight(c,cached,t,e,N)
   c.restore()
   c.save();c.scale(scale,scale)

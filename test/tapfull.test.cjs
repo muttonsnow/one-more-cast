@@ -15,7 +15,7 @@ assert.equal(r.normal.page, '', 'normal lake tap should not open a page');
 assert.equal(r.opened.page, 'basket', 'full basket tap should open the basket page');
 assert.equal(r.opened.phase, 'ready', 'full basket tap should not cast');
 assert.equal(r.opened.overlayHidden, false, 'basket page should be visible');
-assert.ok(r.opened.toast.includes('32 / 32'), 'full basket toast should show 32 / 32: ' + r.opened.toast);
+assert.ok(r.opened.toast.includes('96 / 96'), 'full basket toast should show 96 / 96: ' + r.opened.toast);
 assert.equal(r.afterGhost.popVisible, false, 'trailing click from the same tap must not open the fish popover');
 assert.equal(r.afterGhost.selected, 0, 'trailing click from the same tap must not select a fish');
 assert.equal(r.afterGhost.page, 'basket', 'basket page stays open');
