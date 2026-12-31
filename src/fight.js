@@ -137,11 +137,26 @@ function finishLift(){
 }
 
 // Quick fish change direction frequently. Heavy fish pull for longer.
-// [time between runs, run strength, lateral speed, likelihood of a feint]
+// [time between runs, run strength, lateral speed, likelihood of a feint,
+//  leap chance(洗鳃), dig chance(打桩), run stretch(暴冲时长倍率), endurance multiplier(耐力倍率)]
 const behavior=[
  [3.3,.86,1.10,.08],[3.75,1.07,.89,.19],[3.95,1.16,.87,.12],[3.1,1.04,1.24,.42],
- [3.15,1.12,1.13,.39],[2.9,1.02,1.28,.33],[3.5,1.18,1.04,.33],[3.2,1.19,1.17,.38]
+ [3.15,1.12,1.13,.39],[2.9,1.02,1.28,.33],[3.5,1.18,1.04,.33],[3.2,1.19,1.17,.38],
+ // 8 跃水洗鳃型（鲈、鳟、鲑、鲟、狗鱼、龙鱼、大海鲢等）：性急、变向快，冲刺中跃水甩头；压住竿尖方向带就化解，没压住会被甩松线。耐力一般。
+ [2.55,1.06,1.30,.36,.58,0,.92,.92],
+ // 9 打桩钻底型（鲤、青鱼、鲶、石斑、鲷、鳜等）：冲刺间隔长，首次冲刺后常贴底打桩；撑住竿尖在甜区慢慢磨。耐力好。
+ [4.15,1.12,.88,.10,0,.50,1.05,1.07],
+ // 10 直线暴冲型（草鱼、鲢鳙、翘嘴、金枪、旗鱼、鲭鲹、鲨等）：冲刺又长又猛，但耐力有限，头几波顶住就好办。
+ [3.45,1.24,.82,.06,0,0,1.45,.78],
+ // 11 横走吸附型（鳐魟、蟹虾、章鱼鱿鱼、鲽、鲀等）：少冲刺，靠大幅横移和贴底死沉消耗人，像挂底一样。
+ [4.60,1.10,1.34,.04,0,.56,1.00,1.09]
 ];
+// 各性情的品种力量系数（与 behavior 下标一一对应）；0–7 为原有八类，8–11 为分化新增。
+const effortByStyle=[.89,1,1.05,.96,1.02,.95,1.09,1.12,1.03,1.04,1.08,1.02];
+// 会追咬活饵/拟饵的掠食性情（"大鱼追食"特性用）。
+const PREDATOR_STYLES=[3,4,5,6,8,10];
+// 洗鳃滞空时长、打桩基准时长（秒）。
+const LEAP_TIME=.5,DIG_TIME=1.1;
 // 鱼体负荷只由绝对体重决定，不分鱼种：同样重量的鱼基础力量相同（鱼种性情仍由 S.effort 的品种系数体现）。
 // 浮漂和提竿时机只用 0–1 的负荷，遛鱼时额外计算 18–180 kg 的差异。
 function fishLoad(f){
@@ -149,15 +164,17 @@ function fishLoad(f){
 }
 function setFish(f,bonus=0){
  S.fish=f;S.untended=0;S.dragChecked=false;S.swept=0;
- const tier=bodyTier(f),style=species[f.id].style??f.id,profile=behavior[style],load=fishLoad(f);
+ const tier=bodyTier(f),style=species[f.id].style??f.id,profile=behavior[style]??behavior[0],load=fishLoad(f);
  const gear=gearNow();
  S.pole=poleResponse(gear.rod||rodModels.rod,f.kg,profile[2]);
  S.giant=clamp(Math.log10(Math.max(1,f.kg/18)));
  // 小鱼沿用原有节奏。4～18 kg 逐步加力，巨物继续按对数增长。
  S.runDrive=clamp((f.kg-4)/14)+2.25*S.giant;
  S.tier=tier;S.profile=profile;S.load=load;S.heavy=clamp((load-.30)/.57);
- S.effort=(.34+1.88*load)*[.89,1,1.05,.96,1.02,.95,1.09,1.12][style];
+ S.effort=(.34+1.88*load)*(effortByStyle[style]??1);
  S.endurance=1+.16*clamp((f.kg-.65)/1.6)+.42*clamp((f.kg-2)/4)+.12*clamp((f.kg-6)/12)+.65*S.giant;
+ S.endurance*=profile[7]||1;
+ S.runStretch=profile[6]||1;
  S.tempo=profile[2]*(.79+.50*load);
  S.runGap=profile[0]*(1.4-.62*load);
  S.requiredRuns=f.kg<1.5?0:f.kg<7?1:f.kg<50?2:3;
@@ -180,6 +197,7 @@ function setFish(f,bonus=0){
  S.noticeUntil=S.age+.65;
  S.padHeat=0;S.bend=0;
  S.coast=0;S.gasp=0;S.gaspAt=0;S.wearyNote=false;
+ S.leap=0;S.leapAt=Infinity;S.leapDone=true;S.dig=0;
  // 总长只取决于装备，水中的线已经算在 distance 里。
  S.maxDistance=gear.spool.capacity
 }
@@ -235,16 +253,22 @@ function stage(mode){
   fx.audio('bite');fx.buzz([20,35,16])
  }else if(mode==='rush'){
   S.runs++;S.given=0;S.braceTime=0;S.dashSolved=false;
-  S.runLength=.72+.74*S.load+.19*Math.random()+.24*S.giant+.055*S.runDrive;
+  S.runLength=(.72+.74*S.load+.19*Math.random()+.24*S.giant+.055*S.runDrive)*S.runStretch;
   S.runForce=S.profile[1]*(.70+.51*S.load+.14*S.giant+.045*S.runDrive)*(.96+.08*Math.random());
   if(S.fx>.72&&S.dir>0||S.fx<.28&&S.dir<0)chooseSide();
+  // 洗鳃：只有 8 类鱼会在冲刺中段跃水甩头一次（不占用旧 8 类鱼的随机序列）。
+  S.leapDone=true;
+  if(S.profile[4]){S.leapDone=false;S.leapAt=S.age+S.runLength*(.24+.34*Math.random())}
   fx.audio('splash');fx.buzz(30)
  }else if(mode==='return'){
   S.turnWork=0;S.countered=false;
   chooseSide();fx.audio('eddy');S.restTime=1.24-.50*S.load+Math.random()*.38;S.pulse=.95;
   S.nextRun=S.age+S.runGap*(.94+.22*Math.random());
  }else if(mode==='pull'){
-  S.turnAt=S.age+(.76+Math.random()*.84)/S.tempo
+  S.turnAt=S.age+(.76+Math.random()*.84)/S.tempo;
+  // 打桩：9/11 类鱼在首次冲刺后常贴底不动（随机耗尽）；期间鱼不游走也不被收近，撑住竿尖在甜区慢慢磨它起来。
+  S.dig=S.profile[5]&&S.runs>0&&Math.random()<S.profile[5]*(.32+.55*S.load)?DIG_TIME*(.8+.5*Math.random()):0;
+  if(S.dig){S.notice='打桩！稳住竿尖';S.noticeUntil=S.age+1.05;fx.audio('strain');S.pulse=.75}
  }
 }
 function advanceFish(dt){
@@ -252,22 +276,38 @@ function advanceFish(dt){
  // D 大鱼回游：体力低于 20% 后除了原有的猛冲/回游循环，还会持续主动往岸边游（见 pullFish），
  // 并隔一会儿“最后挣扎”一下（短暂拉高张力并往外顶一点）。
  const weary=S.stamina>0&&S.stamina<WEARY;
+ // 洗鳃（8 类）：跃水时机体顶高张力（见 pullFish）；落水时竿尖在方向带内就稳住，否则被甩松线并多带走一截。
+ if(S.leap>0){
+  S.leap=Math.max(0,S.leap-dt);
+  if(S.leap===0){
+   if(braced()){S.spark=.8;S.pulse=Math.max(S.pulse,.6)}
+   else{S.slack=Math.min(1.5,(S.slack||0)+.5);S.distance+=.3+.45*S.load;S.notice='洗鳃甩头！没压住竿尖';S.noticeUntil=S.age+.95;fx.audio('eddy')}
+  }
+ }
  if(S.swim==='pull'){
+  if(S.dig>0){S.dig=Math.max(0,S.dig-dt);S.turnAt+=dt;S.nextRun+=dt}
   if(S.age>=S.nextRun)stage('warn');
   else if(S.age>=S.turnAt)chooseSide();
  }else if(S.swim==='warn'&&S.paceAge>=S.runWarning){
   if(S.fake){stage('return');S.nextRun=S.age+1.82;S.notice='假动作！收线';S.noticeUntil=S.age+.7}
   else stage('rush')
- }else if(S.swim==='rush'&&S.paceAge>=S.runLength){
-  if(!S.dashSolved&&S.requiredRuns){
-   // 没挡住猛冲只把鱼拉远并提示，不再回复体力：体力只减不增，失误不会倒退力竭进度。
-   S.distance+=.25+.7*S.load;
-   S.notice=S.given>S.runFeed?'猛冲时顺箭头稳住竿尖':'猛冲时逆时针放线';S.noticeUntil=S.age+1.05
-  }else if(S.dashSolved){
-   S.heldRuns++;
-   S.stamina=Math.max(1,8*(S.requiredRuns-S.heldRuns),S.stamina-(6-4*S.heavy)*.6);
+ }else if(S.swim==='rush'){
+  if(!S.leapDone&&S.age>=S.leapAt){
+   S.leapDone=true;S.leap=Math.min(LEAP_TIME,Math.max(.2,S.runLength-S.paceAge));
+   S.pulse=1;S.spark=.7;fx.audio('splash');fx.buzz([18,30,16]);
+   S.notice='洗鳃！稳住竿尖';S.noticeUntil=S.age+.85
   }
-  stage('return')
+  if(S.paceAge>=S.runLength){
+   if(!S.dashSolved&&S.requiredRuns){
+    // 没挡住猛冲只把鱼拉远并提示，不再回复体力：体力只减不增，失误不会倒退力竭进度。
+    S.distance+=.25+.7*S.load;
+    S.notice=S.given>S.runFeed?'猛冲时顺箭头稳住竿尖':'猛冲时逆时针放线';S.noticeUntil=S.age+1.05
+   }else if(S.dashSolved){
+    S.heldRuns++;
+    S.stamina=Math.max(1,8*(S.requiredRuns-S.heldRuns),S.stamina-(6-4*S.heavy)*.6);
+   }
+   stage('return')
+  }
  }else if(S.swim==='return'&&S.paceAge>=S.restTime)stage('pull');
  if(weary){
   if(!S.wearyNote){S.wearyNote=true;S.gaspAt=S.age+1.15;S.notice='鱼没力气了，开始往回游';S.noticeUntil=S.age+1.15}
@@ -294,7 +334,7 @@ function followFish(dt){
  S.rested=fx.handsOff()&&Math.abs(S.command)<.1?S.rested+dt:0;
  S.tension=lerp(S.tension,44,dt*3);S.turnAt+=dt;S.nextRun+=dt;
  if(S.rested>=.95){
-  let options=fx.fishPool().filter(i=>[3,4,5,6].includes(species[i].style??i)&&species[i].max>S.fish.kg+1.2);
+  let options=fx.fishPool().filter(i=>PREDATOR_STYLES.includes(species[i].style??i)&&species[i].max>S.fish.kg+1.2);
   if(options.length){
    let prize=fx.makeFish(options[Math.floor(Math.random()*options.length)],S.fish.kg+1.2);
    fx.clearControls();setFish(prize);fx.audio('strike');
@@ -357,6 +397,11 @@ function pullFish(dt){
  }else slope+=held?-6-3*S.heavy:8*S.heavy;
  if(slope>0&&S.tension<75)slope+=3*(State.E?.gust||0)*(S.sail||1)*clamp((75-S.tension)/15);
  if(gasp)slope+=34*gasp; // 最后挣扎：短暂把张力顶高一下
+ // 洗鳃（8 类）：跃水甩头时短暂顶高张力，顺着卸力放线/松手即可，硬收容易断。
+ const leap=S.leap>0?S.leap/LEAP_TIME:0,digging=S.dig>0;
+ if(leap)slope+=30*leap;
+ // 打桩（9/11 类）：贴底不动的持续拉力，硬顶很快会顶到卸力上限，得稳住竿尖慢慢磨。
+ if(digging)slope+=11+7*S.load;
  // Soften only rising peak loads, leaving ordinary reeling and release unchanged.
  if(slope>0)slope*=1-.30*clamp((S.tension-70)/15);
  // 不主动放线时限制张力自然回落速度：回游、松手时张力平稳下滑，而不是一下掉一大截。
@@ -389,6 +434,8 @@ function pullFish(dt){
  if(relief&&S.dashSolved)gained+=pull*S.load*(held?3.2+1.8*S.heavy:1.6-S.heavy);
  // D 大鱼回游：体力低于 20% 后主动向玩家方向游（越没力气游得越快），最后挣扎时短暂往外顶一下。
  if(weary)drift+=-weary*(.7+.45*S.load)+gasp*(1.1+.5*S.load);
+ // 打桩：鱼既不被收近也不主动游走，只在绷紧时慢慢消耗体力；撑过打桩时段后恢复正常。
+ if(digging){drift=Math.max(drift,.07+.14*S.load);gained*=.12}
  S.distance+=dt*(drift+feed*(rush?1.15:1.85)-gained*S.pole.haul);
  if(!checkLine(dt))return;
  const sweet=S.tension>=23&&S.tension<=74;
@@ -430,7 +477,7 @@ function pullFish(dt){
   S.spark=.8
  }
  if(S.stamina<.01){
-  S.stamina=0;S.pulse=1;S.gasp=0;S.coast=0;
+  S.stamina=0;S.pulse=1;S.gasp=0;S.coast=0;S.leap=0;S.dig=0;
   // 力竭瞬间不改写张力：随后在 tickFight 里让张力平缓回落到安全区间，不再突然掉一大截。
   S.danger=0;S.slack=0;
   S.rushing=false;fx.audio('bite');fx.buzz([26,34,32]);

@@ -781,4 +781,168 @@ function startFight(engine, state, fish) {
   assert.ok(S.distance <= .6001, 'lift starts at the close-in distance: ' + S.distance);
 }
 
+// --- 13. 鱼种行为分化：style 8 跃水洗鳃 / 9 打桩钻底 / 10 直线暴冲 / 11 横走吸附 ---------
+{
+  const idOf = n => species.findIndex(s => s.name === n);
+  const bass = idOf('大口黑鲈'), carp = idOf('鲤鱼'), grass = idOf('草鱼'), crab = idOf('帝王蟹'), koi = idOf('金色鲤鱼'), crucian = idOf('鲫鱼');
+  assert.ok(bass >= 0 && carp >= 0 && grass >= 0 && crab >= 0 && koi >= 0 && crucian >= 0, 'anchor species exist');
+  assert.equal(species[bass].style, 8, '大口黑鲈 is a leaper');
+  assert.equal(species[carp].style, 9, '鲤鱼 is a digger');
+  assert.equal(species[grass].style, 10, '草鱼 is a sprinter');
+  assert.equal(species[crab].style, 11, '帝王蟹 is a sculler');
+  assert.equal(species[crucian].style, 0, '鲫鱼 keeps the old style');
+  const counts = [0, 0, 0, 0];
+  for (const sp of species) {
+    const st = sp.style ?? 0;
+    assert.ok(st >= 0 && st <= 11, sp.name + ' style in 0..11: ' + st);
+    if (st >= 8) counts[st - 8]++;
+  }
+  assert.ok(counts.every(c => c >= 30), 'every new style has a broad roster: ' + counts.join('/'));
+  // 13a 各性情的基础参数：耐力倍率、体型力量系数写进 S（同重量对比金色鲤鱼 style 7 的旧系数 1）。
+  const stat = (id, kg) => { const { engine, state } = setup(); startFight(engine, state, { id, kg }); return state.S; };
+  const sGrass = stat(grass, 6), sKoi = stat(koi, 6);
+  assert.ok(Math.abs(sGrass.endurance / sKoi.endurance - .78) < 1e-9, '草鱼 sprinter endurance x0.78: ' + (sGrass.endurance / sKoi.endurance).toFixed(3));
+  assert.ok(Math.abs(sGrass.effort / sKoi.effort - 1.08 / 1.12) < 1e-9, '草鱼 sprinter effort x1.08 (vs 金色鲤鱼 style 7 x1.12): ' + (sGrass.effort / sKoi.effort).toFixed(3));
+  const sCrab = stat(crab, 12), sKoi12 = stat(koi, 12);
+  assert.ok(Math.abs(sCrab.endurance / sKoi12.endurance - 1.09) < 1e-9, '帝王蟹 sculler endurance x1.09: ' + (sCrab.endurance / sKoi12.endurance).toFixed(3));
+  assert.ok(sCrab.profile[5] > .4 && sCrab.profile[4] === 0, 'sculler digs, never leaps');
+}
+{
+  // 13b 洗鳃：冲刺中段跃水一次，跃水瞬间顶高张力；落水时竿尖没压住方向带会被甩松线并带走一截。
+  const id = species.findIndex(s => s.name === '大口黑鲈');
+  const run = (brace) => {
+    const { engine, state } = setup();
+    // 固定随机序列：有/没压住竿尖两条时间线必须完全一致，才可只比较跃水惩罚。
+    sandbox.__rand = vm.runInContext('Math.random', sandbox);
+    vm.runInContext('Math.random=()=>0.5', sandbox);
+    try {
+      startFight(engine, state, { id, kg: 3 });
+      const S = state.S;
+      Object.assign(S, { swim: 'warn', paceAge: 9, runWarning: .5, fake: false, runs: 0, stamina: 60 });
+      engine.advanceFish(DT); // warn -> rush
+      assert.equal(S.swim, 'rush');
+      assert.equal(S.leapDone, false, 'every rush schedules one leap for a leaper');
+      let frames = 0;
+      while (S.leap <= 0 && frames++ < 200) { S.age += DT; engine.advanceFish(DT); }
+      assert.ok(S.leap > 0, 'leap triggers during the run');
+      assert.ok(S.notice.includes('洗鳃'), 'leap cues the player: ' + S.notice);
+      const d0 = S.distance, slack0 = S.slack;
+      for (let i = 0; i < 60 && S.leap > 0; i++) {
+        S.aim = brace ? S.aimCenter : S.aimCenter + (S.aimCenter <= 0 ? .9 : -.9);
+        S.age += DT; engine.advanceFish(DT);
+      }
+      return { dd: S.distance - d0, dslack: S.slack - slack0 };
+    } finally { vm.runInContext('Math.random=__rand', sandbox); }
+  };
+  const held = run(true), loose = run(false);
+  assert.ok(held.dslack <= 0, 'holding the rod on the band rides out the leap: ' + held.dslack.toFixed(2));
+  assert.ok(loose.dslack >= .45, 'an unbraced leap shakes the line loose: slack +' + loose.dslack.toFixed(2));
+  assert.ok(loose.dd - held.dd > .3, 'an unbraced leap lets the fish take extra line: +' + (loose.dd - held.dd).toFixed(2) + 'm');
+  // 跃水瞬间的张力顶升：同样条件下带 S.leap 的 pullFish 张力更高。
+  const tensionAfter = (leap) => {
+    const { engine, state } = setup();
+    startFight(engine, state, { id, kg: 3 });
+    const S = state.S;
+    Object.assign(S, { swim: 'rush', rushing: true, paceAge: .1, runLength: 4, runForce: 1, runFeed: .4, tension: 45, aim: 0, aimCenter: 0, command: 0, power: 0, stamina: 60, nextRun: 999, turnAt: 999, dashSolved: false, given: 0, braceTime: 0, leap, leapDone: true, drift: 0 });
+    for (let i = 0; i < 6; i++) { S.age += DT; engine.pullFish(DT); }
+    return S.tension;
+  };
+  const t0 = tensionAfter(0), t1 = tensionAfter(.5);
+  assert.ok(t1 > t0 + 2, 'leap pushes tension up for a moment: ' + t0.toFixed(1) + ' vs ' + t1.toFixed(1));
+  // 旧 8 类鱼不洗鳃：profile 第 5 列为 0。
+  const g = setup(); startFight(g.engine, g.state, { id: species.findIndex(s => s.name === '鲫鱼'), kg: .5 });
+  assert.equal(g.state.S.profile[4] || 0, 0, 'legacy fish never leap');
+}
+{
+  // 13c 打桩：9/11 类鱼首次冲刺后可能贴底不动——计时暂停、张力持续被顶高、收线几乎收不动。
+  const id = species.findIndex(s => s.name === '鲤鱼');
+  const { engine, state } = setup();
+  startFight(engine, state, { id, kg: 5 });
+  const S = state.S;
+  assert.ok(S.profile[5] >= .4, 'carp is a digger');
+  Object.assign(S, { swim: 'return', paceAge: 9, restTime: 0, runs: 1, dig: 0, nextRun: S.age + .2, turnAt: S.age + .2 });
+  sandbox.__rand = vm.runInContext('Math.random', sandbox);
+  vm.runInContext('Math.random=()=>0.01', sandbox);
+  S.age += DT; engine.advanceFish(DT); // return -> pull triggers dig
+  vm.runInContext('Math.random=__rand', sandbox);
+  assert.equal(S.swim, 'pull');
+  assert.ok(S.dig > .8, 'dig starts on the pull stage: ' + S.dig.toFixed(2));
+  assert.ok(S.notice.includes('打桩'), 'dig cues the player: ' + S.notice);
+  const nextRun0 = S.nextRun, turnAt0 = S.turnAt, dig0 = S.dig;
+  S.age += DT; engine.advanceFish(DT);
+  assert.ok(S.nextRun > nextRun0 && S.turnAt > turnAt0 && S.dig < dig0, 'dig pauses the run/turn clock and counts down');
+  // 打桩 vs 正常：同样不控竿 0.2 秒，打桩时张力更高。
+  const drift = (dig) => {
+    const o = setup(); startFight(o.engine, o.state, { id, kg: 5 });
+    const T = o.state.S;
+    Object.assign(T, { swim: 'pull', rushing: false, tension: 48, aim: 0, aimCenter: 0, command: 0, power: 0, stamina: 60, nextRun: 999, turnAt: 999, restTime: 9, dig, leap: 0, drift: 0 });
+    for (let i = 0; i < 12; i++) { T.age += DT; T.nextRun = 999; T.turnAt = 999; o.engine.pullFish(DT); }
+    return T.tension - 48;
+  };
+  const free = drift(0), dug = drift(.8);
+  assert.ok(dug > free + 1.5, 'digging adds steady tension: ' + free.toFixed(1) + ' vs ' + dug.toFixed(1));
+  // 打桩时按住收线：鱼几乎不被收近（正常状态明显靠近）。
+  const reelIn = (dig) => {
+    const o = setup(); startFight(o.engine, o.state, { id, kg: 5 });
+    const T = o.state.S;
+    Object.assign(T, { swim: 'pull', rushing: false, tension: 40, aim: 0, aimCenter: 0, command: 1, power: 1, stamina: 60, nextRun: 999, turnAt: 999, restTime: 9, dig, leap: 0, drift: 0 });
+    const d0 = T.distance;
+    for (let i = 0; i < 8; i++) { T.age += DT; T.nextRun = 999; T.turnAt = 999; o.engine.pullFish(DT); }
+    return d0 - T.distance;
+  };
+  const pullFree = reelIn(0), pullDug = reelIn(.8);
+  assert.ok(pullFree > .05, 'control: reeling without dig gains line: ' + pullFree.toFixed(3));
+  assert.ok(pullDug < pullFree * .35, 'digging nearly stops line gain: ' + pullFree.toFixed(3) + 'm vs ' + pullDug.toFixed(3) + 'm');
+}
+{
+  // 13d 直线暴冲：冲刺更长更猛（时长×1.45、力量×1.24 档），耐力更短（×0.78），不洗鳃不打桩。
+  const grass = species.findIndex(s => s.name === '草鱼'), char = species.findIndex(s => s.name === '虹鳟');
+  const rushOf = (id) => {
+    const { engine, state } = setup();
+    startFight(engine, state, { id, kg: 6 });
+    const S = state.S;
+    Object.assign(S, { swim: 'warn', paceAge: 9, runWarning: .5, fake: false, runs: 0, stamina: 60 });
+    sandbox.__rand = vm.runInContext('Math.random', sandbox);
+    vm.runInContext('Math.random=()=>0.5', sandbox);
+    engine.advanceFish(DT);
+    vm.runInContext('Math.random=__rand', sandbox);
+    assert.equal(S.swim, 'rush');
+    return { len: S.runLength, force: S.runForce, S };
+  };
+  const a = rushOf(grass), b = rushOf(char);
+  assert.ok(Math.abs(a.len / b.len - 1.45 / .92) < .01, 'sprinter run is stretched x1.45 vs leaper x0.92: ' + (a.len / b.len).toFixed(3));
+  assert.ok(a.force > b.force * 1.1, 'sprinter run is stronger: ' + a.force.toFixed(2) + ' vs ' + b.force.toFixed(2));
+  assert.equal(a.S.dig, 0, 'sprinter never digs');
+  assert.equal(a.S.profile[4] || 0, 0, 'sprinter never leaps');
+  assert.ok(a.S.runStretch > 1.4 && b.S.runStretch < 1, 'run stretch stored on S');
+}
+{
+  // 13e 横走吸附：11 类横向摆幅大（tempo 高）、冲刺间隔长、靠打桩与耐力消耗人。
+  const id = species.findIndex(s => s.name === '帝王蟹');
+  const { engine, state } = setup();
+  startFight(engine, state, { id, kg: 12 });
+  const S = state.S;
+  const base = setup(); startFight(base.engine, base.state, { id: species.findIndex(s => s.name === '金色鲤鱼'), kg: 12 });
+  assert.ok(S.tempo > base.state.S.tempo * 1.1, 'sculler swings sideways faster than legacy: ' + S.tempo.toFixed(2) + ' vs ' + base.state.S.tempo.toFixed(2));
+  assert.ok(S.profile[0] > base.state.S.profile[0] * 1.15, 'sculler runs less often (longer gap between runs)');
+  for (const n of ['大王酸浆鱿', '大章鱼', '澳洲斑点鳐', '太平洋庸鲽', '带鱼']) {
+    assert.equal(species.find(s => s.name === n).style, 11, n + ' is a sculler');
+  }
+  for (const n of ['褐鳟', '大西洋鲑', '西伯利亚鲟', '虹鳟']) assert.equal(species.find(s => s.name === n).style, 8, n + ' is a leaper');
+  for (const n of ['青鱼', '鞍带石斑鱼', '鲶鱼', '真鲷']) assert.equal(species.find(s => s.name === n).style, 9, n + ' is a digger');
+  for (const n of ['鲢鱼', '黄鳍金枪鱼', '剑鱼', '大白鲨', '翘嘴鲌']) assert.equal(species.find(s => s.name === n).style, 10, n + ' is a sprinter');
+}
+{
+  // 13f 全鱼库 300 种：每条鱼都能进入遛鱼并带齐新字段（新鱼用新性情不会崩）。
+  for (let id = 0; id < species.length; id++) {
+    const { engine, state } = setup();
+    startFight(engine, state, { id, kg: species[id].max });
+    const S = state.S;
+    assert.ok(S.profile && S.profile.length >= 4, species[id].name + ' profile');
+    assert.ok(S.runStretch > .8 && S.runStretch < 1.6, species[id].name + ' runStretch ' + S.runStretch);
+    assert.ok(isFinite(S.effort) && S.effort > 0 && isFinite(S.endurance) && S.endurance > 0, species[id].name + ' effort/endurance');
+    assert.equal(S.leap, 0); assert.equal(S.dig, 0);
+  }
+}
+
 console.log('fight.test.cjs: all assertions passed');

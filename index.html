@@ -1238,7 +1238,7 @@ button.choice.perk{clip-path:var(--cut);background:linear-gradient(100deg,#29605
 </main>
 <script>// version
 // 当前版本：语义版本号在这里手改；构建标识（源码短哈希）与构建日期由 build.cjs 构建时写入。
-const APP_VERSION = { no: '1.0.0', build: '53500b5', date:'2026-12-31' };
+const APP_VERSION = { no: '1.0.0', build: '56ce0e1', date:'2027-01-01' };
 // 控制台顶部显示的一行版本信息
 function versionText() {
   return '版本 ' + APP_VERSION.no + ' · 构建 ' + APP_VERSION.build + ' · ' + APP_VERSION.date;
@@ -3045,6 +3045,52 @@ const extraLengths={};
    color:'#'+(base||'8a7a66'),fin:'#'+(fin||'c9b48a'),pattern:pattern||'plain',style,kind,trade,giantScale:giantScale||0});
   if(zone<0)homeIds.push(id);else waters[zone].ids.push(id);
  }
+}
+
+// ===== 鱼种行为分化（2027-01-01）：原 8 类（style 0–7）保留，按真实鱼种的中钩习性新增 4 类搏斗方式 =====
+// 8 跃水洗鳃型：鲈、鳟、鲑、鲟、狗鱼、龙鱼、大海鲢、飞鱼等。冲刺中跃水甩头（洗鳃），跃水时张力骤顶；
+//   竿尖在方向带内稳住即化解，没压住会被甩松线并多带走一截。性急变向快，耐力一般。
+// 9 打桩钻底型：鲤、青鱼、鳜、黑鱼、鲶、石斑、鲷、鲃、鳕、肺鱼、底栖鲨等。首次冲刺后常贴底打桩：
+//   鱼不游走也不被收近，硬顶会很快顶到卸力上限，得稳住竿尖在甜区慢慢磨；耐力好。
+// 10 直线暴冲型：草鱼、鲢鳙、翘嘴、罗非、虎鱼、金枪、旗鱼、马鲛、鲭鲹、鲨等。冲刺又长又猛（时长×1.45），
+//   但耐力有限（×0.78），头几波顶住就好办。
+// 11 横走吸附型：鳐魟、蝠鲼、蟹虾、龙虾、章鱼、鱿鱼、比目鱼、带鱼、鳗鳝、鲀等。少冲刺，靠大幅横移和贴底吸附
+//   像挂底一样死沉，打桩更久更稳；别硬拽，靠耐力耗。
+const styleGroups={
+  8: [
+    '大口黑鲈 白斑狗鱼 虹鳟 小口黑鲈 玻璃梭鲈 北美狗鱼 雀鳝 匙吻鲟 美洲红点鲑 尼罗尖吻鲈 巨骨舌鱼 孔雀鲈 银龙鱼 金鲈 澳洲龙鱼 鬼头刀',
+    '大西洋大海鲢 花鲈 澳洲鲑 北极红点鲑 赤眼鳟 褐鳟 湖白鲑 大理石鳟 湖鳟 大西洋鲑 北极茴鱼 北极白鲑 西伯利亚鲟 湖鲟 虎纹狗鱼 鳄雀鳝',
+    '红龙鱼 非洲龙鱼 飞鱼 白鲈 欧鲈 梭鲈 梅花鲈 黄鲈 岩鲈 斑点黑鲈 条纹鲈 澳洲溪鲈 黑鲪 欧洲海鲈 蓝眼鱼 新西兰海鲈',
+    '大理石南极鱼 澳洲尖吻鲈'
+  ].join(' '),
+  9: [
+    '鲤鱼 鳜鱼 黑鱼 青鱼 江鳕 弓鳍鱼 线鳢 胡子鲶 印度鲃 湄公河巨鲶 鲮鱼 非洲肺鱼 电鲶 红尾鸭嘴 墨累鳕 澳洲肺鱼',
+    '鹦嘴鱼 苏眉 老虎斑 褐斑扳机鱼 红鳍笛鲷 夏威夷扳机鱼 大西洋鳕 红鲷 拿骚石斑鱼 真鲷 黑鲷 大黄鱼 新西兰真鲷 巴塔哥尼亚齿鱼 南极犬牙鱼 格陵兰鲨',
+    '泥鳅 黄颡鱼 鲶鱼 斑点叉尾鮰 蓝鲶 鼠鱼 金背大鲶 暹罗鲶 倒游鲶 非洲尖齿鲶 巨型青鱼 丁鱥 非洲鲤鲃 斑点叉尾鲈 大口牛胭脂鱼 暹罗巨鲤',
+    '巨型丝足鲈 团头鲂 欧鳊 北美淡水鼓鱼 石鲷 羊头鲷 澳洲黑鲷 鲳鱼 欧洲六须鲶 虎纹鸭嘴 尼罗河长须鲶 鳗尾鲶 亚马逊狼鱼 棘鳞蛇鲭 斑马异型 长尾鳕',
+    '北方长尾鳕 澳洲鰕虎鱼 澳洲塘鳢 澳洲扁头鲬 北极杜父鱼 黑线鳕 裸盖鱼 鞍带石斑鱼 巨型石斑鱼 蓝点石斑鱼 绿鳍马面鲀 大西洋角鲨 豹纹鲨 七鳃鲨 南方睡鲨 大西洋狼鱼',
+    '白令狼鱼 斑点狼鱼 隆头鹦哥鱼 孔雀锦鱼 澳洲青衣 澳洲玉鲈 墨累河鳟鳕'
+  ].join(' '),
+  10: [
+    '草鱼 翘嘴鲌 罗非鱼 攀鲈 巨型虎鱼 尼罗罗非鱼 红腹食人鲳 黄金河虎 虹银汉鱼 红鼓鱼 黄鳍金枪鱼 蓝枪鱼 大魣 黑鳍礁鲨 大西洋蓝鳍金枪鱼 蓝点马鲛',
+    '秋刀鱼 大白鲨 毛鳞鱼 南非沙丁鱼 南方蓝鳍金枪鱼 大西洋旗鱼 白条鱼 欧洲雅罗鱼 铅笔鱼 红尾黑鲨 澳洲沙鮻 竹荚鱼 大西洋鲱鱼 新西兰竹荚鱼 南澳长吻鱚 南极银鱼',
+    '欧洲胡瓜鱼 沙丁鱼 黑食人鱼 金腹水虎 鲢鱼 鳙鱼 巨型黑食果鱼 帝王三间 神仙鱼 火焰神仙鱼 泰国斗鱼 吸血鬼鱼 非洲虎鱼 非洲蝴蝶鱼 青花鱼 大西洋鲭鱼',
+    '大西洋鲣 高体鰤 鲣鱼 长鳍金枪鱼 剑鱼 蓝鲨 虎鲨 尖吻鲭鲨 双髻鲨 巨型牛港鲹 彩虹鰤 蓝鳍鲹 黄尾鰤 银鲹 黄高鳍刺尾鱼 蓝倒吊',
+    '红海骑士吊 鼻鱼 天狗吊 角镰鱼 军曹鱼 刺鲅'
+  ].join(' '),
+  11: [
+    '黄鳝 多鳍鱼 电鳗 淡水锯鳐 狮子鱼 鲸鲨 蝠鲼 带鱼 牙鲆 红鳍东方鲀 格陵兰比目鱼 欧洲鳗鲡 长鳍鳗 海鳗 裸胸鳝 南极鳚鱼',
+    '月亮鱼 小龙虾 罗氏沼虾 大闸蟹 淡水螯虾 梭子蟹 蓝蟹 皮皮虾 日本蜘蛛蟹 帝王蟹 雪蟹 塔斯马尼亚巨蟹 美洲大龙虾 锦绣龙虾 塔斯马尼亚巨型淡水龙虾 大章鱼',
+    '鱿鱼 墨鱼 大王酸浆鱿 小丑刀鱼 非洲刀鱼 鳄冰鱼 黄箱鲀 澳洲斑点鳐 淡水魔鬼鱼 巨型淡水魟 大西洋庸鲽 太平洋庸鲽 北极鲽 鬼鲉 石头鱼 红鲂鮄',
+    '深海狮子鱼'
+  ].join(' ')
+};
+const styleByName={};
+for(const [style,names] of Object.entries(styleGroups))
+ for(const name of names.split(' '))if(name)styleByName[name]=+style;
+for(const sp of window.species){
+ const s=styleByName[sp.name];
+ if(s!=null)sp.style=s;
 }
 // 游戏体长参考值（厘米），每对数字对应本种最轻、最重鱼获的典型长度。蝠鲼用翼展。
 // 两个锚点决定每个鱼种的幂律曲线，细长鱼和厚身鱼即使同重也有不同的展示尺寸。
@@ -7664,7 +7710,8 @@ const Feeding=(()=>{
   if(/黑鱼|狗鱼/.test(f.name))return 'fierce';
   if(/鳜鱼|鲈/.test(f.name))return 'sly';
   if(fish.kg>=12)return 'steady';
-  return ['eager','wary','steady','sly','sly','fierce','fierce','steady'][f.style??fish.id]||'wary'
+  return ['eager','wary','steady','sly','sly','fierce','fierce','steady',  // 0–7 原有八类
+  'eager','steady','fierce','sly'][f.style??fish.id]||'wary'             // 8 跃水洗鳃 / 9 打桩钻底 / 10 直线暴冲 / 11 横走吸附
  }
  // 时刻以接触开始计。前 n-1 次都回到水面，最后一次才可能沉漂。
  function visit(person,swallow,remaining){
@@ -8245,11 +8292,26 @@ function finishLift(){
 }
 
 // Quick fish change direction frequently. Heavy fish pull for longer.
-// [time between runs, run strength, lateral speed, likelihood of a feint]
+// [time between runs, run strength, lateral speed, likelihood of a feint,
+//  leap chance(洗鳃), dig chance(打桩), run stretch(暴冲时长倍率), endurance multiplier(耐力倍率)]
 const behavior=[
  [3.3,.86,1.10,.08],[3.75,1.07,.89,.19],[3.95,1.16,.87,.12],[3.1,1.04,1.24,.42],
- [3.15,1.12,1.13,.39],[2.9,1.02,1.28,.33],[3.5,1.18,1.04,.33],[3.2,1.19,1.17,.38]
+ [3.15,1.12,1.13,.39],[2.9,1.02,1.28,.33],[3.5,1.18,1.04,.33],[3.2,1.19,1.17,.38],
+ // 8 跃水洗鳃型（鲈、鳟、鲑、鲟、狗鱼、龙鱼、大海鲢等）：性急、变向快，冲刺中跃水甩头；压住竿尖方向带就化解，没压住会被甩松线。耐力一般。
+ [2.55,1.06,1.30,.36,.58,0,.92,.92],
+ // 9 打桩钻底型（鲤、青鱼、鲶、石斑、鲷、鳜等）：冲刺间隔长，首次冲刺后常贴底打桩；撑住竿尖在甜区慢慢磨。耐力好。
+ [4.15,1.12,.88,.10,0,.50,1.05,1.07],
+ // 10 直线暴冲型（草鱼、鲢鳙、翘嘴、金枪、旗鱼、鲭鲹、鲨等）：冲刺又长又猛，但耐力有限，头几波顶住就好办。
+ [3.45,1.24,.82,.06,0,0,1.45,.78],
+ // 11 横走吸附型（鳐魟、蟹虾、章鱼鱿鱼、鲽、鲀等）：少冲刺，靠大幅横移和贴底死沉消耗人，像挂底一样。
+ [4.60,1.10,1.34,.04,0,.56,1.00,1.09]
 ];
+// 各性情的品种力量系数（与 behavior 下标一一对应）；0–7 为原有八类，8–11 为分化新增。
+const effortByStyle=[.89,1,1.05,.96,1.02,.95,1.09,1.12,1.03,1.04,1.08,1.02];
+// 会追咬活饵/拟饵的掠食性情（"大鱼追食"特性用）。
+const PREDATOR_STYLES=[3,4,5,6,8,10];
+// 洗鳃滞空时长、打桩基准时长（秒）。
+const LEAP_TIME=.5,DIG_TIME=1.1;
 // 鱼体负荷只由绝对体重决定，不分鱼种：同样重量的鱼基础力量相同（鱼种性情仍由 S.effort 的品种系数体现）。
 // 浮漂和提竿时机只用 0–1 的负荷，遛鱼时额外计算 18–180 kg 的差异。
 function fishLoad(f){
@@ -8257,15 +8319,17 @@ function fishLoad(f){
 }
 function setFish(f,bonus=0){
  S.fish=f;S.untended=0;S.dragChecked=false;S.swept=0;
- const tier=bodyTier(f),style=species[f.id].style??f.id,profile=behavior[style],load=fishLoad(f);
+ const tier=bodyTier(f),style=species[f.id].style??f.id,profile=behavior[style]??behavior[0],load=fishLoad(f);
  const gear=gearNow();
  S.pole=poleResponse(gear.rod||rodModels.rod,f.kg,profile[2]);
  S.giant=clamp(Math.log10(Math.max(1,f.kg/18)));
  // 小鱼沿用原有节奏。4～18 kg 逐步加力，巨物继续按对数增长。
  S.runDrive=clamp((f.kg-4)/14)+2.25*S.giant;
  S.tier=tier;S.profile=profile;S.load=load;S.heavy=clamp((load-.30)/.57);
- S.effort=(.34+1.88*load)*[.89,1,1.05,.96,1.02,.95,1.09,1.12][style];
+ S.effort=(.34+1.88*load)*(effortByStyle[style]??1);
  S.endurance=1+.16*clamp((f.kg-.65)/1.6)+.42*clamp((f.kg-2)/4)+.12*clamp((f.kg-6)/12)+.65*S.giant;
+ S.endurance*=profile[7]||1;
+ S.runStretch=profile[6]||1;
  S.tempo=profile[2]*(.79+.50*load);
  S.runGap=profile[0]*(1.4-.62*load);
  S.requiredRuns=f.kg<1.5?0:f.kg<7?1:f.kg<50?2:3;
@@ -8288,6 +8352,7 @@ function setFish(f,bonus=0){
  S.noticeUntil=S.age+.65;
  S.padHeat=0;S.bend=0;
  S.coast=0;S.gasp=0;S.gaspAt=0;S.wearyNote=false;
+ S.leap=0;S.leapAt=Infinity;S.leapDone=true;S.dig=0;
  // 总长只取决于装备，水中的线已经算在 distance 里。
  S.maxDistance=gear.spool.capacity
 }
@@ -8343,16 +8408,22 @@ function stage(mode){
   fx.audio('bite');fx.buzz([20,35,16])
  }else if(mode==='rush'){
   S.runs++;S.given=0;S.braceTime=0;S.dashSolved=false;
-  S.runLength=.72+.74*S.load+.19*Math.random()+.24*S.giant+.055*S.runDrive;
+  S.runLength=(.72+.74*S.load+.19*Math.random()+.24*S.giant+.055*S.runDrive)*S.runStretch;
   S.runForce=S.profile[1]*(.70+.51*S.load+.14*S.giant+.045*S.runDrive)*(.96+.08*Math.random());
   if(S.fx>.72&&S.dir>0||S.fx<.28&&S.dir<0)chooseSide();
+  // 洗鳃：只有 8 类鱼会在冲刺中段跃水甩头一次（不占用旧 8 类鱼的随机序列）。
+  S.leapDone=true;
+  if(S.profile[4]){S.leapDone=false;S.leapAt=S.age+S.runLength*(.24+.34*Math.random())}
   fx.audio('splash');fx.buzz(30)
  }else if(mode==='return'){
   S.turnWork=0;S.countered=false;
   chooseSide();fx.audio('eddy');S.restTime=1.24-.50*S.load+Math.random()*.38;S.pulse=.95;
   S.nextRun=S.age+S.runGap*(.94+.22*Math.random());
  }else if(mode==='pull'){
-  S.turnAt=S.age+(.76+Math.random()*.84)/S.tempo
+  S.turnAt=S.age+(.76+Math.random()*.84)/S.tempo;
+  // 打桩：9/11 类鱼在首次冲刺后常贴底不动（随机耗尽）；期间鱼不游走也不被收近，撑住竿尖在甜区慢慢磨它起来。
+  S.dig=S.profile[5]&&S.runs>0&&Math.random()<S.profile[5]*(.32+.55*S.load)?DIG_TIME*(.8+.5*Math.random()):0;
+  if(S.dig){S.notice='打桩！稳住竿尖';S.noticeUntil=S.age+1.05;fx.audio('strain');S.pulse=.75}
  }
 }
 function advanceFish(dt){
@@ -8360,22 +8431,38 @@ function advanceFish(dt){
  // D 大鱼回游：体力低于 20% 后除了原有的猛冲/回游循环，还会持续主动往岸边游（见 pullFish），
  // 并隔一会儿“最后挣扎”一下（短暂拉高张力并往外顶一点）。
  const weary=S.stamina>0&&S.stamina<WEARY;
+ // 洗鳃（8 类）：跃水时机体顶高张力（见 pullFish）；落水时竿尖在方向带内就稳住，否则被甩松线并多带走一截。
+ if(S.leap>0){
+  S.leap=Math.max(0,S.leap-dt);
+  if(S.leap===0){
+   if(braced()){S.spark=.8;S.pulse=Math.max(S.pulse,.6)}
+   else{S.slack=Math.min(1.5,(S.slack||0)+.5);S.distance+=.3+.45*S.load;S.notice='洗鳃甩头！没压住竿尖';S.noticeUntil=S.age+.95;fx.audio('eddy')}
+  }
+ }
  if(S.swim==='pull'){
+  if(S.dig>0){S.dig=Math.max(0,S.dig-dt);S.turnAt+=dt;S.nextRun+=dt}
   if(S.age>=S.nextRun)stage('warn');
   else if(S.age>=S.turnAt)chooseSide();
  }else if(S.swim==='warn'&&S.paceAge>=S.runWarning){
   if(S.fake){stage('return');S.nextRun=S.age+1.82;S.notice='假动作！收线';S.noticeUntil=S.age+.7}
   else stage('rush')
- }else if(S.swim==='rush'&&S.paceAge>=S.runLength){
-  if(!S.dashSolved&&S.requiredRuns){
-   // 没挡住猛冲只把鱼拉远并提示，不再回复体力：体力只减不增，失误不会倒退力竭进度。
-   S.distance+=.25+.7*S.load;
-   S.notice=S.given>S.runFeed?'猛冲时顺箭头稳住竿尖':'猛冲时逆时针放线';S.noticeUntil=S.age+1.05
-  }else if(S.dashSolved){
-   S.heldRuns++;
-   S.stamina=Math.max(1,8*(S.requiredRuns-S.heldRuns),S.stamina-(6-4*S.heavy)*.6);
+ }else if(S.swim==='rush'){
+  if(!S.leapDone&&S.age>=S.leapAt){
+   S.leapDone=true;S.leap=Math.min(LEAP_TIME,Math.max(.2,S.runLength-S.paceAge));
+   S.pulse=1;S.spark=.7;fx.audio('splash');fx.buzz([18,30,16]);
+   S.notice='洗鳃！稳住竿尖';S.noticeUntil=S.age+.85
   }
-  stage('return')
+  if(S.paceAge>=S.runLength){
+   if(!S.dashSolved&&S.requiredRuns){
+    // 没挡住猛冲只把鱼拉远并提示，不再回复体力：体力只减不增，失误不会倒退力竭进度。
+    S.distance+=.25+.7*S.load;
+    S.notice=S.given>S.runFeed?'猛冲时顺箭头稳住竿尖':'猛冲时逆时针放线';S.noticeUntil=S.age+1.05
+   }else if(S.dashSolved){
+    S.heldRuns++;
+    S.stamina=Math.max(1,8*(S.requiredRuns-S.heldRuns),S.stamina-(6-4*S.heavy)*.6);
+   }
+   stage('return')
+  }
  }else if(S.swim==='return'&&S.paceAge>=S.restTime)stage('pull');
  if(weary){
   if(!S.wearyNote){S.wearyNote=true;S.gaspAt=S.age+1.15;S.notice='鱼没力气了，开始往回游';S.noticeUntil=S.age+1.15}
@@ -8402,7 +8489,7 @@ function followFish(dt){
  S.rested=fx.handsOff()&&Math.abs(S.command)<.1?S.rested+dt:0;
  S.tension=lerp(S.tension,44,dt*3);S.turnAt+=dt;S.nextRun+=dt;
  if(S.rested>=.95){
-  let options=fx.fishPool().filter(i=>[3,4,5,6].includes(species[i].style??i)&&species[i].max>S.fish.kg+1.2);
+  let options=fx.fishPool().filter(i=>PREDATOR_STYLES.includes(species[i].style??i)&&species[i].max>S.fish.kg+1.2);
   if(options.length){
    let prize=fx.makeFish(options[Math.floor(Math.random()*options.length)],S.fish.kg+1.2);
    fx.clearControls();setFish(prize);fx.audio('strike');
@@ -8465,6 +8552,11 @@ function pullFish(dt){
  }else slope+=held?-6-3*S.heavy:8*S.heavy;
  if(slope>0&&S.tension<75)slope+=3*(State.E?.gust||0)*(S.sail||1)*clamp((75-S.tension)/15);
  if(gasp)slope+=34*gasp; // 最后挣扎：短暂把张力顶高一下
+ // 洗鳃（8 类）：跃水甩头时短暂顶高张力，顺着卸力放线/松手即可，硬收容易断。
+ const leap=S.leap>0?S.leap/LEAP_TIME:0,digging=S.dig>0;
+ if(leap)slope+=30*leap;
+ // 打桩（9/11 类）：贴底不动的持续拉力，硬顶很快会顶到卸力上限，得稳住竿尖慢慢磨。
+ if(digging)slope+=11+7*S.load;
  // Soften only rising peak loads, leaving ordinary reeling and release unchanged.
  if(slope>0)slope*=1-.30*clamp((S.tension-70)/15);
  // 不主动放线时限制张力自然回落速度：回游、松手时张力平稳下滑，而不是一下掉一大截。
@@ -8497,6 +8589,8 @@ function pullFish(dt){
  if(relief&&S.dashSolved)gained+=pull*S.load*(held?3.2+1.8*S.heavy:1.6-S.heavy);
  // D 大鱼回游：体力低于 20% 后主动向玩家方向游（越没力气游得越快），最后挣扎时短暂往外顶一下。
  if(weary)drift+=-weary*(.7+.45*S.load)+gasp*(1.1+.5*S.load);
+ // 打桩：鱼既不被收近也不主动游走，只在绷紧时慢慢消耗体力；撑过打桩时段后恢复正常。
+ if(digging){drift=Math.max(drift,.07+.14*S.load);gained*=.12}
  S.distance+=dt*(drift+feed*(rush?1.15:1.85)-gained*S.pole.haul);
  if(!checkLine(dt))return;
  const sweet=S.tension>=23&&S.tension<=74;
@@ -8538,7 +8632,7 @@ function pullFish(dt){
   S.spark=.8
  }
  if(S.stamina<.01){
-  S.stamina=0;S.pulse=1;S.gasp=0;S.coast=0;
+  S.stamina=0;S.pulse=1;S.gasp=0;S.coast=0;S.leap=0;S.dig=0;
   // 力竭瞬间不改写张力：随后在 tickFight 里让张力平缓回落到安全区间，不再突然掉一大截。
   S.danger=0;S.slack=0;
   S.rushing=false;fx.audio('bite');fx.buzz([26,34,32]);
@@ -9440,7 +9534,7 @@ function gameGuide(){
  ['bamboo','姜太公之杆','愿者上钩'],
  ['bobber','手竿看漂','轻响是试探。听见咕咚声或看见水花就点水面，抢提或错过都要重新抛竿。'],
  ['hook','提竿','指针进入绿区时轻点，越靠中心越稳。手竿遇到 5 公斤以上的鱼要命中两次，错过三次鱼会跑。','空格'],
- ['leftRight','控竿','跟着竿尖的箭头左右拖，亮绿时稳住。顶部轨道可在设置里关闭；鱼的体力条可在控制台「开关」里显示或隐藏。','← →'],
+ ['leftRight','控竿','跟着竿尖的箭头左右拖，亮绿时稳住。鱼有脾气：跃水洗鳃的（鲈、鳟、鲟）跃水时把竿尖稳在带里；打桩的（鲤、青鱼、石斑）撑住慢慢磨；暴冲的（草鱼、鲢鳙、金枪）放线等它冲完；横走死沉的（鳐、蟹、章鱼）靠耐性耗。顶部轨道可在设置里关闭；鱼的体力条可在控制台「开关」里显示或隐藏。','← →'],
  ['reel','收放线','沿线轮顺时针收线，逆时针放线。鱼蓄力时先停，猛冲时放线。鱼体力见底会往回游并偶尔挣扎；力竭后转轮蓄惯性、松手继续收线，越远收得越快，倒转可刹车。','D / A'],
  ['gear','装配','点背包里的手竿换配件。断线或断钩只损失对应配件。点摩擦片调卸力。'],
  ['pin','出行','跨区需买单程票，返程同价。外区之间经旧日湖中转。记得留足回程票钱。'],

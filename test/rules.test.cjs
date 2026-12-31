@@ -1056,7 +1056,7 @@ function startGame(opts) {
    const f=species[id],fish=g.rules.makeFish(id);
    assert.equal(f.zone,i);
    assert.ok(fish.kg>=f.min&&fish.kg<=f.max&&fish.price>0);
-   assert.ok(f.style>=0&&f.style<=7&&f.bait>=0&&f.bait<=3);
+   assert.ok(f.style>=0&&f.style<=11&&f.bait>=0&&f.bait<=3);
    assert.ok(f.note&&f.seasonLabel&&f.period);
    const env={season:'夏',rain:0},h={日间:12,晨昏:6,夜行:23}[f.period];
    assert.ok(activityWeight(f,env,h)>activityWeight(f,env,h===12?23:12));

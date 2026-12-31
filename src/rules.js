@@ -69,7 +69,8 @@ const Feeding=(()=>{
   if(/黑鱼|狗鱼/.test(f.name))return 'fierce';
   if(/鳜鱼|鲈/.test(f.name))return 'sly';
   if(fish.kg>=12)return 'steady';
-  return ['eager','wary','steady','sly','sly','fierce','fierce','steady'][f.style??fish.id]||'wary'
+  return ['eager','wary','steady','sly','sly','fierce','fierce','steady',  // 0–7 原有八类
+  'eager','steady','fierce','sly'][f.style??fish.id]||'wary'             // 8 跃水洗鳃 / 9 打桩钻底 / 10 直线暴冲 / 11 横走吸附
  }
  // 时刻以接触开始计。前 n-1 次都回到水面，最后一次才可能沉漂。
  function visit(person,swallow,remaining){
