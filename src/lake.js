@@ -88,17 +88,25 @@ function makeScene(H,pixel,env,token,N,card){
    // 原画按远岸水线对齐到 Z：上下统一按 k=W/w 缩放保持原画比例；水线以上放进上层，
    // 顶部若不够高就把天空那一段（0..SKY 行）纵向拉满，水线以下整段留给水面贴图。
    // 两层在 line 行处用同一行原画像素相接（各多盖半像素），拼接处没有接缝也没有渐隐带。
-   const k=artK,top=Z-meta.line*k,SKY=180
+   const k=artK,top=Z-meta.line*k,SKY=126
    cutH=artH
+   sunX=meta.sun[0]*k
+   sunY=top+meta.sun[1]*k
+   // 长屏只延展日轮上方的天空。短屏优先裁天空，再压缩日轮下方的远景。
+   const crop=232,pad=card?0:Math.max(0,meta.sun[2]*k+9-sunY)
    if(top>0){
     const skyH=top+SKY*k
     a.drawImage(artImg,0,0,meta.w,SKY,0,0,W,skyH+.5)
     a.drawImage(artImg,0,SKY,meta.w,meta.cut-SKY,0,skyH,W,(meta.cut-SKY)*k+.5)
+   }else if(pad>0){
+    const split=top+crop*k+pad
+    a.drawImage(artImg,0,0,meta.w,crop,0,top+pad,W,crop*k+.5)
+    a.drawImage(artImg,0,crop,meta.w,meta.line-crop,0,split,W,Z-split)
+    if(meta.cut>meta.line)a.drawImage(artImg,0,meta.line,meta.w,meta.cut-meta.line,0,Z,W,cutH-Z)
+    sunY+=pad
    }else a.drawImage(artImg,0,0,meta.w,meta.cut,0,top,W,meta.cut*k)
    tintCtx(a,0,0,W,cutH,N)
-   const sr=meta.sun[1]
-   sunX=meta.sun[0]*k
-   sunY=top>0&&sr<SKY?sr*(top+SKY*k)/SKY:Z+(sr-meta.line)*k
+   skyDisc(a,artImg,meta,sunX,sunY,meta.sun[2]*k,N)
   }else{
   flip=rand()<.5; warm=env.seed%4===1; jade=env.seed%3===1
   const lowSun=region===3&&N<.5;
@@ -350,17 +358,6 @@ function makeScene(H,pixel,env,token,N,card){
     pen.save();
     if(flip){pen.translate(w,0);pen.scale(-1,1)}
     pen.drawImage(section,0,cut-line,w,line,0,0,w,line);
-    // 原画里的太阳已剥离：航图缩略图也按昼夜在原位补画太阳/月亮圆盘。
-    if(artMode){
-      const sx=meta.sun[0]*artK*pixel,cy=(Z+(meta.sun[1]-meta.line)*artK)*pixel-(cut-line),sr=meta.sun[2]*artK*pixel,mn=clamp((N-.42)/.3,0,1)
-      if(cy>-sr&&cy<line+sr){
-        const g=pen.createRadialGradient(sx,cy,0,sx,cy,sr*1.15)
-        g.addColorStop(0,mn>.5?'rgba(244,248,255,.95)':'rgba(255,251,233,.96)')
-        g.addColorStop(.8,mn>.5?'rgba(232,240,255,.9)':'rgba(255,247,222,.9)')
-        g.addColorStop(1,mn>.5?'rgba(220,232,252,0)':'rgba(255,240,200,0)')
-        pen.fillStyle=g;pen.beginPath();pen.arc(sx,cy,sr*1.15,0,TAU);pen.fill()
-      }
-    }
     const tint=pen.createLinearGradient(0,line,0,h);
     tint.addColorStop(0,artMode?nightCol(meta.water[1],N):custom?zone.horizon:'#9adee1');
     tint.addColorStop(1,artMode?nightCol(meta.water[3],N):custom?zone.deep:'#175968');
@@ -589,68 +586,103 @@ function makeScene(H,pixel,env,token,N,card){
   tint.addColorStop(0,'#4a627dda');tint.addColorStop(.31,'#adc2cf63');tint.addColorStop(.63,'#1933525e')
   return {img,base,pond,H,W,tint,spark,waves,flip,Z,sunX,sunY,sunR:artMode?meta.sun[2]*artK:0,token,skyFX,crowns,winter,spanL,spanR,night:N,art:artMode,meta:artMode?meta:null,cutH,stars,lights:artMode?meta.lights:[]}
 }
-// 原画上层（天空、远山、岸景）盖在实时水面上。大风时按高度分层轻微横摆，让岸边的树梢、
-// 柳条和灯笼随风摇动：越靠水线（树根与岸）摆幅越大，天空不动，避免整张图像贴纸一样平移。
-function overlayArt(c,m,t,e){
- const wind=e.wind||0
- if(wind>.15&&m.Z>60){
-  const amp=clamp((wind-.15)*1.6,0,1)*3.2,sx=e.windX||0,bands=14,pr=m.img.width/m.W,h=m.Z/bands
-  for(let i=0;i<bands;i++){
-   const v=(i+.5)/bands,y0=i*h,y1=(i+1)*h
-   const dx=sx*amp*v*v*(Math.sin(t*1.9+v*3.4)+.35*Math.sin(t*4.1+v*7.3))
-   c.drawImage(m.img,0,y0*pr,m.W*pr,(y1-y0)*pr,dx-3,y0,m.W+6,y1-y0+.6)
-  }
-  const yb=Math.ceil(m.Z)
-  c.drawImage(m.img,0,yb*pr,m.W*pr,(m.H-yb)*pr,0,yb,m.W,m.H-yb)
- }else c.drawImage(m.img,0,0,m.W,m.H)
+// 只给日轮的亮部加月色，保留遮在前面的树冠、云带和山脊。
+// 掩膜只在第一次入夜时生成，最大 226×226。主画布不做逐帧读回。
+const moonMasks=new WeakMap()
+function moonMask(meta,image){
+ if(moonMasks.has(meta))return moonMasks.get(meta)
+ const [x,y,r]=meta.sun,d=r*2,mask=document.createElement('canvas')
+ mask.width=mask.height=d
+ const a=mask.getContext('2d')
+ a.drawImage(image,x-r,y-r,d,d,0,0,d,d)
+ const frame=a.getImageData(0,0,d,d),p=frame.data
+ for(let i=0;i<d*d;i++){
+  const j=i*4,u=(i%d+.5-r)/r,v=(Math.floor(i/d)+.5-r)/r
+  const light=clamp((p[j+1]-170)/52)*clamp((p[j]-188)/45)
+  p[j]=235;p[j+1]=243;p[j+2]=255
+  p[j+3]=255*light*clamp((1-u*u-v*v)*14)
+ }
+ a.putImageData(frame,0,0)
+ a.globalCompositeOperation='source-atop'
+ a.fillStyle='rgba(151,173,209,.18)'
+ for(const [u,v,size] of [[.69,.82,.23],[1.27,1.23,.16],[1.12,.6,.1]]){
+  a.beginPath();a.arc(r*u,r*v,r*size,0,TAU);a.fill()
+ }
+ moonMasks.set(meta,mask)
+ return mask
 }
-// 原画里的太阳圆盘已从资源中剥离：这里按昼夜在原位实时重画天体——白天/晨昏是暖白太阳，
-// 入夜换成冷白月亮（圆盘＋光晕＋淡淡环形山），厚云时变淡；夜里再叠加星星与灯笼/窗灯等暖光。
+// 日月与岸景合并缓存，航图、风中背景和游戏共用同一投影。天气层最后遮挡天空。
+function skyDisc(a,image,meta,x,y,r,N){
+ a.save()
+ if(meta.drawSun){
+  a.fillStyle='#ffedb3'
+  a.beginPath();a.arc(x,y,r,0,TAU);a.fill()
+ }
+ const moon=clamp((N-.25)/.6)
+ if(moon>0){
+  a.globalAlpha=moon
+  if(meta.drawSun){
+   a.fillStyle='#ebf3ff';a.beginPath();a.arc(x,y,r,0,TAU);a.fill()
+  }else a.drawImage(moonMask(meta,image),x-r,y-r,r*2,r*2)
+ }
+ if(meta.drawSun||moon>0){
+  const span=Math.min(r*3,82)
+  const glow=a.createRadialGradient(x,y,0,x,y,span)
+  glow.addColorStop(0,moon>0?hexA('#d7eaff',moon*.27):'#fff3bb88')
+  glow.addColorStop(1,'rgba(255,255,255,0)')
+  a.globalAlpha=1;a.fillStyle=glow;a.fillRect(x-span,y-span,span*2,span*2)
+ }
+ a.restore()
+}
+function flight(c,m,t,e,night){
+ const visibility=clamp((.48-night)/.27)*clamp(1-(e.rain||0)/.55)
+ if(!visibility)return
+ const meta=m.meta,k=meta?W/meta.w:1
+ const [left,right,row]=meta?meta.flight:[0,W,m.Z*.41]
+ const lo=left*k,hi=right*k,base=meta?m.Z+(row-meta.line)*k:m.Z*.41
+ if(base<12)return
+ const width=hi-lo,phase=(t*10.5+width*.55)%(width+142)
+ c.save();c.fillStyle='#243f50'
+ for(let i=0;i<4;i++){
+  const x=lo+phase-17*i,y=base+[0,-5,4,8][i]+3*sin(.57*t+i*.86)
+  const edge=clamp(Math.min(x-lo,hi-x)/24)
+  if(!edge)continue
+  const haze=clamp((Math.hypot(x-m.sunX,y-m.sunY)-m.sunR-3)/19)
+  c.globalAlpha=visibility*edge*(.42+.34*haze)
+  const l=5.5+.85*sin(i*3.8),flap=sin(t*(4.3+i*.16)+i*2.1)
+  const b=-1.25+flap*(1.2+sin(t*1.1+i*.5))
+  c.beginPath();c.moveTo(x-l,y+b)
+  c.quadraticCurveTo(x-l*.4,y+b-1,x,y)
+  c.quadraticCurveTo(x+l*.4,y+b-1,x+l,y+b)
+  c.quadraticCurveTo(x+l*.5,y+b+.12,x,y+1.65)
+  c.quadraticCurveTo(x-l*.5,y+b+.12,x-l,y+b);c.fill()
+ }
+ c.restore()
+}
+// 横摆只作用于日轮以下的近岸带，两端衰减到零，不拖动日月或水线。
+function overlayArt(c,m,t,e){
+ c.drawImage(m.img,0,0,W,m.H)
+ const start=Math.max(m.Z*.55,m.sunY+m.sunR+3),span=m.Z-start
+ if(!(e.wind>.15)||span<18)return
+ const amp=clamp((e.wind-.15)*1.6)*2.6*(e.windX||0),bands=14,pr=m.img.width/W
+ for(let i=0;i<bands;i++){
+  const v=(i+.5)/bands,y0=start+i*span/bands,h=span/bands
+  const dx=amp*sin(Math.PI*v)*(sin(t*1.9+v*3.4)+.35*sin(t*4.1+v*7.3))
+  c.drawImage(m.img,0,y0*pr,m.img.width,h*pr,dx,y0,W,h+.45)
+ }
+}
 function drawLights(c,m,t,e){
- const N=m.night,W=m.W,Z=m.Z,x=m.sunX,y=m.sunY,R=m.sunR||16
- const cloud=clamp(e.cloud||0,0,1)
- const sunA=clamp(1-(N-.12)/.38,0,1)*(1-cloud*.5),moonA=clamp((N-.42)/.3,0,1)*(1-cloud*.42)
+ const {night:N,W,Z}=m
  c.save()
- if(sunA>.01){
-  const g=c.createRadialGradient(x,y,0,x,y,R*3.4)
-  g.addColorStop(0,'rgba(255,246,214,'+(.5*sunA).toFixed(3)+')')
-  g.addColorStop(.3,'rgba(255,238,196,'+(.22*sunA).toFixed(3)+')')
-  g.addColorStop(1,'rgba(255,232,180,0)')
-  c.fillStyle=g;c.beginPath();c.arc(x,y,R*3.4,0,TAU);c.fill()
-  const d=c.createRadialGradient(x,y,0,x,y,R*1.12)
-  d.addColorStop(0,'rgba(255,251,233,'+sunA.toFixed(3)+')')
-  d.addColorStop(.78,'rgba(255,247,222,'+sunA.toFixed(3)+')')
-  d.addColorStop(.92,'rgba(255,243,210,'+(.5*sunA).toFixed(3)+')')
-  d.addColorStop(1,'rgba(255,240,200,0)')
-  c.fillStyle=d;c.beginPath();c.arc(x,y,R*1.12,0,TAU);c.fill()
- }
- if(moonA>.01){
-  c.globalCompositeOperation='lighter'
-  const halo=c.createRadialGradient(x,y,1,x,y,R*2.3)
-  halo.addColorStop(0,'rgba(222,236,255,'+(.42*moonA).toFixed(3)+')')
-  halo.addColorStop(.34,'rgba(190,214,255,'+(.17*moonA).toFixed(3)+')')
-  halo.addColorStop(1,'rgba(170,200,255,0)')
-  c.fillStyle=halo;c.beginPath();c.arc(x,y,R*2.3,0,TAU);c.fill()
-  c.globalCompositeOperation='source-over'
-  const d=c.createRadialGradient(x,y,0,x,y,R*1.08)
-  d.addColorStop(0,'rgba(244,248,255,'+moonA.toFixed(3)+')')
-  d.addColorStop(.8,'rgba(232,240,255,'+moonA.toFixed(3)+')')
-  d.addColorStop(.93,'rgba(220,232,252,'+(.5*moonA).toFixed(3)+')')
-  d.addColorStop(1,'rgba(214,228,250,0)')
-  c.fillStyle=d;c.beginPath();c.arc(x,y,R*1.08,0,TAU);c.fill()
-  c.globalAlpha=moonA*.3;c.fillStyle='#b9c8e2'
-  c.beginPath();c.arc(x-R*.3,y-R*.18,R*.24,0,TAU);c.fill()
-  c.beginPath();c.arc(x+R*.28,y+R*.24,R*.17,0,TAU);c.fill()
-  c.beginPath();c.arc(x+R*.12,y-R*.4,R*.11,0,TAU);c.fill()
-  c.globalAlpha=1
- }
  if(N<=.02){c.restore();return}
  const lit=clamp((N-.12)/.5,0,1),calm=1-clamp((e.rain||0)*.55,0,.45)
  c.globalCompositeOperation='lighter'
  c.fillStyle='#eef5ff'
  for(const s of m.stars){
   const tw=.4+.6*Math.abs(Math.sin(t*(.6+s[3]*.9)+s[3]*19))
-  c.globalAlpha=(N-.22)*tw*calm
+  if(s[1]>m.Z*.52||Math.hypot(s[0]-m.sunX,s[1]-m.sunY)<m.sunR+4)continue
+  if(m.meta.drawSun&&s[0]<W*.44)continue
+  c.globalAlpha=clamp(N-.22)*tw*calm
   if(c.globalAlpha<=0)continue
   c.fillRect(s[0],s[1],s[2],s[2]*1.15)
  }
@@ -681,7 +713,7 @@ window.drawLake=function(c,w,h,t,e,hit,mid){
   const token=[w,h,pixel,e.seed,e.season,e.kind,e.region,nb].join('/')
   if(!cached||cached.token!==token)cached=makeScene(H,pixel,e,token,nb)
   const {flip,spark,waves,Z,night}=cached
-  const sky=e.cloud||0,r=e.rain||0
+  const sky=e.cloud||0
   c.save()
   c.scale(scale,scale)
   if(flip){c.translate(W,0);c.scale(-1,1)}
@@ -715,24 +747,12 @@ window.drawLake=function(c,w,h,t,e,hit,mid){
   if(flip){c.translate(W,0);c.scale(-1,1)}
   if(cached.art)overlayArt(c,cached,t,e);else WaterSurface.overlay(c,cached)
   SkyPaint.trees(c,cached,e,t)
-  if(night<.5&&r<.65){
-    c.globalAlpha=.85*(1-clamp(r/.65));c.fillStyle='#234e60'
-    for(let i=0;i<4;i++){
-      let x=((t*9.2+200+16*i)%610)-60,y=Z*(.413+.052*sin(t*.4+i*.46))+[4,-8,3,10][i]
-      let l=4+i*.89,b=-1.4+sin(t*5+i)*2.3
-      c.beginPath();c.moveTo(x,y);c.lineTo(x+l*.42,y+b-.8);c.lineTo(x+l,y+b);c.lineTo(x+2,y+.52);c.lineTo(x,y+2);c.lineTo(x-2,y+.52);c.lineTo(x-l,y+b);c.lineTo(x-l*.45,y+b-.9);c.fill()
-    }
-  }
+  if(cached.art)drawLights(c,cached,t,e)
+  flight(c,cached,t,e,N)
   c.restore()
   c.save();c.scale(scale,scale)
   SkyPaint.air(c,cached,e,t,hit)
   c.restore()
-  if(cached.art){
-   c.save();c.scale(scale,scale)
-   if(flip){c.translate(W,0);c.scale(-1,1)}
-   drawLights(c,cached,t,e)
-   c.restore()
-  }
 }
 window.drawLake.postcard=function(canvas,env){
   const pixel=canvas.width/W;
