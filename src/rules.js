@@ -361,7 +361,7 @@ function releaseLine(msg){
   State.E.waitCredit=Math.min(23,State.S.sinceBite*.55)
  }
  const stow=['waiting','approach','submerged','bite','hook'].includes(current())?
-  {target:State.S.target,drift:State.S.windDrift||0,depth:.49+(State.S.windY||0)+clamp((State.S.initial-State.S.distance)*.011,-.072,.082)}:null;
+  {target:State.S.target,drift:State.S.windDrift||0,depth:Motion.waterRow(State.S)}:null;
  resetState(State.S.aim);State.S.stow=stow;
  if(State.P.bait&&!State.P.stock[State.P.bait])State.P.bait=0;State.save();fx.sync();if(msg)fx.toast(msg)
 }
