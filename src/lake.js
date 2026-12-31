@@ -350,6 +350,17 @@ function makeScene(H,pixel,env,token,N,card){
     pen.save();
     if(flip){pen.translate(w,0);pen.scale(-1,1)}
     pen.drawImage(section,0,cut-line,w,line,0,0,w,line);
+    // 原画里的太阳已剥离：航图缩略图也按昼夜在原位补画太阳/月亮圆盘。
+    if(artMode){
+      const sx=meta.sun[0]*artK*pixel,cy=(Z+(meta.sun[1]-meta.line)*artK)*pixel-(cut-line),sr=meta.sun[2]*artK*pixel,mn=clamp((N-.42)/.3,0,1)
+      if(cy>-sr&&cy<line+sr){
+        const g=pen.createRadialGradient(sx,cy,0,sx,cy,sr*1.15)
+        g.addColorStop(0,mn>.5?'rgba(244,248,255,.95)':'rgba(255,251,233,.96)')
+        g.addColorStop(.8,mn>.5?'rgba(232,240,255,.9)':'rgba(255,247,222,.9)')
+        g.addColorStop(1,mn>.5?'rgba(220,232,252,0)':'rgba(255,240,200,0)')
+        pen.fillStyle=g;pen.beginPath();pen.arc(sx,cy,sr*1.15,0,TAU);pen.fill()
+      }
+    }
     const tint=pen.createLinearGradient(0,line,0,h);
     tint.addColorStop(0,artMode?nightCol(meta.water[1],N):custom?zone.horizon:'#9adee1');
     tint.addColorStop(1,artMode?nightCol(meta.water[3],N):custom?zone.deep:'#175968');
@@ -576,7 +587,7 @@ function makeScene(H,pixel,env,token,N,card){
   const skyFX=SkyPaint.prepare(W,H,Z,rand)
   const tint=m.createLinearGradient(0,0,0,H)
   tint.addColorStop(0,'#4a627dda');tint.addColorStop(.31,'#adc2cf63');tint.addColorStop(.63,'#1933525e')
-  return {img,base,pond,H,W,tint,spark,waves,flip,Z,sunX,sunY,token,skyFX,crowns,winter,spanL,spanR,night:N,art:artMode,meta:artMode?meta:null,cutH,stars,lights:artMode?meta.lights:[]}
+  return {img,base,pond,H,W,tint,spark,waves,flip,Z,sunX,sunY,sunR:artMode?meta.sun[2]*artK:0,token,skyFX,crowns,winter,spanL,spanR,night:N,art:artMode,meta:artMode?meta:null,cutH,stars,lights:artMode?meta.lights:[]}
 }
 // 原画上层（天空、远山、岸景）盖在实时水面上。大风时按高度分层轻微横摆，让岸边的树梢、
 // 柳条和灯笼随风摇动：越靠水线（树根与岸）摆幅越大，天空不动，避免整张图像贴纸一样平移。
@@ -593,17 +604,49 @@ function overlayArt(c,m,t,e){
   c.drawImage(m.img,0,yb*pr,m.W*pr,(m.H-yb)*pr,0,yb,m.W,m.H-yb)
  }else c.drawImage(m.img,0,0,m.W,m.H)
 }
-// 夜景灯光（灯笼、窗灯、灯塔、火山口）与月光、星空：加色叠在最上层，不随夜色压暗，带轻微闪烁。
+// 原画里的太阳圆盘已从资源中剥离：这里按昼夜在原位实时重画天体——白天/晨昏是暖白太阳，
+// 入夜换成冷白月亮（圆盘＋光晕＋淡淡环形山），厚云时变淡；夜里再叠加星星与灯笼/窗灯等暖光。
 function drawLights(c,m,t,e){
- const N=m.night,W=m.W,Z=m.Z
- if(N<=.02)return
+ const N=m.night,W=m.W,Z=m.Z,x=m.sunX,y=m.sunY,R=m.sunR||16
+ const cloud=clamp(e.cloud||0,0,1)
+ const sunA=clamp(1-(N-.12)/.38,0,1)*(1-cloud*.5),moonA=clamp((N-.42)/.3,0,1)*(1-cloud*.42)
+ c.save()
+ if(sunA>.01){
+  const g=c.createRadialGradient(x,y,0,x,y,R*3.4)
+  g.addColorStop(0,'rgba(255,246,214,'+(.5*sunA).toFixed(3)+')')
+  g.addColorStop(.3,'rgba(255,238,196,'+(.22*sunA).toFixed(3)+')')
+  g.addColorStop(1,'rgba(255,232,180,0)')
+  c.fillStyle=g;c.beginPath();c.arc(x,y,R*3.4,0,TAU);c.fill()
+  const d=c.createRadialGradient(x,y,0,x,y,R*1.12)
+  d.addColorStop(0,'rgba(255,251,233,'+sunA.toFixed(3)+')')
+  d.addColorStop(.78,'rgba(255,247,222,'+sunA.toFixed(3)+')')
+  d.addColorStop(.92,'rgba(255,243,210,'+(.5*sunA).toFixed(3)+')')
+  d.addColorStop(1,'rgba(255,240,200,0)')
+  c.fillStyle=d;c.beginPath();c.arc(x,y,R*1.12,0,TAU);c.fill()
+ }
+ if(moonA>.01){
+  c.globalCompositeOperation='lighter'
+  const halo=c.createRadialGradient(x,y,1,x,y,R*2.3)
+  halo.addColorStop(0,'rgba(222,236,255,'+(.42*moonA).toFixed(3)+')')
+  halo.addColorStop(.34,'rgba(190,214,255,'+(.17*moonA).toFixed(3)+')')
+  halo.addColorStop(1,'rgba(170,200,255,0)')
+  c.fillStyle=halo;c.beginPath();c.arc(x,y,R*2.3,0,TAU);c.fill()
+  c.globalCompositeOperation='source-over'
+  const d=c.createRadialGradient(x,y,0,x,y,R*1.08)
+  d.addColorStop(0,'rgba(244,248,255,'+moonA.toFixed(3)+')')
+  d.addColorStop(.8,'rgba(232,240,255,'+moonA.toFixed(3)+')')
+  d.addColorStop(.93,'rgba(220,232,252,'+(.5*moonA).toFixed(3)+')')
+  d.addColorStop(1,'rgba(214,228,250,0)')
+  c.fillStyle=d;c.beginPath();c.arc(x,y,R*1.08,0,TAU);c.fill()
+  c.globalAlpha=moonA*.3;c.fillStyle='#b9c8e2'
+  c.beginPath();c.arc(x-R*.3,y-R*.18,R*.24,0,TAU);c.fill()
+  c.beginPath();c.arc(x+R*.28,y+R*.24,R*.17,0,TAU);c.fill()
+  c.beginPath();c.arc(x+R*.12,y-R*.4,R*.11,0,TAU);c.fill()
+  c.globalAlpha=1
+ }
+ if(N<=.02){c.restore();return}
  const lit=clamp((N-.12)/.5,0,1),calm=1-clamp((e.rain||0)*.55,0,.45)
- c.save();c.globalCompositeOperation='lighter'
- const halo=c.createRadialGradient(m.sunX,m.sunY,1,m.sunX,m.sunY,46)
- halo.addColorStop(0,'rgba(222,236,255,'+(.42*N).toFixed(3)+')')
- halo.addColorStop(.34,'rgba(190,214,255,'+(.17*N).toFixed(3)+')')
- halo.addColorStop(1,'rgba(170,200,255,0)')
- c.fillStyle=halo;c.beginPath();c.arc(m.sunX,m.sunY,46,0,TAU);c.fill()
+ c.globalCompositeOperation='lighter'
  c.fillStyle='#eef5ff'
  for(const s of m.stars){
   const tw=.4+.6*Math.abs(Math.sin(t*(.6+s[3]*.9)+s[3]*19))
