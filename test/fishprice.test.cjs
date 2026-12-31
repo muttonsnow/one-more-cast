@@ -2,7 +2,7 @@ const assert=require('node:assert/strict'),fs=require('fs'),vm=require('vm');
 const ctx=vm.createContext({window:{},State:{E:{region:-1}}});
 const trade=vm.runInContext(fs.readFileSync(__dirname+'/../src/species.js','utf8')+'\n;FishTrade',ctx);
 const fish=ctx.window.species;
-assert.equal(fish.length,292);
+assert.equal(fish.length,300);
 for(const [id,sp] of fish.entries()){
  const amounts=new Set();
  for(let r=-1;r<12;r++){

@@ -314,7 +314,7 @@
   }
   for(let id=8;id<species.length;id++){
     const sp=species[id],n=sp.no;
-    // Fishing195 素材包鱼种走 extraFish()，不占用下面的程序化骨架/皮肤表。
+    // Fishing203 素材包鱼种走 extraFish()，不占用下面的程序化骨架/皮肤表。
     if(sp.kind)continue;
     const [profile,h,tail,fin,base]=skins[n],color='#'+base;
     const start=tail==='none'?1:tail==='upper'?106:tail==='sickle'?73:tail==='round'?64:85;
@@ -855,10 +855,10 @@
     const u=max(0,min(2,isFinite(b)?b:1)),i=min(1,Math.floor(u)),k=u-i,a=shapes[i],c=shapes[i+1];
     return {shoulders:a.shoulders+(c.shoulders-a.shoulders)*k,belly:a.belly+(c.belly-a.belly)*k,tail:a.tail+(c.tail-a.tail)*k,eye:a.eye+(c.eye-a.eye)*k,tempo:a.tempo+(c.tempo-a.tempo)*k,bend:a.bend+(c.bend-a.bend)*k,grip:[a.grip[0]+(c.grip[0]-a.grip[0])*k,a.grip[1]+(c.grip[1]-a.grip[1])*k]};
   }
-  // Fishing195 素材包鱼种：调用素材包的矢量绘制（原点居中、400 单位宽、可传秒数摆尾与剪影）。
+  // Fishing203 素材包鱼种：调用素材包的矢量绘制（原点居中、400 单位宽、可传秒数摆尾与剪影）。
   // 这里沿用老鱼种的 500 单位坐标系（尾在 0、头在 500、体轴在 y=0），把画布原点移到 250。
   function extraFish(ctx,id,length,t,shadow){
-    const sp=species[id],lib=window.Fishing195;
+    const sp=species[id],lib=window.Fishing203;
     if(!lib||!sp)return;
     ctx.save();ctx.translate(250,0);lib.draw(ctx,sp.kind,500,shadow,t);ctx.restore()
   }

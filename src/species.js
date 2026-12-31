@@ -173,11 +173,11 @@ for(const [no,zone,name,period,seasonLabel,note,form,depth,color,fin,pattern,min
  Object.assign(all[id],{no,zone,period,seasonLabel,note,form,depth,color:'#'+color,fin:'#'+fin,pattern,style:id<8?id:style});
  waters[zone].ids.push(id)
 }
-// ===== Fishing195 素材包新增 195 种（2026-12-31）：追加在原鱼表之后，原鱼种、数值与存档 id 全部不动。 =====
+// ===== Fishing203 素材包新增 203 条（195 条 + 8 种巨物，2026-12-31）：追加在原鱼表之后，原鱼种、数值与存档 id 全部不动。 =====
 // 每行：[kind, 名称, 所属地图, 最小 kg, 最大 kg, 稀有度, 鱼饵, 时段, 季节描述, 风格, 记录放流, 最大体长 cm, shape, base, fin, pattern, 图鉴谜面]
-// kind 为素材包的稳定标识，绘制（fish.js → window.Fishing195.draw）与去重都按 kind 查；id 由本表顺序确定，读档只存 id。
+// kind 为素材包的稳定标识，绘制（fish.js → window.Fishing203.draw）与去重都按 kind 查；id 由本表顺序确定，读档只存 id。
 // 非鱼类（虾、蟹、章鱼、鱿鱼、墨鱼等）同样按渔获登记，外观用素材包自带的造型。
-const extra195 = [
+const extra195 = [ // Fishing203 全部 203 条：前 195 条为普通扩展素材，最后 8 条为 giant 巨物（末列为 displayScale）
 ["extra_01_01","白条鱼","旧日湖",0.02,0.28,0,0,"晨昏","春—秋",0,0,22,"slim","59969b","e7ac49","line","身形细长，爱吃麦香饵，晨昏常见"],
 ["extra_01_02","麦穗鱼","旧日湖",0.008,0.06,0,0,"日间","全年",0,0,9,"minnow","948955","cfa057","band","小巧灵活，白天常见的小鱼"],
 ["extra_01_03","泥鳅","旧日湖",0.01,0.12,0,0,"夜行","春—秋",2,0,20,"eel","85653c","ce9249","speck+barb","夜里春—秋成群的小鱼"],
@@ -372,7 +372,15 @@ const extra195 = [
 ["extra_13_12","北极鲽","冻醒洋",0.1,1.2,0,2,"日间","冬",1,0,35,"flat","938261","dbc27b","pearl","白天冬成群的小鱼"],
 ["extra_13_13","鳄冰鱼","冻醒洋",0.2,2,1,2,"日间","全年",6,0,55,"pike","667c86","303e51","saddles","长嘴伏击，全年白天更常见"],
 ["extra_13_14","大理石南极鱼","冻醒洋",0.1,1.5,0,2,"日间","全年",3,0,45,"bass","798472","ba9460","cloud","背鳍带刺，白天常见的鱼"],
-["extra_13_15","北方长尾鳕","冻醒洋",0.3,6,1,2,"夜行","全年",4,0,75,"knife","555865","797c94","speck","夜里全年活跃的家伙，偏爱鲜虾饵"]
+["extra_13_15","北方长尾鳕","冻醒洋",0.3,6,1,2,"夜行","全年",4,0,75,"knife","555865","797c94","speck","夜里全年活跃的家伙，偏爱鲜虾饵"],
+["spiderCrab","日本蜘蛛蟹","招手岬",1,18,3,2,"夜行","冬—春",1,1,180,"","7a2a20","d05a38","giant","长腿像蜘蛛网一样张开，贴着深海岩石慢慢横移",3.5],
+["kingCrab","帝王蟹","冻醒洋",1.5,12,3,2,"夜行","全年",1,1,150,"","a63a24","f2b25c","giant","披着尖刺红甲的海中帝王，冷水夜里巡着海床",2.5],
+["snowCrab","雪蟹","冻醒洋",0.3,3.5,2,2,"夜行","全年",1,0,90,"","c9b8a8","f0e2d2","giant","一身白甲的长腿蟹，冷水深处成群移动",1.9],
+["tasCrab","塔斯马尼亚巨蟹","退货湾",1,15,3,2,"夜行","全年",1,1,170,"","a52e28","e8824a","giant","蟹腿粗壮如钳，深海礁石缝里的红色大家伙",3],
+["american","美洲大龙虾","多嘴港",0.8,22,3,2,"夜行","全年",0,1,140,"","3c4b5a","c46a3a","giant","两只大螯沉甸甸，夜里贴着礁石爬行",2.4],
+["spiny","锦绣龙虾","挠痒礁",0.5,8,3,2,"夜行","全年",0,1,100,"","b9522a","ffd27a","giant","满身彩甲、触角粗长，礁盘里一露面就很扎眼",2.2],
+["riverGiant","塔斯马尼亚巨型淡水龙虾","倒悬滩",1,10,3,2,"夜行","夏—秋",0,1,110,"","2f3b52","c97a45","giant","淡水里长到半人高的蓝黑大虾，夏夜藏在深潭",2.8],
+["colossal","大王酸浆鱿","冻醒洋",5,260,3,3,"夜行","冬—春",2,1,460,"","8a3b4a","f2a48c","giant","深海巨鱿，触腕上的钩爪比手指还利",4]
 ];
 // 旧日湖（zone -1）的鱼池：原 8 种 + 旧日湖新鱼；其余地图的新鱼追加进各自 waters[zone].ids。
 const homeIds=[0,1,2,3,4,5,6,7];
@@ -380,7 +388,7 @@ const extraLengths={};
 {
  const seasonCode={'春—秋':'春夏秋','春末—秋':'春夏秋','夏—秋':'夏秋','春—夏':'春夏','冬—春':'冬春','秋—冬':'秋冬','全年':'春夏秋冬','雨季（南半球夏）':'夏','夏':'夏','秋':'秋','冬':'冬'};
  let ordinal=96;
- for(const [kind,name,site,min,max,rarity,bait,period,seasonLabel,style,reward,cm,shape,base,fin,pattern,note] of extra195){
+ for(const [kind,name,site,min,max,rarity,bait,period,seasonLabel,style,reward,cm,shape,base,fin,pattern,note,giantScale] of extra195){
   const zone=waters.findIndex(w=>w.site===site);
   if(!seasonCode[seasonLabel])throw Error('缺少季节 '+seasonLabel);
   const seasons=seasonCode[seasonLabel];
@@ -394,7 +402,7 @@ const extraLengths={};
   window.species.push({name,min,max,rarity,bait,price,seasons,
    mat:['麦粉','玉米粉','虾粉','虾粉'][bait],gear:style%2?'润滑油':'韧线纤维',tool:['软木','鱼骨','羽毛'][no%3],
    no,zone,period,seasonLabel,note,form:shape||kind,depth:(shape==='flat'||shape==='ray')?96:70,
-   color:'#'+(base||'8a7a66'),fin:'#'+(fin||'c9b48a'),pattern:pattern||'plain',style,kind,trade});
+   color:'#'+(base||'8a7a66'),fin:'#'+(fin||'c9b48a'),pattern:pattern||'plain',style,kind,trade,giantScale:giantScale||0});
   if(zone<0)homeIds.push(id);else waters[zone].ids.push(id);
  }
 }
