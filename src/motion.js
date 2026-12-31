@@ -98,5 +98,45 @@ function fightLayout(s,h){
   const drift=s.phase==='submerged'&&kind?.drift?kind.drift*u*u*(3-2*u)*(s.visit?.person==='strange'?-s.visit.side:(s.visit?.side||1)):0;
   return {x:.46+s.target*.28+(s.windDrift||0)+drift+offset(s),y:.49+(s.windY||0)+clamp((s.initial-s.distance)*.011,-.072,.082),bob:2*Math.sin(t*2.6)+(s.windBob||0),dip:floatDip(s)}
  }
- return { lineContact, dipBeats, floatDip, fightLayout, guideTrend, lakeRow, lakeScale };
+ // 抛投统一用秒计时，甩线声对准前送。每列依次为进度、握点、竿尖、
+ // 相对竿身中点的弯曲量、空中浮漂与倾角。反向点切线归零，不越过极值。
+ const castTime=1.08,castSound=castTime*.52;
+ const keys=[
+  [0,  .37,.994,.18,.77,   0,    0,   .18,.84,  0],
+  [.19,.45,.944,.235,.64, -.010,.006,.23,.72, .10],
+  [.31,.528,.854,.338,.425,.027,.006,.27,.548,.32],
+  [.42,.572,.802,.617,.258,.068,.013,.46,.422,.53],
+  [.53,.579,.796,.905,.208,-.008,.012,.80,.321,.26],
+  [.59,.55,.803,.86,.222,-.081,.006,.913,.251,-.20],
+  [.76,.478,.852,.534,.403,-.024,-.022,.785,.193,-.97],
+  [.895,.503,.86,.668,.355,-.014,.007,.592,.303,-.57],
+  [1,  .50,.858,.65,.364, 0,    0,   .46,.49, 0]
+ ];
+ const tangent=keys.map((a,i)=>a.map((v,j)=>{
+  const p=keys[i-1],q=keys[i+1];
+  if(!p||!q)return i===keys.length-1&&j===8?2.18:0;
+  const left=(v-p[j])/(a[0]-p[0]),right=(q[j]-v)/(q[0]-a[0]);
+  return left*right<=0?0:2*left*right/(left+right)
+ }));
+ function castPose(w,h,s,t,k,wind,shift,depth){
+  let i=0;
+  while(i<keys.length-2&&keys[i+1][0]<k)i++;
+  const a=keys[i],b=keys[i+1],d=b[0]-a[0],u=clamp((k-a[0])/d);
+  const smooth=v=>{v=clamp(v);return v*v*(3-2*v)};
+  const f=smooth(u),at=j=>lerp(a[j],b[j],f)+u*(1-u)*d*((1-u)*tangent[i][j]-u*tangent[i+1][j]);
+  const settle=smooth((k-.71)/.29),forward=smooth((k-.54)/.31),arc=clamp((k-.59)/.41);
+  const z=w/396,bx=w*at(1),by=h*at(2);
+  const tx=w*(at(3)+.29*s.aim*forward)+settle*(shift+w*.016*Math.sin(t*1.2));
+  const ty=h*at(4)+2*Math.sin(t*2)*settle;
+  const cx=lerp((bx+tx)*.5+w*at(5),bx+(tx-bx)*.38,settle);
+  const cy=lerp((by-42*z+ty)*.5+h*at(6),h*.60,settle);
+  // 横向按剩余航程缩放，顺逆风只改变终点。钩先入水，漂保留向下的速度。
+  const travel=clamp((.913-at(7))/.453);
+  const fx=w*(at(7)+(k>.59?travel*(.28*(s.target??s.aim)+(s.windDrift||0)):0));
+  const fy=h*(at(8)+(s.windY||0)*smooth(arc))+2*Math.sin(t*2.6)*settle;
+  return {bx,by,cx,cy,tx,ty,fx,fy,z,hand:1,left:smooth((k-.32)/.41),clip:0,
+   drop:1-smooth((k-.89)/.11),zoom:z*lerp(.95,depth,settle),fly:Math.sin(Math.PI*arc)**2,
+   tilt:at(9)+settle*(.065*Math.sin(t*2.8)+.18*wind)}
+ }
+ return { castPose,castTime,castSound,lineContact, dipBeats, floatDip, fightLayout, guideTrend, lakeRow, lakeScale };
 })();

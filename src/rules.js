@@ -278,7 +278,7 @@ function cast(){
  // 竹竿每一竿独立采样愿者上钩的等待时长（指数分布逆变换）；手竿不消耗随机数。
  State.S.biteWait=0;State.S.biteAt=targetId()===null?sampleBiteAt(rod):0;
  if(State.S.stow)State.S.stow.start=State.S.age;
- State.save();fx.audio('pickup');phase('casting',.82)
+ State.save();fx.audio('pickup');phase('casting',Motion.castTime)
 }
 function waitFish(){
  const s=State.S,rod=rodNow(),cur=current(),missed=cur==='submerged'||cur==='bite';
@@ -298,7 +298,7 @@ function waitFish(){
   const id=chooseFish(s.castingBait,minimum);
   if(id===null){releaseLine('换小钩再试');return}
   s.encounterFish=makeFish(id,0,s.castingBait,minimum);
-  const fromCast=s.landing?.82:0;
+  const fromCast=s.landing?Motion.castTime:0;
   const lead=Math.max(.32,biteDelay(s.encounterFish)-fromCast);
   // 首次接触不迟于 30 秒，若游走后已经接近 45 秒，优先留出吞钩动作。
   phase('waiting',Math.min(lead,30-fromCast-.12,Math.max(.12,44.05-s.sinceBite)))
@@ -462,7 +462,7 @@ function tick(dt){
  }
  if(rodNow().reel&&targetId()===null&&['casting','waiting','approach'].includes(current()))State.S.sinceBite+=dt;
  State.S.crankGrip=clamp((State.S.crankGrip||0)+dt*(fx.now()<State.S.crankUntil?8:-5));
- if(current()==='casting'&&State.S.age>=.34&&State.S.age-dt<.34)fx.audio('cast');
+ if(current()==='casting'&&State.S.age>=Motion.castSound&&State.S.age-dt<Motion.castSound)fx.audio('cast');
  if(current()==='landed'){
   if(!State.S.struggled&&State.S.age>=State.S.struggleAt){
    State.S.struggled=true;fx.audio('flop');fx.buzz([18,24,20])

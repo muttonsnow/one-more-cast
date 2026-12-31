@@ -664,7 +664,8 @@ function airRig(r,p,gear){
  }
  c.beginPath();c.moveTo(tipX,tipY);
  const bend=(bamboo?6:14)*clip*z;
- c.quadraticCurveTo((tipX+endX)*.5+co*bend-p.fly*40*z-10*(1-drop),(tipY+endY)*.5+si*bend-p.fly*108*z+9*(1-drop),endX,endY);
+ const drift=z*38*(State.E?.windX||0)*(State.S.sail||1);
+ c.quadraticCurveTo((tipX+endX)*.5+co*bend-p.fly*31*z+(drift-10)*(1-drop),(tipY+endY)*.5+si*bend+6*free*drop*z-p.fly*76*z+9*(1-drop),endX,endY);
  c.strokeStyle=gear.line?.color||'#e7f7e6dc';c.lineWidth=.94*z;c.stroke();
  if(!bamboo){
   if(length>10*body||clip>.1)line('#deeee4e6',.93*z,x-10*body*Math.sin(rot),y+10*body*Math.cos(rot),qx,qy);
@@ -917,46 +918,19 @@ function mixPose(p,q,u){
  for(const key of Object.keys(p))p[key]=lerp(p[key],q[key],u);
  return p
 }
-// Keyed grip and tip positions: pick up, load behind the shoulder, snap, recover.
-// Values are fractions of the viewport. Interpolate with continuous velocity.
-const castPoses=[
- [0,.55,.93,.46,.76,.32,.66],
- [.18,.506,.833,.41,.608,.254,.437],
- [.36,.593,.786,.871,.506,.95,.155],
- [.44,.59,.792,.863,.515,1.142,.18],
- [.55,.491,.809,.446,.518,.804,.22],
- [.67,.471,.855,.529,.56,.508,.449],
- [.81,.511,.867,.621,.62,.692,.358],
- [1,.50,.858,.557,.60,.65,.364]
-];
-function castingPose(w,h,s,t,k){
- let i=0;while(i<castPoses.length-2&&castPoses[i+1][0]<k)i++;
- const a=castPoses[i],b=castPoses[i+1],p=castPoses[i-1],q=castPoses[i+2];
- const d=b[0]-a[0],u=(k-a[0])/d;
- const at=j=>lerp(a[j],b[j],ease(u))+u*(1-u)*d*(
-  (p?(1-u)*(b[j]-p[j])/(b[0]-p[0]):0)-(q?u*(q[j]-a[j])/(q[0]-a[0]):0));
- const forward=ease((k-.44)/.26),settle=ease((k-.72)/.28);
- const offset=s.aim*.29*forward+.016*Math.sin(t*1.2)*settle;
- const pose={bx:w*at(1),by:h*at(2),cx:w*(at(3)+offset*.38),cy:h*at(4),
-  tx:w*(at(5)+offset),ty:h*at(6)+Math.sin(t*2)*2*settle};
- const lift=ease(k/.45),arc=clamp((k-.45)/.55);
- // 弧线起点从画面内右侧（.90）甩出，不再贴 .998 右边缘：抛竿全程浮标都在屏幕里可见。
- const arcX=lerp(.90,.46+s.aim*.28+(s.windDrift||0),arc*(1.5-.5*arc));
- pose.fx=lerp(w*.32,w*arcX,lift);
- pose.fy=lerp(h*.66,h*(.306-.50*arc+.684*arc*arc+(s.windY||0)*arc)+Math.sin(t*2.6)*2*arc,lift);
- return {...pose,z:w/396,drop:1-ease((arc-.82)/.18),hand:1,left:ease((k-.21)/.52),clip:0,
-  zoom:w/396*lerp(.94,floatDepth(s),settle),fly:Math.sin(Math.PI*arc),
-  tilt:.065*Math.sin(t*2.8)-1.24*Math.sin(Math.PI*arc)+.65*Math.sin(Math.PI*clamp(k/.42))}
+function rodSway(scale,key,wind,t){
+ return scale*wind*(poleLooks[key].length/165)**2*(5+1.4*Math.sin(t*5))
 }
-// 收线中的第二次点击从当时的竿位继续，避免先跳回托架。
+function castingPose(w,h,s,t,k,gear){
+ const wind=(State.E.windX||0)*(s.sail||1);
+ return Motion.castPose(w,h,s,t,k,wind,rodSway(w/396,gear.key||'bamboo',wind,t),floatDepth(s))
+}
+// 手还在提竿时就带动竿梢，手腕不在托架和后摆之间停顿。
 function dryPose(w,h,t,s,gear,k,stow){
- const p=pickUp(w,h,t,gear,ease((k-.085)/.225),ease(k/.13));
- if(k>.36){
-  const u=(k-.36)/.64;
-  mixPose(p,castingPose(w,h,s,t,u),ease(u/.19))
- }
- if(stow<1){
-  const wait=castingPose(w,h,s,t,1);
+ const p=pickUp(w,h,t,gear,ease((k-.035)/.34),ease(k/.19));
+ if(k>.115)mixPose(p,castingPose(w,h,s,t,k,gear),ease((k-.115)/.24));
+ if(stow<1||s.stow?.start<.42&&k<.35){
+  const wait=castingPose(w,h,s,t,1,gear);
   wait.fx=w*(.46+s.stow.target*.28+(s.stow.drift||0));
   wait.fy=h*s.stow.depth+Math.sin(t*2.6)*2;
   wait.ty-=Math.sin(Math.PI*stow)*.11*h;
@@ -1082,7 +1056,7 @@ function rod(w,h,s,t,hit){
   if(k<.35)stillWater(w,h,t,stow*(1-ease(k/.35)));
   const r=drawPole(w,h,pose.z,pose.tx,pose.ty,0,0,pose,s,pose.hand,gear);
   airRig(r,pose,gear);
-  if(pose.clip>.92&&pose.hand<.95)cradle(w,h,t,true);
+  if(pose.clip>.92){c.save();c.globalAlpha*=ease((pose.clip-.92)/.08)*(1-ease((pose.hand-.54)/.41));cradle(w,h,t,true);c.restore()}
   return
  }
  if(fight){
@@ -1175,8 +1149,7 @@ function rod(w,h,s,t,hit){
  const strain=fight?clamp((s.tension-60)/24):0;
  const wind=(State.E.windX||0)*(s.sail||1),free=fight?slack*.5:1-tug;
  const tilt=.065*Math.sin(t*2.8)+(fight?s.surge*1.6:0)+.18*wind*free;
- const length=poleLooks[bamboo?'bamboo':equippedKey()].length;
- tx+=scale*wind*free*(length/165)**2*(5+1.4*Math.sin(t*5));
+ tx+=rodSway(scale,equippedKey(),wind*free,t);
  const drag=fight&&s.rushing&&s.stamina>0?7*Math.sin(Math.PI*clamp(s.paceAge/s.runLength)):0;
  // 猛冲下潜：浮漂被拖入水下，dip 超过漂身长度即被水面裁掉（看不见浮标），回游后再浮起。
  const sink=dive*(tip+20);

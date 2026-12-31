@@ -263,9 +263,14 @@ scene.addEventListener('contextlost',e=>{e.preventDefault();art.reset();drawLake
 scene.addEventListener('contextrestored',()=>{art.reset();drawLake.invalidate();refreshBack=true;lastFrame=-1;mainTimer=-1});
 function drawFrame(now){
  requestAnimationFrame(drawFrame);if(document.hidden)return;
- let gap=now-lastFrame,fast=State.S.feedAge<.4||State.S.stow&&State.S.age<.42||['fight','casting','approach','submerged','bite','landed'].includes(current());
- if(gap<(bookPreview?31:page?48:fast?14:31))return;
- let dt=lastFrame<0?0:Math.min(.12,gap*.001);lastFrame=now;T+=dt;
+ const gap=now-lastFrame,casting=current()==='casting';
+ const throwing=casting||current()==='waiting'&&State.S.landing&&State.S.age<.43;
+ const fast=State.S.feedAge<.4||State.S.stow&&State.S.age<.42||['fight','approach','submerged','bite','landed'].includes(current());
+ // 甩竿和入水短暂跟随屏幕刷新，避免 75/90 Hz 设备每隔一帧才画一次。
+ if(gap<(bookPreview?31:page?48:throwing?0:fast?14:31))return;
+ // 点击前待机的空档不计入起手，偶发长帧也不直接越过整个前甩动作。
+ const maxStep=casting?(State.S.age===0?1/60:.05):.12;
+ const dt=lastFrame<0?0:Math.min(maxStep,gap*.001);lastFrame=now;T+=dt;
  if(!page)advanceKeys(dt);
  tick(dt);idleReel(dt);
  // 收竿待机或抛竿等鱼、且手/线轮/方向键都没在操作时才算空置，交给音频层慢放纯音乐。
