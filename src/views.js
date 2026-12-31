@@ -120,7 +120,7 @@ function paintCharts(panel,previous){
  else toggle.addEventListener('toggle',fill,{once:true})
 }
 function chartIds(region){
- return waters[region]?.ids||[0,1,2,3,4,5,6,7]
+ return waters[region]?.ids||homeIds
 }
 const planeMark='<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" stroke="none"><path d="M2 4.5h2l3.4 5 4.1-.3L7 1h3l7.1 8 4 .5q3 2.5 0 5l-4 .5-7.1 8H7l4.5-8.2-4.1-.3-3.4 5H2L3.6 12Z"/></svg>';
 const fareNumber=n=>n.toLocaleString('en-US');

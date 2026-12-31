@@ -185,7 +185,7 @@ function weather(dt=0){
 }
 function fishPool(){
  if(waters[State.E.region])return waters[State.E.region].ids.slice();
- return species.slice(0,8).map((sp,id)=>id).filter(i=>species[i].seasons.includes(State.E.season))
+ return homeIds.filter(i=>species[i].seasons.includes(State.E.season))
 }
 // 本次会话的指定鱼可跨水域，保留原鱼池用于图鉴和鱼饵提示。0 也是有效鱼种。
 function targetId(){

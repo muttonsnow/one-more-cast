@@ -314,6 +314,8 @@
   }
   for(let id=8;id<species.length;id++){
     const sp=species[id],n=sp.no;
+    // Fishing195 素材包鱼种走 extraFish()，不占用下面的程序化骨架/皮肤表。
+    if(sp.kind)continue;
     const [profile,h,tail,fin,base]=skins[n],color='#'+base;
     const start=tail==='none'?1:tail==='upper'?106:tail==='sickle'?73:tail==='round'?64:85;
     const stop=({16:325,31:452,40:483,47:332,49:484,59:372,72:371})[n]||499;
@@ -853,6 +855,13 @@
     const u=max(0,min(2,isFinite(b)?b:1)),i=min(1,Math.floor(u)),k=u-i,a=shapes[i],c=shapes[i+1];
     return {shoulders:a.shoulders+(c.shoulders-a.shoulders)*k,belly:a.belly+(c.belly-a.belly)*k,tail:a.tail+(c.tail-a.tail)*k,eye:a.eye+(c.eye-a.eye)*k,tempo:a.tempo+(c.tempo-a.tempo)*k,bend:a.bend+(c.bend-a.bend)*k,grip:[a.grip[0]+(c.grip[0]-a.grip[0])*k,a.grip[1]+(c.grip[1]-a.grip[1])*k]};
   }
+  // Fishing195 素材包鱼种：调用素材包的矢量绘制（原点居中、400 单位宽、可传秒数摆尾与剪影）。
+  // 这里沿用老鱼种的 500 单位坐标系（尾在 0、头在 500、体轴在 y=0），把画布原点移到 250。
+  function extraFish(ctx,id,length,t,shadow){
+    const sp=species[id],lib=window.Fishing195;
+    if(!lib||!sp)return;
+    ctx.save();ctx.translate(250,0);lib.draw(ctx,sp.kind,500,shadow,t);ctx.restore()
+  }
   function pose(id,t,body,leap){
     const def=shapeAt(body),broad=outlines[species[id]?.no]?0:max(0,min(1,(isFinite(body)?body:1)-1));
     const phase=t*5.65*def.tempo+id*.87;
@@ -878,6 +887,7 @@
     return {def,phase,wave,bend,px,py};
   }
   function fish(ctx,id,length,t,shadow,leap,form){
+    if(species[id]?.kind)return extraFish(ctx,id,length,t,shadow);
     if(id>=8)return wildFish(ctx,id,length,t,shadow,form);
     const {p,c,h}=models[id]||models[0];
     const [back,dark,mid,light,bone,fin,sun,iris]=c;
@@ -1035,7 +1045,10 @@
   }
   // 限制静态图标高度，保留长鳍、尾鞭和上下缘。上岸展示仍按体重放大。
   window.fishIconLength=function(id,w,h,desired){
-    const no=species[id].no;
+    const sp=species[id];
+    // 素材包画布 400×320：宽度受高度限制为 h×400/320，与老公式同一量纲（长度 500 对应 400 绘图单位）。
+    if(sp.kind)return min(desired,w*.976,h*488/400);
+    const no=sp.no;
     const extent=({41:437,54:411,63:328,68:351,72:362,78:303,52:346,35:315,1:311})[no]||(id===7?324:300);
     return min(desired,w*.976,h*488/extent)
   }

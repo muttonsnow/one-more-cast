@@ -61,8 +61,8 @@ function basketFootprint(f){
  // 不足 1 kg 统一横放两格，旋转后竖放两格。
  if(f.kg<1)return {w:2,h:1};
  const sp=species[f.id];
- const long=sp.name==='黑鱼'||['pike','gar','snake','eel','bichir','lung','dragon','saw','paddle','bill','sail','ribbon'].includes(sp.form)||sp.depth<52;
- const broad=['disc','ray','lion','flat','trigger','puff'].includes(sp.form)||sp.depth>=90;
+ const long=sp.name==='黑鱼'||['pike','gar','snake','eel','bichir','lung','dragon','saw','paddle','bill','sail','ribbon','knife','sword','wolf','fang','longcat','sturgeon'].includes(sp.form)||sp.depth<52;
+ const broad=['disc','ray','lion','flat','trigger','puff','disk','box','angel','banner','parrot','grouper','wing','tang','horn'].includes(sp.form)||sp.depth>=90;
  let i=0;
  while(i+1<basketSizes.length&&f.kg>=basketSizes[i+1][0])i++;
  let [w,h]=basketSizes[i][broad?3:long?2:1];

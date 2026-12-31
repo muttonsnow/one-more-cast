@@ -1,6 +1,6 @@
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');process.chdir(__dirname);
 const read=f=>fs.readFileSync(f,'utf8');
-const parts=['version','utils','data','tackle','icons','motion','species','water','weather-art','mapart','lake','fish','net','landing','sound','state','travel','art','rules','fight','ui','shops','keepers','views','console','menus','actions','grid','storage','input','game','main'];
+const parts=['version','utils','data','fishing195','tackle','icons','motion','species','water','weather-art','mapart','lake','fish','net','landing','sound','state','travel','art','rules','fight','ui','shops','keepers','views','console','menus','actions','grid','storage','input','game','main'];
 const shell=read('shell.html'),style=read('style.css'),menus=read('menus.css').replace(/\.\.\/assets\/shops\/(?:counter|wood)\.webp/g,f=>'data:image/webp;base64,'+fs.readFileSync(f).toString('base64'));
 // 13 张地图原画：上半部分（WebP，压缩后每张 30–85 KB）与水面贴图（每张 5–22 KB）内联为 data URL，随 index.html 单文件分发。
 const mapDir='../assets/maps';
