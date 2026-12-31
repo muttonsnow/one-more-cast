@@ -414,7 +414,7 @@ function qte(seed) {
   const dt = 1 / 60;
   try { Object.defineProperty(Document.prototype, 'hidden', { get() { return true; }, configurable: true }); } catch (e) {}
   T = 0; enter(0, seed); T = 0;
-  const S = cur().S, game = $('game'), qteEl = $('qte'), cap = $('qCaption');
+  const S = cur().S, game = $('game'), qteEl = $('qte');
   // 新版本默认竿是竹竿：这一组先测手竿，竹竿单独测。
   cur().P.rod = 'hand'; State.save(); sync();
   const step = (n = 1) => { for (let i = 0; i < n; i++) { S.age += dt; moveQTE(dt); } };
@@ -427,14 +427,20 @@ function qte(seed) {
   sync();
   tapAt();
   const waitTap = { phase: S.phase, hookFish: !!S.hookFish, qteHidden: qteEl.hidden };
-  // 2) 浮漂完全沉没（submerged）时点水面 → 直接进环形提竿 QTE（bite），浮漂不再先上浮一截
+  // 2) 浮漂完全沉没（submerged）时手指按下水面 → 按下瞬间即判定提竿、直接进环形提竿 QTE（bite），
+  //    不等抬手，浮漂也不再先上浮一截；随后的抬手不重复触发。
   Object.assign(S, { phase: 'submerged', age: .1, limit: 1, fish: { id: 1, kg: 3 }, biteKind: 'hei', distance: 10, initial: 10, fx: .5, target: .2, tries: 1 });
   sync();
   const preDip = Motion.floatDip(S);
-  tapAt();
-  const hookLift = { phase: S.phase, hookFish: S.hookFish, qteHidden: qteEl.hidden, sameDip: Math.abs(Motion.floatDip(S) - preDip) < 1e-9, hasLiftPoint: !!S.liftPoint };
+  ev('pointerdown', 180, 300);
+  const pressLift = { phase: S.phase, hookFish: S.hookFish, qteHidden: qteEl.hidden };
+  // 按住不抬手一段时间：提竿已按下的瞬间生效，按住时长不计入反应时间，也不会丢 QTE。
+  tickN(6);
+  const heldLift = { phase: S.phase, miss: S.q ? S.q.miss : null, hits: S.q ? S.q.hits : null, qteHidden: qteEl.hidden };
+  ev('pointerup', 180, 300);
+  const hookLift = { phase: S.phase, hookFish: S.hookFish, qteHidden: qteEl.hidden, sameDip: Math.abs(Motion.floatDip(S) - preDip) < 1e-9, hasLiftPoint: !!S.liftPoint, missAfterUp: S.q ? S.q.miss : null };
   tickN(40);
-  const info = { hasArrow: !!$('qArrow'), qteHidden: qteEl.hidden, caption: cap.textContent, aria: qteEl.getAttribute('aria-label'), phase: S.phase,
+  const info = { hasArrow: !!$('qArrow'), qteHidden: qteEl.hidden, aria: qteEl.getAttribute('aria-label'), phase: S.phase,
     count: S.q.count, zones: S.q.zones.length, els: document.querySelectorAll('#qZones .q-zone').length, half: S.q.half,
     ring: !!qteEl.querySelector('.q-ring'), needle: !!$('qNeedle') };
   const finishLiftByTick = () => { tickN(Math.ceil(S.limit / dt) + 3); };
@@ -442,16 +448,18 @@ function qte(seed) {
   step(8);
   for (let i = 0; i < 900 && zDist(S.q, S.q.turn) <= S.q.half + .08; i++) step();
   tapAt();
-  const off = { hits: S.q.hits, miss: S.q.miss, phase: S.phase, caption: cap.textContent, state: qteEl.dataset.state };
+  const off = { hits: S.q.hits, miss: S.q.miss, phase: S.phase, state: qteEl.dataset.state };
   // 4) 点在绿区边缘：刺中后先播双手用力提竿动画（hook，圆环收起），动画结束再进遛鱼（fight）
   S.age = Math.max(S.age, S.q.armed, S.q.blocked) + .01;
   S.q.turn = (((S.q.zones[0] + S.q.half * .85) % 1) + 1) % 1;
   qteHUD();
   const weakEdge = zDist(S.q, S.q.turn) / S.q.half, weakState = qteEl.dataset.state;
-  tapAt();
+  // 圆环命中同样在手指按下瞬间判定：只发 pointerdown 就应立刻进入提竿动画并收起圆环。
+  ev('pointerdown', 180, 300);
   const weakLiftPhase = S.phase, weakLiftQteHidden = qteEl.hidden;
+  ev('pointerup', 180, 300);
   finishLiftByTick();
-  const weak = { ok: weakState === 'in', edge: weakEdge, state: weakState, liftPhase: weakLiftPhase, liftQteHidden: weakLiftQteHidden, phase: S.phase, stamina: S.stamina, notice: S.notice, kick: S.q ? S.q.kickPower : null };
+  const weak = { ok: weakState === 'in', edge: weakEdge, state: weakState, liftPhase: weakLiftPhase, liftQteHidden: weakLiftQteHidden, phase: S.phase, stamina: S.stamina, kick: S.q ? S.q.kickPower : null };
   // 5) 点在绿区正中：完美提竿，起手优势最大
   Object.assign(S, { phase: 'submerged', hookFish: true, age: .5, limit: 1.2, fish: { id: 1, kg: 3 }, distance: 10, initial: 10, fx: .5, target: .2, tries: 1 });
   beginBite();
@@ -462,19 +470,19 @@ function qte(seed) {
   tapAt();
   const strongLiftPhase = S.phase, qteHiddenDuringLift = qteEl.hidden;
   finishLiftByTick();
-  const strong = { ok: strongState === 'in', state: strongState, liftPhase: strongLiftPhase, phase: S.phase, stamina: S.stamina, notice: S.notice, kick: S.q ? S.q.kickPower : null };
+  const strong = { ok: strongState === 'in', state: strongState, liftPhase: strongLiftPhase, phase: S.phase, stamina: S.stamina, kick: S.q ? S.q.kickPower : null };
   const qteHiddenAfter = qteHiddenDuringLift && qteEl.hidden;
   // 6) 大型鱼（≥5 kg）要连续点中两次；两次伤害累计；第二次点中后也是先提竿动画再进线轮遛鱼
   Object.assign(S, { phase: 'submerged', hookFish: true, age: .5, limit: 1.2, fish: { id: 2, kg: 8 }, distance: 10, initial: 10, fx: .5, target: .2, tries: 1 });
   beginBite();
   const pips = () => [...document.querySelectorAll('#qSteps>i')];
-  const bigInfo = { need: S.q.need, count: S.q.count, zones: S.q.zones.length, els: document.querySelectorAll('#qZones .q-zone').length, pips: pips().length, caption: cap.textContent, half: S.q.half };
+  const bigInfo = { need: S.q.need, count: S.q.count, zones: S.q.zones.length, els: document.querySelectorAll('#qZones .q-zone').length, pips: pips().length, half: S.q.half };
   S.age = Math.max(S.age, S.q.armed, S.q.blocked) + .01; S.q.turn = S.q.zones[0]; qteHUD(); tapAt();
-  const bigFirst = { phase: S.phase, hits: S.q.hits, damage: S.q.damage, caption: cap.textContent, lit: pips().filter(p => p.classList.contains('hit')).length, zones: S.q.zones.length };
+  const bigFirst = { phase: S.phase, hits: S.q.hits, damage: S.q.damage, lit: pips().filter(p => p.classList.contains('hit')).length, zones: S.q.zones.length };
   S.age = Math.max(S.age, S.q.armed, S.q.blocked) + .01; S.q.turn = S.q.zones[0]; qteHUD(); tapAt();
   const bigLiftPhase = S.phase;
   finishLiftByTick();
-  const bigSecond = { liftPhase: bigLiftPhase, phase: S.phase, hits: S.q.hits, damage: S.q.damage, stamina: S.stamina, notice: S.notice, wheelShown: !$('wheel').hidden, lit: pips().filter(p => p.classList.contains('hit')).length };
+  const bigSecond = { liftPhase: bigLiftPhase, phase: S.phase, hits: S.q.hits, damage: S.q.damage, stamina: S.stamina, wheelShown: !$('wheel').hidden, lit: pips().filter(p => p.classList.contains('hit')).length };
   // 7) 绿区数量只由体重决定：小型（<1 kg）1 个、中型（1–5 kg）2 个、大型（≥5 kg）3 个
   const zonesFor = kg => {
     Object.assign(S, { phase: 'hook', hookFish: true, age: .5, limit: .46, fish: { id: 0, kg }, distance: 10, initial: 10, fx: .5, target: .2, tries: 1 });
@@ -509,7 +517,7 @@ function qte(seed) {
   const bamboo = { liftPhase: bambooLiftPhase, liftQteHidden: bambooLiftQteHidden, phase: S.phase, qGone: S.q === null, landedHidden: $('landed').hidden, hudHidden: $('hud').hidden,
     wheelHidden: $('wheel').hidden, dragHidden: $('hudDrag').hidden, landedName: species[S.fish.id].name,
     landedText: $('landed').textContent.replace(/\s+/g, ' ').trim() };
-  return { waitTap, hookLift, info, off, weak, strong, qteHiddenAfter, big: { info: bigInfo, first: bigFirst, second: bigSecond },
+  return { waitTap, pressLift, heldLift, hookLift, info, off, weak, strong, qteHiddenAfter, big: { info: bigInfo, first: bigFirst, second: bigSecond },
     small, mid, large, bambooWait, handWait, bamboo: { q: bambooQ, seek: bambooSeek, miss: bambooMiss, in: bambooIn, end: bamboo },
     phase: S.phase, qteHidden: qteEl.hidden };
 }
@@ -1099,16 +1107,19 @@ function controls() {
   for (const kind of ['dun','hei','song','xie']) {
     enter(0, 4242);
     State.P.rod = 'hand'; State.save(); // 手竿才有线轮与摩擦片
+    // 滑动/取消手势不是点水面：待机时按下再取消不会抛竿
+    send('pointerdown', 130, 430); send('pointercancel', 130, 220);
+    check(current()==='ready','取消手势不应抛竿');
     Object.assign(state, {biteKind:kind, fish:{id:1,kg:8,price:64}, willBite:true});
     takeFloat();
+    const beforeDrag = { kind: state.biteKind, limit: state.limit };
     $('hudDrag').click();
-    check(!$('tip').hidden && $('tip').textContent.includes(biteKinds[kind].name), '切卸力丢漂相');
-    // 滑动/取消手势不是点水面：不应提竿
-    send('pointerdown', 130, 430); send('pointercancel', 130, 220);
-    check(current()==='submerged','取消手势不应提竿');
-    // 浮漂完全沉没：点水面（原地按下抬起）→ 直接进环形提竿 QTE（不先播浮漂上浮段）
-    send('pointerdown', 130, 430); send('pointermove', 130, 426); send('pointerup', 130, 430);
-    check(current()==='bite' && state.hookFish && !$('qte').hidden, '点水面提竿漏判 ' + kind);
+    check(current()==='submerged' && state.biteKind===beforeDrag.kind && state.limit===beforeDrag.limit, '切卸力丢漂相');
+    // 浮漂完全沉没：手指按下瞬间即判定提竿（不等抬手）→ 直接进环形提竿 QTE
+    send('pointerdown', 130, 430);
+    check(current()==='bite' && state.hookFish && !$('qte').hidden, '按下瞬间应判定提竿 ' + kind);
+    send('pointermove', 130, 426); send('pointerup', 130, 430);
+    check(current()==='bite' && state.q.hits===0 && state.q.miss===0, '抬手不应重复触发提竿 ' + kind);
     openPage('bag');
     check(!page,'提竿判定中不应打开背包');
     tick(.2);

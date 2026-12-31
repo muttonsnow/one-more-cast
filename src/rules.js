@@ -147,6 +147,8 @@ const fishLoad=f=>fx.fight().fishLoad(f);
 let didCast=false;
 // 竹竿只在 biteAt 时出真口，错过后重新采样等待时长。
 const BAMBOO_WINDOW=2.4;
+// 手竿提竿最低反应时间（秒）：无论漂相、漂座与鱼重，读口窗口都不短于它。
+const BITE_WINDOW_MIN=.7;
 function bambooRate(rod){ return 1/rod.bite.every }
 function sampleBiteAt(rod){const rate=rod.bite!=null?bambooRate(rod):0;return rate>0?-Math.log(Math.max(Math.random(),1e-12))/rate:0}
 // 白天/黑夜影响鱼口：夜晚等口更久、口更轻，但大鱼/稀有鱼更敢靠岸；清晨黄昏（twilight）鱼口最好。
@@ -334,15 +336,14 @@ function approach(){
 function takeFloat(){
  if(State.S.fish.kg<hookFloor()){waitFish();return}
  State.S.willBite=true;
- // 漂座配件决定读口窗口：细尾漂 +0.35 秒，粗尾夜光漂 −0.18 秒（保底 0.4 秒）。
+ // 漂座配件决定读口窗口：细尾漂 +0.35 秒，粗尾夜光漂 −0.18 秒。
  // 不同漂相窗口不同：顿口短（要快），黑漂最长，送漂/走漂居中。
- // 非新手时短窗口按鱼重兜底：满负荷大鱼读口（尤其顿口）至少 0.55 秒，不再短于人的反应。
+ // 最低反应时间兜底：任何漂相、漂座与鱼重下读口窗口都不短于 BITE_WINDOW_MIN（0.7 秒）。
  // 竹竿没有浮漂，咬钩时统一给固定提竿窗口（BAMBOO_WINDOW），不吃漂相倍率与漂座配件。
  const kind=biteKinds[State.S.biteKind]||biteKinds.hei;
  const float=gearNow().float,load=fishLoad(State.S.fish);
  const base=Math.max(.4,(State.P.total>=3?1.07-.36*load:1.4)+float.window+(float.nightBonus||0)*DayNight.night());
- const floor=State.P.total>=3?.4+.15*load:.28;
- const windowTime=(rodNow().bite!=null?BAMBOO_WINDOW:Math.max(floor,base*kind.window))+(has(5)?1.2:0);
+ const windowTime=(rodNow().bite!=null?BAMBOO_WINDOW:Math.max(BITE_WINDOW_MIN,base*kind.window))+(has(5)?1.2:0);
  State.S.sinceBite=0;State.S.refusals=0;
  phase('submerged',windowTime);
  fx.hideToast();fx.audio('gulp');fx.buzz(24);

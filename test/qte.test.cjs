@@ -21,16 +21,23 @@ assert.equal(r.waitTap.phase, 'ready', 'tapping while waiting should reel the li
 assert.equal(r.waitTap.hookFish, false, 'tapping during the wait is not a strike');
 assert.equal(r.waitTap.qteHidden, true, 'no QTE while waiting');
 
-// 2) real bite: float fully submerged → tap the lake → ring QTE appears immediately, float stays down
+// 2) real bite: float fully submerged → finger down → ring QTE appears on press (not on release), float stays down
+assert.equal(r.pressLift.phase, 'bite', 'pressing the lake at submerged enters QTE on the press instant');
+assert.equal(r.pressLift.hookFish, true, 'pressing when the float is fully submerged hooks a fish');
+assert.equal(r.pressLift.qteHidden, false, 'QTE ring is visible on the press instant, before the finger lifts');
 assert.equal(r.hookLift.phase, 'bite', 'tapping at submerged enters QTE immediately without a pre-QTE lift');
 assert.equal(r.hookLift.hookFish, true, 'tapping when the float is fully submerged hooks a fish');
 assert.equal(r.hookLift.qteHidden, false, 'QTE ring is visible right after lifting at submerged');
 assert.equal(r.hookLift.sameDip, true, 'float dip does not jump/pop up between submerged and QTE');
 assert.equal(r.hookLift.hasLiftPoint, true, 'water contact point is recorded for seamless handoff');
+// holding the finger down after the press keeps the QTE alive and does not fire a second tap on release
+assert.equal(r.heldLift.phase, 'bite', 'holding the finger keeps the QTE running');
+assert.equal(r.heldLift.miss, 0, 'holding the finger does not count as an off-zone miss');
+assert.equal(r.heldLift.qteHidden, false, 'QTE stays visible while the finger is held');
+assert.equal(r.hookLift.missAfterUp, 0, 'releasing the finger does not fire a second tap');
 assert.equal(r.info.phase, 'bite', 'still in QTE while pointer is running');
 assert.equal(r.info.hasArrow, false, '#qArrow should be removed from the QTE UI');
 assert.equal(r.info.qteHidden, false, 'QTE should be visible during bite');
-assert.equal(r.info.caption, '指针入绿，轻点');
 assert.ok(r.info.aria.includes('点击屏幕') && r.info.aria.includes('绿区'), 'QTE aria-label should describe the ring tap: ' + r.info.aria);
 assert.equal(r.info.ring, true, 'ring QTE should render its ring svg');
 assert.equal(r.info.needle, true, 'ring QTE should render the golden needle');
@@ -42,19 +49,18 @@ assert.equal(r.info.els, 2, 'two green arcs should be drawn on the ring');
 assert.equal(r.off.hits, 0);
 assert.equal(r.off.miss, 1);
 assert.equal(r.off.phase, 'bite');
-assert.equal(r.off.caption, '错过了，再找绿区');
 assert.equal(r.off.state, 'miss');
 
 // 4) tapping near the edge still hooks the fish, but with less opening damage than a centre tap
 assert.equal(r.weak.ok, true, 'needle inside the zone should highlight as in-zone');
 assert.equal(r.weak.state, 'in');
 assert.ok(r.weak.edge >= .79 && r.weak.edge <= .9, 'weak tap should be near the zone edge: ' + r.weak.edge);
-assert.equal(r.weak.liftPhase, 'hook', 'an in-zone QTE hit plays the power-lift animation first');
+assert.equal(r.weak.liftPhase, 'hook', 'an in-zone QTE hit plays the power-lift animation on the press instant');
 assert.equal(r.weak.liftQteHidden, true, 'QTE ring closes as soon as the power lift starts');
 assert.equal(r.weak.phase, 'fight', 'power lift completes into the reel fight');
 assert.ok(r.weak.stamina > 0 && r.weak.stamina < 100, 'opening stamina damage applied: ' + r.weak.stamina);
 assert.ok(r.weak.kick > 0, 'tap records rod flick power');
-assert.ok(r.weak.notice.includes('提竿') && !/\d/.test(r.weak.notice) && !r.weak.notice.includes('体力'), 'strike notice should be a qualitative cue: ' + r.weak.notice);
+assert.ok(!r.weak.notice, 'successful strikes use sound and water feedback, no text notice: ' + r.weak.notice);
 
 assert.equal(r.strong.ok, true);
 assert.equal(r.strong.state, 'in');
@@ -62,7 +68,7 @@ assert.equal(r.strong.liftPhase, 'hook');
 assert.equal(r.strong.phase, 'fight');
 assert.ok(r.strong.stamina < r.weak.stamina, 'centre tap should deal more opening damage than an edge tap');
 assert.ok(r.strong.kick > r.weak.kick, 'centre tap should flick the rod harder');
-assert.ok(r.strong.notice.includes('完美提竿') && !/\d/.test(r.strong.notice) && !r.strong.notice.includes('暴击'), r.strong.notice);
+assert.ok(!r.strong.notice, 'no text notice on a centre strike either: ' + r.strong.notice);
 assert.equal(r.qteHiddenAfter, true);
 
 // 5) big fish (≥5 kg): one in-zone tap only lands the first hit; a second tap hooks it
@@ -71,19 +77,17 @@ assert.equal(r.big.info.count, 3, 'an 8 kg fish should have three green zones');
 assert.equal(r.big.info.zones, 3);
 assert.equal(r.big.info.els, 3);
 assert.equal(r.big.info.pips, 2, 'big fish QTE should show two strike pips');
-assert.equal(r.big.info.caption, '指针入绿，轻点');
 assert.equal(r.big.first.phase, 'bite', 'one strike must not hook a big fish yet');
 assert.equal(r.big.first.hits, 1);
 assert.ok(r.big.first.damage > 0, 'first strike should deal damage: ' + r.big.first.damage);
 assert.equal(r.big.first.lit, 1, 'first pip should light after the first strike');
-assert.ok(r.big.first.caption.includes('再点一下'), 'feedback after first strike: ' + r.big.first.caption);
 assert.equal(r.big.first.zones, 3, 'three green zones stay after the first hit');
 assert.equal(r.big.second.liftPhase, 'hook', 'second QTE hit also runs the power lift before the fight');
 assert.equal(r.big.second.phase, 'fight', 'second in-zone strike hooks the big fish after the power lift');
 assert.equal(r.big.second.wheelShown, true, 'reel wheel转盘 appears once fight begins');
 assert.equal(r.big.second.hits, 2);
 assert.equal(r.big.second.stamina, 100 - r.big.second.damage, 'opening stamina should subtract both strikes');
-assert.ok(r.big.second.notice.includes('补竿') && !/\d/.test(r.big.second.notice) && !r.big.second.notice.includes('暴击'), r.big.second.notice);
+assert.ok(!r.big.second.notice, 'no text notice after the second strike: ' + r.big.second.notice);
 assert.equal(r.qteHidden, true);
 
 // 6) green zone count depends only on weight: small (<1 kg) 1, medium (1–5 kg) 2, large (≥5 kg) 3

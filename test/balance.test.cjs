@@ -2,7 +2,7 @@
 // 平衡兜底单测（2026-12-30）：针对全组合审计里“人类操作不了”的三处放宽。
 // 1) 大型鱼 QTE 绿区半宽下限 .045（螺纹钢钩等重惩罚钩不再出现 <70ms 的窗口）；
 // 2) 遛鱼对带（左右控竿绿区）在旧公式上放大 1.35 倍、封顶 .55；鱼回头（return）阶段不再额外放宽；
-// 3) 非新手读口窗口按鱼重兜底：满负荷大鱼顿口等短窗口至少 0.55 秒。
+// 3) 手竿提竿最低反应时间 0.7 秒：任何漂相、漂座与鱼重下读口窗口都不短于 0.7 秒。
 const vm = require('node:vm');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -107,7 +107,7 @@ assert.ok(whale >= 0, 'species 鲸鲨 exists');
   assert.equal(fight.braced(), false, 'plain band .3 rejects .31 offset in return');
 }
 
-// --- 3. 非新手读口窗口兜底 -----------------------------------------------------------
+// --- 3. 提竿最低反应时间 0.7 秒 -------------------------------------------------------
 {
   const flip = (opts) => {
     const P = freshP();
@@ -123,26 +123,28 @@ assert.ok(whale >= 0, 'species 鲸鲨 exists');
   };
   const load = fishLoad(180);
   assert.ok(Math.abs(load - 1) < 1e-9, '180 kg is full load');
-  // 非新手满负荷大鱼：顿口 / 黑漂 / 钝漂都至少 0.55 秒。
-  assert.ok(flip({}) >= .55 - 1e-9, 'dun 180kg base float >= .55, got ' + flip({}));
-  assert.ok(flip({ float: 'floatC' }) >= .55 - 1e-9, 'dun 180kg with 夜猫眼 >= .55');
-  assert.ok(flip({ kind: 'hei', float: 'floatC' }) >= .55 - 1e-9, 'hei 180kg with 夜猫眼 >= .55');
-  // 好漂仍更快：芦苇梢（+0.45 秒）顿口比兜底更宽。
-  const reed = flip({ float: 'floatD' });
-  assert.ok(Math.abs(reed - (1.07 - .36 + .45) * .55) < 1e-9, 'floatD keeps its raw window: ' + reed);
-  assert.ok(reed > .55);
-  // 中等负荷：兜底下限随体重线性（0.4 + 0.15*load）；6 kg 顿口原始 0.458 秒，被兜底抬到 0.499 秒。
-  const mid = flip({ kg: 6 });
-  const midLoad = fishLoad(6);
-  assert.ok(Math.abs(mid - (.4 + .15 * midLoad)) < 1e-9, '6kg non-starter dun floor = ' + (.4 + .15 * midLoad) + ', got ' + mid);
-  // 原始窗口比兜底宽时不被压低：3 kg 顿口仍是 0.495 秒。
-  const light = flip({ kg: 3 });
-  assert.ok(Math.abs(light - (1.07 - .36 * fishLoad(3)) * .55) < 1e-9, '3kg non-starter keeps raw dun window: ' + light);
-  // 新手（total < 3）不吃兜底：仍是 1.4 × 0.55 = 0.77 秒。
+  // 四种漂相 × 各种漂座 × 满负荷大鱼：读口窗口一律不短于 0.7 秒。
+  for (const kind of ['dun', 'hei', 'song', 'xie']) {
+    for (const float of [undefined, 'floatA', 'floatB', 'floatC', 'floatD', 'floatE']) {
+      const w = flip({ kind, float });
+      assert.ok(w >= .7 - 1e-9, kind + ' / ' + (float || '基础漂') + ' window must be >= 0.7s, got ' + w);
+    }
+  }
+  // 原始窗口低于 0.7 秒时抬到最低反应时间。
+  assert.ok(Math.abs(flip({}) - .7) < 1e-9, '180kg dun base float clamps to 0.7, got ' + flip({}));
+  assert.ok(Math.abs(flip({ float: 'floatC' }) - .7) < 1e-9, '180kg dun 夜猫眼 clamps to 0.7');
+  assert.ok(Math.abs(flip({ kind: 'hei', float: 'floatC' }) - .7) < 1e-9, '180kg hei 夜猫眼 clamps to 0.7');
+  assert.ok(Math.abs(flip({ kg: 6 }) - .7) < 1e-9, '6kg dun clamps to 0.7, got ' + flip({ kg: 6 }));
+  // 原始窗口比 0.7 秒宽时不被压低：3 kg 顿口配芦苇梢仍是 (1.07−.36·load+.45)×.55 ≈ 0.743 秒。
+  const reed = flip({ kg: 3, float: 'floatD' });
+  const reedRaw = (1.07 - .36 * fishLoad(3) + .45) * .55;
+  assert.ok(reedRaw > .7, 'sanity: reed 3kg raw window > 0.7');
+  assert.ok(Math.abs(reed - reedRaw) < 1e-9, 'floatD keeps its raw window above the floor: ' + reed);
+  // 新手顿口 1.4 × 0.55 = 0.77 秒，高于最低反应时间。
   const starter = flip({ total: 0 });
   assert.ok(Math.abs(starter - 1.4 * .55) < 1e-9, 'starter dun window unchanged: ' + starter);
-  // 竹竿仍走固定窗口，不受读口兜底影响。
+  // 竹竿仍走固定窗口，不受最低反应时间影响。
   assert.equal(flip({ rod: 'bamboo' }), 2.4);
 }
 
-console.log('balance.test.cjs: QTE half floor .045 (rebar 88ms), fight band x1.35 cap .55 fixed in all phases, non-starter bite window floor .4+.15*load (dun 0.55s at full load) ok');
+console.log('balance.test.cjs: QTE half floor .045 (rebar 88ms), fight band x1.35 cap .55 fixed in all phases, hand-rod bite window minimum 0.7s for every float/kind/weight ok');

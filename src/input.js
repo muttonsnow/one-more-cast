@@ -73,6 +73,8 @@ function lakeTap(){
 }
 // 点水面提竿：等鱼/试探时点水面只是收竿；真口出水花（submerged）时点水面（键盘空格/回车）直接进环形提竿判定（bite），
 // QTE 命中后播双手用力提竿动画（hook），动画结束再进遛鱼或上岸。
+// 提竿（submerged）与圆环判定（bite）在手指按下的瞬间就判定，不把按住时长算进反应时间；
+// 其余阶段仍在抬手时确认是点击还是滑动/取消。
 game.addEventListener('pointerdown',e=>{
  swallowClick=false;
  if(e.button!==0)return;
@@ -97,9 +99,11 @@ game.addEventListener('pointerdown',e=>{
   game.setPointerCapture(e.pointerId);e.preventDefault();trackReel(e);return
  }
  if(finger)return;
- finger={id:e.pointerId,x,startX:x,startY:y,phase:current(),start:performance.now(),drag:false,aim:State.S.aim,last:0,pointY:y};
- if(current()==='fight')finger.range=W*.225;
- game.setPointerCapture(e.pointerId);e.preventDefault()
+ const ph=current(),instant=ph==='submerged'||ph==='bite';
+ finger={id:e.pointerId,x,startX:x,startY:y,phase:ph,start:performance.now(),drag:false,aim:State.S.aim,last:0,pointY:y,spent:instant};
+ if(ph==='fight')finger.range=W*.225;
+ game.setPointerCapture(e.pointerId);e.preventDefault();
+ if(instant){swallowClick=true;lakeTap()}
 });
 function drag(e){
  const hand=trophyFinger;
@@ -116,7 +120,7 @@ function drag(e){
  }
  if(reelFinger?.id===e.pointerId){trackReel(e);return}
  let p=finger;
- if(!p||e.pointerId!==p.id||page||current()!==p.phase)return;
+ if(!p||e.pointerId!==p.id||p.spent||page||current()!==p.phase)return;
  let dx=e.clientX-p.startX,dy=e.clientY-p.startY;
  if(Math.hypot(dx,dy)>7)p.drag=true;
  if(!p.drag)return;
@@ -152,7 +156,8 @@ function endPointer(e){
  }
  const p=finger;if(!p||p.id!==e.pointerId)return;
  finger=null;
- if(e.type!=='pointerup'||page)return;
+ // 按下瞬间已判定过的提竿/圆环点击：抬手不再重复触发。
+ if(e.type!=='pointerup'||page||p.spent)return;
  if(p.drag||performance.now()-p.start>490)return;
  if(Math.hypot(e.clientX-p.startX,e.clientY-p.startY)>9)return;
  const waiting=phase=>phase==='waiting'||phase==='approach';

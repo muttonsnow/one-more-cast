@@ -1228,7 +1228,7 @@ button.choice.perk{clip-path:var(--cut);background:linear-gradient(100deg,#29605
 </main>
 <script>// version
 // 当前版本：语义版本号在这里手改；构建标识（源码短哈希）与构建日期由 build.cjs 构建时写入。
-const APP_VERSION = { no: '1.0.0', build: 'fbecba5', date: '2026-12-31' };
+const APP_VERSION = { no: '1.0.0', build: '8ec4ea7', date: '2026-12-31' };
 // 控制台顶部显示的一行版本信息
 function versionText() {
   return '版本 ' + APP_VERSION.no + ' · 构建 ' + APP_VERSION.build + ' · ' + APP_VERSION.date;
@@ -6330,6 +6330,8 @@ const fishLoad=f=>fx.fight().fishLoad(f);
 let didCast=false;
 // 竹竿只在 biteAt 时出真口，错过后重新采样等待时长。
 const BAMBOO_WINDOW=2.4;
+// 手竿提竿最低反应时间（秒）：无论漂相、漂座与鱼重，读口窗口都不短于它。
+const BITE_WINDOW_MIN=.7;
 function bambooRate(rod){ return 1/rod.bite.every }
 function sampleBiteAt(rod){const rate=rod.bite!=null?bambooRate(rod):0;return rate>0?-Math.log(Math.max(Math.random(),1e-12))/rate:0}
 // 白天/黑夜影响鱼口：夜晚等口更久、口更轻，但大鱼/稀有鱼更敢靠岸；清晨黄昏（twilight）鱼口最好。
@@ -6517,15 +6519,14 @@ function approach(){
 function takeFloat(){
  if(State.S.fish.kg<hookFloor()){waitFish();return}
  State.S.willBite=true;
- // 漂座配件决定读口窗口：细尾漂 +0.35 秒，粗尾夜光漂 −0.18 秒（保底 0.4 秒）。
+ // 漂座配件决定读口窗口：细尾漂 +0.35 秒，粗尾夜光漂 −0.18 秒。
  // 不同漂相窗口不同：顿口短（要快），黑漂最长，送漂/走漂居中。
- // 非新手时短窗口按鱼重兜底：满负荷大鱼读口（尤其顿口）至少 0.55 秒，不再短于人的反应。
+ // 最低反应时间兜底：任何漂相、漂座与鱼重下读口窗口都不短于 BITE_WINDOW_MIN（0.7 秒）。
  // 竹竿没有浮漂，咬钩时统一给固定提竿窗口（BAMBOO_WINDOW），不吃漂相倍率与漂座配件。
  const kind=biteKinds[State.S.biteKind]||biteKinds.hei;
  const float=gearNow().float,load=fishLoad(State.S.fish);
  const base=Math.max(.4,(State.P.total>=3?1.07-.36*load:1.4)+float.window+(float.nightBonus||0)*DayNight.night());
- const floor=State.P.total>=3?.4+.15*load:.28;
- const windowTime=(rodNow().bite!=null?BAMBOO_WINDOW:Math.max(floor,base*kind.window))+(has(5)?1.2:0);
+ const windowTime=(rodNow().bite!=null?BAMBOO_WINDOW:Math.max(BITE_WINDOW_MIN,base*kind.window))+(has(5)?1.2:0);
  State.S.sinceBite=0;State.S.refusals=0;
  phase('submerged',windowTime);
  fx.hideToast();fx.audio('gulp');fx.buzz(24);
@@ -9203,6 +9204,8 @@ function lakeTap(){
 }
 // 点水面提竿：等鱼/试探时点水面只是收竿；真口出水花（submerged）时点水面（键盘空格/回车）直接进环形提竿判定（bite），
 // QTE 命中后播双手用力提竿动画（hook），动画结束再进遛鱼或上岸。
+// 提竿（submerged）与圆环判定（bite）在手指按下的瞬间就判定，不把按住时长算进反应时间；
+// 其余阶段仍在抬手时确认是点击还是滑动/取消。
 game.addEventListener('pointerdown',e=>{
  swallowClick=false;
  if(e.button!==0)return;
@@ -9227,9 +9230,11 @@ game.addEventListener('pointerdown',e=>{
   game.setPointerCapture(e.pointerId);e.preventDefault();trackReel(e);return
  }
  if(finger)return;
- finger={id:e.pointerId,x,startX:x,startY:y,phase:current(),start:performance.now(),drag:false,aim:State.S.aim,last:0,pointY:y};
- if(current()==='fight')finger.range=W*.225;
- game.setPointerCapture(e.pointerId);e.preventDefault()
+ const ph=current(),instant=ph==='submerged'||ph==='bite';
+ finger={id:e.pointerId,x,startX:x,startY:y,phase:ph,start:performance.now(),drag:false,aim:State.S.aim,last:0,pointY:y,spent:instant};
+ if(ph==='fight')finger.range=W*.225;
+ game.setPointerCapture(e.pointerId);e.preventDefault();
+ if(instant){swallowClick=true;lakeTap()}
 });
 function drag(e){
  const hand=trophyFinger;
@@ -9246,7 +9251,7 @@ function drag(e){
  }
  if(reelFinger?.id===e.pointerId){trackReel(e);return}
  let p=finger;
- if(!p||e.pointerId!==p.id||page||current()!==p.phase)return;
+ if(!p||e.pointerId!==p.id||p.spent||page||current()!==p.phase)return;
  let dx=e.clientX-p.startX,dy=e.clientY-p.startY;
  if(Math.hypot(dx,dy)>7)p.drag=true;
  if(!p.drag)return;
@@ -9282,7 +9287,8 @@ function endPointer(e){
  }
  const p=finger;if(!p||p.id!==e.pointerId)return;
  finger=null;
- if(e.type!=='pointerup'||page)return;
+ // 按下瞬间已判定过的提竿/圆环点击：抬手不再重复触发。
+ if(e.type!=='pointerup'||page||p.spent)return;
  if(p.drag||performance.now()-p.start>490)return;
  if(Math.hypot(e.clientX-p.startX,e.clientY-p.startY)>9)return;
  const waiting=phase=>phase==='waiting'||phase==='approach';
