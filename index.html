@@ -1238,7 +1238,7 @@ button.choice.perk{clip-path:var(--cut);background:linear-gradient(100deg,#29605
 </main>
 <script>// version
 // 当前版本：语义版本号在这里手改；构建标识（源码短哈希）与构建日期由 build.cjs 构建时写入。
-const APP_VERSION = { no: '1.0.0', build: '56ce0e1', date:'2027-01-01' };
+const APP_VERSION = { no: '1.0.0', build: 'c1424fc', date:'2027-01-01' };
 // 控制台顶部显示的一行版本信息
 function versionText() {
   return '版本 ' + APP_VERSION.no + ' · 构建 ' + APP_VERSION.build + ' · ' + APP_VERSION.date;
@@ -1448,7 +1448,8 @@ function rigHint() {
 // fishing203
 (function(root){
 // Canvas 2D. Origin = center, width in pixels, shadow = silhouette.
-function drawCatch(ctx,kind,width,shadow=false){
+function drawCatch(ctx,kind,width,shadow=false,t=0){
+const beat=Math.sin(t*2.1)
 ctx.save()
 const s=width/400
 ctx.scale(s,s)
@@ -1468,7 +1469,7 @@ if(kind==='crab'){
 for(let sign of [1,-1]){
 ctx.save();ctx.scale(sign,1)
 for(let j=3;j>=0;j--){
-let x=155-10*j,y=4+j*23
+let x=155-10*j,y=4+j*23+4*Math.sin(t*1.8+j+sign)
 arm([[50,4+j*9,12],[x-25,y-12,10],[x,y,7],[x+12-j*8,y+31,5],[x+6-j*11,y+56,0]],['354443','889168','606e50'])
 p('c08b49',x-6,y-6,x+5,y-4,x+4,y+5,x-3,y+5)
 }
@@ -1480,6 +1481,11 @@ p('e6ae57',116,-63,92,-88,87,-106,103,-86,125,-77)
 p('d49a47',126,-70,125,-93,111,-116,126,-112,145,-97,159,-74,158,-60)
 p('ffcf74',111,-116,131,-106,148,-80,126,-91)
 p('f2cf89',126,-91,119,-94,121,-84,130,-81)
+// 绒螯蟹的螯掌上覆有深色绒毛。
+for(let i=0;i<23;i++){
+ const x=122+i*13%39,y=-58+Math.sin(i*8)*12
+ dot(i%2?'322c25':'54412b',x,y,5+i%4)
+}
 p('3e4e40',37,-25,49,-55,58,-52,57,-23)
 dot('14282a',53,-51,7);dot('fff2c4',55,-54,2)
 ctx.restore()
@@ -1506,8 +1512,17 @@ const legs=[
 [[12,42,20],[34,103,14],[68,131,9],[91,121,5],[89,106,0]],
 [[14,38,20],[68,44,17],[105,7,12],[148,-13,8],[161,-41,5],[146,-54,3],[136,-42,0]],
 [[-24,29,22],[-77,48,16],[-129,30,12],[-169,39,9],[-186,16,5],[-177,1,3],[-168,9,0]]]
-legs.forEach((l,i)=>arm(l,i<4?['773451','b54b52','963b50']:['96384b','ed7958','d75849']))
-for(const [x,y,r] of [[-92,53,4],[-105,48,3.5],[-118,43,3],[-133,40,2.5],[89,37,4],[99,27,3.5],[110,17,3],[121,11,2.5],[41,115,4],[50,123,3],[60,130,2]])dot('ffbe89',x,y,r)
+legs.forEach((leg,i)=>{
+ const pts=leg.map(([x,y,r],j)=>[x+Math.sin(t*1.45+i+j)*j,y+Math.cos(t*1.8+i-j*.66)*j*2,r])
+ arm(pts,i<4?['542739','963b48','793043']:['843141','c75c43','b14736'])
+ if(!shadow&&i>=4)for(let k=1;k<pts.length-1;k++){
+  const [x,y,r]=pts[k],[a,b]=pts[k+1]
+  for(let j=0;j<3;j++){
+   const u=j/3
+   dot('ffbe89',x+(a-x)*u,y+(b-y)*u+r*.52,r*.26)
+  }
+ }
+})
 p('94384b',-56,-10,-69,-71,-48,-115,-4,-135,41,-129,74,-96,79,-51,55,-10,50,23,76,42,22,65,-36,55,-71,37)
 p('ce5044',-56,-7,-68,-71,-47,-115,-4,-134,40,-128,74,-96,64,-47,38,-14,43,25,9,45,-49,24)
 p('ed7250',-68,-71,-47,-115,-4,-134,40,-128,58,-91,20,-51,-39,-36)
@@ -1515,28 +1530,31 @@ p('ff9663',-68,-71,-47,-115,-4,-134,29,-120,-12,-91)
 p('ffc084',-48,-106,-27,-122,-6,-124,-24,-112)
 p('db5f46',-40,-36,20,-51,57,-92,63,-47,31,-21)
 p('ed7050',-54,-23,-14,-33,26,-15,39,18,2,36,-54,16)
-for(let x of [-42,15]){
-dot('a33940',x,-5,17);dot('ffc169',x,-7,14);dot('39273b',x-2,-7,10);dot('fff5d0',x-5,-11,3.5)}
+for(let x of [-52,34]){
+ dot('873438',x,-8,14);dot('e4a358',x,-8,10)
+ p('2a1924',x-12,-9,x,-12,x+11,-9,x+4,-5,x-7,-6)
+ p('973a31',x-18,-11,x-9,-24,x+7,-25,x+17,-13,x+3,-19,x-10,-16)
+}
 for(let [x,y,r] of [[40,-83,5],[51,-70,3],[31,-69,3],[-49,-66,3],[-39,-72,4],[-31,20,3],[-22,24,2]])dot('ffa366',x,y,r)
 }
 else {
 function eye(x,y,r){dot('243044',x,y,r+2);dot('ffda89',x,y,r);dot('19293a',x-1,y,r*.79);dot('fffcee',x-r*.29,y-r*.32,r*.26)}
 function mirror(fn){for(const side of [-1,1]){ctx.save();ctx.scale(side,1);fn(side);ctx.restore()}}
 if(kind==='blueCrab'||kind==='swimmer'){
-const b=kind==='blueCrab',d=b?'16446b':'43334c',m=b?'217da9':'82516a',h=b?'66cede':'db8060',light=b?'b1e8dc':'ffbd83',shell=b?'337274':'9d5442',top=b?'61a68a':'dc8856'
+const b=kind==='blueCrab',d=b?'16446b':'43334c',m=b?'176b97':'637d78',h=b?'60b2cd':'b3bf99',light=b?'b1e8dc':'ffbd83',shell=b?'48654f':'59694d',top=b?'728264':'87926b'
 mirror(()=>{
 arm([[45,19,9],[82,52,8],[124,61,5]],[d,m,h])
 p(m,109,57,139,56,163,74,157,85,130,83,113,71)
 p(h,109,57,139,56,163,74,135,70)
 p(light,121,61,138,59,151,69)
 for(let i=2;i>=0;i--){
-let x=161-i*18,y=13+i*14
+let x=161-i*18,y=13+i*14+Math.sin(t*2+i)*5
 arm([[58,10+i*6,10],[x-24,y,7],[x,y+10,6],[x+13,y+32,3],[x+12,y+50,0]],[d,m,h])}
 arm([[55,2,12],[119,-7,12],[164,-38,14]],[d,m,h])
 p(d,143,-19,110,-56,112,-81,148,-84,179,-62,180,-43,168,-28)
 p(m,143,-30,110,-56,112,-81,148,-84,179,-62,165,-44)
 p(h,112,-81,148,-84,179,-62,143,-62)
-p(light,114,-78,151,-74,134,-67)
+p(light,114,-78,151,-74,134,-67);if(!shadow)for(let i=0;i<8;i++)dot(light,124+i*5,-49+Math.sin(i*6.7)*9,2.4)
 p(h,145,-78,126,-98,94,-106,65,-97,100,-94,119,-78)
 p('ed5342',65,-97,94,-106,99,-94)
 p(light,127,-61,97,-70,76,-88,99,-82,108,-86,118,-78)
@@ -1556,10 +1574,10 @@ else p('87b887',11,-19,38,-26,27,-16)
 })
 }
 else if(kind==='squid'||kind==='cuttlefish'){
-const q=kind==='squid',d=q?'853359':'45395a',m=q?'da5363':'956278',h=q?'ff9471':'d69b82',l=q?'ffdab0':'ffe0aa'
-ctx.rotate(q?-.29:.16);ctx.scale(.91,.91)
+const q=kind==='squid',d=q?'683542':'524635',m=q?'b0604e':'8b7355',h=q?'d69b78':'cbb48a',l=q?'ffdab0':'ffe0aa'
+ctx.rotate(q?-.19:.09);ctx.scale(.94,q?.8:.96)
 for(let i=0;i<8;i++){
-let y=(i-3.5)*9,k=i%2===0?-1:1
+let y=(i-3.5)*9+Math.sin(t*2+i)*3,k=i%2===0?-1:1
 arm([[-63,y*.6,11],[-104,y,8],[-132+i%3*10,y*1.6+k*6,5],[-157+i%3*17,y*1.6-k*5,2],[-163+i%3*18,y*1.6-k*20,0]],[d,m,h])}
 for(let a of [-1,1]){
 arm([[-72,0,6],[-127,16*a,4],[-165,10*a,3],[-181,24*a,6],[-195,51*a,0]],[d,h,l])}
@@ -1576,7 +1594,7 @@ for(let i=0;i<8;i++)dot(l,3+i*15,5-i%2*7,3-i*.2)
 }else{
 for(let a of [-1,1]){
 let edge=[-48,0,-42,61*a]
-for(let j=0;j<13;j++) edge.push(-28+j*16,a*(60+24*Math.sin(j*.27)+j%2*9))
+for(let j=0;j<13;j++) edge.push(-28+j*16,a*(68+19*Math.sin(j*.27)+6*Math.sin(j*1.9-t*2)))
 p(m,...edge,187,32*a,192,0)
 p(h,...edge.slice(2),187,32*a,193,0,155,38*a,21,52*a)
 }
@@ -1588,18 +1606,18 @@ for(let i=0;i<7;i++){let x=-16+i*23,y=-48-Math.sin(i*.5)*16;p(l,x,y,x+11,y-2,x+2
 p(d,-95,-23,-60,-43,-25,-34,-13,24,-52,45,-89,28)
 p(h,-95,-23,-60,-43,-25,-34,-32,9,-81,17)
 p(l,-88,-24,-61,-38,-33,-33,-63,-29)
-eye(-64,-3,21)
-if(!q)p('fff0b8',-81,-6,-75,0,-64,-6,-54,0,-47,-6,-47,-1,-54,6,-64,0,-75,6,-81,-1)
+eye(-64,-3,q?15:17)
+if(!q)p('211e1b',-81,-6,-75,0,-64,-6,-54,0,-47,-6,-47,-1,-54,6,-64,0,-75,6,-81,-1)
 }
 else if(['crayfish','yabby','prawn','mantis'].includes(kind)){
 const r=kind==='crayfish',y=kind==='yabby',t=kind==='mantis',v=kind==='prawn'
-const [d,m,h,l]=r?['822738','cd3933','f56a37','ffb055']:y?['233755','32628a','52a8c2','a6e2d3']:t?['334858','508782','9dc295','ffe1a0']:['365366','679486','b1ceb0','ffe0a1']
+const [d,m,h,l]=r?['822738','cd3933','f56a37','ffb055']:y?['233755','32628a','52a8c2','a6e2d3']:t?['512d39','a5392d','de7146','ffd797']:['365366','679486','b1ceb0','ffe0a1']
 const A=[d,m,h],B=['243755','29699a','56c1db']
 if(r||y){
 ctx.scale(y?.88:1,y?.95:.96)
 mirror(()=>{
 for(let i=0;i<4;i++){
-let x=89-i*3
+let x=89-i*3+beat*(i%2?4:-4)
 arm([[16,-29+i*19,7],[x-20,-9+i*18,5],[x,14+i*16,3],[x-9,33+i*16,0]],A)}
 arm([[24,-35,12],[84,-28,13],[123,-52,12]],A)
 p(d,108,-32,90,-67,117,-105,160,-125,177,-110,171,-65,145,-34)
@@ -1626,13 +1644,13 @@ mirror(()=>{eye(29,-53,8);for(let j=0;j<3;j++)dot(l,29-j*4,1-j*9,2)})
 }else{
 ctx.scale(.93,.93);ctx.rotate(-.08)
 for(let i=0;i<7;i++){
-let x=-62+i*24
+let x=-62+i*24+beat*(i%2?3:-3)
 arm([[x,0,5],[x-11,33,4],[x+4,52,2],[x+24,58,0]],A)}
 if(v){
 for(let i=0;i<2;i++){
 arm([[-67,7,5],[-121,53+i*17,6],[-45,100+i*19,4],[41+i*44,93+i*17,5]],B)
 arm([[41+i*44,93+i*17,5],[82+i*44,82+i*15,3],[106+i*44,63+i*15,0]],B)}
-arm([[-97,-19,2],[-164,-71,1],[-186,-106,0]],A)
+arm([[-97,-19,2],[-164,-71,1],[-186,-106+beat*12,0]],A)
 arm([[-111,-25,2],[-54,-85,1.6],[62,-99,1],[164,-61,0]],A)
 p(h,-174,-61,-86,-36,-84,-12)
 }else{
@@ -1658,8 +1676,8 @@ p(m,-132,-9,-101,-40,-47,-51,-18,-37,-33,14,-94,18)
 p(h,-132,-9,-101,-40,-47,-51,-18,-37,-80,-16)
 p(l,-100,-35,-53,-47,-31,-41,-72,-35)
 if(t){
-arm([[-96,-12,6],[-126,-49,4]],A);eye(-128,-51,12)
-arm([[-102,-8,7],[-141,-13,5]],A);eye(-143,-15,14)
+arm([[-96,-12,6],[-126,-49,4]],A);eye(-128,-51,11);p('463448',-140,-53,-118,-56,-120,-50,-139,-47)
+arm([[-102,-8,7],[-141,-13,5]],A);eye(-143,-15,12);p('463448',-156,-15,-133,-20,-132,-14,-153,-10)
 arm([[-117,2,2],[-156,-3,1],[-190,-38,0]],A)
 }else eye(-105,-21,11)
 }
@@ -1693,10 +1711,10 @@ const [d,b,m,h,l]=(
  J?'241322 681e22 b93b24 f5773d ffd09a':
  K?'220f22 751932 bc2230 ef5636 ffad62':
  S?'17223a 525373 9e867e e8c6a7 fff4d6':
- T?'210f1a 791b28 c23a33 ed916c ffe0ba':
- A?'10162b 273052 3c5368 889378 f7a150':
- R?'151531 3a3862 18858b 75cdc3 ffbd4d':
- V?'0c1622 172e37 28514c 779580 cbc188':
+ T?'361d20 903829 bd5943 e79e7a ffe0ba':
+ A?'221d20 473634 665445 96673f e8a766':
+ R?'332033 683337 b45739 ea9662 ffe3b2':
+ V?'111d1d 1e3430 3d5046 646e50 cbc188':
  '180e24 4e1031 952034 e94939 ff9261').split(' ')
 function mirror(f){for(let side of [-1,1]){ctx.save();ctx.scale(side,1);f(side);ctx.restore()}}
 function spike(x,y,w,z,c=h){p(b,x-w,y,x+w,y,x+w*.5,y-z);p(c,x-w,y,x,y+1,x+w*.5,y-z)}
@@ -1708,7 +1726,7 @@ p(c,0,-w,a,-W,a,W*.36,0,w*.45)
 p(h,0,-w,a*.83,-W,a*.2,-w*.34)
 p(b,0,w*.45,a,W*.36,a,W,0,w)
 p(l,a*.68,-W,a*.82,-W,a*.73,W*.38,a*.64,W*.4)
-if(K||R)for(let i=1;i<=3;i++)spike(a*i/5,-w*.72,w*.45,w*.86)
+if(R)for(let i=1;i<=3;i++)spike(a*i/5,-w*.72,w*.45,w*.86)
 ctx.restore()}
 function claw(x,y,k,a){
 ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.scale(k,k)
@@ -1722,15 +1740,253 @@ p(h,-29,-41,-40,-64,-36,-89,-27,-66,-17,-58)
 p(d,3,-51,8,-79,-7,-107,15,-92,24,-68,24,-39)
 p(m,5,-51,9,-77,0,-96,17,-83,23,-49)
 p(l,7,-71,-3,-64,9,-61,5,-57,-3,-52,11,-51)
-if(K||V)for(let i=0;i<3;i++)spike(22-i*4,-18-i*9,5,17)
+if(V)for(let i=0;i<3;i++)spike(22-i*4,-18-i*9,5,17)
 ctx.restore()}
-if(J||K||S||T){
-let a=J?43:K?76:S?56:86
-ctx.translate(0,J?22:8)
+if(J){
+ // 日本蜘蛛蟹正面略俯视。步足由内向外收细，关节共用端点。
+ const shell='9d3926',rust='ce5731',light='eb8650',ivory='f6d7a4',dark='4b2024'
+ const detail=!shadow&&width>=170
+ function segment(x,y,X,Y,w,W,seed){
+  const len=Math.hypot(X-x,Y-y)
+  ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(Y-y,X-x))
+  p(dark,-w*.55,0,0,-w,len*.84,-W,len,-W*1.23,len+W*.6,0,len,W,len*.36,w,0,w)
+  p(shell,0,-w,len*.8,-W,len,-W,len,W*.55,len*.55,w*.8,0,w*.6)
+  p(rust,0,-w,len*.9,-W,len,W*.15,len*.42,0,0,w*.4)
+  p(light,0,-w,len*.75,-W,len*.38,-w*.48,0,1)
+  if(!shadow){
+   for(let j=0;j<(detail?6:2);j++){
+    const u=.1+((seed*13+j*31)%79)/100,a=u*len,b=w+(W-w)*u,r=b*(.39+.26*Math.cos(j*9+seed))
+    p(j%3?'f3c592':ivory,a-r*1.7,-b*.6,a,-b,a+2*r,-b*.8,a+r,-b*.32,a-r*.41,r*.23)
+   }
+   p(ivory,len*.85,-W,len*.97,-W,len*.92,W*.45,len*.84,W*.13)
+  }
+  ctx.restore()
+ }
+ function joint(x,y,r){
+  dot(dark,x,y,r);dot(rust,x,y-1,r*.86)
+  p(ivory,x-r*.78,y,x-r*.36,y-r*.94,x+r*.55,y-r*.66,x+r*.16,y-r*.15)
+ }
+ // 远侧步足先画，各节随屈伸联动。
+ const legs=[[66,-93,103,-15,99,48,85,86],[98,-109,140,-21,137,52,117,100],[134,-92,170,-7,164,64,145,113],[160,-61,192,20,184,79,167,121]]
+ mirror(side=>{
+  for(let i=0;i<4;i++){
+   const phase=t*1.15+side*1.7+i*1.6,sway=Math.sin(phase),bend=Math.cos(phase)
+   let [x,y,u,v,e,f,g,k]=legs[i]
+   x+=sway*3;y+=side*4+2*bend;u+=sway*4;v+=bend*5;e+=sway*6;f+=bend*5;g+=sway*8;k+=bend*7
+   const a=23+i*3,b=-10+i*7,w=4.1+i*.54
+   segment(a,b,x,y,w+2,w,i+3)
+   segment(x,y,u,v,w,w*.75,i+7)
+   segment(u,v,e,f,w*.78,w*.5,i+1)
+   joint(x,y,w*1.14);joint(u,v,w*.91);joint(e,f,w*.66)
+   const q=(e+g)*.5+3,r=(f+k)*.5
+   p(dark,e-2,f,e+3,f,q+1,r,g,k,q-2,r)
+   p(light,e-2,f,e+2,f,q,r,g+(q-g)*.42,k-(k-r)*.42,q-2,r)
+  }
+ })
+ // 梨形背甲、两侧鳃区和腹面分节。
+ p(dark,-43,-4,-36,-24,-16,-34,12,-35,34,-25,44,-1,37,22,18,37,-14,37,-34,25)
+ for(let i=0;i<3;i++){
+  let x=35-i*5,y=12+i*7
+  p('ac563c',-x,y,x,y,x-4,y+8,0,y+12,-x+4,y+8)
+  p('e8b080',-x,y,-5,y+4,x,y,x-3,y+3,2,y+7,-x+3,y+3)
+ }
+ mirror(side=>{
+  p(shell,0,-34,18,-33,33,-24,42,-6,37,12,21,21,0,20)
+  p(rust,0,-31,23,-30,38,-13,29,3,15,11,0,9)
+  p(light,0,-32,18,-33,32,-23,22,-20,13,-12,0,-17)
+  p('b4462a',0,-20,12,-21,18,-8,11,6,0,15)
+  p('ee995e',0,-21,11,-17,7,-6,0,-2)
+  p('e98246',18,-8,33,-19,40,-5,30,4,16,6)
+  p('742729',13,13,21,4,37,2,34,13,23,20)
+  for(const [x,y,r] of [[7,-31,3],[18,-27,3],[30,-21,2],[38,-12,2.5],[41,-4,2],[27,-9,4],[20,-3,2],[32,-1,2],[8,-14,3],[4,-4,2],[36,8,2],[12,2,2]]){
+   dot(shell,x,y,r);dot('f2b979',x,y-1,r*.74)
+   if(detail)dot(ivory,x-.5,y-1.6,r*.42)
+  }
+  // 短眼柄、额角、口器
+  p('7c3429',2,13,17,11,13,24,6,31,0,25)
+  p('e8a06a',1,16,13,15,8,20,5,28,2,22)
+  p('ecab74',13,9,25,10,25,16,12,14)
+  dot(dark,24,12,4.7);dot('191b24',24,12,3.8);dot('ebc295',23,10.5,1.1)
+  p('6d2924',1,1,11,4,8,13,5,20,2,12)
+  p('f5bc82',1,1,8,4,6,11,5,20,3,10)
+ })
+ // 长螯足向前折回，掌部狭长，活动指独立开合。
+ mirror(side=>{
+  const a=t*1.34+side*1.7,x=116+7*Math.sin(a),y=side*8+10*Math.cos(a)
+  const u=90+6*Math.sin(a+.6),v=66+side*9+6*Math.cos(a)
+  segment(38,19,x,y,8,6.6,side+4);segment(x,y,u,v,7,5,8)
+  joint(38,19,6);joint(x,y,7.6);joint(u,v,5.7)
+  ctx.save();ctx.translate(u,v);ctx.rotate(.14*side+.11*Math.sin(a))
+  p(dark,5,1,-4,16,-24,33,-35,36,-43,27,-29,13,-8,-4)
+  p(rust,4,0,-9,16,-29,31,-42,26,-29,14,-7,-4)
+  p('ed9862',-2,-2,-27,20,-39,25,-28,13,-8,-4)
+  p(ivory,-8,4,-16,9,-20,17,-12,12)
+  p('a84730',-22,30,-41,45,-58,49,-66,44,-49,42,-36,29)
+  p(ivory,-31,35,-47,46,-61,46,-51,42,-36,29)
+  ctx.translate(-37,24);ctx.rotate(.16+.18*Math.sin(a*1.7))
+  p(shell,6,-6,-9,-3,-24,4,-32,17,-20,10,1,6,7,3)
+  p(ivory,3,-5,-10,-2,-24,4,-32,17,-21,7,-5,4)
+  ctx.restore()
+ })
+ }else if(K){
+ // 红帝王蟹，正面稍俯视。三对外露步足，右螯在画面左边。
+ const wine='6b2030',red='aa3332',copper='d65a3c',cream='f4c789',ink='321828'
+ function thorn(x,y,r,height,lean=0){
+  p(wine,x-r,y,x+lean,y-height,x+r,y,x,y+r*.7)
+  p(copper,x-r,y,x+lean,y-height,x,y+1)
+  p(cream,x+lean,y-height,x+lean*.6-r*.43,y-height*.5,x+lean*.6+r*.26,y-height*.53)
+ }
+ function shellLeg(x,y,X,Y,w,z){
+  const n=Math.hypot(X-x,Y-y)
+  ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(Y-y,X-x))
+  p(ink,-w*.6,0,0,-w,n,-z,n+z*.5,0,n,z,0,w)
+  p(wine,0,-w,n,-z,n,z*.72,0,w*.8)
+  p(red,0,-w,n*.83,-z,n,0,n*.35,w*.31,0,w*.55)
+  p(copper,0,-w,n*.83,-z,n*.42,-w*.36,0,-w*.12)
+  p('e89966',n*.06,w*.56,n*.61,w*.29,n*.9,z*.52,n*.36,w*.7)
+  p(cream,n*.76,-z,n*.9,-z,n*.82,z*.3,n*.74,0)
+  for(let j=1;j<=4;j++)thorn(n*j*.175,-w*.7,w*.27,w*(j%2?.88:.56),w*.3)
+  dot(wine,n,0,z*1.08);dot(copper,n,-1,z*.81);dot(cream,n-2,-z*.34,z*.38)
+  ctx.restore()
+ }
+ mirror(side=>{
+  const poses=[[94,-91,137,-41,140,34,121,77],[130,-68,166,-10,165,63,147,108],[156,-30,186,25,178,90,153,127]]
+  poses.forEach(([x,y,u,v,e,f,g,k],i)=>{
+   const phase=t*1.35+i*1.9+side,w=10+i*1.4,sway=Math.sin(phase),lift=Math.cos(phase)
+   x+=3*sway;y+=lift*4;u+=3*sway;v+=5*lift;e+=4*sway;f+=lift*6;g+=8*sway;k+=lift*7
+   shellLeg(43,16*i-19,x,y,w+3,w)
+   shellLeg(x,y,u,v,w,w*.86)
+   shellLeg(u,v,e,f,w*.85,w*.49)
+   p(ink,e-5,f,e+6,f,e-1,f+17,g,k,e-9,f+15)
+   p(copper,e-5,f,e+2,f,e-4,f+16,g,k,e-10,f+16)
+   p(cream,e-5,f,e,f,e-8,f+14)
+  })
+ })
+ // 额角、鳃区隆起与分节腹甲
+ p(ink,-73,-9,-54,-46,-29,-61,25,-61,58,-44,74,-6,65,31,33,54,0,59,-38,53,-64,27)
+ mirror(()=>{
+  p(wine,0,-59,39,-54,68,-23,71,8,52,34,0,44)
+  p(red,0,-59,35,-53,53,-41,68,-15,40,6,0,16)
+  p(copper,0,-59,32,-54,55,-34,27,-41,0,-34)
+  p('832330',0,-30,22,-42,39,-23,27,5,0,19)
+  p('c84c38',0,-46,22,-37,19,-15,0,8)
+  p('d06348',29,-21,48,-35,65,-13,43,2)
+  p('a93b32',33,4,65,-11,57,9,43,18)
+  p('511b2c',0,27,41,18,68,7,50,31,0,46)
+  for(let i=0;i<3;i++){
+   const x=50-i*9,y=28+8*i
+   p('ac5445',0,y+3,x,y-7,x-4,y,0,y+12)
+   p('edb17f',0,y+6,x-2,y-3,x-6,y+1,0,y+10)
+  }
+  for(const [x,y,r,z,l] of [[10,-53,6,17,1],[27,-49,7,21,4],[45,-41,7,18,6],[57,-28,7,19,10],[66,-13,7,14,11],[69,1,6,9,12],[12,-32,8,17,1],[29,-23,6,13,4],[47,-15,8,19,6],[35,-4,6,13,4],[10,-4,7,15,1],[57,1,5,10,4]])thorn(x,y,r,z,l)
+  if(!shadow)for(let i=0;i<27;i++)dot(i%3?'832436':'e99769',5+i*23%45,-41+(i*17%47),1+i%3*.42)
+  p(wine,8,14,21,7,48,6,45,19,21,22)
+  p('da8051',14,12,38,10,40,16,21,19)
+  dot(ink,38,13,5.6);dot('100f1a',38,13,4.3);dot('e6ccb1',36,11,1.4)
+  p(wine,0,12,22,24,16,40,0,49)
+  p('c85c40',3,21,18,26,15,40,5,44)
+  p('f0ba85',7,25,15,26,11,36,4,44)
+  p('ab5539',12,19,22,22,34,46,20,27)
+  p(wine,0,1,13,8,6,22,0,31)
+  p(copper,0,1,8,9,0,26)
+ })
+ // 螯掌内收，活动指绕掌缘开合。
+ mirror(side=>{
+  const big=side<0,phase=t*1.5+side*1.6,x=121+4*Math.cos(phase),y=32+6*Math.sin(phase)
+  const u=99+5*Math.cos(phase),v=64+8*Math.sin(phase)
+  shellLeg(51,22,x,y,16,12);shellLeg(x,y,u,v,13,11)
+  ctx.save();ctx.translate(u,v);ctx.rotate(.1*Math.sin(phase));ctx.scale(big?1:.84,big?1:.72)
+  p(ink,11,-4,8,21,-13,41,-43,43,-60,27,-54,5,-23,-11)
+  p(wine,10,-3,5,19,-18,38,-45,38,-58,22,-42,0,-22,-10)
+  p(red,8,-1,-13,26,-46,33,-56,16,-38,-3,-14,-9)
+  p(copper,3,-3,-29,12,-55,16,-39,-3,-12,-9)
+  p('ed9860',-3,-4,-27,4,-46,4,-18,-9)
+  for(let i=0;i<4;i++)thorn(-9-i*11,-4+i*1.5,4,8+i%2*4,-3)
+  p('e0a174',-19,32,-50,31,-68,37,-84,29,-75,42,-56,47,-31,42)
+  p(ink,-84,29,-75,42,-62,46,-65,37)
+  ctx.translate(-47,13);ctx.rotate(.12+.22*Math.sin(phase*1.3))
+  p('e8a36c',6,-9,-14,-7,-31,0,-39,13,-18,9,1,13,9,4)
+  p(cream,6,-9,-13,-7,-28,0,-8,-1)
+  p(ink,-26,-2,-38,6,-39,15,-30,11,-21,8)
+  ctx.restore()
+ })
+}else if(S){
+ // 雪蟹：扁长的节肢、短后足和浅色腹甲。两侧分相摆动。
+ const shade='53353a',brown='93503e',rust='bd704d',sand='dfa978',milk='f9e0bd'
+ function segment(x,y,u,v,w,z){
+  const len=Math.hypot(u-x,v-y)
+  ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(v-y,u-x))
+  p(shade,-w*.4,0,0,-w,len*.67,-z*1.18,len,-z,len+z*.5,0,len,z,len*.38,w,0,w)
+  p(rust,0,-w,len*.6,-z*1.16,len,-z,len,0,len*.29,w*.32,0,w*.62)
+  p(sand,2,-w,len*.67,-z,len*.45,-z*.28,0,0)
+  p(milk,0,w*.28,len*.42,0,len*.92,-z*.32,len,z*.59,len*.34,w*.8,0,w*.7)
+  p(brown,len*.76,-z,len*.94,-z,len*.81,z*.24)
+  dot(shade,len,0,z*1.09);dot(sand,len,-.6,z*.85)
+  p(milk,len-z*.76,0,len,-z*.9,len+z*.63,-z*.29,len,0)
+  ctx.restore()
+ }
+ mirror(side=>{
+  const legs=[[67,-85,97,-80,121,-54,130,-24],[110,-79,151,-46,171,-7,176,25],[139,-50,178,-9,187,41,181,80],[147,-13,166,31,158,82,136,118]]
+  legs.forEach(([x,y,u,v,e,f,g,k],i)=>{
+   const phase=t*1.28+side*1.9+i*1.47,dx=Math.sin(phase),dy=Math.cos(phase),w=5+i*.98
+   x+=dx*3;y+=dy*4;u+=4*dx;v+=dy*5;e+=dx*5;f+=dy*6;g+=dx*8;k+=dy*8
+   segment(30,-19+i*11,x,y,w+2,w)
+   segment(x,y,u,v,w,w*.86)
+   segment(u,v,e,f,w*.92,w*.53)
+   p(shade,e-3,f,e+4,f,e+2,f+14,g,k,e-4,f+12)
+   p(sand,e-3,f,e+2,f,e-1,f+14,g,k,e-4,f+12)
+  })
+ })
+ // 背甲上的浅沟和两排颗粒
+ p(shade,-53,1,-46,-25,-28,-39,0,-44,28,-39,46,-25,53,1,43,24,21,40,0,43,-21,40,-43,24)
+ mirror(()=>{
+  p(brown,0,-42,28,-38,44,-24,53,2,41,21,0,36)
+  p(rust,0,-42,26,-38,46,-20,48,4,30,18,0,22)
+  p(sand,0,-41,25,-38,38,-24,21,-29,0,-20)
+  p('cf865c',0,-25,12,-31,23,-16,13,-2,0,9)
+  p('a75e45',17,-29,28,-13,13,6,20,-13)
+  p('e4ab77',26,-15,39,-20,49,-3,39,5,17,6)
+  p('ac6044',18,8,50,-3,44,11,30,15)
+  for(let j=0;j<8;j++){
+   const x=4+j*6,y=-40+x*x*.013
+   dot(brown,x,y,2.4);dot(milk,x,y-1,1.5)
+   if(!shadow)dot('874435',x*.81,y+8+j%3*4,1.3)
+  }
+  for(let j=0;j<3;j++){
+   const x=44-j*8,y=21+j*6
+   p(sand,0,y,x,y-8,x-4,y,0,y+9)
+   p(milk,0,y+4,x,y-6,x-4,y-2,0,y+7)
+  }
+  p(brown,0,9,20,14,11,32,0,37)
+  p(milk,2,14,14,16,6,29)
+  p(sand,14,7,28,7,29,13,12,14)
+  dot(shade,26,10,4.4);dot('221f26',26,10,3.5);dot(milk,25,9,1)
+  p('ac644b',0,-3,10,2,6,17,0,12)
+  p('efbe89',0,-3,5,1,6,17,0,10)
+ })
+ // 短螯前伸，活动指围绕掌缘转动。
+ mirror(side=>{
+  const a=t*1.57+side*2.2,x=101+4*Math.cos(a),y=33+6*Math.sin(a)
+  const u=83+5*Math.cos(a),v=71+7*Math.sin(a)
+  segment(40,20,x,y,11,9);segment(x,y,u,v,9,8)
+  ctx.save();ctx.translate(u,v);ctx.rotate(.12*Math.sin(a))
+  p(shade,6,0,2,15,-19,28,-41,25,-45,13,-34,0,-14,-7)
+  p(rust,5,1,-8,15,-35,24,-44,13,-31,0,-13,-6)
+  p(sand,2,-1,-18,8,-43,13,-30,0,-14,-6)
+  p(milk,-2,13,-16,25,-39,23,-64,29,-74,24,-53,21,-29,17)
+  p(brown,-74,24,-66,30,-58,28,-64,24)
+  ctx.translate(-36,11);ctx.rotate(.1+.19*Math.sin(a*1.33))
+  p(brown,4,-6,-13,-6,-31,0,-39,9,-15,6,3,7)
+  p(milk,2,-5,-15,-4,-32,1,-28,5,-12,4,3,6)
+  ctx.restore()
+ })
+}else if(T){
+let a=89
+ctx.translate(0,8)
 mirror(side=>{
-for(let i=(K?2:3);i>=0;i--){
-let [x,y,u,v,e,f]= (J?[[110,-115,186,3,174,106],[137,-74,176,48,149,124],[144,-21,152,78,119,127],[122,25,116,89,82,123]]:K?[[127,-80,181,5,166,110],[143,-22,166,76,128,128],[126,38,127,102,89,138]]:S?[[145,-75,186,11,179,85],[147,-34,168,55,144,116],[139,8,142,85,106,128],[107,30,98,103,66,129]]:[[146,-18,176,38,168,98],[143,14,156,78,128,121],[127,43,121,101,93,128],[104,58,91,107,58,126]])[i]
-let w=J?6:K?13:S?8:11
+for(let i=3;i>=0;i--){
+let [x,y,u,v,e,f]= ([[146,-18,176,38,168,98],[143,14,156,78,128,121],[127,43,121,101,93,128],[104,58,91,107,58,126]])[i]
+let w=11
 x+=Math.sin(t*1.8+i+side)*3
 bone(a*.57,i*9,x,y,w+3,w)
 bone(x,y,u,v,w,w*.59)
@@ -1740,7 +1996,7 @@ p(h,u-w*.42,v,u+w*.23,v,e,f)
 spike(x,y,w*.81,w*1.85)
 }
 })
-ctx.save();ctx.scale(a/70,(J?49:S?53:69)/65)
+ctx.save();ctx.scale(a/70,69/65)
 p(d,-72,-9,-39,-48,0,-59,39,-48,72,-9,60,34,27,56,-27,56,-60,34)
 mirror(()=>{
 p(b,0,-51,38,-47,74,-8,56,34,0,48)
@@ -1749,30 +2005,35 @@ p(h,0,-57,33,-51,56,-24,15,-36,0,-27)
 p(T?l:h,0,-26,18,-34,52,-18,19,-3,0,19)
 p(T?h:b,0,25,38,12,63,-4,44,23,0,37)
 p(l,0,37,46,24,23,43,0,46)
-for(let j=0;j<(K?8:4);j++){let x=7+j*(K?8:16);spike(x,-48+x*x*.009,K?7:4,K?16+j%3*8:8+j%2*6)}
-if(K||J)for(let i=0;i<4;i++)spike(9+i*12,-9-i%2*8,6,14,l)
-p(d,4,1,50,-13,39,8,16,12);eye(25,4,5)
+for(let j=0;j<4;j++){let x=7+j*16;spike(x,-48+x*x*.009,4,8+j%2*6)}
+p(h,4,1,43,-3,39,8,16,12);dot(d,34,4,5);dot(l,32,3,1.5);if(!shadow)for(let j=0;j<15;j++)dot(l,9+j*19%42,-12+Math.sin(j*8)*13,1.6)
 p(b,0,20,19,15,9,42,0,34)
 p(d,0,21,13,24,3,51)
 })
 ctx.restore()
 mirror(side=>{
-if(J){
-bone(29,14,88,57,9,7);bone(88,57,59,-48,7,5)
-claw(59,-48,.69,side*.08-.19)
-}else{
-let x=T?119:K?99:86,y=T?-20:-34
-bone(a*.68,21,x+21,30,15,13);bone(x+21,30,x,y,14,12)
-claw(x,y,T?(side===1?1.21:.8):K?.94:.65,-.29+Math.sin(t)*.04)}
+// 塔斯马尼亚巨蟹的粗螯向腹前回收，指尖深黑。
+const wave=Math.sin(t*1.36+side)
+bone(62,16,135,2,19,20);bone(135,2,138,55,21,18)
+ctx.save();ctx.translate(138,55);ctx.rotate(.06*wave);ctx.scale(side<0?1.08:.79,side<0?1.07:.82)
+p(d,13,-13,21,18,-9,41,-56,43,-79,24,-69,-7,-26,-22)
+p(m,9,-14,11,13,-22,35,-66,28,-76,12,-56,-11,-23,-21)
+p(h,6,-15,-34,15,-73,13,-49,-11,-22,-21)
+p(l,-4,23,-29,29,-66,24,-82,36,-58,42,-21,39)
+p('302428',-57,34,-99,38,-122,25,-108,42,-86,47,-53,42)
+ctx.translate(-62,9);ctx.rotate(.1*wave)
+p(b,6,-15,-26,-12,-45,-3,-56,11,-21,4,6,13)
+p('291f23',-15,-6,-42,-5,-58,9,-60,18,-42,8,-16,4)
+ctx.restore()
 })
 }else if(A||R||V){
 mirror(side=>{
 for(let i=0;i<(R?5:4);i++){
-let x=133-i*9,y=3+i*21
+let x=133-i*9+Math.sin(t*1.5+i+side)*4,y=3+i*21
 bone(24,-23+i*16,x-27,y-10,9,6)
 bone(x-27,y-10,x,y+11,6,4)
 p(d,x-4,y+9,x+4,y+9,x-21,y+44)}
-if(!R){bone(24,-24,86,-3,14,16);bone(86,-3,120,-40,15,13);claw(120,-37,V?1.09:side>0?1.04:.83,-.27)}
+if(!R){bone(24,-24,86,-3,14,16);bone(86,-3,120,-40,15,13);claw(120,-37,V?1.09:side>0?.78:1.03,-.27+.07*Math.sin(t*1.1+side))}
 arm([[16,-42,4],[33,-99,2],[80,-141,1],[153,-147,0]],[d,h,l])
 if(R){bone(22,-37,65,-86,11,7);bone(65,-86,142,-125,7,4);bone(142,-125,191,-48,4,0)}
 p(d,0,96,65,114,72,140,28,147,0,135)
@@ -1784,6 +2045,7 @@ let x=45-i*3,y=7+i*17
 p(d,-x,y,x,y,x,y+15,0,y+28,-x,y+15)
 p(m,-x,y,x,y,x,y+9,0,y+21,-x,y+9)
 p(h,-x,y,0,y+5,0,y+21,-x,y+9)
+if(!shadow)for(let j=0;j<5;j++)dot(R?l:b,-x*.7+j*x*.35,y+8+(j%2)*4,1.7);
 if(R)p(l,-x,y+6,0,y+16,x,y+6,0,y+22)}
 mirror(()=>{
 p(d,0,-96,39,-54,54,-3,40,30,0,39)
@@ -1883,13 +2145,169 @@ ctx.restore()
 }
 
 
+// 按物种记录背腹轮廓。半高、背色、鳍色、轮廓、尾型、背鳍、花纹。
+const fieldMarks={
+ 蓝倒吊:[81,'2759c4','ffda21','disc','fork','reef','palette'],
+ 角镰鱼:[94,'f3efcd','ffcf3a','diamond','round','reef','banner'],
+ 天狗吊:[67,'9c9e81','78999d','file','fork','low','nose'],
+ 裸胸鳝:[30,'7c6b3b','796435','eel','point','eel','mottle'],
+ 豹纹鲨:[35,'867e70','766854','mako','upper','dog','saddle'],
+ 隆头鹦哥鱼:[77,'468a7a','317771','bulk','notch','low','beak'],
+ 巨型石斑鱼:[67,'566455','515842','bulk','round','perch','marble'],
+ 蓝点石斑鱼:[62,'914c32','a35b3c','bulk','round','perch','blueSpot'],
+ 斜带蝴蝶鱼:[92,'f5e8ae','eac234','disc','round','reef','diagonal'],
+ 东方甜唇鱼:[60,'bebfa7','ecbd39','deep','round','low','ribbon'],
+ 红海骑士吊:[74,'98adc4','34518e','disc','fork','low','ribbon'],
+ 孔雀锦鱼:[45,'248e81','1e72a5','stream','fork','low','wrasse'],
+ 澳洲彩虹鱼:[46,'94b7af','d2ac53','bream','fork','twin','rainbow'],
+ 帝王彩虹鱼:[58,'4c7aaf','de9d36','bream','fork','twin','sunset'],
+ 澳洲鰕虎鱼:[39,'9a8458','8b734c','bull','round','twin','saddle'],
+ 澳洲塘鳢:[50,'726048','79664e','bull','round','twin','marble'],
+ 澳洲玻璃鱼:[63,'b3c8c4','98ae95','high','fork','perch','glass'],
+ 澳洲尖吻鲈:[60,'81958e','635e4f','bulk','round','perch','silver'],
+ 墨累河鳟鳕:[54,'787b63','686341','bulk','round','perch','speck'],
+ 澳洲溪鲈:[51,'716f52','504d35','deep','notch','perch','gold'],
+ 澳洲鲱:[37,'8fa6a4','817956','stream','fork','twin','spotline'],
+ 澳洲玉鲈:[60,'717956','817c55','high','notch','perch','cloud'],
+ 澳洲沙鮻:[29,'abb7aa','c7b575','thin','fork','twin','silver'],
+ 斑点叉尾鲈:[53,'95a699','474e51','deep','fork','perch','speck'],
+ 红绿灯鱼:[33,'548ba1','b68c89','stream','fork','small','neon'],
+ 神仙鱼:[107,'c3c0a6','777359','diamond','notch','angel','bars'],
+ 鼠鱼:[53,'ae9b73','bbb28d','bull','notch','small','armor'],
+ 铅笔鱼:[22,'a69869','b4493b','thin','notch','small','pencil'],
+ 黑食人鱼:[91,'677278','434b52','disc','notch','salmon','redeye'],
+ 巨型黑食果鱼:[93,'75847a','424e40','disc','notch','salmon','black'],
+ 吸血鬼鱼:[51,'7995a7','ab876b','high','fork','salmon','fang'],
+ 金背大鲶:[55,'857557','716749','bulk','notch','cat','gold'],
+ 斑马异型:[39,'f1e7ca','cebe9b','bull','notch','sail','zebra'],
+ 金腹水虎:[87,'958851','ac843d','disc','notch','salmon','gold'],
+ 帝王三间:[55,'998146','c18143','bulk','round','perch','peacock'],
+ 红尾玻璃鱼:[42,'b3c3bc','d94132','stream','fork','small','glass'],
+ 亚马逊狼鱼:[44,'757049','77614a','bulk','round','small','saddle'],
+ 接吻鱼:[77,'d19988','dfaca1','deep','notch','low','pink'],
+ 玻璃猫鱼:[34,'8bb0b3','869e98','thin','fork','glass','ribs'],
+ 珍珠马甲鱼:[73,'958466','cb7e54','deep','round','gourami','pearl'],
+ 虎皮鱼:[72,'e9ad56','d75232','bream','fork','small','tigerbarb'],
+ 暹罗巨鲤:[85,'64706e','4f5c60','high','fork','small','scale'],
+ 巨型丝足鲈:[80,'7e8771','899078','deep','round','gourami','scale'],
+ 射水鱼:[57,'b2b291','aa9258','high','notch','archer','saddles'],
+ 暹罗鲶:[48,'586779','435462','stream','fork','cat','band'],
+ 红尾黑鲨:[47,'30373c','de4333','stream','fork','sail','coal'],
+ 锡箔鲃:[65,'aab3a5','dd5941','bream','fork','small','scale'],
+ 刚果灯鱼:[53,'459bab','978ab2','bream','fork','salmon','rainbow'],
+ 倒游鲶:[43,'867154','7c6345','bulk','fork','cat','marble'],
+ 五彩凤凰鱼:[55,'897e47','c18b48','deep','round','low','jewel'],
+ 非洲虎鱼:[48,'b0ac94','ce5a39','stream','fork','salmon','lines+fang'],
+ 坦噶尼喀六间鱼:[73,'a6afbc','5b7097','bulk','round','low','bars'],
+ 马拉维蓝斑马:[58,'4085cb','346db4','deep','round','low','bars'],
+ 黄金慈鲷:[47,'ca9835','e0ae49','stream','notch','low','pencil'],
+ 非洲鲤鲃:[54,'9b8b5b','ad854a','bream','fork','small','scale'],
+ 红宝石鱼:[51,'c25732','ba6936','deep','round','low','blueSpot'],
+ 黄鲈:[60,'a59a50','cc8436','high','notch','perch','bars'],
+ 黑斑刺盖太阳鱼:[83,'94a58c','83977c','disc','notch','perch','marble'],
+ 南瓜籽太阳鱼:[90,'9b9d57','c89940','disc','notch','perch','sun'],
+ 岩鲈:[66,'8b7657','796343','deep','round','perch','redeye+spot'],
+ 白鲈:[63,'a1b2b1','778688','high','fork','perch','lines'],
+ 斑点叉尾鮰:[47,'788e94','516b77','stream','fork','cat','spot'],
+ 蓝鲶:[52,'537288','456379','high','fork','cat','silver'],
+ 湖鳟:[42,'637060','7c7063','stream','fork','salmon','pearl'],
+ 北美淡水鼓鱼:[65,'99958a','918077','high','round','croak','silver'],
+ 斑点黑鲈:[54,'657953','596746','bulk','notch','perch','broken'],
+ 条纹鲈:[47,'7f9696','596772','stream','fork','perch','lines'],
+ 大口牛胭脂鱼:[69,'8e815b','706249','high','notch','carp','scale'],
+ 欧鲈:[64,'768348','c95d30','high','notch','perch','bars'],
+ 欧洲雅罗鱼:[40,'95a29b','a98768','stream','fork','small','scale'],
+ 丁鱥:[58,'777638','504b36','bulk','round','small','redeye'],
+ 欧鳊:[80,'a09365','746e55','diamond','fork','bream','scale'],
+ 拟鲤:[53,'a7ac9d','cb4833','bream','fork','small','redeye'],
+ 褐鳟:[48,'99835d','956b44','stream','notch','salmon','redspot'],
+ 湖白鲑:[47,'9baea7','657978','stream','fork','salmon','silver'],
+ 梭鲈:[43,'7b8968','707e66','stream','notch','perch','saddles'],
+ 大理石鳟:[44,'8c8660','8b7051','bulk','notch','salmon','marble'],
+ 欧洲胡瓜鱼:[26,'9bb1ae','8c9a99','thin','fork','salmon','silver'],
+ 梅花鲈:[55,'938356','857552','bull','notch','perch','spot'],
+ 白条鱼:[30,'95b2b5','718b95','thin','fork','bream','silver'],
+ 麦穗鱼:[35,'948a70','8c795b','stream','notch','small','band'],
+ 鳑鲏:[71,'a6ac83','b5864a','disc','notch','bream','bitter'],
+ 鲢鱼:[58,'a7b8b7','657e81','high','fork','bream','scale'],
+ 鳙鱼:[63,'798986','66706e','bulk','fork','bream','cloud'],
+ 团头鲂:[82,'939987','6f7765','diamond','fork','bream','scale'],
+ 巨型青鱼:[46,'4e6064','38494e','stream','fork','small','scale'],
+ 花䱻:[36,'9a835f','967858','thin','fork','small','saddles'],
+ 赤眼鳟:[42,'898e83','83644b','stream','fork','small','redeye'],
+ 黄尾鲴:[44,'939e91','d0a94f','stream','fork','small','silver'],
+
+ 北极杜父鱼:[49,'796646','9e7547','bull','round','spiny','marble'],
+ 南极银鱼:[25,'8fa8b4','748996','thin','fork','silver','silver'],
+ 南极鳚鱼:[22,'756776','695766','eel','point','eel','coal'],
+ 裸盖鱼:[42,'384959','303b45','stream','notch','twin','coal'],
+ 鳄冰鱼:[37,'9aaaab','8d9393','ice','round','ice','ice'],
+ 大理石南极鱼:[47,'857864','8a774f','bull','round','twin','marble'],
+ 澳洲黑鲷:[65,'727673','545457','bream','notch','perch','pin'],
+ 新西兰竹荚鱼:[35,'66919b','b1a665','thin','fork','jack','scute'],
+ 蓝眼鱼:[57,'5d6582','414762','bulk','notch','perch','silver'],
+ 黄尾鰤:[47,'426b7a','d5b849','stream','fork','jack','yellow'],
+ 银鲹:[64,'92b5bd','6b9087','fore','fork','jack','scute'],
+ 尖吻鲭鲨:[42,'345374','263c54','mako','moon','mako','silver'],
+ 澳洲扁头鲬:[28,'948370','98795b','flathead','round','twin','sand'],
+ 南澳长吻鱚:[27,'b1a889','b5a578','thin','fork','twin','sand'],
+ 澳洲青衣:[72,'286c87','285577','bulk','round','low','blue'],
+ 新西兰海鲈:[56,'57717a','43616a','bulk','round','perch','silver'],
+ 小黄鱼:[39,'bd9c55','d8a549','croak','pointed','croak','gold'],
+ 鲳鱼:[97,'9caebb','697e8b','diamond','fork','pom','silver'],
+ 青花鱼:[33,'397b8b','65888c','thin','fork','mackerel','waves'],
+ 沙丁鱼:[30,'80a5b3','708f99','thin','fork','small','spotline'],
+ 竹荚鱼:[39,'517f76','ccb95e','stream','fork','jack','scute'],
+ 石鲷:[75,'8d9391','514f57','bream','notch','perch','bars'],
+ 鞍带石斑鱼:[65,'93846c','705744','bulk','round','perch','saddle'],
+ 黄姑鱼:[46,'c4a269','c18f51','croak','pointed','croak','pin'],
+ 绿鳍马面鲀:[70,'81a096','699789','file','round','file','marble'],
+ 黑鲪:[62,'525563','3d414a','bull','round','perch','marble'],
+ 大西洋鲱鱼:[35,'7a9ba8','617e90','stream','fork','small','silver'],
+ 大西洋鲭鱼:[36,'387c82','526d75','thin','fork','mackerel','waves'],
+ 欧洲海鲈:[46,'839499','505d67','stream','notch','perch','pin'],
+ 大西洋鲑:[43,'83969b','747474','stream','notch','salmon','salt'],
+ 剑鱼:[33,'43557b','273b59','mako','moon','sword','silver'],
+ 蓝鲨:[32,'235d9d','1d467d','mako','upper','mako','silver'],
+ 大西洋鲣:[48,'5984a1','526b87','stream','fork','tuna','slash'],
+ 高体鰤:[61,'698780','bc9045','fore','fork','jack','yellow'],
+ 羊头鲷:[76,'a6a49a','5a5553','fore','notch','perch','bars'],
+ 军曹鱼:[33,'61584a','5d5949','thin','fork','cobia','band'],
+ 大西洋角鲨:[33,'687884','475866','mako','upper','dog','pearl'],
+ 鲣鱼:[51,'416585','3b5379','fore','moon','tuna','lowerlines'],
+ 黄高鳍刺尾鱼:[92,'ffc620','f0ad16','disc','notch','reef','yellowfin'],
+ 鼻鱼:[68,'688d82','536f6f','file','fork','low','nose'],
+ 蝴蝶鱼:[91,'f4ce67','e5af39','disc','round','reef','mask'],
+ 长鳍金枪鱼:[52,'3b5774','344d65','fore','moon','tuna','albacore'],
+ 巨型牛港鲹:[76,'667c86','434e5b','fore','fork','jack','scute'],
+ 刺鲅:[27,'426c89','334969','thin','fork','mackerel','bars'],
+ 月亮鱼:[105,'73869f','d64932','disc','fork','opah','opal'],
+ 彩虹鰤:[39,'368186','e9b342','stream','fork','jack','rainbow'],
+ 蓝鳍鲹:[60,'5999a0','207abe','fore','fork','jack','blueSpot'],
+ 棘鳞蛇鲭:[38,'4a514f','393c42','thin','fork','mackerel','fang'],
+}
+const contours={
+ thin:[.23,.49,.84,1,.88,.5,.1],stream:[.23,.49,.86,1,.95,.63,.16],
+ fore:[.16,.33,.69,.96,1,.7,.13],bulk:[.39,.58,.91,1,.97,.79,.23],
+ bull:[.28,.39,.65,.92,1,.97,.35],flathead:[.31,.5,.74,.99,.92,.58,.2],
+ croak:[.29,.54,.83,.99,1,.63,.18],bream:[.24,.44,.78,1,.93,.59,.09],
+ disc:[.21,.51,.92,1,.9,.58,.09],diamond:[.21,.54,.87,1,.82,.56,.1],
+ file:[.26,.6,.86,1,.86,.52,.1],mako:[.19,.39,.8,1,.81,.44,.04],
+ ice:[.24,.39,.65,.86,1,.5,.24],eel:[.04,.55,.85,.99,1,.84,.27],
+ high:[.25,.38,.68,.98,1,.64,.12],deep:[.24,.47,.82,.98,1,.76,.16]
+}
 const byKind=new Map(species.map(r=>[r.kind,r]))
 function draw(ctx,kind,width,shadow=false,t=0){
  const r=byKind.get(kind)
  if(!r)return false
  if(r.giant){giant(ctx,kind,width,shadow,t);return true}
- if(!r.shape){drawCatch(ctx,kind,width,shadow);return true}
- const {shape:s,base,fin,pattern,order}=r
+ if(!r.shape){drawCatch(ctx,kind,width,shadow,t);return true}
+ const {order,name}=r
+ const mark=fieldMarks[name]
+ const [half,base,fin,profile,tailForm,finForm,motif]=mark||[0,r.base,r.fin]
+ const pattern=motif||r.pattern
+ const whitefish=name==='北极白鲑',rat=name.endsWith('长尾鳕'),sleep=name==='南方睡鲨',seven=name==='七鳃鲨'
+ const s=whitefish?'trout':name==='火焰神仙鱼'?'tang':r.shape
  const is=(...a)=>a.includes(s),has=x=>pattern.split('+').includes(x)
  let seed=[...r.name].reduce((a,c)=>(a*33+c.charCodeAt(0))>>>0,77)
  const rnd=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
@@ -1903,24 +2321,69 @@ function draw(ctx,kind,width,shadow=false,t=0){
  function fan(x,y,pts,c=F,a=G,b=H){
  p(c,x,y,...pts)
  for(let i=2;i<pts.length;i+=2){let [u,v,j,k]=pts.slice(i-2,i+2);p(i%4?a:c,x,y,u,v,j,k);p(b,x,y,u,v,u*.82+j*.18,v*.82+k*.18)}}
- const shark=is('shark','hammer'),long=is('eel','longcat','knife','gar','pike','wolf','sturgeon'),round=is('disk','angel','banner','deep','tang','flat','box','horn','parrot'),cat=is('cat','longcat'),bill=is('sword','gar','nose','sturgeon')
+ const shark=is('shark','hammer'),round=is('disk','angel','banner','deep','tang','flat','box','horn','parrot'),cat=is('cat','longcat')
  if(is('ray')){
- const z=has('speck')?1.13:1
- p(D,0,-13,-117,-4,-188,18,-102,3,0,11)
- for(let a of [1,-1]){
- let j=a*z
- p(B,-94,0,-62,-74*j,24,-119*j,106,-82*j,158,-22*j,156,0)
- p(M,-94,0,-37,-39*j,24,-119*j,106,-82*j,139,-20*j,156,0)
- p(P,24,-119*j,96,-77*j,130,-26*j,43,-45*j)
- p(B,-66,0,43,-45*j,130,-26*j,144,0)
- p(M,-66,0,57,-23*j,144,0)
- if(!has('plain'))for(let i=0;i<29;i++){let x=-33+rnd()*129,y=(17+rnd()*(74-Math.abs(x-24)*.56))*j;dot(has('pearl')?F:D,x,y,1+rnd()*3)}
- eye(105,19*j,8)}
+ const marine=has('speck'),r=marine?122:95,wave=Math.sin(t*2)*9
+ p(D,-31,-8,-110,1,-155,wave,-196,12+wave,-166,7+wave,-104,7,-31,11)
+ for(const side of [-1,1]){
+  ctx.save();ctx.scale(1,side)
+  const rim=marine?[-63,16,-42,54,-15,92,32,r,94,79,132,35,165,0]:[-48,22,-27,63,14,90,63,r,113,80,154,42,168,0]
+  p(B,-60,-1,...rim,168,-1)
+  fan(58,0,rim,M,B,P)
+  p(M,-41,0,14,46,95,53,152,21,168,0)
+  p(B,-66,0,-8,21,84,25,156,0)
+  p(P,62,9,116,13,150,2,112,9)
+  if(!shadow&&!has('plain'))for(let i=0;i<54;i++){
+   const x=-14+rnd()*129,y=11+rnd()*(60-Math.abs(x-49)*.51)
+   dot(has('pearl')?F:D,x,y,1+rnd()*3.4)
+  }
+  dot(D,87,21,8);eye(110,18,6)
+  ctx.restore()
+ }
  ctx.restore();return true}
- const h=({slim:32,minnow:37,eel:23,cat:50,disk:94,carp:62,big:74,deep:78,trout:43,bream:55,bass:60,sail:46,longcat:36,sturgeon:36,gar:24,pike:31,angel:88,fang:52,pleco:39,betta:58,archer:53,dragon:46,knife:39,wing:40,nose:39,goby:43,tuna:49,grouper:64,trigger:79,cod:49,sword:36,shark:37,flat:80,wolf:40,jack:61,tang:88,horn:73,hammer:40,box:62,banner:78,parrot:70,wrasse:51})[s]*(.94+.1*rnd())
+ // 锤头从背面展示，双眼位于头翼外端，尾柄随游动偏转。
+ if(name==='深海狮子鱼'){
+  const z=Math.sin(t*2)*9
+  p('c69293',-193,59+z,-156,24,-89,-6,31,-49,111,-58,146,-42,172,-13,170,13,149,43,88,61,9,45,-77,21,-130,31)
+  p('f5d2bc',-185,55+z,-91,5,22,-21,141,-35,170,-9,163,20,137,41,83,53,9,39,-77,17,-126,27)
+  p('ad606b',-168,41+z,-76,1,34,-39,97,-46,63,-18,-71,10)
+  p('de9887',12,16,73,-4,125,29,71,47)
+  fan(83,3,[45,4,-1,28,-6,52,25,72,61,75,86,52,95,22],'d4867b','ab6666','ffdfc4')
+  eye(128,-19,9);p(D,119,15,169,4,152,12)
+  ctx.restore();return true
+ }
+ if(is('hammer')){
+  const a=Math.sin(t*2)*13
+  p(B,-94,0,-150,-12+a,-191,-43+a,-167,a,-184,28+a,-145,9+a)
+  for(const d of [-1,1]){
+   p(D,-82,0,-119,29*d,-57,10*d,-10,2*d)
+   p(B,73,9*d,-12,84*d,8,49*d,12,10*d)
+   p(M,73,9*d,-12,84*d,38,20*d)
+   p(B,-151,a,0,32*d,71,29*d,113,17*d,137,29*d,159,0)
+   p(M,-150,a,0,19*d,67,25*d,147,6*d,158,0)
+   p(B,98,0,121,24*d,109,64*d,114,84*d,145,85*d,159,52*d,159,29*d,177,0)
+   p(M,118,0,137,32*d,118,76*d,140,82*d,155,51*d,155,28*d,175,0)
+   p(P,141,80*d,156,29*d,175,0,163,34*d,146,83*d)
+   eye(136,79*d,5)
+  }
+  p(D,-78,0,42,-5,67,0,39,6)
+  p(P,-78,0,30,-2,43,-5,31,0)
+  ctx.restore();return true
+ }
+ const loach=name==='泥鳅',duck=name==='虎纹鸭嘴',broadCat=is('longcat')&&!duck
+ const roundTail=loach||name==='非洲尖齿鲶'||name==='鲶鱼'||is('gar','dragon')
+ const h=half||({slim:32,minnow:37,eel:23,cat:50,disk:94,carp:62,big:74,deep:78,trout:43,bream:55,bass:60,sail:46,longcat:36,sturgeon:36,gar:24,pike:31,angel:88,fang:52,pleco:39,betta:58,archer:53,dragon:46,knife:39,wing:40,nose:39,goby:43,tuna:49,grouper:64,trigger:79,cod:49,sword:36,shark:37,flat:68,wolf:40,jack:61,tang:88,horn:73,hammer:40,box:62,banner:78,parrot:70,wrasse:51})[s]*(.94+.1*rnd())
  if(!h)throw Error(s)
  let x0=is('betta')?-63:round?-88:is('eel','knife','longcat')?-164:-123
  let end=is('sword')?78:is('gar','nose')?107:is('sturgeon')?122:round?151:178
+ if(is('flat')){x0=-129;end=179}
+ if(rat)x0=-181
+ if(roundTail||duck)x0=-130
+ if(duck)end=124
+ if(is('nose'))end=138
+ if(is('sturgeon'))end=134
+ if(is('pike')&&name!=='军曹鱼')end=138
+ if(mark){x0=tailForm==='point'?-186:profile==='disc'?-95:-123;end=is('sword')?86:profile==='ice'?128:181}
  let w=end-x0,X=u=>x0+w*u
  let taper=is('eel','knife','longcat')?.04:is('goby','box','wolf')?.49:shark?.32:.22
  let top=[taper,.39,.76,1,.94,.63,.24],bot=[taper,.34,.68,.94,.91,.64,.22]
@@ -1929,40 +2392,193 @@ function draw(ctx,kind,width,shadow=false,t=0){
  if(shark||is('tuna','sword','jack')){top=[taper,.33,.75,1,.87,.49,.07];bot=[taper,.27,.73,.95,.84,.46,.14]}
  if(is('eel','longcat','wolf')){top=[taper,.71,.92,1,1,.81,.48];bot=[taper,.66,.9,1,.94,.8,.34]}
  if(is('disk','angel','tang','banner'))top=[.15,.44,.87,1,.85,.51,.07]
+ if(rat){top=[.02,.1,.28,.55,1,.8,.19];bot=[.03,.15,.31,.66,1,.9,.42]}
+ if(is('flat')){top=[.23,.47,.86,1,.76,.48,.12];bot=[.24,.44,.78,.96,.79,.47,.14]}
+ if(has('spikes')&&is('goby')){top=[.36,.5,.82,1.4,1.55,1.18,.38];bot=[.4,.5,.86,1,1.1,.78,.18]}
+ if(is('box')){top=[.21,.32,.83,1,.96,.63,.08];bot=[.21,.43,.92,.96,.94,.61,.2]}
+ if(is('wolf')||sleep){top=[.35,.59,.8,.97,1,.83,.39];bot=[.33,.6,.77,.9,.92,.75,.3]}
+ if(is('cod')){top=[.22,.46,.78,1,.88,.51,.1];bot=[.2,.34,.68,.99,1,.6,.16]}
+ if(is('knife')&&!rat){top=[.025,.21,.62,1.18,1.05,.61,.18];bot=[.04,.29,.55,.79,.81,.57,.18]}
+ if(is('cat')||duck){top=[.34,.54,.82,.95,.91,.67,.24];bot=[.29,.49,.76,.92,.9,.53,.21]}
+ if(is('gar','pike')){top=[.4,.75,1,.98,.91,.68,.39];bot=[.38,.69,.91,.87,.78,.68,.39]}
+ if(is('dragon')){top=[.56,.81,.94,.91,.79,.67,.7];bot=[.57,.87,1,.88,.65,.2,-.5]}
+ if(is('eel')&&!loach){top=[.05,.5,.87,1,1,.8,.27];bot=[.04,.48,.77,.9,.95,.69,.32]}
+ if(is('sturgeon')){top=[.3,.56,.84,1.06,1,.64,.25];bot=[.28,.55,.88,.94,.85,.51,.38]}
+ if(mark){
+  top=contours[profile];bot=top.map((z,i)=>i===6?Math.max(.12,z*.83):z*(i<4?.9:.96))
+  if(name==='鲢鱼'||name==='鳙鱼')top=[.22,.52,.9,1,.93,.59,.36]
+  if(name==='隆头鹦哥鱼'||name==='坦噶尼喀六间鱼')top=[.33,.63,.85,.98,1.08,1.04,.17]
+  if(name==='射水鱼')top=[.27,.71,.95,.95,.91,.73,.4]
+  if(profile==='bull')bot=[.3,.37,.68,.91,1,.87,.35]
+  if(profile==='ice')bot=[.3,.42,.67,.9,1,.57,.31]
+ }
  let u=[0,.15,.35,.56,.76,.92,1],at=(v,a)=>{let i=1;while(i<6&&u[i]<v)i++;return a[i-1]+(a[i]-a[i-1])*(v-u[i-1])/(u[i]-u[i-1])}
  let T=v=>-h*at(v,top),U=v=>h*at(v,bot)
  const sw=t?Math.sin(t*3+order)*9:0
- if(is('betta'))fan(-53,0,[-98,-62,-149,-85,-175,-54,-186,0,-178,62,-143,87,-100,57],F,M,H)
+ function fringe(from,to,height,side,colour=F){
+  const outside=[],inside=[],edge=side<0?T:U
+  for(let j=0;j<=14;j++){
+   const v=from+(to-from)*j/14,x=X(v),z=Math.sin(j*Math.PI/14)**.65
+   outside.push(x-z*10,edge(v)+side*height*z);inside.unshift(x,edge(v)-side*3)
+  }
+  p(colour,...outside,...inside)
+  if(!shadow)for(let j=1;j<14;j++){
+   const v=from+(to-from)*j/14,x=X(v)
+   p(H,x-1,edge(v),outside[2*j],outside[2*j+1],x+1,edge(v))
+  }
+ }
+ if(mark){
+  const z=Math.min(76,26+h*.64)
+  if(tailForm==='fork'||tailForm==='moon'||tailForm==='notch'){
+   const notch=tailForm==='notch'?19:tailForm==='moon'?45:37
+   fan(x0+9,0,[x0,-11,-166,-z*.83,-189,-z,-187+notch*.7,-z*.4+sw,-188+notch,sw,-187+notch*.7,z*.39+sw,-190,z+6,-169,z*.89,x0,12])
+  }else if(tailForm==='round')fan(x0+11,0,[x0,-h*.36,-159,-z*.74,-178,-z*.69,-188,-z*.36,-190,sw,-186,z*.52,-169,z*.78,-150,z*.68,x0,h*.37])
+  else if(tailForm==='upper')fan(x0+14,0,[x0,-8,-163,-61,-193,-79,-174,-42,-150,-2,-172,37,-155,32,x0,9])
+  else if(tailForm==='pointed')fan(x0+7,0,[x0,-12,-169,-25,-191,sw,-163,28,x0,12])
+  const blade=(v,z,lean,span=42)=>{
+   const x=X(v),y=z<0?T(v):U(v),d=Math.sign(z)
+   fan(x,y-8*d,[x-span*.6,y-7*d,x-lean*.93-span*.23,y+z*.4,x-lean,y+z,x+6,y+z*.63,x+span*.51,y-8*d])
+  }
+  const spines=(a,b,n,z)=>{
+   for(let j=0;j<n;j++){
+    const v=a+j*(b-a)/n,x=X(v),y=T(v),l=z*(.5+.5*Math.sin(j*3/n))
+    p(G,x-10,y+5,x-10,y-l,x+10,y+4);p(F,x-10,y-l,x+8,y-3,x+10,y+5)
+   }
+  }
+  switch(finForm){
+   case 'archer':fringe(.12,.57,22,-1);fringe(.1,.45,26,1);break
+   case 'sail':blade(.5,-43,26,82);fringe(.1,.32,17,1);break
+   case 'glass':fringe(.02,.7,14,1);break
+   case 'carp':fringe(.17,.63,24,-1);fringe(.12,.32,14,1);break
+   case 'bream':blade(.55,-29,27,58);fringe(.04,.5,23,1);break
+   case 'angel':for(let d of [-1,1]){fringe(.14,.65,24,d);blade(.46,55*d,47,81)}break
+   case 'gourami':fringe(.1,.53,24,-1);fringe(.04,.72,21,1);break
+   case 'cat':blade(.64,-35,14);fringe(.08,.21,11,-1);fringe(.04,.47,21,1);break
+   case 'silver':case 'small':blade(.53,-23,17);fringe(.09,.34,10,1);if(finForm==='silver')fringe(.11,.2,6,-1);break
+   case 'salmon':blade(.53,-29,14);fringe(.11,.2,9,-1);fringe(.1,.28,17,1);break
+   case 'eel':fringe(.01,.81,9,-1);fringe(.01,.58,8,1);break
+   case 'spiny':case 'perch':case 'croak':case 'ice':
+    fringe(.07,.46,finForm==='croak'?12:20,-1);spines(.46,.77,finForm==='ice'?6:10,finForm==='ice'?39:28);fringe(.1,.35,17,1);break
+   case 'twin':fringe(.07,.49,19,-1);fringe(.51,.7,24,-1);fringe(.09,.46,14,1);break
+   case 'cobia':fringe(.06,.58,18,-1);spines(.6,.8,7,9);fringe(.08,.5,14,1);break
+   case 'jack':fringe(.08,.52,10,-1);fringe(.07,.49,10,1);blade(.47,-29,46);blade(.4,21,35);spines(.56,.69,5,13);break
+   case 'mackerel':case 'tuna':
+    blade(.64,-30,19);blade(.31,-16,19);blade(.29,16,16)
+    for(let j=0;j<6;j++)for(let d of [-1,1]){const v=.025+j*.037,x=X(v),y=d<0?T(v):U(v);p(F,x-5,y+8*d,x+7,y-2*d,x-5,y-3*d)}
+    break
+   case 'mako':case 'dog':case 'sword':
+    blade(.52,finForm==='dog'?-36:-57,23,63);blade(.16,finForm==='dog'?-25:-12,10,26);blade(.3,15,18);break
+   case 'pom':case 'opah':
+    for(let d of [-1,1]){fringe(.06,.73,13,d);blade(.38,34*d,51,58)}break
+   case 'reef':case 'low':case 'file':
+    fringe(.04,finForm==='file'?.54:.81,finForm==='reef'?26:16,-1);fringe(.05,.59,finForm==='reef'?26:14,1)
+    if(finForm==='file')blade(.61,-45,16,14)
+    break
+  }
+ }else {
+ if(is('sturgeon')){
+  fan(-105,0,[-125,-13,-166,-59,-192,-66,-154,-9,-149,2,-170,33,-152,31,-118,9],B,D,P)
+ }else if(duck||name==='斑点叉尾鮰'||name==='蓝鲶'||name==='黄颡鱼'){
+  fan(x0+9,0,[x0,-15,-174,-46,-187,-45,-154,0,-188,49,-169,45,x0,16])
+ }else if(roundTail||is('flat','wolf','box')||is('goby')&&has('spikes')){
+  fan(x0+7,0,[x0-14,-21,-176,-42,-185,-26,-187,0,-182,29,-174,40,x0-15,20])
+ }else if(is('betta')){
+  const rim=[]
+  for(let i=0;i<=18;i++){
+   const a=-1.39+i*.154
+   rim.push(-61-125*Math.cos(a)+4*Math.sin(t*2+i),110*Math.sin(a)+sw*.37)
+  }
+  fan(-49,0,rim,'bb2836','e25a38','ffb27b')
+ }
  else if(shark||is('sword','tuna','jack')){
  let z=shark?100:80
  fan(x0+12,0,[-150,-36,-186,-z+sw,-168,-28,-155,sw,-178,z*.83+sw,-149,33],F,G,M)}
  else if(!is('eel','longcat','knife')){
  let z=Math.min(68,h*.69+19),flat=is('grouper','goby','wrasse','box','pleco','wolf','parrot')
  fan(x0+16,0,[x0-16,-z*.61,-178,-z+sw,-186,-z*.35+sw,flat?-186:-156,sw,-185,z*.42+sw,-177,z+sw,x0-17,z*.62])}
- if(is('eel','knife','longcat')){
- fan(X(.62),7,[x0,0,X(.12),h*1.02,X(.38),h*1.34,X(.66),h*1.35,X(.8),h*.8],B,M,P)}
- if(shark||is('sword','tuna','jack')){
+ if(rat){
+  fringe(.01,.72,12,-1);fringe(.02,.8,13,1)
+  fan(77,-32,[46,-37,50,-81,66,-70,88,-35])
+ }else if(is('knife')||broadCat||is('eel')&&!loach){
+  fringe(.01,.8,is('knife')?19:11,1,B)
+ }else if(is('dragon'))fringe(.01,.54,14,1)
+ if(is('flat')){
+  fringe(.01,.94,22,-1);fringe(.03,.86,21,1)
+ }else if(is('box')){
+  fringe(.07,.32,25,-1);fringe(.09,.32,23,1)
+ }else if(sleep||seven){
+  for(const v of (seven?[.28]:[.18,.54])){
+   const x=X(v),y=T(v);p(B,x-24,y+9,x-22,y-14,x-13,y-19,x+11,y-9,x+29,y+7)
+  }
+ }else if(is('knife')){
+  if(name==='小丑刀鱼')fringe(.5,.59,10,-1)
+ }else if(is('eel')||broadCat||name==='非洲尖齿鲶'){
+  if(loach)fringe(.44,.62,15,-1);else if(name==='欧洲六须鲶')fringe(.62,.72,12,-1);else fringe(.01,.73,10,-1)
+ }else if(is('cat')||duck){
+  fringe(.52,.68,31,-1);fringe(.07,.26,11,-1);if(duck)fringe(.09,.28,14,1)
+ }else if(shark||is('sword','tuna','jack')){
  p(B,X(.36),-h*.5,X(.49),-h*1.4,X(.48),shark?-108:-80,X(.62),-h*.8)
  p(M,X(.48),shark?-108:-80,X(.62),-h*.8,X(.55),-h*.86)
  p(B,X(.12),-9,X(.18),-35,X(.23),-19)
  if(!shark)for(let i=0;i<5;i++)for(let a of [-1,1]){let v=.03+i*.045;p(F,X(v),a*(-T(v)-2),X(v),a*(-T(v)+8),X(v+.04),a*(-T(v)))}}
- else if(is('sail','betta','angel','banner')){
+ else if(is('sail')){
+  fan(42,-21,[-61,-28,-66,-76,-46,-87,9,-92,42,-83,65,-61,71,-23])
+  if(!shadow)for(let j=0;j<8;j++)for(let k=0;k<3;k++)dot(k===2?'c58162':D,-51+j*14,-67+k*10,2.6)
+ }
+ else if(is('betta')){fringe(.05,.61,45,-1);fringe(.03,.74,66,1)}
+ else if(is('angel','banner')){
  p(F,X(.08),0,X(.08),-105,X(.38),-117,X(.64),-88,X(.64),0);fan(X(.61),-h*.32,[X(.08),-h*.29,X(.08),-111,X(.23),-142,X(.45),-132,X(.64),-101,X(.64),-h*.56])
  if(is('banner'))p(L,X(.58),-80,-34,-140,-172,-144,-48,-125,X(.48),-61)}
- else if(is('cod','goby')){for(let i=0;i<3;i++){let v=.14+i*.2;fan(X(v+.14),T(v+.14)*.7,[X(v),T(v),X(v+.09),T(v+.09)-24,X(v+.16),T(v+.16)-20])}}
+ else if(is('goby')&&has('spikes')){
+  for(let i=0;i<11;i++){
+   const v=.15+i*.064,x=X(v),y=T(v)
+   p(G,x-10,y+8,x-14,y-11-19*rnd(),x+13,y+9)
+   p(H,x-14,y-14,x+4,y,x+9,y+7)
+  }
+ }else if(is('bass')){
+  fringe(.085,.39,21,-1)
+  for(let j=0;j<9;j++){
+   const v=.41+.037*j,x=X(v),y=T(v)
+   p(F,x-12,y+6,x-13,y-12-15*Math.sin(j*.38),x+6,y+5)
+  }
+ }else if(is('trout')&&name!=='赤眼鳟'){
+  fringe(.08,.17,11,-1)
+  fan(X(.51),-h*.83,[X(.32),-h*.63,X(.42),-h-24,X(.5),-h-19,X(.59),-h*.78])
+ }else if(is('minnow'))fringe(.28,.52,16,-1)
+ else if(is('cod','goby')){
+  const three=is('cod')&&name!=='裸盖鱼'
+  const count=three?3:2
+  for(let j=0;j<count;j++)fringe(.06+j*.69/count,.04+(j+1)*.69/count,17+5*j,-1)
+  if(three){fringe(.08,.32,14,1);fringe(.36,.62,17,1)}
+ }
  else if(!is('box','wing','minnow')){
  let from=is('pike','gar','sturgeon','dragon')?.07:is('trout','slim','bream','carp','cat')?.32:.12
  let to=is('pike','gar','sturgeon','dragon')?.32:is('bass','grouper','tang','flat','parrot','wrasse','wolf','eel')?.82:.62
  let pts=[]
  for(let i=0;i<=12;i++){let v=from+(to-from)*i/12;pts.push(X(v),T(v)-(i===0?0:has('spikes')?i%2?46:9:is('bass','grouper')?i%2?29:14:is('eel','wolf')?10:11+19*i/12))}
  p(F,X(from),0,...pts,X(to),0);fan(X(to-.07),T(to-.07)*.55,pts)}
- if(!is('eel','longcat','knife','shark','hammer')){
+ if(!is('eel','longcat','knife','shark','hammer','flat','box','cod','dragon','betta')){
  let z=is('angel','betta')?135:is('flat','tang')?110:h*.83+23
  fan(X(.39),h*.47,[X(.1),h*.26,X(.14),z*.82,X(.24),z,X(.36),z*.84,X(.39),h*.29])
  if(!is('flat','box'))fan(X(.68),h*.6,[X(.48),h*.65,X(.46),h+23,X(.61),h+12,X(.65),h*.6])}
- if(bill){let y=is('sturgeon')?-4:-8;p(B,end-19,-h*.53,188,y-4,end-7,10);p(P,end-15,-h*.31,188,y-4,end-9,y+4)}
- if(is('horn'))p(B,95,-45,180,-55,126,-19)
- if(is('hammer')){p(B,125,-18,158,-51,187,-46,180,-9,165,12);eye(171,-39,8)}
+ }
+ if(is('nose')){
+  p(B,117,-9,138,-6,151,15,163,39,185,54,183,62,153,48,131,23,116,10)
+  p(P,122,5,154,42,185,58,183,62,153,48,131,23)
+ }else if(is('sturgeon')){
+  p(B,99,-21,154,-8,191,4,161,9,116,10)
+  p(P,125,-6,191,4,154,10,111,11)
+ }else if(profile==='ice'||is('gar')||duck||is('pike')&&end===138){
+  const z=is('gar')?6:9
+  p(M,end-10,-12,end+18,-z,174,-z,187,-z-3,191,-3,185,4,end+20,z,end-12,11)
+  p(P,end-4,2,189,-3,183,4,end+20,z,end-4,9)
+ }else if(is('sword')){
+  p(B,53,-18,94,-12,194,-12,103,-5,74,0)
+  p(L,60,4,118,-6,100,1,69,7)
+ }
+ if(is('horn')){const horn=name==='鼻鱼'?178:157;p(B,81,-48,horn,-57,119,-27);p(P,93,-48,horn,-57,119,-45);dot(F,-106,0,6)}
+ if(motif==='banner')p(L,60,-63,37,-144,-38,-149,-152,-117,-32,-139,18,-132,30,-62)
+
  let outline=u.flatMap((v,i)=>[X(v),-h*top[i]]).concat([...u].reverse().flatMap(v=>[X(v),U(v)]))
  p(M,...outline)
  ctx.save();path(outline);ctx.clip()
@@ -1973,11 +2589,66 @@ function draw(ctx,kind,width,shadow=false,t=0){
  p(P,a,l*.27,b,k*.18,b,n,a,l)
  p(L,a,l*.65,b,n*.43,b,n,a,l)
  p(mix(M,P,.45),a,l*.27,b,k*.18,b,n*.23)}
+ if(is('flat')){
+  p(B,x0,0,X(.49),-15,end,-7,end,h,x0,h)
+  for(let i=0;i<61;i++)dot(i%3?M:P,X(.1+rnd()*.77),h*(rnd()*1.6-.8),1+rnd()*5)
+  p(P,x0,0,21,-3,51,-14,95,-14,115,-8,57,-10,25,1)
+ }
+ if(name==='黄箱鲀')for(let i=0;i<5;i++)for(let j=0;j<7;j++)dot('473129',-31+j*25+i%2*12,-49+i*23,4.2)
+ if(name==='虎鲨')for(let i=0;i<10;i++){
+  const x=-96+i*18;p(D,x,-44,x+12,-44,x+5,8-6*Math.cos(i),x+3,-15)
+ }
+ if(mark){
+  if(motif==='nose'&&name==='天狗吊'){p('423a37',103,-53,158,-37,151,-14,112,-7);p('d5b34b',100,-47,142,-41,102,-40)}
+  if(name==='黄尾鲴')p('ebba4f',-128,0,-91,-10,-90,8)
+  if(motif==='glass')p('c2e8e09c',x0,-h,end,-h,end,h,x0,h)
+  if(motif==='zebra')for(let j=0;j<6;j++){const x=X(.09+j*.15);p('1d2430',x-12,-h,x+5,-h,x+22,h,x,h)}
+  if(motif==='sunset')p('eea83bec',x0,-h,45,-h,0,h,x0,h)
+  if(motif==='bitter')p('1b8989',x0,0,20,-7,24,2,x0,6)
+  if(motif==='pink')p('f9bda580',x0,-h,end,-h,end,h,x0,h)
+  if(motif==='ribbon'||motif==='pencil')for(let i=0;i<(motif==='pencil'?2:6);i++){
+   const y=i*h*.26-h*(motif==='pencil'?.16:.72)
+   p('202437',x0,y*.32,31,y-5,end,y*.6,31,y+5,x0,y*.32+4)
+  }
+  if(motif==='diagonal'||motif==='banner')for(let i=0;i<(motif==='banner'?2:10);i++){
+   const x=-82+i*(motif==='banner'?105:21),w=motif==='banner'?42:4
+   p('283039',x+51,-h,x+51+w,-h,x+w-24,h,x-24,h)
+  }
+  if(motif==='tigerbarb'||motif==='peacock'){
+   for(let v of (motif==='peacock'?[.29,.51,.7]:[.1,.37,.59,.86])){let x=X(v);p(D,x-19,-h,x+16,-h,x+6,h,x-12,h)}
+   if(motif==='peacock'){dot(H,-86,0,13);dot(D,-86,0,9)}
+  }
+  if(motif==='broken')for(let i=0;i<13;i++){const x=X(.05+i*.06);p(D,x-9,-6,x+10,-11,x+12,4,x,10,x-7,3)}
+  if(motif==='sun'||motif==='jewel'){
+   dot(motif==='sun'?'cc642a':'ba2d57',32,57,49)
+   for(let i=0;i<43;i++)dot('70d9cd',X(.16+rnd()*.59),h*(rnd()-.66),3)
+   dot(D,92,-10,11)
+  }
+  if(motif==='wrasse')for(let i=0;i<8;i++)p('e57881',98+i*11,-41,91+i*11,-3,120+i*11,31,84+i*11,-2)
+  if(motif==='mottle')for(let i=0;i<128;i++)dot(rnd()<.65?D:H,X(rnd()),h*(rnd()*2-1),1+rnd()*3)
+  if(motif==='coal'||motif==='blue'||motif==='yellowfin')p(motif==='coal'?'19233591':motif==='blue'?'0058888a':'ffcd00ab',-200,-120,200,-120,200,120,-200,120)
+  if(motif==='opal')p('e045397e',-120,5,70,-8,160,-46,165,119,-120,120)
+  if(['gold','silver','scute','yellow','blue'].includes(motif))p(motif==='yellow'?'ffd451':motif==='gold'?'ffc23c':motif==='blue'?'37b8db':'f0ffff91',x0,0,X(.56),-h*.19,end,-h*.1,X(.54),1,x0,4)
+  if(motif==='scute')for(let i=0;i<16;i++){const x=x0+i*8;p(L,x,-5,x+6,-1,x,6,x+2,0)}
+  if(motif==='waves')for(let i=0;i<17;i++){
+   const x=X(.09+i*.04),y=T(.09+i*.04)
+   p(D,x-2,y,x+6,y,x-2,y*.55,x+6,-4,x+1,-4,x-7,y*.53)
+  }
+  if(motif==='pin')for(let i=-3;i<=3;i++)p('32263254',x0,0,X(.54),i*h*.2-2,X(.76),i*h*.18,X(.54),i*h*.2+1)
+  if(motif==='spotline')for(let i=0;i<9;i++)dot(D,X(.25+i*.056),-7,2+i*.2)
+  if(motif==='saddle'||motif==='ice')for(let i=0;i<5;i++){
+   const x=X(.13+i*.14);p(B,x-19,-h,x+17,-h,x+4,7,x-9,-4)
+  }
+  if(['opal','salt','marble','sand','saddle','blueSpot'].includes(motif))for(let j=0;j<55;j++){
+   const v=.08+rnd()*.77,y=T(v)+rnd()*(U(v)-T(v))*(motif==='opal'?.94:.64)
+   dot(motif==='opal'?L:motif==='blueSpot'?'07599d':motif==='marble'&&j%3?P:D,X(v),y,1+rnd()*(motif==='marble'?6:2.6))
+  }
+ }
  if(has('black'))p(D,x0,3,end,0,end,h,x0,h)
  if(has('gold')||has('belly'))p(F,X(.26),h*.48,X(.72),h*.29,end,h*.66,X(.47),h*1.2)
  if(has('palette')){p('142855',x0,-6,22,-68,128,-36,61,-38,11,4,84,31,-32,6);dot(M,19,-25,18)}
  if(has('scale')||has('ribs'))for(let i=0;i<10;i++){let v=.16+i*.06,x=X(v);if(has('ribs'))p(L,x,T(v)*.68,x-10,U(v)*.7,x+2,T(v)*.68);else for(let j=-2;j<3;j++){let y=j*h*.24;p(j<0?B:P,x,y,x+6,y+5,x+14,y,x+7,y+8)}}
- if(has('bars')||has('zebra')||has('tiger')||has('saddles')||has('slash')){
+ if(has('bars')||has('tiger')||has('saddles')||has('slash')){
  let n=has('tiger')?12:has('zebra')?8:has('slash')?6:5
  for(let i=0;i<n;i++){let v=.1+i*.72/n,x=X(v),z=w*.33/n,y=has('tiger')?h*(rnd()*.55-.27):has('saddles')?h*.14:h,shade=has('zebra')?H:D,dx=has('slash')?52:0
  p(shade,x-z,-h,x+z,-h,x+z*.6-dx*.45,-h*.35,x+z*.25-dx,y,x-z*.55-dx*.6,-h*.08,x-z*1.3-dx*.3,-h*.52)}}
@@ -1996,19 +2667,57 @@ function draw(ctx,kind,width,shadow=false,t=0){
  if(shark)for(let i=0;i<(has('seven')?7:5);i++){let x=X(.65)+i*5;p(D,x,-11,x-3,2,x+2,12,x+1,0)}
  else p(B,X(.72),-h*.49,X(.68),h*.2,X(.76),h*.67,X(.7),h*.18)
  ctx.restore()
- if(is('wing')||has('wing'))fan(X(.74),0,[X(.48),-27,-126,-56,-154,12,-96,52,X(.52),35],F,G,H)
- else if(shark) p(B,X(.73),5,X(.46),81,X(.54),33,X(.62),6)
+ if(name==='南极鳚鱼')fan(103,0,[74,2,41,24,62,34,87,29,96,21],F,G,H)
+ else if(motif==='albacore')fan(91,2,[61,-1,-59,38,-21,41,46,23,81,14],F,G,H)
+ else if(profile==='ice'||profile==='bull')fan(93,1,[62,2,20,24,27,41,50,55,76,52,96,23],F,G,H)
+ else if(has('spikes')&&is('goby')){
+  fan(X(.71),0,[34,-5,10,13,1,38,14,52,49,47,76,23],F,G,H)
+ }else if(is('wing')||has('wing')){
+  const fly=name==='飞鱼',lift=Math.sin(t*2)*7
+  if(name==='红鲂鮄'){
+   fan(93,0,[27,-31,-58,-51,-124,-21,-112,24,-58,55,18,58,63,29],'1b6a83','214053','54cbd2')
+   for(let i=0;i<8;i++)dot('6ed2d5',-91+11*i,13+Math.sin(i)*14,3)
+  }else fan(X(.74),0,fly?[26,-18,-98,-60+lift,-169,-69+lift,-135,-28,-64,-6,20,12]:[37,-24,-42,-57+lift,-85,-49,-125,-16,-75,3,-118,27,-56,35,18,24],F,G,H)
+  if(!fly)for(let i=0;i<3;i++)p(D,58-i*8,16,14-i*20,68+i*4,62-i*8,18)
+ }
+ else if(shark) p(B,X(.73),5,X(.46),sleep?46:81,X(.54),33,X(.62),6)
  else if(!is('eel','flat'))fan(X(.72),h*.06,[X(.55),h*.12,X(.44),h*.49,X(.58),h*.55,X(.69),h*.31],F,G,H)
- if(has('thread')||is('angel'))for(let i=0;i<2;i++)p(F,X(.66)+i*15,h*.64,10+i*23,144,X(.66)+i*15+4,h*.64)
- let ey=is('flat')?-29:-h*.29,ex=X(is('goby','wolf','cat')?.87:.854)
- if(is('flat'))eye(ex-8,3,10)
- eye(ex,ey,Math.min(14,5+h*.105)+(is('minnow','goby')?2:0))
- let mouth=is('dragon')?-h*.43:h*.09
- p(D,end-1,mouth,X(.86),h*.24,end-10,mouth+4)
- if(has('fang'))for(let i=0;i<4;i++){let x=end-8-i*7;p('fff6d6',x,mouth+2,x-4,mouth+2,x-4,mouth+(i===1?13:8))}
- if(cat||has('barb')||is('dragon','cod','sturgeon')){
- let z=cat?77:25
- for(let i=0;i<(cat?3:1);i++){let x=end-7-i*6,y=h*.21+i*2;p(D,x,y,x+11,y+15,x+6-z*.6-i*15,y+z-i*9,x+8,y+15,x-3,y)}}
+ if(has('thread')||is('angel')||finForm==='gourami')for(let i=0;i<2;i++)p(F,X(.66)+i*15,h*.64,10+i*23,144,X(.66)+i*15+4,h*.64)
+ if(shark){
+  eye(146,-7,5)
+  p(D,117,16,129,11,154,9,142,13)
+  ctx.restore();return true
+ }
+ if(profile==='ice'){eye(83,-18,12);p(D,76,10,114,2,189,-4,123,6);ctx.restore();return true}
+ if(is('gar','sturgeon','nose','sword')||duck||is('pike')&&end===138){
+  eye(end-25,-h*.35,is('gar')?5:7)
+  if(is('sturgeon')){
+   p(D,94,16,115,8,127,11,110,12)
+   for(let i=0;i<4;i++){const x=130+i*5;p(P,x,7,x-7,27-i,x+3,7)}
+  }else if(is('nose'))p(D,108,2,135,4,122,7)
+  else if(is('sword'))p(D,40,6,118,-6,66,5)
+  else{
+   p(D,end-34,6,end+11,-1,189,-4,end+9,2)
+   if(duck)for(let i=0;i<3;i++)p(L,149+i*9,0,107,35+i*13,9+i*22,49+i*13,109,31+i*13,145+i*9,1)
+  }
+  ctx.restore();return true
+ }
+ if(is('dragon')){
+  eye(142,-h*.42,9)
+  p(D,107,9,142,-4,178,-h*.65,148,-3,126,7)
+  for(let d of [-1,1])p(F,173,-h*.54,198,-h*.78+d*5,174,-h*.62)
+  ctx.restore();return true
+ }
+ let ey=name==='鲢鱼'||name==='鳙鱼'?h*.14:is('flat')?-15:-h*.29,ex=X(is('goby','wolf','cat')?.87:.854)
+ if(is('flat'))eye(ex-9,6,8)
+ eye(ex,ey,Math.min(is("flat")?8:14,5+h*.105)+(is('minnow','goby')?2:0))
+ if(motif==='beak'||motif==='pink')p(L,159,3,end+4,-7,end+6,5,end,12,160,13)
+ let mouth=h*.09
+ p(D,end-1,mouth,X(is('grouper','bass','wolf')?.78:.86),h*.24,end-10,mouth+4)
+ if(name==='吸血鬼鱼')for(let j=0;j<2;j++)p(L,145+j*12,12,149+j*12,-9,155+j*12,11);else if(has('fang'))for(let i=0;i<4;i++){let x=end-8-i*7;p('fff6d6',x,mouth+2,x-4,mouth+2,x-4,mouth+(i===1?13:8))}
+ if(cat||has('barb')||is('cod')||name==='玻璃猫鱼'){
+ let z=cat?98:name==='玻璃猫鱼'?67:25
+ for(let i=0;i<(cat?3:1);i++){let x=end-9-i*6,y=h*.13+i*2;p(cat?H:D,x,y,x-3,y+13,x-25,y+24+i*13,x-z+i*16,y+32+i*17+Math.sin(t+i)*4,x-27,y+21+i*13,x-7,y+11,x-4,y)}}
  ctx.restore();return true
 }
 const api={species,draw}
@@ -4665,94 +5374,94 @@ window.drawLake.invalidate=function(){cached=null}
   };
   // 轮廓，半高，尾鳍，鳍色，侧面主色。尾鳍从尾柄接向左侧。
   const skins={
-    4:['torpedo',56,'fork','434d55','687980'],
+    4:['torpedo',52,'fork','364a4f','5e7271'],
     7:['bluntLong',40,'notch','b78248','667849'],
-    8:['bluntLong',45,'round','756647','978462'],
-    9:['torpedo',55,'notch','817975','92a68d'],
-    11:['perch',71,'notch','826846','998453'],
-    12:['torpedo',60,'notch','8c794b','94844b'],
+    8:['bluntLong',41,'round','676549','817451'],
+    9:['torpedo',52,'notch','788488','89a499'],
+    11:['perch',74,'notch','6d6646','99844f'],
+    12:['torpedo',57,'notch','797358','a69b68'],
     13:['bluntLong',43,'notch','9f6f42','919059'],
-    14:['bluntLong',54,'round','9b724c','86764b'],
+    14:['bluntLong',51,'round','747044','827f56'],
     15:['bluntLong',31,'round','ae985c','968c58'],
     16:['torpedo',46,'upper','5e7781','7894a4'],
     17:['torpedo',60,'notch','ac542e','627447'],
-    18:['slab',100,'notch','627451','7c9555'],
-    19:['slab',84,'round','827c63','869686'],
-    20:['perch',73,'round','a4934e','a5ae68'],
-    21:['bluntLong',46,'round','354953','425a5c'],
+    18:['slab',105,'notch','5b745d','6a8a68'],
+    19:['slab',78,'round','686c60','88988b'],
+    20:['perch',67,'round','716e46','969655'],
+    21:['bluntLong',42,'round','4a5650','554f44'],
     22:['bluntLong',45,'round','514842','716359'],
     23:['eel',18,'none','a98049','a97a41'],
-    24:['torpedo',58,'fork','c6833d','bd9951'],
+    24:['torpedo',67,'fork','ac5943','9d9282'],
     25:['blunt',72,'fork','566666','748686'],
-    26:['fusiform',67,'fork','879392','adbeb7'],
-    27:['perch',73,'round','495754','8a9894'],
-    28:['slab',78,'notch','2655ab','3b95df'],
-    29:['bluntLong',41,'round','a68f58','998d5f'],
+    26:['fusiform',76,'fork','56605a','909983'],
+    27:['perch',77,'round','545b56','858879'],
+    28:['slab',83,'notch','46699e','91b3d4'],
+    29:['bluntLong',38,'round','83774c','817d54'],
     30:['lung',35,'none','676344','91845f'],
     31:['diamond',64,'fork','524a45','685c53'],
-    32:['torpedo',63,'fork','ae5339','8b9ea3'],
+    32:['torpedo',58,'fork','bb5436','92a8aa'],
     33:['blunt',64,'round','9a7155','a08067'],
-    34:['slab',87,'round','716f62','98a285'],
-    35:['disk',100,'notch','624844','938d86'],
+    34:['slab',83,'round','85735d','808778'],
+    35:['disk',106,'notch','a54832','887d70'],
     36:['bluntLong',52,'round','a84a36','567773'],
     37:['eel',31,'none','965035','424946'],
-    38:['perch',77,'round','b3532c','b89a3c'],
+    38:['perch',73,'round','98632a','bb923e'],
     39:['blunt',68,'notch','ec542b','4c514a'],
     40:['rear',49,'round','c7b18e','aebebe'],
     41:['disk',152,'round','bf6441','d89c64'],
-    42:['torpedo',63,'fork','d87822','e3af36'],
-    43:['blunt',74,'round','666a44','8a9163'],
-    44:['humped',81,'notch','917b42','c2ae64'],
-    45:['perch',72,'notch','51606a','91a4ae'],
+    42:['torpedo',54,'fork','df6724','d5a231'],
+    43:['blunt',76,'round','484a34','727245'],
+    44:['humped',89,'notch','91813e','bda254'],
+    45:['perch',70,'notch','496071','8298a0'],
     46:['lung',56,'none','69644c','7f7758'],
     47:['shark',38,'upper','746f54','938e6b'],
-    48:['diamond',78,'notch','cb6635','71bfc6'],
+    48:['diamond',66,'notch','c26646','779a91'],
     49:['rear',58,'round','9a7d64','aa9b72'],
-    50:['slab',90,'round','f56b12','ff7f12'],
+    50:['slab',82,'round','eb6814','ec7919'],
     51:['blunt',82,'notch','399ba5','4bc1a2'],
     52:['humped',100,'round','318780','53ada2'],
-    53:['blunt',81,'round','755f48','b8a674'],
+    53:['blunt',82,'round','6f543c','a28e6a'],
     54:['perch',82,'round','efc3a0','ede0cf'],
-    55:['diamond',97,'notch','465669','bc9f47'],
-    56:['fusiform',76,'notch','c34936','d8836e'],
+    55:['diamond',85,'notch','514c43','968667'],
+    56:['fusiform',73,'notch','bd5944','d7805b'],
     57:['blunt',62,'upper','375b6c','4a7586'],
     58:['tuna',59,'sickle','394d59','38789c'],
     59:['tuna',47,'sickle','195394','276da5'],
     60:['humped',70,'sickle','e7bb36','44c88a'],
     61:['bluntLong',38,'fork','525c60','91acb4'],
-    62:['diamond',98,'round','5a7078','e6ad46'],
+    62:['diamond',90,'round','445c6a','e8a442'],
     63:['disk',52,'none','425676','385675'],
     64:['shark',47,'upper','617677','939e94'],
     65:['tuna',74,'sickle','3d515f','527c9b'],
-    66:['perch',65,'notch','8d7d54','a19976'],
+    66:['perch',58,'notch','79674a','928361'],
     67:['torpedo',64,'fork','536e74','98b5b6'],
     68:['slab',109,'round','ffcd37','448ebb'],
-    69:['fusiform',83,'notch','c73b39','d96262'],
-    70:['perch',84,'round','997759','cfad79'],
-    71:['torpedo',64,'notch','a86c51','b77e5a'],
+    69:['fusiform',79,'notch','b43b39','d56c59'],
+    70:['perch',77,'round','74523c','be976e'],
+    71:['torpedo',59,'notch','9b6347','ae825c'],
     72:['tuna',39,'sickle','1f4987','3769a2'],
-    73:['slab',90,'fork','bb6451','db9488'],
-    74:['slab',88,'fork','596366','889397'],
-    75:['perch',61,'notch','617477','7a979e'],
+    73:['slab',90,'fork','bc6544','d98b70'],
+    74:['slab',83,'fork','464c50','71797c'],
+    75:['perch',56,'notch','576d6c','819393'],
     76:['ribbon',19,'none','c9d4dc','b2c8da'],
     77:['tuna',49,'sickle','425775','6a92b7'],
     78:['flat',97,'notch','826e49','9a835b'],
-    79:['perch',61,'notch','cba04a','d9b55f'],
+    79:['perch',55,'notch','c9943a','c4a557'],
     80:['box',81,'notch','4f4637','757d59'],
     81:['torpedo',28,'fork','486885','749fba'],
-    82:['torpedo',62,'fork','596c73','638e94'],
-    83:['humped',91,'fork','aa6353','d7997a'],
-    84:['blunt',62,'notch','41777e','5293a5'],
+    82:['torpedo',52,'fork','556458','899b86'],
+    83:['humped',97,'fork','a56b4e','c68c70'],
+    84:['blunt',69,'notch','335967','517c8c'],
     85:['tuna',68,'sickle','334653','466e8c'],
-    86:['torpedo',45,'fork','627e88','9cbfc7'],
-    87:['blunt',60,'notch','393e45','585f67'],
+    86:['torpedo',37,'fork','77908b','a3bbb5'],
+    87:['blunt',55,'notch','3d464d','52595a'],
     88:['shark',60,'upper','465769','697d8d'],
-    89:['torpedo',46,'fork','737c79','90a099'],
-    90:['torpedo',37,'fork','7c8b89','9ab7b6'],
+    89:['torpedo',46,'fork','6c796e','9a9e91'],
+    90:['torpedo',31,'fork','617b74','9aafa2'],
     91:['flat',75,'notch','596060','707273'],
     92:['torpedo',56,'fork','984634','526e78'],
-    93:['rear',49,'round','828e8a','b8c6bf'],
-    94:['blunt',67,'notch','626769','7f8785'],
+    93:['rear',49,'round','69645b','887d6d'],
+    94:['blunt',62,'notch','414346','4c5255'],
     95:['bluntLong',45,'upper','495052','656760']
   };
   // 吻部控制点沿用鱼身坐标，末端与上下颌一起变形。长吻鱼不能在圆头外再贴一截矩形。
@@ -4973,6 +5682,13 @@ window.drawLake.invalidate=function(){cached=null}
       const rise=lip*u**5,top=rise-h*v,belly=rise+h*v*.91;
       return [x,top,belly]
     });
+    // 不改体长表。肩峰、额头、吻部的断面同时供上岸托举定位。
+    if([27,38,43,53,70,84,87,94].includes(n)){
+      p[6][1]=-h*.88;p[7][1]=-h*.64;p[7][2]=h*.56;p[8][1]=-h*.21;p[8][2]=h*.11
+    }
+    if([26,28,44,83].includes(n)){p[6][1]=-h*1.04;p[7][1]=-h*.73}
+    if([8,14,21,29].includes(n)){p[0][1]=-h*.5;p[0][2]=h*.46;p[7][1]=-h*.57;p[8][1]=-h*.12}
+    if(n===35){p[7][1]=-h*.72;p[8][1]=-29;p[8][2]=-8}
     if(outlines[n])p.splice(0,p.length,...outlines[n]);
     if(n===93){p[6][1]=-27;p[7][1]=-8}
     if(n===63)for(const q of p)q[2]=40;
@@ -5259,7 +5975,10 @@ window.drawLake.invalidate=function(){cached=null}
     }else if(flat){
       web(.025,.95,23);web(.03,.79,22,1)
     }else if(n!==23){
-      if(is(7,13,15))web(.04,.27,30);
+      if(is(93,94,87)){web(.04,.5,19);web(.51,.68,22,-1,6)}
+      else if(n===48){web(.1,.42,21);blade(.57,60,-35,19)}
+      else if(n===20||n===19||n===34)web(.05,.78,24,-1,16)
+      else if(is(7,13,15))web(.04,.27,30);
       else if(is(8,66,89)){
         web(.04,n===8 ? .51:.25,25);
         if(n!==8)web(.27,.47,26);
@@ -5277,7 +5996,7 @@ window.drawLake.invalidate=function(){cached=null}
         if(!is(4,16,24,26,86))web(.07,n===33 ? .3:.16,14);
       }else if(n===61){
         blade(.18,55,-27,18);blade(.51,57,-22,24)
-      }else if(is(11,12,27,38,43,44,45,71,75,82,84,87,93,94)){
+      }else if(is(11,12,27,38,43,44,45,71,75,82,84)){
         web(.1,.42,25);web(.45,.69,34,-1,8);
         if(n===12)dot('#182223',xx(.45),up(xx(.45))-7,9)
       }else web(.09,.71,32,-1,is(50,51,52,68)?0:13);
@@ -5397,6 +6116,22 @@ window.drawLake.invalidate=function(){cached=null}
         pg('#10363f',454,-29,428,-24,395,-35,367,-62,394,-43,432,-35);
         pg('#24545b',444,-19,407,1,392,25,403,-1,423,-20)
       }
+      if(is(8,12,43,53,70,93,94)){
+        spots('#251f2469',38,10,-.89,.53)
+        spots('#f1dfad69',45,3.5,-.8,.5)
+      }
+      if(is(4,24,26,45,74,79,82,86,89,90)){
+        pg(n===79?'#f6c143a9':'#e2f1dc80',start,0,xx(.45),-8,gx,-6,gx,-3,xx(.45),-3)
+      }
+      if(is(32,42,48,90)){
+        for(let j=0;j<5;j++){
+          const y=(j-2)*h*.26
+          pg(n===48?'#eabc46':'#1f445978',start,0,xx(.56),y-2,gx,y*.82,xx(.56),y+1)
+        }
+      }
+      if(n===28)band(.87,11,'#142b4b99',13)
+      if(n===18)for(let i=0;i<5;i++)pg('#70b5b6',gx,22+i*5,ex+20,8+i*3,ex,14+i*4)
+      if(n===35)spots('#281e25af',52,3.5,-.8,.24)
       if(n===35)pg('#ec5032bb',151,29,359,33,427,7,498,25,458,119,207,84);
       if(n===50){
         for(const u of [.105,.455,.789]){
@@ -5471,10 +6206,19 @@ window.drawLake.invalidate=function(){cached=null}
         spots('#263226',32,6,-.82,.03);ocellus(.62,-.17,20);ocellus(.23,-.04,10)
       }
       if(n===68){dot('#79dcef',xx(.78),-75,19);dot('#14284d',xx(.78),-75,13);band(.85,7,'#2151aa',-18)}
-      if(is(73,83))spots('#91ecfa',24,4,-.8,-.07);
-      if(n===18)ocellus(.745,-.22,16);
+      if(is(73,83))spots('#91ecfa',n===73?31:14,n===73?4:3,-.8,-.07);
+      if(n===50)pg('#d4562322',91,5,335,18,449,7,425,82,145,75)
+      if(n===69)spots('#e6ae9285',38,2.2,-.86,.55)
+      if(n===56)spots('#f19c7ba8',28,3.6,-.84,.32)
+      if(is(58,65,85))for(let j=0;j<13;j++){
+        const x=xx(.14+j*.041)
+        pg(n===58?'#f7eb9173':'#d5ffff4d',x,7,x+3,9,x+6,lo(x)*.8,x+2,lo(x)*.69)
+      }
+      if(n===38)spots('#efc657ab',18,4,-.83,.26);
+      if(n===18){ocellus(.745,-.22,16);pg('#298e9e',gx,30,gx+41,14,ex+29,14,gx+41,19)}
+      if(n===71)band(.044,5,'#b8a682',4);
       if(n===70)band(.035,12,'#493624',7);
-      if(is(38,14,20,71))ocellus(.082,-.12,n===71?10:13);
+      if(is(38,14,20,71))ocellus(.082,n===71?-.3:-.12,n===71?12:13);
       if(n===70)band(.852,7,'#5c3b2cbe',21);
       if(is(66,89))pg('#eee9cc',start,1,xx(.37),-2,xx(.59),-13,gx,-10,gx,-5,xx(.62),-8,xx(.42),2);
       if(!shark&&!flat&&!is(30,33,46,80)){
@@ -5818,7 +6562,7 @@ window.drawLake.invalidate=function(){cached=null}
     // 素材包画布 400×320：宽度受高度限制为 h×400/320，与老公式同一量纲（长度 500 对应 400 绘图单位）。
     if(sp.kind)return min(desired,w*.976,h*488/400);
     const no=sp.no;
-    const extent=({41:507,54:468,63:328,68:351,72:362,78:303,52:346,35:315,1:311})[no]||(id===7?324:300);
+    const extent=({41:507,54:468,63:328,68:351,72:362,78:303,52:346,35:365,1:311})[no]||(id===7?324:300);
     return min(desired,w*.976,h*488/extent)
   }
   window.drawFish=function(ctx,id,x,y,length,t=0,flip=false,shadow=false,body=1){
@@ -5923,15 +6667,15 @@ window.drawLake.invalidate=function(){cached=null}
   }
   window.drawTrophy=function(ctx,id,cx,cy,length,t=0,body=1,width=length/(.62+.30*(isFinite(body)?body:1)),flop=0){
     const p=(models[id]||models[0]).p,def=shapeAt(body);
-    const squid=species[id].kind==="colossal";
+    const snow=species[id].kind==='snowCrab',king=species[id].kind==='kingCrab',spider=species[id].kind==='spiderCrab',squid=species[id].kind==="colossal";
     const speed=def.tempo,tt=t*(1+.9*flop),thrash=sin(tt*19)*flop;
     const burst=pow(.5+.5*cos(2.72*tt*speed+.57),7);
     const leap=sin(tt*24*speed)*burst,form=pose(id,tt,body,leap);
     const {px,py}=form,z=length/500;
-    const belly=x=>squid?46:py(x,interp(p,x,2));
+    const belly=x=>snow?46:king?59:spider?39:squid?46:py(x,interp(p,x,2));
     // 掌托只用鱼种和体型计算，鱼尾摆动与挣扎不再带动双手。
     const wrist=-.042,unit=width/402;
-    for(const x of (squid?[250-Math.min(85,153*width/length),250+Math.min(85,153*width/length)]:def.grip)){
+    for(const x of (snow?[194,306]:king?[186,314]:spider?[204,296]:squid?[250-Math.min(85,153*width/length),250+Math.min(85,153*width/length)]:def.grip)){
       const side=x<250?1:-1,dx=(px(x)-250)*z,dy=belly(x)*z;
       const tilt=Math.atan2(belly(x+18)-belly(x-18),px(x+18)-px(x-18));
       cradle(ctx,side,cx+dx*cos(wrist)-dy*sin(wrist),
@@ -6061,7 +6805,7 @@ const Landing=(()=>{
  const reduce=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)');
  function layout(f,w,h){
   const n=species[f.id].no,cm=fishCm(f),kg=f.kg,aspect=h/w;
-  const squid=species[f.id].kind==="colossal",wing=n===63,coil=n===23||n===37,ribbon=n===76;
+  const snow=species[f.id].kind==='snowCrab',king=species[f.id].kind==='kingCrab',spider=species[f.id].kind==='spiderCrab',squid=species[f.id].kind==="colossal",wing=n===63,coil=n===23||n===37,ribbon=n===76;
   // 保留原版小鱼的双掌间距。长鱼看体长，重鱼超过 18 kg 后继续放大。
   const reach=cm<=100?.38+.008*cm:1.18+(cm-100)*.0031;
   const bulk=bodyLength(f)+.05*Math.max(0,Math.sqrt(kg)-Math.sqrt(18));
@@ -6072,6 +6816,10 @@ const Landing=(()=>{
   if(ribbon||n===37)scale=Math.min(1.54,reach*1.025,aspect*.94);
   if(n===72||n===52)scale=Math.min(scale,aspect*(n===72?.76:.81));
   if(n===57)scale=Math.min(scale,1.23+kg*.0016);
+  if(spider||king||snow){
+   const {min,max}=species[f.id];
+   scale=Math.min(.97+(snow?.39:king?.61:.82)*Math.sqrt(clamp((kg-min)/(max-min))),aspect*.96)
+  }
   if(squid)scale=Math.min(.96+1.33*Math.sqrt(clamp((kg-species[f.id].min)/(species[f.id].max-species[f.id].min))),Math.max(1.42,aspect*1.48));
   const left=scale*(ribbon?.293:coil?.417:.511),right=scale*.5;
   const wide=left+right>1;
@@ -6079,7 +6827,7 @@ const Landing=(()=>{
   const lo=wide?.955-right:center,hi=wide?left+.045:center;
   if(wide){
    // 首屏尽量露出眼睛，玩家可左右移动整个画面查看尾鳍和长吻。
-   if(wing||squid)center=.5;
+   if(wing||squid||spider||king||snow)center=.5;
    else if(n===57||n===37||ribbon)center=.972-scale*.5;
    else if(coil)center=.07+scale*.137;
    else if(n===47)center=.42;

@@ -38,94 +38,94 @@
   };
   // 轮廓，半高，尾鳍，鳍色，侧面主色。尾鳍从尾柄接向左侧。
   const skins={
-    4:['torpedo',56,'fork','434d55','687980'],
+    4:['torpedo',52,'fork','364a4f','5e7271'],
     7:['bluntLong',40,'notch','b78248','667849'],
-    8:['bluntLong',45,'round','756647','978462'],
-    9:['torpedo',55,'notch','817975','92a68d'],
-    11:['perch',71,'notch','826846','998453'],
-    12:['torpedo',60,'notch','8c794b','94844b'],
+    8:['bluntLong',41,'round','676549','817451'],
+    9:['torpedo',52,'notch','788488','89a499'],
+    11:['perch',74,'notch','6d6646','99844f'],
+    12:['torpedo',57,'notch','797358','a69b68'],
     13:['bluntLong',43,'notch','9f6f42','919059'],
-    14:['bluntLong',54,'round','9b724c','86764b'],
+    14:['bluntLong',51,'round','747044','827f56'],
     15:['bluntLong',31,'round','ae985c','968c58'],
     16:['torpedo',46,'upper','5e7781','7894a4'],
     17:['torpedo',60,'notch','ac542e','627447'],
-    18:['slab',100,'notch','627451','7c9555'],
-    19:['slab',84,'round','827c63','869686'],
-    20:['perch',73,'round','a4934e','a5ae68'],
-    21:['bluntLong',46,'round','354953','425a5c'],
+    18:['slab',105,'notch','5b745d','6a8a68'],
+    19:['slab',78,'round','686c60','88988b'],
+    20:['perch',67,'round','716e46','969655'],
+    21:['bluntLong',42,'round','4a5650','554f44'],
     22:['bluntLong',45,'round','514842','716359'],
     23:['eel',18,'none','a98049','a97a41'],
-    24:['torpedo',58,'fork','c6833d','bd9951'],
+    24:['torpedo',67,'fork','ac5943','9d9282'],
     25:['blunt',72,'fork','566666','748686'],
-    26:['fusiform',67,'fork','879392','adbeb7'],
-    27:['perch',73,'round','495754','8a9894'],
-    28:['slab',78,'notch','2655ab','3b95df'],
-    29:['bluntLong',41,'round','a68f58','998d5f'],
+    26:['fusiform',76,'fork','56605a','909983'],
+    27:['perch',77,'round','545b56','858879'],
+    28:['slab',83,'notch','46699e','91b3d4'],
+    29:['bluntLong',38,'round','83774c','817d54'],
     30:['lung',35,'none','676344','91845f'],
     31:['diamond',64,'fork','524a45','685c53'],
-    32:['torpedo',63,'fork','ae5339','8b9ea3'],
+    32:['torpedo',58,'fork','bb5436','92a8aa'],
     33:['blunt',64,'round','9a7155','a08067'],
-    34:['slab',87,'round','716f62','98a285'],
-    35:['disk',100,'notch','624844','938d86'],
+    34:['slab',83,'round','85735d','808778'],
+    35:['disk',106,'notch','a54832','887d70'],
     36:['bluntLong',52,'round','a84a36','567773'],
     37:['eel',31,'none','965035','424946'],
-    38:['perch',77,'round','b3532c','b89a3c'],
+    38:['perch',73,'round','98632a','bb923e'],
     39:['blunt',68,'notch','ec542b','4c514a'],
     40:['rear',49,'round','c7b18e','aebebe'],
     41:['disk',152,'round','bf6441','d89c64'],
-    42:['torpedo',63,'fork','d87822','e3af36'],
-    43:['blunt',74,'round','666a44','8a9163'],
-    44:['humped',81,'notch','917b42','c2ae64'],
-    45:['perch',72,'notch','51606a','91a4ae'],
+    42:['torpedo',54,'fork','df6724','d5a231'],
+    43:['blunt',76,'round','484a34','727245'],
+    44:['humped',89,'notch','91813e','bda254'],
+    45:['perch',70,'notch','496071','8298a0'],
     46:['lung',56,'none','69644c','7f7758'],
     47:['shark',38,'upper','746f54','938e6b'],
-    48:['diamond',78,'notch','cb6635','71bfc6'],
+    48:['diamond',66,'notch','c26646','779a91'],
     49:['rear',58,'round','9a7d64','aa9b72'],
-    50:['slab',90,'round','f56b12','ff7f12'],
+    50:['slab',82,'round','eb6814','ec7919'],
     51:['blunt',82,'notch','399ba5','4bc1a2'],
     52:['humped',100,'round','318780','53ada2'],
-    53:['blunt',81,'round','755f48','b8a674'],
+    53:['blunt',82,'round','6f543c','a28e6a'],
     54:['perch',82,'round','efc3a0','ede0cf'],
-    55:['diamond',97,'notch','465669','bc9f47'],
-    56:['fusiform',76,'notch','c34936','d8836e'],
+    55:['diamond',85,'notch','514c43','968667'],
+    56:['fusiform',73,'notch','bd5944','d7805b'],
     57:['blunt',62,'upper','375b6c','4a7586'],
     58:['tuna',59,'sickle','394d59','38789c'],
     59:['tuna',47,'sickle','195394','276da5'],
     60:['humped',70,'sickle','e7bb36','44c88a'],
     61:['bluntLong',38,'fork','525c60','91acb4'],
-    62:['diamond',98,'round','5a7078','e6ad46'],
+    62:['diamond',90,'round','445c6a','e8a442'],
     63:['disk',52,'none','425676','385675'],
     64:['shark',47,'upper','617677','939e94'],
     65:['tuna',74,'sickle','3d515f','527c9b'],
-    66:['perch',65,'notch','8d7d54','a19976'],
+    66:['perch',58,'notch','79674a','928361'],
     67:['torpedo',64,'fork','536e74','98b5b6'],
     68:['slab',109,'round','ffcd37','448ebb'],
-    69:['fusiform',83,'notch','c73b39','d96262'],
-    70:['perch',84,'round','997759','cfad79'],
-    71:['torpedo',64,'notch','a86c51','b77e5a'],
+    69:['fusiform',79,'notch','b43b39','d56c59'],
+    70:['perch',77,'round','74523c','be976e'],
+    71:['torpedo',59,'notch','9b6347','ae825c'],
     72:['tuna',39,'sickle','1f4987','3769a2'],
-    73:['slab',90,'fork','bb6451','db9488'],
-    74:['slab',88,'fork','596366','889397'],
-    75:['perch',61,'notch','617477','7a979e'],
+    73:['slab',90,'fork','bc6544','d98b70'],
+    74:['slab',83,'fork','464c50','71797c'],
+    75:['perch',56,'notch','576d6c','819393'],
     76:['ribbon',19,'none','c9d4dc','b2c8da'],
     77:['tuna',49,'sickle','425775','6a92b7'],
     78:['flat',97,'notch','826e49','9a835b'],
-    79:['perch',61,'notch','cba04a','d9b55f'],
+    79:['perch',55,'notch','c9943a','c4a557'],
     80:['box',81,'notch','4f4637','757d59'],
     81:['torpedo',28,'fork','486885','749fba'],
-    82:['torpedo',62,'fork','596c73','638e94'],
-    83:['humped',91,'fork','aa6353','d7997a'],
-    84:['blunt',62,'notch','41777e','5293a5'],
+    82:['torpedo',52,'fork','556458','899b86'],
+    83:['humped',97,'fork','a56b4e','c68c70'],
+    84:['blunt',69,'notch','335967','517c8c'],
     85:['tuna',68,'sickle','334653','466e8c'],
-    86:['torpedo',45,'fork','627e88','9cbfc7'],
-    87:['blunt',60,'notch','393e45','585f67'],
+    86:['torpedo',37,'fork','77908b','a3bbb5'],
+    87:['blunt',55,'notch','3d464d','52595a'],
     88:['shark',60,'upper','465769','697d8d'],
-    89:['torpedo',46,'fork','737c79','90a099'],
-    90:['torpedo',37,'fork','7c8b89','9ab7b6'],
+    89:['torpedo',46,'fork','6c796e','9a9e91'],
+    90:['torpedo',31,'fork','617b74','9aafa2'],
     91:['flat',75,'notch','596060','707273'],
     92:['torpedo',56,'fork','984634','526e78'],
-    93:['rear',49,'round','828e8a','b8c6bf'],
-    94:['blunt',67,'notch','626769','7f8785'],
+    93:['rear',49,'round','69645b','887d6d'],
+    94:['blunt',62,'notch','414346','4c5255'],
     95:['bluntLong',45,'upper','495052','656760']
   };
   // 吻部控制点沿用鱼身坐标，末端与上下颌一起变形。长吻鱼不能在圆头外再贴一截矩形。
@@ -346,6 +346,13 @@
       const rise=lip*u**5,top=rise-h*v,belly=rise+h*v*.91;
       return [x,top,belly]
     });
+    // 不改体长表。肩峰、额头、吻部的断面同时供上岸托举定位。
+    if([27,38,43,53,70,84,87,94].includes(n)){
+      p[6][1]=-h*.88;p[7][1]=-h*.64;p[7][2]=h*.56;p[8][1]=-h*.21;p[8][2]=h*.11
+    }
+    if([26,28,44,83].includes(n)){p[6][1]=-h*1.04;p[7][1]=-h*.73}
+    if([8,14,21,29].includes(n)){p[0][1]=-h*.5;p[0][2]=h*.46;p[7][1]=-h*.57;p[8][1]=-h*.12}
+    if(n===35){p[7][1]=-h*.72;p[8][1]=-29;p[8][2]=-8}
     if(outlines[n])p.splice(0,p.length,...outlines[n]);
     if(n===93){p[6][1]=-27;p[7][1]=-8}
     if(n===63)for(const q of p)q[2]=40;
@@ -632,7 +639,10 @@
     }else if(flat){
       web(.025,.95,23);web(.03,.79,22,1)
     }else if(n!==23){
-      if(is(7,13,15))web(.04,.27,30);
+      if(is(93,94,87)){web(.04,.5,19);web(.51,.68,22,-1,6)}
+      else if(n===48){web(.1,.42,21);blade(.57,60,-35,19)}
+      else if(n===20||n===19||n===34)web(.05,.78,24,-1,16)
+      else if(is(7,13,15))web(.04,.27,30);
       else if(is(8,66,89)){
         web(.04,n===8 ? .51:.25,25);
         if(n!==8)web(.27,.47,26);
@@ -650,7 +660,7 @@
         if(!is(4,16,24,26,86))web(.07,n===33 ? .3:.16,14);
       }else if(n===61){
         blade(.18,55,-27,18);blade(.51,57,-22,24)
-      }else if(is(11,12,27,38,43,44,45,71,75,82,84,87,93,94)){
+      }else if(is(11,12,27,38,43,44,45,71,75,82,84)){
         web(.1,.42,25);web(.45,.69,34,-1,8);
         if(n===12)dot('#182223',xx(.45),up(xx(.45))-7,9)
       }else web(.09,.71,32,-1,is(50,51,52,68)?0:13);
@@ -770,6 +780,22 @@
         pg('#10363f',454,-29,428,-24,395,-35,367,-62,394,-43,432,-35);
         pg('#24545b',444,-19,407,1,392,25,403,-1,423,-20)
       }
+      if(is(8,12,43,53,70,93,94)){
+        spots('#251f2469',38,10,-.89,.53)
+        spots('#f1dfad69',45,3.5,-.8,.5)
+      }
+      if(is(4,24,26,45,74,79,82,86,89,90)){
+        pg(n===79?'#f6c143a9':'#e2f1dc80',start,0,xx(.45),-8,gx,-6,gx,-3,xx(.45),-3)
+      }
+      if(is(32,42,48,90)){
+        for(let j=0;j<5;j++){
+          const y=(j-2)*h*.26
+          pg(n===48?'#eabc46':'#1f445978',start,0,xx(.56),y-2,gx,y*.82,xx(.56),y+1)
+        }
+      }
+      if(n===28)band(.87,11,'#142b4b99',13)
+      if(n===18)for(let i=0;i<5;i++)pg('#70b5b6',gx,22+i*5,ex+20,8+i*3,ex,14+i*4)
+      if(n===35)spots('#281e25af',52,3.5,-.8,.24)
       if(n===35)pg('#ec5032bb',151,29,359,33,427,7,498,25,458,119,207,84);
       if(n===50){
         for(const u of [.105,.455,.789]){
@@ -844,10 +870,19 @@
         spots('#263226',32,6,-.82,.03);ocellus(.62,-.17,20);ocellus(.23,-.04,10)
       }
       if(n===68){dot('#79dcef',xx(.78),-75,19);dot('#14284d',xx(.78),-75,13);band(.85,7,'#2151aa',-18)}
-      if(is(73,83))spots('#91ecfa',24,4,-.8,-.07);
-      if(n===18)ocellus(.745,-.22,16);
+      if(is(73,83))spots('#91ecfa',n===73?31:14,n===73?4:3,-.8,-.07);
+      if(n===50)pg('#d4562322',91,5,335,18,449,7,425,82,145,75)
+      if(n===69)spots('#e6ae9285',38,2.2,-.86,.55)
+      if(n===56)spots('#f19c7ba8',28,3.6,-.84,.32)
+      if(is(58,65,85))for(let j=0;j<13;j++){
+        const x=xx(.14+j*.041)
+        pg(n===58?'#f7eb9173':'#d5ffff4d',x,7,x+3,9,x+6,lo(x)*.8,x+2,lo(x)*.69)
+      }
+      if(n===38)spots('#efc657ab',18,4,-.83,.26);
+      if(n===18){ocellus(.745,-.22,16);pg('#298e9e',gx,30,gx+41,14,ex+29,14,gx+41,19)}
+      if(n===71)band(.044,5,'#b8a682',4);
       if(n===70)band(.035,12,'#493624',7);
-      if(is(38,14,20,71))ocellus(.082,-.12,n===71?10:13);
+      if(is(38,14,20,71))ocellus(.082,n===71?-.3:-.12,n===71?12:13);
       if(n===70)band(.852,7,'#5c3b2cbe',21);
       if(is(66,89))pg('#eee9cc',start,1,xx(.37),-2,xx(.59),-13,gx,-10,gx,-5,xx(.62),-8,xx(.42),2);
       if(!shark&&!flat&&!is(30,33,46,80)){
@@ -1191,7 +1226,7 @@
     // 素材包画布 400×320：宽度受高度限制为 h×400/320，与老公式同一量纲（长度 500 对应 400 绘图单位）。
     if(sp.kind)return min(desired,w*.976,h*488/400);
     const no=sp.no;
-    const extent=({41:507,54:468,63:328,68:351,72:362,78:303,52:346,35:315,1:311})[no]||(id===7?324:300);
+    const extent=({41:507,54:468,63:328,68:351,72:362,78:303,52:346,35:365,1:311})[no]||(id===7?324:300);
     return min(desired,w*.976,h*488/extent)
   }
   window.drawFish=function(ctx,id,x,y,length,t=0,flip=false,shadow=false,body=1){
@@ -1296,15 +1331,15 @@
   }
   window.drawTrophy=function(ctx,id,cx,cy,length,t=0,body=1,width=length/(.62+.30*(isFinite(body)?body:1)),flop=0){
     const p=(models[id]||models[0]).p,def=shapeAt(body);
-    const squid=species[id].kind==="colossal";
+    const snow=species[id].kind==='snowCrab',king=species[id].kind==='kingCrab',spider=species[id].kind==='spiderCrab',squid=species[id].kind==="colossal";
     const speed=def.tempo,tt=t*(1+.9*flop),thrash=sin(tt*19)*flop;
     const burst=pow(.5+.5*cos(2.72*tt*speed+.57),7);
     const leap=sin(tt*24*speed)*burst,form=pose(id,tt,body,leap);
     const {px,py}=form,z=length/500;
-    const belly=x=>squid?46:py(x,interp(p,x,2));
+    const belly=x=>snow?46:king?59:spider?39:squid?46:py(x,interp(p,x,2));
     // 掌托只用鱼种和体型计算，鱼尾摆动与挣扎不再带动双手。
     const wrist=-.042,unit=width/402;
-    for(const x of (squid?[250-Math.min(85,153*width/length),250+Math.min(85,153*width/length)]:def.grip)){
+    for(const x of (snow?[194,306]:king?[186,314]:spider?[204,296]:squid?[250-Math.min(85,153*width/length),250+Math.min(85,153*width/length)]:def.grip)){
       const side=x<250?1:-1,dx=(px(x)-250)*z,dy=belly(x)*z;
       const tilt=Math.atan2(belly(x+18)-belly(x-18),px(x+18)-px(x-18));
       cradle(ctx,side,cx+dx*cos(wrist)-dy*sin(wrist),
