@@ -46,7 +46,7 @@ function consoleView(){
   '<div class="ln"><span class="k">经典散件</span>'+gearRow+'</div>'+
   '<div class="ln"><span class="k">备用配件</span>'+partRows+'<span class="note">勾选 = 拥有；已装到竿上的不占备用</span></div>'+
   '<div class="ln"><span class="k">渔网</span><span class="note">'+P.basket.length+' / '+NET_CAPACITY+' 条：'+basket+'</span><button class="rawBtn" id="basketClear" type="button">清空渔网</button></div>'+
-  '<div class="ln"><span class="k">图鉴</span><span class="note">已记录 '+records+' 种</span><button class="rawBtn" id="recordsClear" type="button">清空记录</button></div>'+
+  '<div class="ln"><span class="k">图鉴</span><span class="note">已记录 '+records+' 种</span><button class="rawBtn" id="recordsUnlock" type="button">解锁全部图鉴</button><button class="rawBtn" id="recordsClear" type="button">清空记录</button></div>'+
   '<div class="ln"><button class="rawBtn" id="saveAll" type="button">保存修改</button><button class="rawBtn" id="stateReset" type="button">还原默认存档</button><span class="note">逐项校验，类型不对会提示且不写入</span></div>'+
  '</div>'
 }
@@ -145,6 +145,15 @@ function bindConsole(){
  };
  byId('basketClear').onclick=()=>{
   State.P.basket=[];State.save();sync();consoleNote='渔网已清空';openPage('console')
+ };
+ byId('recordsUnlock').onclick=()=>{
+  const P=State.P;P.records=P.records||{};P.lightestKg=P.lightestKg||{};P.bestCm=P.bestCm||{};
+  species.forEach((sp,i)=>{
+   P.records[i]=Math.max(P.records[i]||0,sp.max);
+   P.lightestKg[i]=Math.min(P.lightestKg[i]??sp.min,sp.min);
+   P.bestCm[i]=Math.max(P.bestCm[i]||0,fishCm({id:i,kg:sp.max}));
+  });
+  State.save();sync();consoleNote='已解锁全部 '+species.length+' 种图鉴';openPage('console')
  };
  byId('recordsClear').onclick=()=>{
   State.P.records={};State.P.lightestKg={};State.P.bestCm={};State.save();sync();consoleNote='图鉴记录已清空';openPage('console')
