@@ -45,7 +45,7 @@ const Feeding=(()=>{
  function conditions(e,mood){
   const a=activity(e),night=mood.dark,dawn=mood.twilight;
   const wet=e.rain||0,cloud=clamp((e.cloud||0)/.64);
-  const snow=e.season==='冬',heavy=clamp((wet-.58)/.32),rain=clamp(wet/.45);
+  const snow=e.snow??(e.season==='冬'),heavy=clamp((wet-.58)/.32),rain=clamp(wet/.45);
   const factor=lerp(1-.10*cloud,snow?1.25:lerp(.8,1.1,heavy),rain);
   const bonus=lerp(5*cloud,snow?-10:lerp(10,-5,heavy),rain);
   return {wait:factor*(1+.30*night-.20*dawn)*a.wait,bonus:bonus+10*(dawn-night)+a.bonus,odd:a.odd}
@@ -92,6 +92,55 @@ const Feeding=(()=>{
  }
  return {baseWait,contacts,activity,conditions,delay,chance,personality,visit};
 })();
+// 根据游戏内经过的时间取样。阵风、阵雨和远雷不消耗抽鱼用的随机数。
+// 三个数分别是云量、降水、基础风力。手动覆盖只在本次游戏中有效。
+const Weather=(()=>{
+ const modes={clear:[0,0,0],cloud:[.67,0,.10],drizzle:[.74,.45,.18],storm:[1,1,.68],wind:[.29,0,.78]};
+ const options=[['auto','自动'],['clear','晴天'],['cloud','阴天'],['drizzle','小雨'],['storm','暴雨'],['wind','大风']];
+ const angles={left:Math.PI,right:0,head:-Math.PI/2,tail:Math.PI/2};
+ const settings={mode:'auto',direction:'auto',flash:false};
+ const smooth=x=>{x=clamp(x);return x*x*(3-2*x)};
+ function pick(e,i){
+  if(i===0)return 'clear';
+  const n=seeded(e.seed+307*i+503*(1+e.region));
+  const humid=[2,4,6,7].includes(e.region),sea=e.region>=6;
+  const storm=(humid?.13:.055)+(e.season==='夏'?.055:0);
+  const wet=storm+(humid?.27:e.season==='春'?.24:.17);
+  if(n<storm)return 'storm';
+  if(n<wet)return 'drizzle';
+  if(n<wet+(sea?.24:.14))return 'wind';
+  return n<wet+(sea?.44:.40)||i===1?'cloud':'clear'
+ }
+ function step(e,dt){
+  const t=e.played||0,i=Math.floor(t/260),q=(t%260-210)/50;
+  const forced=settings.mode!=='auto',a=modes[forced?settings.mode:pick(e,i)],b=forced?a:modes[pick(e,i+1)];
+  const rising=b[1]>a[1];
+  e.cloud=lerp(a[0],b[0],smooth(rising?q*1.35:q));
+  e.rain=lerp(a[1],b[1],smooth(rising?(q-.26)/.74:q*1.43));
+  e.snow=!forced&&(e.region===11||e.season==='冬'&&[-1,0,1,9].includes(e.region));
+  e.storm=e.snow?0:smooth((e.rain-.58)/.4);
+  const base=lerp(a[2],b[2],smooth(q)),cycle=Math.floor(t/12);
+  const age=t%12-1-3*seeded(e.seed+cycle+756),length=2+3*seeded(e.seed+cycle+67);
+  const g=smooth(age/.85)*smooth((length-age)/1.3);
+  const ph=seeded(e.seed+519)*TAU;
+  const dir=angles[settings.direction]??((seeded(e.seed+91)<.5?0:Math.PI)+.81*Math.sin(.052*t+ph)+.28*Math.sin(.13*t));
+  e.gust=base*g;e.wind=clamp(base*(.93+.07*Math.sin(t*1.2)+.42*g));
+  e.windX=e.wind*Math.cos(dir);e.windZ=e.wind*Math.sin(dir);
+  e.travel=(e.travel||0)+e.windX*dt;
+  e.fetchZ=(e.fetchZ||0)+e.windZ*dt;
+  e.weather=e.rain>.19?e.snow?'小雪':e.rain>.74?'暴雨':'小雨':base>.39?'大风':e.cloud>.28?'阴天':'晴';
+  const epoch=Math.floor(t/37),after=t%37-5-20*seeded(e.seed+epoch*213);
+  e.flash=settings.flash&&e.storm>.7&&after>=0&&after<1?Math.sin(Math.PI*after)**2*.15:0;
+  e.thunder=e.storm>.7&&after>=2&&after<2+dt;
+ }
+ function drift(s,e,dt){
+  if(s.phase!=='waiting'&&s.phase!=='approach'&&s.phase!=='submerged')return;
+  const k=s.sail??1;
+  s.windDrift=lerp(s.windDrift||0,e.windX*.048*k,1-Math.exp(-dt*.65));
+  s.windBob=e.wind*k*Math.sin(e.played*3.7)*1.15
+ }
+ return {settings,options,step,drift}
+})();
 function createRules(fx){
 const has=State.has,current=State.current;
 const fishLoad=f=>fx.fight().fishLoad(f);
@@ -120,19 +169,17 @@ function enter(_kind,seed=randomSeed(),region=-1){
  if(!waters[region])region=-1;
  let season=cnSeason();
  State.E={seed,season,kind:0,region,site:waters[region]?.site||'旧日湖',cloud:0,rain:0,weather:'晴',played:0,nextCheck:15,waitCredit:0,caught:0,perks:[],depth:(1.6+seeded(seed+55)*4.7).toFixed(1)};
- resetState();fx.refreshBack();fx.sync();
+ resetState();weather(0);fx.refreshBack();fx.sync();
 }
 function phase(p,limit=0){
  if(p==='submerged'||p==='hook'||p==='fight'||p==='landed'||p==='escaped')fx.clearControls();State.S.phase=p;State.S.age=0;State.S.limit=limit;fx.sync();
 }
-function weather(dt){
- let a=State.E.played/39,i=Math.floor(a),f=clamp((a-i-.47)/.53);f=f*f*(3-2*f);
- const sample=j=>{if(!j)return 0;let n=seeded(State.E.seed+j*307);if(j===1)return n>.4?2:1;if(j%4===0)return 0;return n<.23?0:n<({春:.52,夏:.48,秋:.68,冬:.6}[State.E.season])?1:2};
- let l=sample(i),r=sample(i+1);
- State.E.cloud=lerp([0,.64,1][l],[0,.64,1][r],f);State.E.rain=lerp(l===2?1:0,r===2?1:0,f);
- const shoal=Feeding.activity(State.E);
- State.E.shoal=shoal.shoal;State.E.odd=shoal.odd;
- let v=State.E.rain>.23?(State.E.season==='冬'?'小雪':State.E.rain>.78?'大雨':'小雨'):State.E.cloud>.25?'多云':'晴';if(v!==State.E.weather){State.E.weather=v;fx.showClimate()}
+function weather(dt=0){
+ const e=State.E,last=e.weather;
+ Weather.step(e,dt);Weather.drift(State.S,e,dt);
+ const shoal=Feeding.activity(e);
+ e.shoal=shoal.shoal;e.odd=shoal.odd;
+ if(e.weather!==last)fx.showClimate()
 }
 function fishPool(){
  if(waters[State.E.region])return waters[State.E.region].ids.slice();
@@ -193,7 +240,18 @@ function chooseFish(b,minimum=hookFloor()){
 function makeFish(id,min=0,bait=0,minimum=hookFloor()){
  const f=species[id];
  if(!f||f.max<minimum)return null;
- let v=weightRoll(f,bait,minimum).draw();
+ const roll=weightRoll(f,bait,minimum);
+ let v=roll.draw();
+ // 按图鉴同种鱼的分档加权。保留钩门下限，近纪录档不额外放大。
+ const storm=State.E.storm||0;
+ if(storm>0){
+  for(let i=0;i<10;i++){
+   const grade=FishTrade.gradeOf({id,kg:+v.toFixed(2)});
+   const bonus=grade===2?.30:grade===3?.20:0;
+   if(Math.random()*(1+.30*storm)<=1+bonus*storm)break;
+   v=roll.draw()
+  }
+ }
  v=+Math.min(f.max,Math.max(min,v)).toFixed(2);
  const caught={id,kg:v,premium:!!has(6)};
  caught.cm=rollFishCm(caught);
@@ -211,7 +269,10 @@ function cast(){
  if(State.P.bait&&State.P.stock[State.P.bait]<=0)State.P.bait=0;
  fx.hideToast();didCast=true;State.S.castingBait=State.P.bait;if(State.P.bait)State.P.stock[State.P.bait]--;if(State.P.bait)State.save();
  const rod=rodNow();
- State.S.target=State.S.aim;State.S.fx=.5+State.S.target*.28;State.S.distance=7+Number(State.E.depth)*.54;State.S.initial=State.S.distance;State.S.tries=0;
+ const kit=gearNow(),e=State.E;
+ const sail=rod.reel?clamp((kit.line?.mm||.20)/.20,.8,1.3)*(kit.float===parts.floatC?.62:kit.float===parts.floatB?.78:kit.float===parts.floatA?1.14:1):1;
+ State.S.sail=sail;State.S.windDrift=(e.windX||0)*.022*sail;State.S.windY=-(e.windZ||0)*.018;
+ State.S.target=State.S.aim;State.S.fx=.5+State.S.target*.28;State.S.distance=7+Number(e.depth)*.54+(e.windZ||0)*1.25;State.S.initial=State.S.distance;State.S.tries=0;
  State.S.sinceBite=rod.reel&&targetId()===null?(State.E.waitCredit||0):0;
  State.S.refusals=0;State.E.waitCredit=0;
  // 竹竿每一竿独立采样愿者上钩的等待时长（指数分布逆变换）；手竿不消耗随机数。
@@ -223,7 +284,7 @@ function waitFish(){
  const s=State.S,rod=rodNow(),cur=current(),missed=cur==='submerged'||cur==='bite';
  s.landing=cur==='casting';
  s.resurface=Motion.floatDip(s);
- s.returnX=missed&&s.visit?(s.liftPoint||Motion.lineContact(s,fx.now())).x-(.46+s.target*.28):0;
+ s.returnX=missed&&s.visit?(s.liftPoint||Motion.lineContact(s,fx.now())).x-(.46+s.target*.28+(s.windDrift||0)):0;
  s.fish=null;s.visit=null;s.willBite=false;s.hookFish=false;s.liftPoint=null;
  if(targetId()!==null){
   phase('waiting',.35)
@@ -300,7 +361,7 @@ function releaseLine(msg){
   State.E.waitCredit=Math.min(23,State.S.sinceBite*.55)
  }
  const stow=['waiting','approach','submerged','bite','hook'].includes(current())?
-  {target:State.S.target,depth:.49+clamp((State.S.initial-State.S.distance)*.011,-.072,.082)}:null;
+  {target:State.S.target,drift:State.S.windDrift||0,depth:.49+(State.S.windY||0)+clamp((State.S.initial-State.S.distance)*.011,-.072,.082)}:null;
  resetState(State.S.aim);State.S.stow=stow;
  if(State.P.bait&&!State.P.stock[State.P.bait])State.P.bait=0;State.save();fx.sync();if(msg)fx.toast(msg)
 }

@@ -846,7 +846,7 @@ button.choice.perk{clip-path:var(--cut);background:linear-gradient(100deg,#29605
 .rawDesk select{max-width:100%}
 .rawDesk input:focus,.rawDesk select:focus{border-color:#d8b878}
 .rawDesk input[type=checkbox]{width:15px;height:15px;padding:0;accent-color:#d8b878}
-.rawDesk .fld{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.rawDesk .fld{display:inline-flex;flex-wrap:wrap;max-width:100%;min-width:0;align-items:center;gap:4px;white-space:nowrap}
 .rawDesk .chk{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;cursor:pointer}
 .rawDesk .rawBtn{font:inherit;color:#f1ead8;background:#102a31;border:1px solid rgba(233,222,196,.34);border-radius:0;padding:4px 10px;cursor:pointer;min-height:30px}
 .rawDesk .rawBtn:active{background:#1a3d45}
@@ -1228,7 +1228,7 @@ button.choice.perk{clip-path:var(--cut);background:linear-gradient(100deg,#29605
 </main>
 <script>// version
 // 当前版本：语义版本号在这里手改；构建标识（源码短哈希）与构建日期由 build.cjs 构建时写入。
-const APP_VERSION = { no: '1.0.0', build: '665bb39', date: '2026-12-30' };
+const APP_VERSION = { no: '1.0.0', build: 'e277270', date: '2026-12-31' };
 // 控制台顶部显示的一行版本信息
 function versionText() {
   return '版本 ' + APP_VERSION.no + ' · 构建 ' + APP_VERSION.build + ' · ' + APP_VERSION.date;
@@ -1832,6 +1832,8 @@ const icons={
  sound:'<path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8M19 5q7 7 0 14"/>',
  mute:'<path d="M3 9h4l5-5v16l-5-5H3zM16 9l6 6m0-6-6 6"/>',
  sun:'<circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/>',
+ wind:'<path d="M3 8h10a3 3 0 1 0-3-3M2 12h17a2.5 2.5 0 1 0-2.5-2.5M4 16h10a3 3 0 1 1-3 3"/>',
+ storm:'<path d="M6 13a4 4 0 010-8 6 6 0 0111.8 0A4 4 0 0118 13zM6 16l-2 4m7-4-3 6m8-6-2 4m7-4-3 6"/>',
  cloud:'<path d="M6 17a4 4 0 110-8 6 6 0 0111.8-1A4.5 4.5 0 0118 17z"/>',
  rain:'<path d="M6 15a4 4 0 010-8 6 6 0 0111.8 0A4 4 0 0118 15zM7 18l-1 2m6-2-1 3m6-3-1 2"/>',
  snow:'<path d="M12 2v20M3 7l18 10M3 17 21 7M8 4l4 3 4-3m-8 16 4-3 4 3M3 11l4-2-1-4m12 14-1-4 4-2M6 19l1-4-4-2M18 5l-1 4 4 2"/>',
@@ -1999,7 +2001,7 @@ function fightLayout(s,h){
   const kind=biteKinds[s.biteKind];
   const u=clamp(s.age/Math.max(.15,s.limit||1));
   const drift=s.phase==='submerged'&&kind?.drift?kind.drift*u*u*(3-2*u)*(s.visit?.person==='strange'?-s.visit.side:(s.visit?.side||1)):0;
-  return {x:.46+s.target*.28+drift+offset(s),y:.49+clamp((s.initial-s.distance)*.011,-.072,.082),bob:2*Math.sin(t*2.6),dip:floatDip(s)}
+  return {x:.46+s.target*.28+(s.windDrift||0)+drift+offset(s),y:.49+(s.windY||0)+clamp((s.initial-s.distance)*.011,-.072,.082),bob:2*Math.sin(t*2.6)+(s.windBob||0),dip:floatDip(s)}
  }
  return { lineContact, dipBeats, floatDip, fightLayout, guideTrend, lakeRow, lakeScale };
 })();
@@ -2421,6 +2423,7 @@ const WaterSurface=(()=>{
  uniform sampler2D lake,slopes;
  uniform float time,aspect,sun,cloud,wind,wakeSize,night;
  uniform vec4 wake;
+ uniform vec2 fetch;
  void main(){
    // Intersect the view ray with the lake. A unit of water projects to a
    // smaller distance at the far bank, especially along the viewing axis.
@@ -2429,7 +2432,7 @@ const WaterSurface=(()=>{
    vec3 ray=vec3(screen.x,-(.17+v*.82),1.25);
    vec3 V=-normalize(ray);
    vec2 p=ray.xz/(-ray.y);
-   vec2 flow=vec2(.021,-.029)*time;
+   vec2 flow=vec2(.021,-.029)*time-fetch*vec2(.090,.088);
    vec2 coarse=texture2D(slopes,p*vec2(.28,.39)+flow).rg-.5;
    vec2 fine=texture2D(slopes,p*vec2(.56,.88)-flow.yx+coarse*.018).rg-.5;
    vec2 facet=texture2D(slopes,p*vec2(.52,.92)+flow+fine*.012).ba-.5;
@@ -2442,6 +2445,9 @@ const WaterSurface=(()=>{
    float radius=length(d);
    float edge=min(wake.x,1.-wake.x);
    float reach=min(.29*wakeSize,edge-.012);
+   float exposed=smoothstep(.033,.154,radius);
+   float swell=sin(dot(p-fetch*.245,vec2(5.,14.))+coarse.r*3.);
+   slope+=wind*exposed*vec2(.036,.09)*swell;
    float pulse=0.;
    if(wake.z>0. && reach>.025 && radius<reach){
      float r=radius/(wakeSize*(.95+wake.z*.28));
@@ -2473,6 +2479,8 @@ const WaterSurface=(()=>{
    vec3 gleam=mix(vec3(1.,.83,.52),vec3(.80,.90,1.),night)*(1.-.12*night);
    color+=gleam*light*beam*(.045+gloss*.135+glint*.68)*calm;
    color+=mix(vec3(.65,.95,1.),vec3(.34,.50,.74),night)*(.115*max(0.,pulse)+.18*smoothstep(.105,.21,shade))*(1.-.35*night);
+   float crest=smoothstep(.182,.31,shade)*smoothstep(.1,.86,swell);
+   color+=vec3(.48,.62,.64)*wind*wind*exposed*crest*(1.-night*.6);
    gl_FragColor=vec4(color,1.);
  }`;
 
@@ -2523,7 +2531,7 @@ const WaterSurface=(()=>{
   gl.useProgram(program);
   const loc=n=>gl.getUniformLocation(program,n);
   const u={};
-  for(const key of ['time','aspect','sun','wind','cloud','wake','wakeSize','night'])u[key]=loc(key);
+  for(const key of ['time','aspect','sun','wind','fetch','cloud','wake','wakeSize','night'])u[key]=loc(key);
   gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
   const a=gl.getAttribLocation(program,'pos');
@@ -2539,7 +2547,7 @@ const WaterSurface=(()=>{
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,128,128,0,gl.RGBA,gl.UNSIGNED_BYTE,slopeMap());
   texture('lake',0,gl.CLAMP_TO_EDGE);
   let previous,stamp=-1,lastPower=-1;
-  return (map,t,sky,rain,hit)=>{
+  return (map,t,sky,env,hit)=>{
    if(gl.isContextLost())return null;
    const {pond,sunX}=map;
    if(previous!==pond){
@@ -2558,7 +2566,8 @@ const WaterSurface=(()=>{
    if(stamp!==frame||Math.abs(power-lastPower)>.1){
     lastPower=power;
     gl.uniform1f(u.time,frame/30);gl.uniform1f(u.cloud,sky);
-    gl.uniform1f(u.wind,rain);gl.uniform1f(u.night,map.night||0);
+    gl.uniform1f(u.wind,env.wind||0);
+    gl.uniform2f(u.fetch,(map.flip?-1:1)*(env.travel||0),env.fetchZ||0);gl.uniform1f(u.night,map.night||0);
     gl.uniform1f(u.wakeSize,hit?hit.depth||1:1);
     if(hit)gl.uniform4f(u.wake,map.flip?1-hit.x:hit.x,(hit.y*map.H-map.Z)/pond.height,hit.power,hit.phase);
     else gl.uniform4f(u.wake,-1,0,0,0);
@@ -2573,11 +2582,11 @@ const WaterSurface=(()=>{
   }
   return !!surface;
  }
- function draw(c,map,t,sky,rain,hit){
+ function draw(c,map,t,sky,env,hit){
   const {pond,base,Z,H,W}=map;
   if(pond){
    let buffer;
-   try{if(available())buffer=surface(map,t,sky,rain,hit)}catch(err){console.warn('Water rendering failed',err);surface=null}
+   try{if(available())buffer=surface(map,t,sky,env,hit)}catch(err){console.warn('Water rendering failed',err);surface=null}
    c.clearRect(0,0,pond.width,Z+1);
    c.drawImage(buffer||pond,0,Z,pond.width,pond.height);
    return !!buffer;
@@ -2592,7 +2601,7 @@ const WaterSurface=(()=>{
   const end=H*.478,band=Z+H*.045;
   for(let y=band;y<end;){
    const f=(y-band)/(end-band),h=1.8+f*6;
-   const dx=(Math.sin(.56*y+1.65*t)+Math.sin(.21*y-1.18*t))*(1+rain)*(1.6+f);
+   const dx=(Math.sin(.56*y+1.65*t)+Math.sin(.21*y-1.18*t))*(1+(env.wind||0))*(1.6+f);
    const dy=Math.sin(.8*y+1.9*t)*Math.min(1,(y-band)*.3)*(1+2*f);
    c.drawImage(base,0,(y-Z+dy)*px,base.width,(h+.5)*px,dx,y,W,h+.5);
    y+=h;
@@ -2602,6 +2611,176 @@ const WaterSurface=(()=>{
  // Banks, plants and pads sit in front of the water-surface effects.
  function overlay(c,map){c.drawImage(map.img,0,0,map.W,map.H)}
  return {draw,overlay,available};
+})();
+
+;
+// weather-art
+// 逻辑宽度与湖景一致。水上效果先于岸边遮挡，空气透视、雨丝最后绘制。
+// 两层共享同一组落点与时钟，不跟随屏幕上的钓竿或浮漂。
+const SkyPaint=(()=>{
+ const low=typeof navigator!=='undefined'&&(navigator.hardwareConcurrency<=4||navigator.deviceMemory<=3);
+ const reduce=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const wrap=(v,w)=>v-w*Math.floor(v/w);
+ function prepare(W,H,Z,rand){
+  const drops=[];
+  for(let i=0;i<360;i++){
+   const z=(i%3+rand())/3;
+   drops.push({x:rand()*W,y:Z+(H-Z)*(.085+.915*z),v:.72+.38*z+rand()*.11,t:rand(),z})
+  }
+  // 预制连续的折面云底，首尾相接。
+  const banks=[];
+  for(let layer=0;layer<3;layer++){
+   const shape=new Path2D();
+   shape.moveTo(0,-Z);
+   for(let i=0;i<=36;i++){
+    const x=i*W/18;
+    const y=.25+.085*layer+.064*Math.sin(i*Math.PI/6)+.08*Math.cos(i*Math.PI/9);
+    shape.lineTo(x,Z*(y+(i&&i<36?rand()*.05:0)))
+   }
+   shape.lineTo(W*2,-Z);shape.closePath();banks.push(shape)
+  }
+  return {drops,banks}
+ }
+ function opacity(x,y,hx,hy){
+  // 漂尾上方也留出可读区，不产生整圈空洞。
+  const d=(x-hx)**2+((y-hy+15)*.74)**2;
+  return .08+.92*clamp((d-340)/1900)
+ }
+ function rain(c,m,e,t,hit,water){
+  if(e.rain<.005||water&&e.snow)return;
+  const {W,H,skyFX}=m,hx=hit?hit.x*W:-300,hy=hit?hit.y*H:-300;
+  const light=low?60:120,total=low?150:360;
+  const count=Math.min(1,e.rain/.45)*light+(total-light)*clamp((e.rain-.45)/.55);
+  const ringLimit=low?20:48,rings=ringLimit*e.rain;
+  const n=water?rings:count;
+  const slant=.36*e.windX,level=(1-m.night*.47)*(.52+.48*e.rain);
+  c.fillStyle='#e5f7ff';c.strokeStyle='#d6f6ff';
+  if(e.snow){
+   c.beginPath();c.globalAlpha=level*.78;
+   for(let i=0;i<Math.min(count,112);i++){
+    const d=skyFX.drops[i],x=wrap(d.x+e.travel*37+Math.sin(t*d.v+i)*12,W),y=wrap(d.y+t*42*d.v,H);
+    if(opacity(x,y,hx,hy)<.45)continue;
+    c.moveTo(x+1.6*d.v,y);c.arc(x,y,1.6*d.v,0,TAU)
+   }
+   c.fill();return
+  }
+  for(let i=0;i<n;i++){
+   const d=skyFX.drops[i],speed=H*d.v*1.56;
+   const period=d.y/speed+(i<ringLimit?.44:.065),age=wrap(t+d.t*period,period)-d.y/speed;
+   // 每次落下都换位置，整次下落与随后水圈保持同一横坐标。
+   const pass=Math.floor(t/period+d.t);
+   const x0=wrap(d.x+pass*(97+103*d.v),W),y0=d.y;
+   if(water){
+    if(age<0)continue;
+    const u=age/.44,r=(4+12*d.z)*(.18+.82*Math.sqrt(u));
+    c.globalAlpha=level*.93*(1-u*u)*opacity(x0,y0,hx,hy)*Math.min(1,rings-i);
+    c.lineWidth=.91+d.z*.72;
+    c.beginPath();c.ellipse(x0,y0,r,r*(.13+.13*d.z),0,0,TAU);c.stroke();
+    if(u<.24)c.fillRect(x0-1,y0-1-13*u,1.6,2.1);
+   }else{
+    if(age>=0)continue;
+    const y=y0+speed*age,x=wrap(x0+(y-y0)*slant,W),len=(7+14*d.z)*(.74+.45*e.rain);
+    const a=level*(.30+.31*d.z)*opacity(x,y,hx,hy)*Math.min(1,count-i);
+    c.globalAlpha=a;c.beginPath();c.moveTo(x,y);c.lineTo(x-len*slant,y-len);c.lineTo(x+(1+d.z*.91),y);c.fill()
+   }
+  }
+ }
+ function surface(c,m,e,t,hit){
+  const {W,H,Z,skyFX}=m;
+  c.save();
+  if(e.cloud>.01){
+   // 云影穿过反光带，掠过水面。
+   for(let i=0;i<3;i++){
+    const x=wrap(W*(.76*i+.25)+t*5+e.travel*27,W*2)-W*.5;
+    c.save();c.translate(x,Z+(H-Z)*(.2+.24*i));c.scale(1,.19+.07*i);
+    const g=c.createRadialGradient(0,0,0,0,0,W*.5);
+    g.addColorStop(0,'#072540');g.addColorStop(1,'#07254000');
+    c.fillStyle=g;c.globalAlpha=e.cloud*.26;c.fillRect(-W*.5,-W*.5,W,W);c.restore()
+   }
+  }
+  if(e.wind>.2){
+   const hx=hit?hit.x*W:-300,hy=hit?hit.y*H:-300;
+   for(let j=0;j<58;j++){
+    const d=skyFX.drops[j],x=wrap(d.x+e.travel*(63+49*d.z),W+90)-45;
+    const y=Z+wrap(d.y-Z-e.fetchZ*24,H-Z);
+    const life=Math.max(0,Math.sin(t*2.8+j*32.46));
+    if(life<.03)continue;
+    const l=(10+26*d.z)*life;
+    c.globalAlpha=Math.min(1,(e.wind-.2)*1.5)*life*(1-m.night*.6)*opacity(x,y,hx,hy);
+    c.fillStyle='#c7eeee';
+    c.beginPath();c.moveTo(x-l,y);c.lineTo(x-1,y-1-3*d.z);c.lineTo(x+l*.4,y-.65);c.lineTo(x+l,y);
+    c.lineTo(x-3,y+1);c.fill();
+    c.fillRect(x+l+3,y-.5,3+d.z*4,1.25)
+   }
+  }
+  rain(c,m,e,t,hit,true);c.restore()
+ }
+ function trees(c,m,e,t){
+  if(!e.wind||!m.crowns.length)return;
+  c.save();c.globalAlpha=clamp(e.wind*1.6);
+  const side=(m.flip?-1:1)*e.windX;
+  for(const [x,y,r,color,palm] of m.crowns){
+   const sway=side*(.37+.11*Math.sin(3*t+x));
+   c.fillStyle=color;c.beginPath();c.moveTo(x-r*.35,y+1);
+   c.lineTo(x+r*sway,y-r*.6);
+   c.lineTo(x+r*(sway+.75),y-r*(palm?.45:.02));
+   c.lineTo(x,y+r*.22);c.fill()
+  }
+  c.restore()
+ }
+ function air(c,m,e,t,hit){
+  const {W,H,Z,skyFX,night}=m;
+  if(!e.cloud&&!e.rain&&!e.wind)return;
+  c.save();
+  const shade=e.cloud*(.88+.12*e.rain),storm=e.storm;
+  c.globalAlpha=shade;
+  c.fillStyle=m.tint;c.fillRect(0,0,W,H);
+  if(storm>0){
+   c.globalAlpha=storm*.31;c.fillStyle='#0a2036';c.fillRect(0,0,W,H)
+  }
+  for(let i=2;i>=0;i--){
+   c.save();const u=wrap(t*(2.4+i)+e.travel*(22+i*12),W*2);
+   c.translate(u,Z*(.1*storm-.065));
+   c.fillStyle=night>.5?'#091b34':i===2?'#a8baca':i===1?'#5d788c':'#2a475e';
+   c.globalAlpha=shade*(.54+.12*storm);
+   c.fill(skyFX.banks[i]);c.translate(-W*2,0);c.fill(skyFX.banks[i]);c.restore()
+  }
+  const haze=c.createLinearGradient(0,0,0,H*.53);
+  const col=night>.5?'#6882ab':'#c0d3d9';
+  haze.addColorStop(0,col+'00');haze.addColorStop(.47,col+'96');haze.addColorStop(.59,col);haze.addColorStop(1,col+'00');
+  c.globalAlpha=(.075*e.cloud+.26*e.rain)*(1-night*.48);c.fillStyle=haze;c.fillRect(0,0,W,H*.53);
+  if(storm>.01){
+   c.save();c.transform(1,0,.36*e.windX,1,-.36*e.windX*Z,0);
+   c.fillStyle=haze;
+   for(let j=0;j<13;j++){
+    const x=wrap(j*111+e.travel*55,W*2)-W*.5;
+    c.globalAlpha=(.03+.04*Math.sin(j*56)**2)*storm;
+    c.fillRect(x,0,36+22*Math.sin(j*14),H*.53)
+   }
+   c.restore()
+  }
+  // 淡水岸边的芦苇随阵风倒伏，海面只保留飞沫。
+  if(e.wind>.24&&!m.winter&&e.region<6){
+   const a=clamp((e.wind-.24)*4)*(1-night*.55);
+   for(let i=0;i<11;i++){
+    const side=i%2?1:-1,x=side===1?-4:W+4,y=H*(.665+i*.013);
+    const dx=side*(17+11*Math.sin(i*37))+e.windX*20,dy=25+18*Math.cos(i*5)+e.wind*8;
+    c.globalAlpha=a*.83;c.fillStyle=i%3?'#50745a':'#adc188';
+    c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+dx*.7,y-dy*.86,x+dx,y-dy);
+    c.lineTo(x+dx*.63,y-dy*.41);c.lineTo(x+side*4,y);c.fill()
+   }
+   for(let i=0;i<5;i++){
+    const x=wrap(i*191+e.travel*134,W+30)-15,y=Z*(.6+i*.41)+19*Math.sin(t*2+i*31);
+    if(hit&&opacity(x,y,hit.x*W,hit.y*H)<.95)continue;
+    c.globalAlpha=a*.87;c.fillStyle=i%2?'#c5994f':'#869448';
+    c.beginPath();c.moveTo(x-6,y);c.lineTo(x,y-2);c.lineTo(x+6,y+3*Math.sin(t*6+i));c.lineTo(x,y+1);c.fill()
+   }
+  }
+  rain(c,m,e,t,hit,false);
+  if(e.flash&&!reduce){c.globalAlpha=e.flash;c.fillStyle=haze;c.fillRect(0,0,W,H*.53)}
+  c.restore()
+ }
+ return {prepare,surface,trees,air}
 })();
 
 ;
@@ -2661,6 +2840,7 @@ function makeScene(H,pixel,env,token,N,card){
   // 夜间灯光（窗、灯笼）：保留暖色发光。
   function lrect(col,x,y,w,h){c.fillStyle=lit(col);c.fillRect(x,y,w,h)}
   function ldisk(x,y,r,col){c.fillStyle=lit(col);c.beginPath();c.arc(x,y,r,0,TAU);c.fill()}
+  const crowns=[]
   const flip=rand()<.5, warm=env.seed%4===1, jade=env.seed%3===1
   const lowSun=region===3&&N<.5;
   const sunX=lowSun?301:range(97,169),sunY=(lowSun?221:range(91,112))*sy
@@ -2733,6 +2913,7 @@ function makeScene(H,pixel,env,token,N,card){
     }
     function palm(x,y,h){
       const b=x+h*.23,u=y-h;
+      crowns.push([b,u*sy,h*.43,nc('#216052'),true]);
       shape('#443d37',x-4,y,x+3,y,b-1,u,b-5,u+4);
       for(const k of [-1,1])for(let i=0;i<3;i++){
         const end=b+k*(.27+i*.11)*h;
@@ -3051,7 +3232,9 @@ function makeScene(H,pixel,env,token,N,card){
     }
     for(let i=0;i<(dep===2?10:6);i++){
       let x=range(0,span-20)
-      tree(x,slope(x)+5,range(10,29))
+      const h=range(10,29),y=slope(x)+5
+      tree(x,y,h)
+      if(!winter)crowns.push([side?W-x:x,y-h*.82,h*.33,nc(spring?'#ffe4cb':fall?'#ffcf54':'#c4d668'),false])
     }
     shape(winter?'#87aab1':'#8ea256',-1,y-14,span*.43,y-9,span*.62,y-12,span-9,y-5,span,y,-1,y)
     shape(winter?'#e0f2ec':'#bdd759',-1,y-14,span*.43,y-9,span*.62,y-12,span-9,y-5,span*.48,y-6,-1,y-6)
@@ -3109,16 +3292,16 @@ function makeScene(H,pixel,env,token,N,card){
   // 船在开阔水面。岸边的芦苇和礁石不随船移动。
   if(!sea&&!winter)for(let i=0;i<6;i++)leaf(range(0,44),H*(.56+i*.02),.38+i*.085,i===4)
   section.width=section.height=1
-  let spark=[],waves=[],rain=[]
+  let spark=[],waves=[]
   for(let i=0;i<70;i++){
     const y=rand()**1.35,x=sunX+(rand()-.5)*(44+140*y)
     spark.push([x,Z+H*(.055+y*.27),range(.28,2.3),rand()*TAU])
   }
   for(let i=0;i<87;i++)waves.push([rand()*W,Z+rand()**1.3*(H-Z),range(4,26),rand()*TAU])
-  for(let i=0;i<105;i++)rain.push([rand()*W,rand()*H,range(.5,1.6)])
+  const skyFX=SkyPaint.prepare(W,H,Z,rand)
   const tint=m.createLinearGradient(0,0,0,H)
   tint.addColorStop(0,'#4a627dda');tint.addColorStop(.31,'#adc2cf63');tint.addColorStop(.63,'#1933525e')
-  return {img,base,pond,H,W,tint,spark,waves,flip,Z,sunX,sunY,token,rain,winter,spanL,spanR,night:N}
+  return {img,base,pond,H,W,tint,spark,waves,flip,Z,sunX,sunY,token,skyFX,crowns,winter,spanL,spanR,night:N}
 }
 window.drawLake=function(c,w,h,t,e,hit,mid){
   const scale=w/W,H=h/scale,pixel=Math.max(1,Math.min(2.35,(c.canvas.width||w)/W))
@@ -3126,12 +3309,12 @@ window.drawLake=function(c,w,h,t,e,hit,mid){
   const N=DayNight.night(),nb=Math.round(N*8)/8
   const token=[w,h,pixel,e.seed,e.season,e.kind,e.region,nb].join('/')
   if(!cached||cached.token!==token)cached=makeScene(H,pixel,e,token,nb)
-  const {flip,spark,waves,rain,Z,sunX,sunY,winter,night}=cached
+  const {flip,spark,waves,Z,night}=cached
   const sky=e.cloud||0,r=e.rain||0
   c.save()
   c.scale(scale,scale)
   if(flip){c.translate(W,0);c.scale(-1,1)}
-  const gpu=WaterSurface.draw(c,cached,t,sky,r,hit)
+  const gpu=WaterSurface.draw(c,cached,t,sky,e,hit)
   c.fillStyle=night>=.5?'#cfe3ff':'#ddffff';c.beginPath()
   for(let [x,y,l,k] of waves){
     x+=sin(k+t*.85)*7;y+=sin(k+t*1.8)*1.5;l*=.64+.35*sin(k+t*1.5)
@@ -3142,50 +3325,15 @@ window.drawLake=function(c,w,h,t,e,hit,mid){
   for(let [x,y,l,k] of spark){
     let glow=sin(k+t*2.3)
     if(glow<0)continue
-    c.globalAlpha=glow*(1-sky*.85)*(gpu ? .53:.88)*(1+.3*night)
+    const calm=hit ? .12+.88*clamp((Math.hypot((flip?W-x:x)-hit.x*W,y-hit.y*H+15)-15)/32) : 1
+    c.globalAlpha=calm*glow*(1-sky*.85)*(gpu ? .53:.88)*(1+.3*night)
     x+=sin(t+k)*6;y+=sin(t*2+k)*1.5
     c.fillRect(x-l*2*glow,y,l*4*glow,1.4)
     if(glow>.94&&l>1.7)c.fillRect(x-.8,y-l*1.45,1.6,l*3.2)
   }
-  if(night<.5){
-    c.globalAlpha=.85;c.fillStyle='#234e60'
-    for(let i=0;i<4;i++){
-      let x=((t*9.2+200+16*i)%610)-60,y=Z*(.413+.052*sin(t*.4+i*.46))+[4,-8,3,10][i]
-      let l=4+i*.89,b=-1.4+sin(t*5+i)*2.3
-      c.beginPath();c.moveTo(x,y);c.lineTo(x+l*.42,y+b-.8);c.lineTo(x+l,y+b);c.lineTo(x+2,y+.52);c.lineTo(x,y+2);c.lineTo(x-2,y+.52);c.lineTo(x-l,y+b);c.lineTo(x-l*.45,y+b-.9);c.fill()
-    }
-  }
-  if(sky>.001||r>.001){
-    c.globalAlpha=Math.min(1,sky*.84+r*.24)
-    c.fillStyle=cached.tint;c.fillRect(0,0,W,H*.63)
-    c.fillStyle='#1933525e';c.fillRect(0,H*.63,W,H*.37)
-    if(night<.5){c.globalAlpha=sky*.55;c.fillStyle='#b8cbdc';c.beginPath();c.arc(sunX,sunY,18,0,TAU);c.fill()}
-  }
-  if(r>.01){
-    c.globalAlpha=r*.74;c.beginPath();c.fillStyle='#fff';c.strokeStyle='#e2f8ff';c.lineWidth=1
-    for(let [x,y,u] of rain){
-      if(winter){
-        x+=sin(t*u+x)*12
-        y=(y+t*52*u)%H
-        c.moveTo(x+u*1.5,y);c.arc(x,y,u*1.5,0,TAU)
-      }else{
-        let p=(y+t*630*u)%H
-        let dx=((x+W-p*.21)%W)
-        c.moveTo(dx,p);c.lineTo(dx-3*u,p+14*u);c.lineTo(dx+1,p);c.closePath()
-      }
-    }
-    c.fill()
-    if(!winter){
-      c.beginPath();c.globalAlpha=r*.48
-      for(let i=0;i<32;i++){
-        let [x,y,u]=rain[i],v=(y+t*1.42)%1
-        if(v>.72) continue
-        const radius=v*(8+13*y/H),level=Z+H*.047+y*.48
-        c.moveTo(x+radius,level);c.ellipse(x,level,radius,radius*(.12+.13*y/H),0,0,TAU)
-      }
-      c.stroke()
-    }
-  }
+  c.restore()
+  c.save();c.scale(scale,scale)
+  SkyPaint.surface(c,cached,e,t,hit)
   c.restore()
   // Water-surface effects (ripples, splashes) are painted in screen space on
   // top of the water sheet, then the shore overlay covers anything that would
@@ -3195,6 +3343,18 @@ window.drawLake=function(c,w,h,t,e,hit,mid){
   c.scale(scale,scale)
   if(flip){c.translate(W,0);c.scale(-1,1)}
   WaterSurface.overlay(c,cached)
+  SkyPaint.trees(c,cached,e,t)
+  if(night<.5&&r<.65){
+    c.globalAlpha=.85*(1-clamp(r/.65));c.fillStyle='#234e60'
+    for(let i=0;i<4;i++){
+      let x=((t*9.2+200+16*i)%610)-60,y=Z*(.413+.052*sin(t*.4+i*.46))+[4,-8,3,10][i]
+      let l=4+i*.89,b=-1.4+sin(t*5+i)*2.3
+      c.beginPath();c.moveTo(x,y);c.lineTo(x+l*.42,y+b-.8);c.lineTo(x+l,y+b);c.lineTo(x+2,y+.52);c.lineTo(x,y+2);c.lineTo(x-2,y+.52);c.lineTo(x-l,y+b);c.lineTo(x-l*.45,y+b-.9);c.fill()
+    }
+  }
+  c.restore()
+  c.save();c.scale(scale,scale)
+  SkyPaint.air(c,cached,e,t,hit)
   c.restore()
 }
 window.drawLake.postcard=function(canvas,env){
@@ -4431,7 +4591,7 @@ const Landing=(()=>{
 ;
 // sound
 const audio=(()=>{
-let ac,master,wind,waterBed,noise,enabled=true,last=-1,lastReel=-1,nextBird=3,nextAmb=0;
+let ac,master,wind,rainBed,ducked=false,waterBed,noise,enabled=true,last=-1,lastReel=-1,nextBird=3,nextAmb=0;
 // 环境底声改播 CC0「湖畔轻拍小浪」循环（替代原先的白噪水声与浪涌），保留很轻的微风底噪。
 let lakeEl=null,lakeVol=0,lakeRetry=0,mediaSleep=false,lastT=-1,elapsed=0;
 // 闲置纯音乐：收竿未抛（ready）或抛竿等鱼（waiting）且手/轮/键都没在操作时慢慢淡入；
@@ -4524,6 +4684,7 @@ function init(){
  if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=.66;master.connect(ac.destination);
  noise=ac.createBuffer(1,ac.sampleRate*3,ac.sampleRate);let a=noise.getChannelData(0);
  for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;
+ rainBed=stream(960,.56,'bandpass',.0001);
  wind=stream(145,.42,'lowpass',.0001);
  waterBed=stream(420,.5,'bandpass',.0001);
  const now=ac.currentTime;wind.gain.setTargetAtTime(.0014,now,2.2)}
@@ -4575,11 +4736,17 @@ function play(id,g){
  else if(id==='flop'){stream(1500,.8,'bandpass',.2,.11);tone(220,120,.095,.07,0,'triangle');stream(2700,.9,'bandpass',.06,.07,.03)}
  else tone(540,780,.095,.055)
 }
-function update(t,rain,idle=false,shoal=0,odd=0){
+function update(t,rain,idle=false,shoal=0,odd=0,e={},duck=false){
  if(!enabled)return;
  const dt=lastT<0?0:Math.max(0,Math.min(.25,t-lastT));lastT=t;elapsed+=dt;
  if(ac&&ac.state==='running'){
-  if(t>=nextAmb){nextAmb=t+.4;volume(wind,.0014+.0004*Math.sin(t*.14)+rain*.0018+odd*.001,2.2)}
+  if(t>=nextAmb||ducked!==duck){
+   ducked=duck;nextAmb=t+.22;
+   const level=duck?.16:1,fade=duck?.07:.65;
+   volume(wind,level*(.0014+.0004*Math.sin(t*.14)+(e.wind||0)*.039+odd*.001),fade);
+   volume(rainBed,level*(e.snow?0:rain)*(.013+.013*rain),fade)
+  }
+  if(e.thunder&&!duck&&!mediaSleep){e.thunder=false;stream(98,.65,'lowpass',.18,2.8);stream(155,.55,'lowpass',.067,1.8,.31)}
   if(t>=nextBird){nextBird=t+(5+Math.random()*11)*(1-.38*shoal);if(rain<.55&&odd<.5){let f=1800+Math.random()*1000;for(let j=0;j<3;j++){tone(f*.89,f*1.33,.14,.018,.24*j);tone(f*1.33,f,.15,.013,.24*j+.095)}}}
  }
  if(mediaSleep)return;
@@ -4587,7 +4754,7 @@ function update(t,rain,idle=false,shoal=0,odd=0){
  const lk=makeLake();
  if(lk){
   const hush=.55+.45*Math.cos(elapsed*.26);
-  lakeVol=mediaVol(lk,LAKE_VOL*hush*Math.min(1,elapsed/3),lakeVol);
+  lakeVol=mediaVol(lk,LAKE_VOL*hush*(duck?.25:1)*Math.min(1,elapsed/3),lakeVol);
   // 独立试玩文件可能不带外置水声，保留低频、缓慢变化的水底音。
   volume(waterBed,lk.readyState<2?.0018*hush:.0001,1.8);
   if(lk.paused&&elapsed>=lakeRetry){lakeRetry=elapsed+1.5;tryPlay(lk,()=>{lakeRetry=0},()=>{lakeRetry=elapsed+1.5})}
@@ -4873,11 +5040,15 @@ function heldFish(t,n){
  c.fillStyle='#167a881e';c.fillRect(x-rx,y-ry,rx,ry*2);
  c.restore()
 }
+function heave(t){
+ const w=State.E?.wind||0;
+ return 1.18*Math.sin(t*1.72)+w*(3.5*Math.sin(t*2.45)+1.4*Math.sin(t*4.9+.4))
+}
 function foredeck(w,h,ratio,n,t){
  const sx=w/390,sy=Math.min(sx,h/760),night=Math.round(n*8)/8;
  const key=[w,h,ratio,night].join('-');
  c.save();c.translate(0,h);c.scale(sx,sy);
- c.translate(0,1.18*Math.sin(t*1.72));
+ c.translate(0,heave(t));
  if(!deck||deckKey!==key){
   deckKey=key;
   const cv=deck=document.createElement('canvas');
@@ -4894,6 +5065,13 @@ function foredeck(w,h,ratio,n,t){
   line('#b4f2e74a',.85,px,py,px+6+i,py-.2)
  }
  c.drawImage(deck,0,-138,390,144);
+ if(State.E?.rain&&!State.E.snow){
+  for(let j=0;j<13;j++){
+   const f=(t*1.42+j*.61)%1;
+   c.save();c.globalAlpha=State.E.rain*(1-f)*.7;
+   oval(120+j*11,-29-(j*17)%23,1+5*f,.75,'#e0f9ff');c.restore()
+  }
+ }
  // 鱼获画在网衣之上：从网口能看到游动的鱼身，而不是被网衣压在下面。
  heldFish(t,n);
  for(let i=0;i<3;i++){
@@ -5275,6 +5453,16 @@ function drawPole(w,h,z,tx,ty,load,side,pose,s,hand,gear=gearNow()){
  c.save();c.lineJoin='round';c.lineCap='round';
  facet(shaft[0],-1,1);facet(shaft[1],-.82,.95);facet(shaft[2],-.59,.52);
  facet(shaft[3],-.35,-.18);facet(shaft[4],-.18,.52);facet(shaft[5],.52,1);
+ if(s===State.S&&State.E?.rain&&!State.E.snow){
+  c.save();c.globalAlpha=.44*State.E.rain;
+  facet('#c1edf4',-.54,-.32);
+  for(let j=0;j<3;j++){
+   const f=(State.E.played*.28+j*.357)%1,p=point(.84-.58*f);
+   c.globalAlpha=State.E.rain*Math.sin(f*Math.PI);
+   oval(p.x-.2*p.r,p.y,1.1*z,2.2*z,'#d6faff')
+  }
+  c.restore()
+ }
  const dist=Math.max(1,Math.hypot(tx-bx,ty-by)/z);
  function at(p,paint){
   c.save();c.translate(p.x,p.y);c.rotate(Math.atan2(p.ny,p.nx));c.scale(z,z);
@@ -5396,7 +5584,7 @@ function airRig(r,p,gear){
 }
 function cradle(w,h,t,front){
  const sx=w/390,sy=Math.min(h/760,sx);
- c.save();c.translate(0,h);c.scale(sx,sy);c.translate(0,1.18*Math.sin(t*1.72));
+ c.save();c.translate(0,h);c.scale(sx,sy);c.translate(0,heave(t));
  if(!front){
   oval(114,-44,18,5,'#09212a77');oval(112,-47,16,5,iron[1],steel[3],1.1);
   line(ink,12,112,-46,112,-61,116,-63);
@@ -5615,7 +5803,7 @@ const ease=u=>{u=clamp(u);return u*u*(3-2*u)};
 function pickUp(w,h,t,gear,stage,hand){
  const sx=w/390,sy=Math.min(h/760,sx),skin=poleLooks[gear.key||'bamboo'];
  const z=lerp(.89,1.09,stage)*sx;
- const bob=1.18*Math.sin(t*1.72)*sy;
+ const bob=heave(t)*sy;
  const rot=lerp(-.355,-.445+.013*Math.cos(t*1.18),stage);
  const length=(lerp(skin.length,skin.length+63,stage)-20)*Math.min(sx,sy+.04*sx)+20*sx;
  const bx=lerp(122,217,stage)*sx;
@@ -5654,9 +5842,9 @@ function castingPose(w,h,s,t,k){
   tx:w*(at(5)+offset),ty:h*at(6)+Math.sin(t*2)*2*settle};
  const lift=ease(k/.45),arc=clamp((k-.45)/.55);
  // 弧线起点从画面内右侧（.90）甩出，不再贴 .998 右边缘：抛竿全程浮标都在屏幕里可见。
- const arcX=lerp(.90,.46+s.aim*.28,arc*(1.5-.5*arc));
+ const arcX=lerp(.90,.46+s.aim*.28+(s.windDrift||0),arc*(1.5-.5*arc));
  pose.fx=lerp(w*.32,w*arcX,lift);
- pose.fy=lerp(h*.66,h*(.306-.50*arc+.684*arc*arc)+Math.sin(t*2.6)*2*arc,lift);
+ pose.fy=lerp(h*.66,h*(.306-.50*arc+.684*arc*arc+(s.windY||0)*arc)+Math.sin(t*2.6)*2*arc,lift);
  return {...pose,z:w/396,drop:1-ease((arc-.82)/.18),hand:1,left:ease((k-.21)/.52),clip:0,
   zoom:w/396*lerp(.94,floatDepth(s),settle),fly:Math.sin(Math.PI*arc),
   tilt:.065*Math.sin(t*2.8)-1.24*Math.sin(Math.PI*arc)+.65*Math.sin(Math.PI*clamp(k/.42))}
@@ -5670,7 +5858,7 @@ function dryPose(w,h,t,s,gear,k,stow){
  }
  if(stow<1){
   const wait=castingPose(w,h,s,t,1);
-  wait.fx=w*(.46+s.stow.target*.28);
+  wait.fx=w*(.46+s.stow.target*.28+(s.stow.drift||0));
   wait.fy=h*s.stow.depth+Math.sin(t*2.6)*2;
   wait.ty-=Math.sin(Math.PI*stow)*.11*h;
   wait.cy-=Math.sin(Math.PI*stow)*.06*h;
@@ -5886,7 +6074,10 @@ function rod(w,h,s,t,hit){
  }
  const slack=fight?clamp((40-s.tension)/26):0;
  const strain=fight?clamp((s.tension-60)/24):0;
- const tilt=.065*Math.sin(t*2.8)+(fight?s.surge*1.6:0);
+ const wind=(State.E.windX||0)*(s.sail||1),free=fight?slack*.5:1-tug;
+ const tilt=.065*Math.sin(t*2.8)+(fight?s.surge*1.6:0)+.18*wind*free;
+ const length=poleLooks[bamboo?'bamboo':equippedKey()].length;
+ tx+=scale*wind*free*(length/165)**2*(5+1.4*Math.sin(t*5));
  const drag=fight&&s.rushing&&s.stamina>0?7*Math.sin(Math.PI*clamp(s.paceAge/s.runLength)):0;
  // 猛冲下潜：浮漂被拖入水下，dip 超过漂身长度即被水面裁掉（看不见浮标），回游后再浮起。
  const sink=dive*(tip+20);
@@ -5899,7 +6090,7 @@ function rod(w,h,s,t,hit){
  const endX=bamboo?fx:fx+tip*z*Math.sin(tilt);
  const endY=bamboo?fy:floatShown?floatY-tip*z*Math.cos(tilt):Math.min(waterline,floatY-tip*z*Math.cos(tilt));
  const taut=bamboo?tug:0;
- const bendX=fight?scale*slack*32:-10*(1-taut);
+ const bendX=(fight?scale*slack*32:-10*(1-taut))+scale*wind*free*38;
  const bendY=fight?scale*(4+slack*124):9*(1-taut);
  // 水面上的浮标先于竿绘制：与竿身/手重叠时由近景的竿挡住，不再压在竿前面。
  if(bamboo)oval(fx,fy,3.2*z,.8*z,'#effff0cc');
@@ -5925,14 +6116,14 @@ function paint(ctx,w,h,ratio,s,t,env){
  else rings(w*.5,h*.51,w,h,t,2)
  }else{
   // 船头、围网和钓竿随昼夜变色。
-  const n=DayNight.night();
-  foredeck(w,h,ratio,n,t);
+  const n=DayNight.night(),shade=Math.min(1,n+(env.storm||0)*.24+(env.cloud||0)*.095);
+  foredeck(w,h,ratio,shade,t);
   cradle(w,h,t,false);
   if(s.swept){
    const k=clamp(s.swept/.65)**2;
    c.save();c.translate(w*hit.x*k,h*hit.y*k);c.scale(1-.94*k,1-.94*k);c.globalAlpha=1-k
   }
-  if(n>.02){const prev=c;c=nightCtx(ctx,n);rod(w,h,s,t,hit);c=prev}
+  if(shade>.02){const prev=c;c=nightCtx(ctx,shade);rod(w,h,s,t,hit);c=prev}
   else rod(w,h,s,t,hit);
   if(s.swept){c.restore();if(s.swept>.42)splashAt(w*hit.x,h*hit.y,w/396,clamp((s.swept-.42)/.9),.42)}
  }
@@ -5991,7 +6182,7 @@ const Feeding=(()=>{
  function conditions(e,mood){
   const a=activity(e),night=mood.dark,dawn=mood.twilight;
   const wet=e.rain||0,cloud=clamp((e.cloud||0)/.64);
-  const snow=e.season==='冬',heavy=clamp((wet-.58)/.32),rain=clamp(wet/.45);
+  const snow=e.snow??(e.season==='冬'),heavy=clamp((wet-.58)/.32),rain=clamp(wet/.45);
   const factor=lerp(1-.10*cloud,snow?1.25:lerp(.8,1.1,heavy),rain);
   const bonus=lerp(5*cloud,snow?-10:lerp(10,-5,heavy),rain);
   return {wait:factor*(1+.30*night-.20*dawn)*a.wait,bonus:bonus+10*(dawn-night)+a.bonus,odd:a.odd}
@@ -6038,6 +6229,55 @@ const Feeding=(()=>{
  }
  return {baseWait,contacts,activity,conditions,delay,chance,personality,visit};
 })();
+// 根据游戏内经过的时间取样。阵风、阵雨和远雷不消耗抽鱼用的随机数。
+// 三个数分别是云量、降水、基础风力。手动覆盖只在本次游戏中有效。
+const Weather=(()=>{
+ const modes={clear:[0,0,0],cloud:[.67,0,.10],drizzle:[.74,.45,.18],storm:[1,1,.68],wind:[.29,0,.78]};
+ const options=[['auto','自动'],['clear','晴天'],['cloud','阴天'],['drizzle','小雨'],['storm','暴雨'],['wind','大风']];
+ const angles={left:Math.PI,right:0,head:-Math.PI/2,tail:Math.PI/2};
+ const settings={mode:'auto',direction:'auto',flash:false};
+ const smooth=x=>{x=clamp(x);return x*x*(3-2*x)};
+ function pick(e,i){
+  if(i===0)return 'clear';
+  const n=seeded(e.seed+307*i+503*(1+e.region));
+  const humid=[2,4,6,7].includes(e.region),sea=e.region>=6;
+  const storm=(humid?.13:.055)+(e.season==='夏'?.055:0);
+  const wet=storm+(humid?.27:e.season==='春'?.24:.17);
+  if(n<storm)return 'storm';
+  if(n<wet)return 'drizzle';
+  if(n<wet+(sea?.24:.14))return 'wind';
+  return n<wet+(sea?.44:.40)||i===1?'cloud':'clear'
+ }
+ function step(e,dt){
+  const t=e.played||0,i=Math.floor(t/260),q=(t%260-210)/50;
+  const forced=settings.mode!=='auto',a=modes[forced?settings.mode:pick(e,i)],b=forced?a:modes[pick(e,i+1)];
+  const rising=b[1]>a[1];
+  e.cloud=lerp(a[0],b[0],smooth(rising?q*1.35:q));
+  e.rain=lerp(a[1],b[1],smooth(rising?(q-.26)/.74:q*1.43));
+  e.snow=!forced&&(e.region===11||e.season==='冬'&&[-1,0,1,9].includes(e.region));
+  e.storm=e.snow?0:smooth((e.rain-.58)/.4);
+  const base=lerp(a[2],b[2],smooth(q)),cycle=Math.floor(t/12);
+  const age=t%12-1-3*seeded(e.seed+cycle+756),length=2+3*seeded(e.seed+cycle+67);
+  const g=smooth(age/.85)*smooth((length-age)/1.3);
+  const ph=seeded(e.seed+519)*TAU;
+  const dir=angles[settings.direction]??((seeded(e.seed+91)<.5?0:Math.PI)+.81*Math.sin(.052*t+ph)+.28*Math.sin(.13*t));
+  e.gust=base*g;e.wind=clamp(base*(.93+.07*Math.sin(t*1.2)+.42*g));
+  e.windX=e.wind*Math.cos(dir);e.windZ=e.wind*Math.sin(dir);
+  e.travel=(e.travel||0)+e.windX*dt;
+  e.fetchZ=(e.fetchZ||0)+e.windZ*dt;
+  e.weather=e.rain>.19?e.snow?'小雪':e.rain>.74?'暴雨':'小雨':base>.39?'大风':e.cloud>.28?'阴天':'晴';
+  const epoch=Math.floor(t/37),after=t%37-5-20*seeded(e.seed+epoch*213);
+  e.flash=settings.flash&&e.storm>.7&&after>=0&&after<1?Math.sin(Math.PI*after)**2*.15:0;
+  e.thunder=e.storm>.7&&after>=2&&after<2+dt;
+ }
+ function drift(s,e,dt){
+  if(s.phase!=='waiting'&&s.phase!=='approach'&&s.phase!=='submerged')return;
+  const k=s.sail??1;
+  s.windDrift=lerp(s.windDrift||0,e.windX*.048*k,1-Math.exp(-dt*.65));
+  s.windBob=e.wind*k*Math.sin(e.played*3.7)*1.15
+ }
+ return {settings,options,step,drift}
+})();
 function createRules(fx){
 const has=State.has,current=State.current;
 const fishLoad=f=>fx.fight().fishLoad(f);
@@ -6066,19 +6306,17 @@ function enter(_kind,seed=randomSeed(),region=-1){
  if(!waters[region])region=-1;
  let season=cnSeason();
  State.E={seed,season,kind:0,region,site:waters[region]?.site||'旧日湖',cloud:0,rain:0,weather:'晴',played:0,nextCheck:15,waitCredit:0,caught:0,perks:[],depth:(1.6+seeded(seed+55)*4.7).toFixed(1)};
- resetState();fx.refreshBack();fx.sync();
+ resetState();weather(0);fx.refreshBack();fx.sync();
 }
 function phase(p,limit=0){
  if(p==='submerged'||p==='hook'||p==='fight'||p==='landed'||p==='escaped')fx.clearControls();State.S.phase=p;State.S.age=0;State.S.limit=limit;fx.sync();
 }
-function weather(dt){
- let a=State.E.played/39,i=Math.floor(a),f=clamp((a-i-.47)/.53);f=f*f*(3-2*f);
- const sample=j=>{if(!j)return 0;let n=seeded(State.E.seed+j*307);if(j===1)return n>.4?2:1;if(j%4===0)return 0;return n<.23?0:n<({春:.52,夏:.48,秋:.68,冬:.6}[State.E.season])?1:2};
- let l=sample(i),r=sample(i+1);
- State.E.cloud=lerp([0,.64,1][l],[0,.64,1][r],f);State.E.rain=lerp(l===2?1:0,r===2?1:0,f);
- const shoal=Feeding.activity(State.E);
- State.E.shoal=shoal.shoal;State.E.odd=shoal.odd;
- let v=State.E.rain>.23?(State.E.season==='冬'?'小雪':State.E.rain>.78?'大雨':'小雨'):State.E.cloud>.25?'多云':'晴';if(v!==State.E.weather){State.E.weather=v;fx.showClimate()}
+function weather(dt=0){
+ const e=State.E,last=e.weather;
+ Weather.step(e,dt);Weather.drift(State.S,e,dt);
+ const shoal=Feeding.activity(e);
+ e.shoal=shoal.shoal;e.odd=shoal.odd;
+ if(e.weather!==last)fx.showClimate()
 }
 function fishPool(){
  if(waters[State.E.region])return waters[State.E.region].ids.slice();
@@ -6139,7 +6377,18 @@ function chooseFish(b,minimum=hookFloor()){
 function makeFish(id,min=0,bait=0,minimum=hookFloor()){
  const f=species[id];
  if(!f||f.max<minimum)return null;
- let v=weightRoll(f,bait,minimum).draw();
+ const roll=weightRoll(f,bait,minimum);
+ let v=roll.draw();
+ // 按图鉴同种鱼的分档加权。保留钩门下限，近纪录档不额外放大。
+ const storm=State.E.storm||0;
+ if(storm>0){
+  for(let i=0;i<10;i++){
+   const grade=FishTrade.gradeOf({id,kg:+v.toFixed(2)});
+   const bonus=grade===2?.30:grade===3?.20:0;
+   if(Math.random()*(1+.30*storm)<=1+bonus*storm)break;
+   v=roll.draw()
+  }
+ }
  v=+Math.min(f.max,Math.max(min,v)).toFixed(2);
  const caught={id,kg:v,premium:!!has(6)};
  caught.cm=rollFishCm(caught);
@@ -6157,7 +6406,10 @@ function cast(){
  if(State.P.bait&&State.P.stock[State.P.bait]<=0)State.P.bait=0;
  fx.hideToast();didCast=true;State.S.castingBait=State.P.bait;if(State.P.bait)State.P.stock[State.P.bait]--;if(State.P.bait)State.save();
  const rod=rodNow();
- State.S.target=State.S.aim;State.S.fx=.5+State.S.target*.28;State.S.distance=7+Number(State.E.depth)*.54;State.S.initial=State.S.distance;State.S.tries=0;
+ const kit=gearNow(),e=State.E;
+ const sail=rod.reel?clamp((kit.line?.mm||.20)/.20,.8,1.3)*(kit.float===parts.floatC?.62:kit.float===parts.floatB?.78:kit.float===parts.floatA?1.14:1):1;
+ State.S.sail=sail;State.S.windDrift=(e.windX||0)*.022*sail;State.S.windY=-(e.windZ||0)*.018;
+ State.S.target=State.S.aim;State.S.fx=.5+State.S.target*.28;State.S.distance=7+Number(e.depth)*.54+(e.windZ||0)*1.25;State.S.initial=State.S.distance;State.S.tries=0;
  State.S.sinceBite=rod.reel&&targetId()===null?(State.E.waitCredit||0):0;
  State.S.refusals=0;State.E.waitCredit=0;
  // 竹竿每一竿独立采样愿者上钩的等待时长（指数分布逆变换）；手竿不消耗随机数。
@@ -6169,7 +6421,7 @@ function waitFish(){
  const s=State.S,rod=rodNow(),cur=current(),missed=cur==='submerged'||cur==='bite';
  s.landing=cur==='casting';
  s.resurface=Motion.floatDip(s);
- s.returnX=missed&&s.visit?(s.liftPoint||Motion.lineContact(s,fx.now())).x-(.46+s.target*.28):0;
+ s.returnX=missed&&s.visit?(s.liftPoint||Motion.lineContact(s,fx.now())).x-(.46+s.target*.28+(s.windDrift||0)):0;
  s.fish=null;s.visit=null;s.willBite=false;s.hookFish=false;s.liftPoint=null;
  if(targetId()!==null){
   phase('waiting',.35)
@@ -6246,7 +6498,7 @@ function releaseLine(msg){
   State.E.waitCredit=Math.min(23,State.S.sinceBite*.55)
  }
  const stow=['waiting','approach','submerged','bite','hook'].includes(current())?
-  {target:State.S.target,depth:.49+clamp((State.S.initial-State.S.distance)*.011,-.072,.082)}:null;
+  {target:State.S.target,drift:State.S.windDrift||0,depth:.49+(State.S.windY||0)+clamp((State.S.initial-State.S.distance)*.011,-.072,.082)}:null;
  resetState(State.S.aim);State.S.stow=stow;
  if(State.P.bait&&!State.P.stock[State.P.bait])State.P.bait=0;State.save();fx.sync();if(msg)fx.toast(msg)
 }
@@ -6744,12 +6996,13 @@ function pullFish(dt){
  // A sustained hard wind, a sudden run and a slack return have distinct risks.
  let force=rush?(50+13*Math.sin(S.paceAge*5.4))*S.runForce:relief?-24*S.relief:S.swim==='warn'?5:0;
  const leverage=held?1:1.45+.45*S.heavy;
- if(force>0)force*=(pd.shock??1)*(rush?S.pole.shock:1);
+ if(force>0)force*=(pd.shock??1)*(rush?S.pole.shock*(1+.10*(State.E?.storm||0)):1);
  let slope=force+pull*(20*leverage+13*size)*gear-feed*(rush?74:56)*(G.cup?.smooth||1);
  if(slope>0)slope/=G.line?.buffer||1;
  if(!rush){
   slope+=(29-S.tension)*.51+(held?-3:4)+Math.sin(S.age*3+S.drift)*4;
  }else slope+=held?-6-3*S.heavy:8*S.heavy;
+ if(slope>0&&S.tension<75)slope+=3*(State.E?.gust||0)*(S.sail||1)*clamp((75-S.tension)/15);
  if(gasp)slope+=34*gasp; // 最后挣扎：短暂把张力顶高一下
  // Soften only rising peak loads, leaving ordinary reeling and release unchanged.
  if(slope>0)slope*=1-.30*clamp((S.tension-70)/15);
@@ -6946,12 +7199,13 @@ function toast(text,ms=1850){
  el.hidden=false;toastTimer=setTimeout(()=>el.hidden=true,ms)
 }
 function buzz(n){try{if(navigator.vibrate)navigator.vibrate(n)}catch{}}
+function skyIcon(){return ({晴:'sun',阴天:'cloud',小雨:'rain',暴雨:'storm',小雪:'snow',大风:'wind'})[State.E.weather]||'sun'}
 function showClimate(){
- let sym=State.E.weather==='晴'?'sun':State.E.weather==='多云'?'cloud':State.E.season==='冬'?'snow':'rain';
+ let sym=skyIcon();
  const part=DayNight.phase();
  const moon=part==='夜晚'&&sym==='sun';
  const sky=moon?'<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M18 17A11 11 0 0 1 7 2a10.5 10.5 0 1 0 14 14z"/></svg>':icon(sym);
- $('climate').innerHTML=sky+'<span>'+State.E.season+' · '+part+'</span>';
+ $('climate').innerHTML=sky+'<span>'+State.E.season+' · '+part+' · '+State.E.weather+'</span>';
  $('location').setAttribute('aria-label',State.E.site+' · '+State.E.season+'季 · '+State.E.weather+' · '+part+'（中国时间 '+DayNight.clock()+'）· '+State.E.depth+' 米，切换地图');
 }
 function showCue(key,value,label){
@@ -7202,7 +7456,7 @@ function drawFrame(now){
  // 收竿待机或抛竿等鱼、且手/线轮/方向键都没在操作时才算空置，交给音频层慢放纯音乐。
  // 竹竿没有假口，等鱼全程处于 waiting，只有真口（approach/submerged）才中断闲置音乐。
  const ph=current(),musicIdle=(ph==='ready'||ph==='waiting')&&!finger&&!reelFinger&&!heldKeys.size;
- audio.update(T,State.E.rain,musicIdle,State.E.shoal||0,State.E.odd||0);
+ audio.update(T,State.E.rain,musicIdle,State.E.shoal||0,State.E.odd||0,State.E,ph==='approach'||ph==='submerged'||ph==='bite'||ph==='hook');
  // 白天/黑夜按中国时间实时走：跨过时段边界时刷新左上角的气候标签。
  if(T-lastClimate>2){lastClimate=T;if(!$('hud').hidden&&!page)showClimate()}
  if(!page||bookPreview||refreshBack||now-mainTimer>=160){
@@ -7532,7 +7786,7 @@ function perkBody(i){
  const effect=['等候 −35%','松手 1 秒换钓','收线张力增幅 −25%',waters[State.E.region]?'稀有及以上 ×6':'金鲤 ×6','收线 +25%','提竿 +1.2 s','售价 +30%','大鱼 ↑'][i];
  return `<span class="menu-pic">${perkSymbol(i)}</span><span><strong>${traits[i][0]}</strong><small>${effect}</small></span>`
 }
-function mapWeather(){return icon(State.E.weather==='晴'?'sun':State.E.weather==='多云'?'cloud':State.E.season==='冬'?'snow':'rain')}
+function mapWeather(){return icon(skyIcon())}
 function shopSymbol(i){const g=shopGoods[i];return g[3]==='bait'?baitIcon(g[4]):g[3]==='part'?spareArt(parts[g[4]]):matIcon(g[4])}
 
 // 每种页面返回 {title, html, coins?, back?}；未知页面返回 null，由路由层关闭菜单。
@@ -7822,6 +8076,8 @@ function consoleView(){
  const P=State.P, blank=State.blank();
  const sel=(opts,cur)=>opts.map(([v,label])=>'<option value="'+v+'"'+(String(v)===String(cur)?' selected':'')+'>'+label+'</option>').join('');
  const seasonSel=sel(['春','夏','秋','冬'].map(k=>[k,k]),State.E.season);
+ const {settings}=Weather,weatherOpts=sel(Weather.options,settings.mode);
+ const directionOpts=sel([['auto','自然'],['left','向左'],['right','向右'],['head','逆风'],['tail','顺风']],settings.direction);
  const rodOpts=sel([['bamboo',rods.bamboo.name],...Object.keys(P.rigs).map(k=>[k,rodModels[k].name])],equippedKey());
  const dragOpts=sel(dragLevels.map((d,i)=>[i,i+' '+d.name+' '+d.cap+'%']),P.drag);
  const baitOpts=sel(baitNames.map((n,i)=>[i,i+' '+n]),P.bait);
@@ -7846,6 +8102,7 @@ function consoleView(){
   '<div class="ln"><span class="k">金币</span><input id="coinAmount" type="number" inputmode="numeric" min="0" max="999999999" step="1" aria-label="金币"><button class="rawBtn" id="coinSet" type="button">设置</button><span class="note">0–999999999 的整数</span></div>'+
   '<div class="ln"><span class="k">时段</span><input id="hourInput" type="text" inputmode="decimal" placeholder="跟随真实时间" aria-label="时段"><button class="rawBtn" id="hourSet" type="button">设置</button><span class="note">0–24 可小数，留空跟随真实时间（现在 '+DayNight.clock()+' '+DayNight.phase()+'）</span></div>'+
   '<div class="ln"><span class="k">季节</span><select id="seasonSel" aria-label="季节">'+seasonSel+'</select><span class="note">立即影响鱼口、天气与湖景</span></div>'+
+  '<div class="ln"><span class="k">天气</span><select id="weatherSel" aria-label="天气">'+weatherOpts+'</select><span class="k">风向</span><select id="directionSel" aria-label="风向">'+directionOpts+'</select><label class="chk"><input type="checkbox" id="flashChk"'+(settings.flash?' checked':'')+'><span>远闪</span></label><span class="note">即时生效，换图保留，刷新重置</span></div>'+
   '<div class="ln"><span class="k">目标鱼</span><input id="targetInput" list="fishList" autocomplete="off" placeholder="留空 = 随机" aria-label="目标鱼"><datalist id="fishList">'+fishList+'</datalist><button class="rawBtn" id="targetSet" type="button">设置</button><span class="note">填鱼名或编号；指定后下一口必出</span></div>'+
   '<div class="ln"><span class="k">传送</span><select id="warpSel" aria-label="传送目的地">'+warpOpts+'</select><button class="rawBtn" id="warpGo" type="button">传送</button><span class="note">免费；关闭面板并重开该水域</span></div>'+
   '<div class="ln"><span class="k">钓竿</span><select id="rodSel" aria-label="钓竿">'+rodOpts+'</select><span class="k">卸力</span><select id="dragSel" aria-label="卸力">'+dragOpts+'</select><span class="k">鱼饵</span><select id="baitSel" aria-label="鱼饵">'+baitOpts+'</select><span class="note">鱼饵 0 麦香饵常备不耗库存</span></div>'+
@@ -7891,6 +8148,13 @@ function bindConsole(){
  byId('seasonSel').onchange=e=>{
   State.E.season=e.target.value;weather(0);sync();say('季节 → '+State.E.season,true)
  };
+ function setWeather(){
+  const w=Weather.settings;
+  w.mode=byId('weatherSel').value;w.direction=byId('directionSel').value;
+  w.flash=byId('flashChk').checked;
+  weather(0);sync();say((w.mode==='auto'?'自动 · ':'')+State.E.weather+' · '+byId('directionSel').selectedOptions[0].textContent,true)
+ }
+ byId('weatherSel').onchange=byId('directionSel').onchange=byId('flashChk').onchange=setWeather;
  // 目标鱼：鱼名或编号；空 = 随机
  byId('targetSet').onclick=()=>{
   const raw=byId('targetInput').value.trim();

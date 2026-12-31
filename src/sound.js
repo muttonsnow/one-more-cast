@@ -1,5 +1,5 @@
 const audio=(()=>{
-let ac,master,wind,waterBed,noise,enabled=true,last=-1,lastReel=-1,nextBird=3,nextAmb=0;
+let ac,master,wind,rainBed,ducked=false,waterBed,noise,enabled=true,last=-1,lastReel=-1,nextBird=3,nextAmb=0;
 // 环境底声改播 CC0「湖畔轻拍小浪」循环（替代原先的白噪水声与浪涌），保留很轻的微风底噪。
 let lakeEl=null,lakeVol=0,lakeRetry=0,mediaSleep=false,lastT=-1,elapsed=0;
 // 闲置纯音乐：收竿未抛（ready）或抛竿等鱼（waiting）且手/轮/键都没在操作时慢慢淡入；
@@ -92,6 +92,7 @@ function init(){
  if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=.66;master.connect(ac.destination);
  noise=ac.createBuffer(1,ac.sampleRate*3,ac.sampleRate);let a=noise.getChannelData(0);
  for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;
+ rainBed=stream(960,.56,'bandpass',.0001);
  wind=stream(145,.42,'lowpass',.0001);
  waterBed=stream(420,.5,'bandpass',.0001);
  const now=ac.currentTime;wind.gain.setTargetAtTime(.0014,now,2.2)}
@@ -143,11 +144,17 @@ function play(id,g){
  else if(id==='flop'){stream(1500,.8,'bandpass',.2,.11);tone(220,120,.095,.07,0,'triangle');stream(2700,.9,'bandpass',.06,.07,.03)}
  else tone(540,780,.095,.055)
 }
-function update(t,rain,idle=false,shoal=0,odd=0){
+function update(t,rain,idle=false,shoal=0,odd=0,e={},duck=false){
  if(!enabled)return;
  const dt=lastT<0?0:Math.max(0,Math.min(.25,t-lastT));lastT=t;elapsed+=dt;
  if(ac&&ac.state==='running'){
-  if(t>=nextAmb){nextAmb=t+.4;volume(wind,.0014+.0004*Math.sin(t*.14)+rain*.0018+odd*.001,2.2)}
+  if(t>=nextAmb||ducked!==duck){
+   ducked=duck;nextAmb=t+.22;
+   const level=duck?.16:1,fade=duck?.07:.65;
+   volume(wind,level*(.0014+.0004*Math.sin(t*.14)+(e.wind||0)*.039+odd*.001),fade);
+   volume(rainBed,level*(e.snow?0:rain)*(.013+.013*rain),fade)
+  }
+  if(e.thunder&&!duck&&!mediaSleep){e.thunder=false;stream(98,.65,'lowpass',.18,2.8);stream(155,.55,'lowpass',.067,1.8,.31)}
   if(t>=nextBird){nextBird=t+(5+Math.random()*11)*(1-.38*shoal);if(rain<.55&&odd<.5){let f=1800+Math.random()*1000;for(let j=0;j<3;j++){tone(f*.89,f*1.33,.14,.018,.24*j);tone(f*1.33,f,.15,.013,.24*j+.095)}}}
  }
  if(mediaSleep)return;
@@ -155,7 +162,7 @@ function update(t,rain,idle=false,shoal=0,odd=0){
  const lk=makeLake();
  if(lk){
   const hush=.55+.45*Math.cos(elapsed*.26);
-  lakeVol=mediaVol(lk,LAKE_VOL*hush*Math.min(1,elapsed/3),lakeVol);
+  lakeVol=mediaVol(lk,LAKE_VOL*hush*(duck?.25:1)*Math.min(1,elapsed/3),lakeVol);
   // 独立试玩文件可能不带外置水声，保留低频、缓慢变化的水底音。
   volume(waterBed,lk.readyState<2?.0018*hush:.0001,1.8);
   if(lk.paused&&elapsed>=lakeRetry){lakeRetry=elapsed+1.5;tryPlay(lk,()=>{lakeRetry=0},()=>{lakeRetry=elapsed+1.5})}

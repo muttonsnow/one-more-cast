@@ -53,6 +53,7 @@ function makeScene(H,pixel,env,token,N,card){
   // 夜间灯光（窗、灯笼）：保留暖色发光。
   function lrect(col,x,y,w,h){c.fillStyle=lit(col);c.fillRect(x,y,w,h)}
   function ldisk(x,y,r,col){c.fillStyle=lit(col);c.beginPath();c.arc(x,y,r,0,TAU);c.fill()}
+  const crowns=[]
   const flip=rand()<.5, warm=env.seed%4===1, jade=env.seed%3===1
   const lowSun=region===3&&N<.5;
   const sunX=lowSun?301:range(97,169),sunY=(lowSun?221:range(91,112))*sy
@@ -125,6 +126,7 @@ function makeScene(H,pixel,env,token,N,card){
     }
     function palm(x,y,h){
       const b=x+h*.23,u=y-h;
+      crowns.push([b,u*sy,h*.43,nc('#216052'),true]);
       shape('#443d37',x-4,y,x+3,y,b-1,u,b-5,u+4);
       for(const k of [-1,1])for(let i=0;i<3;i++){
         const end=b+k*(.27+i*.11)*h;
@@ -443,7 +445,9 @@ function makeScene(H,pixel,env,token,N,card){
     }
     for(let i=0;i<(dep===2?10:6);i++){
       let x=range(0,span-20)
-      tree(x,slope(x)+5,range(10,29))
+      const h=range(10,29),y=slope(x)+5
+      tree(x,y,h)
+      if(!winter)crowns.push([side?W-x:x,y-h*.82,h*.33,nc(spring?'#ffe4cb':fall?'#ffcf54':'#c4d668'),false])
     }
     shape(winter?'#87aab1':'#8ea256',-1,y-14,span*.43,y-9,span*.62,y-12,span-9,y-5,span,y,-1,y)
     shape(winter?'#e0f2ec':'#bdd759',-1,y-14,span*.43,y-9,span*.62,y-12,span-9,y-5,span*.48,y-6,-1,y-6)
@@ -501,16 +505,16 @@ function makeScene(H,pixel,env,token,N,card){
   // 船在开阔水面。岸边的芦苇和礁石不随船移动。
   if(!sea&&!winter)for(let i=0;i<6;i++)leaf(range(0,44),H*(.56+i*.02),.38+i*.085,i===4)
   section.width=section.height=1
-  let spark=[],waves=[],rain=[]
+  let spark=[],waves=[]
   for(let i=0;i<70;i++){
     const y=rand()**1.35,x=sunX+(rand()-.5)*(44+140*y)
     spark.push([x,Z+H*(.055+y*.27),range(.28,2.3),rand()*TAU])
   }
   for(let i=0;i<87;i++)waves.push([rand()*W,Z+rand()**1.3*(H-Z),range(4,26),rand()*TAU])
-  for(let i=0;i<105;i++)rain.push([rand()*W,rand()*H,range(.5,1.6)])
+  const skyFX=SkyPaint.prepare(W,H,Z,rand)
   const tint=m.createLinearGradient(0,0,0,H)
   tint.addColorStop(0,'#4a627dda');tint.addColorStop(.31,'#adc2cf63');tint.addColorStop(.63,'#1933525e')
-  return {img,base,pond,H,W,tint,spark,waves,flip,Z,sunX,sunY,token,rain,winter,spanL,spanR,night:N}
+  return {img,base,pond,H,W,tint,spark,waves,flip,Z,sunX,sunY,token,skyFX,crowns,winter,spanL,spanR,night:N}
 }
 window.drawLake=function(c,w,h,t,e,hit,mid){
   const scale=w/W,H=h/scale,pixel=Math.max(1,Math.min(2.35,(c.canvas.width||w)/W))
@@ -518,12 +522,12 @@ window.drawLake=function(c,w,h,t,e,hit,mid){
   const N=DayNight.night(),nb=Math.round(N*8)/8
   const token=[w,h,pixel,e.seed,e.season,e.kind,e.region,nb].join('/')
   if(!cached||cached.token!==token)cached=makeScene(H,pixel,e,token,nb)
-  const {flip,spark,waves,rain,Z,sunX,sunY,winter,night}=cached
+  const {flip,spark,waves,Z,night}=cached
   const sky=e.cloud||0,r=e.rain||0
   c.save()
   c.scale(scale,scale)
   if(flip){c.translate(W,0);c.scale(-1,1)}
-  const gpu=WaterSurface.draw(c,cached,t,sky,r,hit)
+  const gpu=WaterSurface.draw(c,cached,t,sky,e,hit)
   c.fillStyle=night>=.5?'#cfe3ff':'#ddffff';c.beginPath()
   for(let [x,y,l,k] of waves){
     x+=sin(k+t*.85)*7;y+=sin(k+t*1.8)*1.5;l*=.64+.35*sin(k+t*1.5)
@@ -534,50 +538,15 @@ window.drawLake=function(c,w,h,t,e,hit,mid){
   for(let [x,y,l,k] of spark){
     let glow=sin(k+t*2.3)
     if(glow<0)continue
-    c.globalAlpha=glow*(1-sky*.85)*(gpu ? .53:.88)*(1+.3*night)
+    const calm=hit ? .12+.88*clamp((Math.hypot((flip?W-x:x)-hit.x*W,y-hit.y*H+15)-15)/32) : 1
+    c.globalAlpha=calm*glow*(1-sky*.85)*(gpu ? .53:.88)*(1+.3*night)
     x+=sin(t+k)*6;y+=sin(t*2+k)*1.5
     c.fillRect(x-l*2*glow,y,l*4*glow,1.4)
     if(glow>.94&&l>1.7)c.fillRect(x-.8,y-l*1.45,1.6,l*3.2)
   }
-  if(night<.5){
-    c.globalAlpha=.85;c.fillStyle='#234e60'
-    for(let i=0;i<4;i++){
-      let x=((t*9.2+200+16*i)%610)-60,y=Z*(.413+.052*sin(t*.4+i*.46))+[4,-8,3,10][i]
-      let l=4+i*.89,b=-1.4+sin(t*5+i)*2.3
-      c.beginPath();c.moveTo(x,y);c.lineTo(x+l*.42,y+b-.8);c.lineTo(x+l,y+b);c.lineTo(x+2,y+.52);c.lineTo(x,y+2);c.lineTo(x-2,y+.52);c.lineTo(x-l,y+b);c.lineTo(x-l*.45,y+b-.9);c.fill()
-    }
-  }
-  if(sky>.001||r>.001){
-    c.globalAlpha=Math.min(1,sky*.84+r*.24)
-    c.fillStyle=cached.tint;c.fillRect(0,0,W,H*.63)
-    c.fillStyle='#1933525e';c.fillRect(0,H*.63,W,H*.37)
-    if(night<.5){c.globalAlpha=sky*.55;c.fillStyle='#b8cbdc';c.beginPath();c.arc(sunX,sunY,18,0,TAU);c.fill()}
-  }
-  if(r>.01){
-    c.globalAlpha=r*.74;c.beginPath();c.fillStyle='#fff';c.strokeStyle='#e2f8ff';c.lineWidth=1
-    for(let [x,y,u] of rain){
-      if(winter){
-        x+=sin(t*u+x)*12
-        y=(y+t*52*u)%H
-        c.moveTo(x+u*1.5,y);c.arc(x,y,u*1.5,0,TAU)
-      }else{
-        let p=(y+t*630*u)%H
-        let dx=((x+W-p*.21)%W)
-        c.moveTo(dx,p);c.lineTo(dx-3*u,p+14*u);c.lineTo(dx+1,p);c.closePath()
-      }
-    }
-    c.fill()
-    if(!winter){
-      c.beginPath();c.globalAlpha=r*.48
-      for(let i=0;i<32;i++){
-        let [x,y,u]=rain[i],v=(y+t*1.42)%1
-        if(v>.72) continue
-        const radius=v*(8+13*y/H),level=Z+H*.047+y*.48
-        c.moveTo(x+radius,level);c.ellipse(x,level,radius,radius*(.12+.13*y/H),0,0,TAU)
-      }
-      c.stroke()
-    }
-  }
+  c.restore()
+  c.save();c.scale(scale,scale)
+  SkyPaint.surface(c,cached,e,t,hit)
   c.restore()
   // Water-surface effects (ripples, splashes) are painted in screen space on
   // top of the water sheet, then the shore overlay covers anything that would
@@ -587,6 +556,18 @@ window.drawLake=function(c,w,h,t,e,hit,mid){
   c.scale(scale,scale)
   if(flip){c.translate(W,0);c.scale(-1,1)}
   WaterSurface.overlay(c,cached)
+  SkyPaint.trees(c,cached,e,t)
+  if(night<.5&&r<.65){
+    c.globalAlpha=.85*(1-clamp(r/.65));c.fillStyle='#234e60'
+    for(let i=0;i<4;i++){
+      let x=((t*9.2+200+16*i)%610)-60,y=Z*(.413+.052*sin(t*.4+i*.46))+[4,-8,3,10][i]
+      let l=4+i*.89,b=-1.4+sin(t*5+i)*2.3
+      c.beginPath();c.moveTo(x,y);c.lineTo(x+l*.42,y+b-.8);c.lineTo(x+l,y+b);c.lineTo(x+2,y+.52);c.lineTo(x,y+2);c.lineTo(x-2,y+.52);c.lineTo(x-l,y+b);c.lineTo(x-l*.45,y+b-.9);c.fill()
+    }
+  }
+  c.restore()
+  c.save();c.scale(scale,scale)
+  SkyPaint.air(c,cached,e,t,hit)
   c.restore()
 }
 window.drawLake.postcard=function(canvas,env){

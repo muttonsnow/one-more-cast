@@ -139,11 +139,15 @@ function heldFish(t,n){
  c.fillStyle='#167a881e';c.fillRect(x-rx,y-ry,rx,ry*2);
  c.restore()
 }
+function heave(t){
+ const w=State.E?.wind||0;
+ return 1.18*Math.sin(t*1.72)+w*(3.5*Math.sin(t*2.45)+1.4*Math.sin(t*4.9+.4))
+}
 function foredeck(w,h,ratio,n,t){
  const sx=w/390,sy=Math.min(sx,h/760),night=Math.round(n*8)/8;
  const key=[w,h,ratio,night].join('-');
  c.save();c.translate(0,h);c.scale(sx,sy);
- c.translate(0,1.18*Math.sin(t*1.72));
+ c.translate(0,heave(t));
  if(!deck||deckKey!==key){
   deckKey=key;
   const cv=deck=document.createElement('canvas');
@@ -160,6 +164,13 @@ function foredeck(w,h,ratio,n,t){
   line('#b4f2e74a',.85,px,py,px+6+i,py-.2)
  }
  c.drawImage(deck,0,-138,390,144);
+ if(State.E?.rain&&!State.E.snow){
+  for(let j=0;j<13;j++){
+   const f=(t*1.42+j*.61)%1;
+   c.save();c.globalAlpha=State.E.rain*(1-f)*.7;
+   oval(120+j*11,-29-(j*17)%23,1+5*f,.75,'#e0f9ff');c.restore()
+  }
+ }
  // 鱼获画在网衣之上：从网口能看到游动的鱼身，而不是被网衣压在下面。
  heldFish(t,n);
  for(let i=0;i<3;i++){
@@ -541,6 +552,16 @@ function drawPole(w,h,z,tx,ty,load,side,pose,s,hand,gear=gearNow()){
  c.save();c.lineJoin='round';c.lineCap='round';
  facet(shaft[0],-1,1);facet(shaft[1],-.82,.95);facet(shaft[2],-.59,.52);
  facet(shaft[3],-.35,-.18);facet(shaft[4],-.18,.52);facet(shaft[5],.52,1);
+ if(s===State.S&&State.E?.rain&&!State.E.snow){
+  c.save();c.globalAlpha=.44*State.E.rain;
+  facet('#c1edf4',-.54,-.32);
+  for(let j=0;j<3;j++){
+   const f=(State.E.played*.28+j*.357)%1,p=point(.84-.58*f);
+   c.globalAlpha=State.E.rain*Math.sin(f*Math.PI);
+   oval(p.x-.2*p.r,p.y,1.1*z,2.2*z,'#d6faff')
+  }
+  c.restore()
+ }
  const dist=Math.max(1,Math.hypot(tx-bx,ty-by)/z);
  function at(p,paint){
   c.save();c.translate(p.x,p.y);c.rotate(Math.atan2(p.ny,p.nx));c.scale(z,z);
@@ -662,7 +683,7 @@ function airRig(r,p,gear){
 }
 function cradle(w,h,t,front){
  const sx=w/390,sy=Math.min(h/760,sx);
- c.save();c.translate(0,h);c.scale(sx,sy);c.translate(0,1.18*Math.sin(t*1.72));
+ c.save();c.translate(0,h);c.scale(sx,sy);c.translate(0,heave(t));
  if(!front){
   oval(114,-44,18,5,'#09212a77');oval(112,-47,16,5,iron[1],steel[3],1.1);
   line(ink,12,112,-46,112,-61,116,-63);
@@ -881,7 +902,7 @@ const ease=u=>{u=clamp(u);return u*u*(3-2*u)};
 function pickUp(w,h,t,gear,stage,hand){
  const sx=w/390,sy=Math.min(h/760,sx),skin=poleLooks[gear.key||'bamboo'];
  const z=lerp(.89,1.09,stage)*sx;
- const bob=1.18*Math.sin(t*1.72)*sy;
+ const bob=heave(t)*sy;
  const rot=lerp(-.355,-.445+.013*Math.cos(t*1.18),stage);
  const length=(lerp(skin.length,skin.length+63,stage)-20)*Math.min(sx,sy+.04*sx)+20*sx;
  const bx=lerp(122,217,stage)*sx;
@@ -920,9 +941,9 @@ function castingPose(w,h,s,t,k){
   tx:w*(at(5)+offset),ty:h*at(6)+Math.sin(t*2)*2*settle};
  const lift=ease(k/.45),arc=clamp((k-.45)/.55);
  // 弧线起点从画面内右侧（.90）甩出，不再贴 .998 右边缘：抛竿全程浮标都在屏幕里可见。
- const arcX=lerp(.90,.46+s.aim*.28,arc*(1.5-.5*arc));
+ const arcX=lerp(.90,.46+s.aim*.28+(s.windDrift||0),arc*(1.5-.5*arc));
  pose.fx=lerp(w*.32,w*arcX,lift);
- pose.fy=lerp(h*.66,h*(.306-.50*arc+.684*arc*arc)+Math.sin(t*2.6)*2*arc,lift);
+ pose.fy=lerp(h*.66,h*(.306-.50*arc+.684*arc*arc+(s.windY||0)*arc)+Math.sin(t*2.6)*2*arc,lift);
  return {...pose,z:w/396,drop:1-ease((arc-.82)/.18),hand:1,left:ease((k-.21)/.52),clip:0,
   zoom:w/396*lerp(.94,floatDepth(s),settle),fly:Math.sin(Math.PI*arc),
   tilt:.065*Math.sin(t*2.8)-1.24*Math.sin(Math.PI*arc)+.65*Math.sin(Math.PI*clamp(k/.42))}
@@ -936,7 +957,7 @@ function dryPose(w,h,t,s,gear,k,stow){
  }
  if(stow<1){
   const wait=castingPose(w,h,s,t,1);
-  wait.fx=w*(.46+s.stow.target*.28);
+  wait.fx=w*(.46+s.stow.target*.28+(s.stow.drift||0));
   wait.fy=h*s.stow.depth+Math.sin(t*2.6)*2;
   wait.ty-=Math.sin(Math.PI*stow)*.11*h;
   wait.cy-=Math.sin(Math.PI*stow)*.06*h;
@@ -1152,7 +1173,10 @@ function rod(w,h,s,t,hit){
  }
  const slack=fight?clamp((40-s.tension)/26):0;
  const strain=fight?clamp((s.tension-60)/24):0;
- const tilt=.065*Math.sin(t*2.8)+(fight?s.surge*1.6:0);
+ const wind=(State.E.windX||0)*(s.sail||1),free=fight?slack*.5:1-tug;
+ const tilt=.065*Math.sin(t*2.8)+(fight?s.surge*1.6:0)+.18*wind*free;
+ const length=poleLooks[bamboo?'bamboo':equippedKey()].length;
+ tx+=scale*wind*free*(length/165)**2*(5+1.4*Math.sin(t*5));
  const drag=fight&&s.rushing&&s.stamina>0?7*Math.sin(Math.PI*clamp(s.paceAge/s.runLength)):0;
  // 猛冲下潜：浮漂被拖入水下，dip 超过漂身长度即被水面裁掉（看不见浮标），回游后再浮起。
  const sink=dive*(tip+20);
@@ -1165,7 +1189,7 @@ function rod(w,h,s,t,hit){
  const endX=bamboo?fx:fx+tip*z*Math.sin(tilt);
  const endY=bamboo?fy:floatShown?floatY-tip*z*Math.cos(tilt):Math.min(waterline,floatY-tip*z*Math.cos(tilt));
  const taut=bamboo?tug:0;
- const bendX=fight?scale*slack*32:-10*(1-taut);
+ const bendX=(fight?scale*slack*32:-10*(1-taut))+scale*wind*free*38;
  const bendY=fight?scale*(4+slack*124):9*(1-taut);
  // 水面上的浮标先于竿绘制：与竿身/手重叠时由近景的竿挡住，不再压在竿前面。
  if(bamboo)oval(fx,fy,3.2*z,.8*z,'#effff0cc');
@@ -1191,14 +1215,14 @@ function paint(ctx,w,h,ratio,s,t,env){
  else rings(w*.5,h*.51,w,h,t,2)
  }else{
   // 船头、围网和钓竿随昼夜变色。
-  const n=DayNight.night();
-  foredeck(w,h,ratio,n,t);
+  const n=DayNight.night(),shade=Math.min(1,n+(env.storm||0)*.24+(env.cloud||0)*.095);
+  foredeck(w,h,ratio,shade,t);
   cradle(w,h,t,false);
   if(s.swept){
    const k=clamp(s.swept/.65)**2;
    c.save();c.translate(w*hit.x*k,h*hit.y*k);c.scale(1-.94*k,1-.94*k);c.globalAlpha=1-k
   }
-  if(n>.02){const prev=c;c=nightCtx(ctx,n);rod(w,h,s,t,hit);c=prev}
+  if(shade>.02){const prev=c;c=nightCtx(ctx,shade);rod(w,h,s,t,hit);c=prev}
   else rod(w,h,s,t,hit);
   if(s.swept){c.restore();if(s.swept>.42)splashAt(w*hit.x,h*hit.y,w/396,clamp((s.swept-.42)/.9),.42)}
  }

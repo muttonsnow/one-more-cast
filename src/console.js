@@ -10,6 +10,8 @@ function consoleView(){
  const P=State.P, blank=State.blank();
  const sel=(opts,cur)=>opts.map(([v,label])=>'<option value="'+v+'"'+(String(v)===String(cur)?' selected':'')+'>'+label+'</option>').join('');
  const seasonSel=sel(['春','夏','秋','冬'].map(k=>[k,k]),State.E.season);
+ const {settings}=Weather,weatherOpts=sel(Weather.options,settings.mode);
+ const directionOpts=sel([['auto','自然'],['left','向左'],['right','向右'],['head','逆风'],['tail','顺风']],settings.direction);
  const rodOpts=sel([['bamboo',rods.bamboo.name],...Object.keys(P.rigs).map(k=>[k,rodModels[k].name])],equippedKey());
  const dragOpts=sel(dragLevels.map((d,i)=>[i,i+' '+d.name+' '+d.cap+'%']),P.drag);
  const baitOpts=sel(baitNames.map((n,i)=>[i,i+' '+n]),P.bait);
@@ -34,6 +36,7 @@ function consoleView(){
   '<div class="ln"><span class="k">金币</span><input id="coinAmount" type="number" inputmode="numeric" min="0" max="999999999" step="1" aria-label="金币"><button class="rawBtn" id="coinSet" type="button">设置</button><span class="note">0–999999999 的整数</span></div>'+
   '<div class="ln"><span class="k">时段</span><input id="hourInput" type="text" inputmode="decimal" placeholder="跟随真实时间" aria-label="时段"><button class="rawBtn" id="hourSet" type="button">设置</button><span class="note">0–24 可小数，留空跟随真实时间（现在 '+DayNight.clock()+' '+DayNight.phase()+'）</span></div>'+
   '<div class="ln"><span class="k">季节</span><select id="seasonSel" aria-label="季节">'+seasonSel+'</select><span class="note">立即影响鱼口、天气与湖景</span></div>'+
+  '<div class="ln"><span class="k">天气</span><select id="weatherSel" aria-label="天气">'+weatherOpts+'</select><span class="k">风向</span><select id="directionSel" aria-label="风向">'+directionOpts+'</select><label class="chk"><input type="checkbox" id="flashChk"'+(settings.flash?' checked':'')+'><span>远闪</span></label><span class="note">即时生效，换图保留，刷新重置</span></div>'+
   '<div class="ln"><span class="k">目标鱼</span><input id="targetInput" list="fishList" autocomplete="off" placeholder="留空 = 随机" aria-label="目标鱼"><datalist id="fishList">'+fishList+'</datalist><button class="rawBtn" id="targetSet" type="button">设置</button><span class="note">填鱼名或编号；指定后下一口必出</span></div>'+
   '<div class="ln"><span class="k">传送</span><select id="warpSel" aria-label="传送目的地">'+warpOpts+'</select><button class="rawBtn" id="warpGo" type="button">传送</button><span class="note">免费；关闭面板并重开该水域</span></div>'+
   '<div class="ln"><span class="k">钓竿</span><select id="rodSel" aria-label="钓竿">'+rodOpts+'</select><span class="k">卸力</span><select id="dragSel" aria-label="卸力">'+dragOpts+'</select><span class="k">鱼饵</span><select id="baitSel" aria-label="鱼饵">'+baitOpts+'</select><span class="note">鱼饵 0 麦香饵常备不耗库存</span></div>'+
@@ -79,6 +82,13 @@ function bindConsole(){
  byId('seasonSel').onchange=e=>{
   State.E.season=e.target.value;weather(0);sync();say('季节 → '+State.E.season,true)
  };
+ function setWeather(){
+  const w=Weather.settings;
+  w.mode=byId('weatherSel').value;w.direction=byId('directionSel').value;
+  w.flash=byId('flashChk').checked;
+  weather(0);sync();say((w.mode==='auto'?'自动 · ':'')+State.E.weather+' · '+byId('directionSel').selectedOptions[0].textContent,true)
+ }
+ byId('weatherSel').onchange=byId('directionSel').onchange=byId('flashChk').onchange=setWeather;
  // 目标鱼：鱼名或编号；空 = 随机
  byId('targetSet').onclick=()=>{
   const raw=byId('targetInput').value.trim();

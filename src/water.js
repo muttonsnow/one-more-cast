@@ -15,6 +15,7 @@ const WaterSurface=(()=>{
  uniform sampler2D lake,slopes;
  uniform float time,aspect,sun,cloud,wind,wakeSize,night;
  uniform vec4 wake;
+ uniform vec2 fetch;
  void main(){
    // Intersect the view ray with the lake. A unit of water projects to a
    // smaller distance at the far bank, especially along the viewing axis.
@@ -23,7 +24,7 @@ const WaterSurface=(()=>{
    vec3 ray=vec3(screen.x,-(.17+v*.82),1.25);
    vec3 V=-normalize(ray);
    vec2 p=ray.xz/(-ray.y);
-   vec2 flow=vec2(.021,-.029)*time;
+   vec2 flow=vec2(.021,-.029)*time-fetch*vec2(.090,.088);
    vec2 coarse=texture2D(slopes,p*vec2(.28,.39)+flow).rg-.5;
    vec2 fine=texture2D(slopes,p*vec2(.56,.88)-flow.yx+coarse*.018).rg-.5;
    vec2 facet=texture2D(slopes,p*vec2(.52,.92)+flow+fine*.012).ba-.5;
@@ -36,6 +37,9 @@ const WaterSurface=(()=>{
    float radius=length(d);
    float edge=min(wake.x,1.-wake.x);
    float reach=min(.29*wakeSize,edge-.012);
+   float exposed=smoothstep(.033,.154,radius);
+   float swell=sin(dot(p-fetch*.245,vec2(5.,14.))+coarse.r*3.);
+   slope+=wind*exposed*vec2(.036,.09)*swell;
    float pulse=0.;
    if(wake.z>0. && reach>.025 && radius<reach){
      float r=radius/(wakeSize*(.95+wake.z*.28));
@@ -67,6 +71,8 @@ const WaterSurface=(()=>{
    vec3 gleam=mix(vec3(1.,.83,.52),vec3(.80,.90,1.),night)*(1.-.12*night);
    color+=gleam*light*beam*(.045+gloss*.135+glint*.68)*calm;
    color+=mix(vec3(.65,.95,1.),vec3(.34,.50,.74),night)*(.115*max(0.,pulse)+.18*smoothstep(.105,.21,shade))*(1.-.35*night);
+   float crest=smoothstep(.182,.31,shade)*smoothstep(.1,.86,swell);
+   color+=vec3(.48,.62,.64)*wind*wind*exposed*crest*(1.-night*.6);
    gl_FragColor=vec4(color,1.);
  }`;
 
@@ -117,7 +123,7 @@ const WaterSurface=(()=>{
   gl.useProgram(program);
   const loc=n=>gl.getUniformLocation(program,n);
   const u={};
-  for(const key of ['time','aspect','sun','wind','cloud','wake','wakeSize','night'])u[key]=loc(key);
+  for(const key of ['time','aspect','sun','wind','fetch','cloud','wake','wakeSize','night'])u[key]=loc(key);
   gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
   const a=gl.getAttribLocation(program,'pos');
@@ -133,7 +139,7 @@ const WaterSurface=(()=>{
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,128,128,0,gl.RGBA,gl.UNSIGNED_BYTE,slopeMap());
   texture('lake',0,gl.CLAMP_TO_EDGE);
   let previous,stamp=-1,lastPower=-1;
-  return (map,t,sky,rain,hit)=>{
+  return (map,t,sky,env,hit)=>{
    if(gl.isContextLost())return null;
    const {pond,sunX}=map;
    if(previous!==pond){
@@ -152,7 +158,8 @@ const WaterSurface=(()=>{
    if(stamp!==frame||Math.abs(power-lastPower)>.1){
     lastPower=power;
     gl.uniform1f(u.time,frame/30);gl.uniform1f(u.cloud,sky);
-    gl.uniform1f(u.wind,rain);gl.uniform1f(u.night,map.night||0);
+    gl.uniform1f(u.wind,env.wind||0);
+    gl.uniform2f(u.fetch,(map.flip?-1:1)*(env.travel||0),env.fetchZ||0);gl.uniform1f(u.night,map.night||0);
     gl.uniform1f(u.wakeSize,hit?hit.depth||1:1);
     if(hit)gl.uniform4f(u.wake,map.flip?1-hit.x:hit.x,(hit.y*map.H-map.Z)/pond.height,hit.power,hit.phase);
     else gl.uniform4f(u.wake,-1,0,0,0);
@@ -167,11 +174,11 @@ const WaterSurface=(()=>{
   }
   return !!surface;
  }
- function draw(c,map,t,sky,rain,hit){
+ function draw(c,map,t,sky,env,hit){
   const {pond,base,Z,H,W}=map;
   if(pond){
    let buffer;
-   try{if(available())buffer=surface(map,t,sky,rain,hit)}catch(err){console.warn('Water rendering failed',err);surface=null}
+   try{if(available())buffer=surface(map,t,sky,env,hit)}catch(err){console.warn('Water rendering failed',err);surface=null}
    c.clearRect(0,0,pond.width,Z+1);
    c.drawImage(buffer||pond,0,Z,pond.width,pond.height);
    return !!buffer;
@@ -186,7 +193,7 @@ const WaterSurface=(()=>{
   const end=H*.478,band=Z+H*.045;
   for(let y=band;y<end;){
    const f=(y-band)/(end-band),h=1.8+f*6;
-   const dx=(Math.sin(.56*y+1.65*t)+Math.sin(.21*y-1.18*t))*(1+rain)*(1.6+f);
+   const dx=(Math.sin(.56*y+1.65*t)+Math.sin(.21*y-1.18*t))*(1+(env.wind||0))*(1.6+f);
    const dy=Math.sin(.8*y+1.9*t)*Math.min(1,(y-band)*.3)*(1+2*f);
    c.drawImage(base,0,(y-Z+dy)*px,base.width,(h+.5)*px,dx,y,W,h+.5);
    y+=h;

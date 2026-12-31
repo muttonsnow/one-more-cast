@@ -96,7 +96,7 @@ function fightLayout(s,h){
   const kind=biteKinds[s.biteKind];
   const u=clamp(s.age/Math.max(.15,s.limit||1));
   const drift=s.phase==='submerged'&&kind?.drift?kind.drift*u*u*(3-2*u)*(s.visit?.person==='strange'?-s.visit.side:(s.visit?.side||1)):0;
-  return {x:.46+s.target*.28+drift+offset(s),y:.49+clamp((s.initial-s.distance)*.011,-.072,.082),bob:2*Math.sin(t*2.6),dip:floatDip(s)}
+  return {x:.46+s.target*.28+(s.windDrift||0)+drift+offset(s),y:.49+(s.windY||0)+clamp((s.initial-s.distance)*.011,-.072,.082),bob:2*Math.sin(t*2.6)+(s.windBob||0),dip:floatDip(s)}
  }
  return { lineContact, dipBeats, floatDip, fightLayout, guideTrend, lakeRow, lakeScale };
 })();

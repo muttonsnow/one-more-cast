@@ -451,7 +451,7 @@
 .rawDesk select{max-width:100%}
 .rawDesk input:focus,.rawDesk select:focus{border-color:#d8b878}
 .rawDesk input[type=checkbox]{width:15px;height:15px;padding:0;accent-color:#d8b878}
-.rawDesk .fld{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.rawDesk .fld{display:inline-flex;flex-wrap:wrap;max-width:100%;min-width:0;align-items:center;gap:4px;white-space:nowrap}
 .rawDesk .chk{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;cursor:pointer}
 .rawDesk .rawBtn{font:inherit;color:#f1ead8;background:#102a31;border:1px solid rgba(233,222,196,.34);border-radius:0;padding:4px 10px;cursor:pointer;min-height:30px}
 .rawDesk .rawBtn:active{background:#1a3d45}

@@ -349,12 +349,13 @@ function pullFish(dt){
  // A sustained hard wind, a sudden run and a slack return have distinct risks.
  let force=rush?(50+13*Math.sin(S.paceAge*5.4))*S.runForce:relief?-24*S.relief:S.swim==='warn'?5:0;
  const leverage=held?1:1.45+.45*S.heavy;
- if(force>0)force*=(pd.shock??1)*(rush?S.pole.shock:1);
+ if(force>0)force*=(pd.shock??1)*(rush?S.pole.shock*(1+.10*(State.E?.storm||0)):1);
  let slope=force+pull*(20*leverage+13*size)*gear-feed*(rush?74:56)*(G.cup?.smooth||1);
  if(slope>0)slope/=G.line?.buffer||1;
  if(!rush){
   slope+=(29-S.tension)*.51+(held?-3:4)+Math.sin(S.age*3+S.drift)*4;
  }else slope+=held?-6-3*S.heavy:8*S.heavy;
+ if(slope>0&&S.tension<75)slope+=3*(State.E?.gust||0)*(S.sail||1)*clamp((75-S.tension)/15);
  if(gasp)slope+=34*gasp; // 最后挣扎：短暂把张力顶高一下
  // Soften only rising peak loads, leaving ordinary reeling and release unchanged.
  if(slope>0)slope*=1-.30*clamp((S.tension-70)/15);

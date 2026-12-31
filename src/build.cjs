@@ -1,6 +1,6 @@
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');process.chdir(__dirname);
 const read=f=>fs.readFileSync(f,'utf8');
-const parts=['version','utils','data','tackle','icons','motion','species','water','lake','fish','landing','sound','state','travel','art','rules','fight','ui','shops','keepers','views','console','menus','actions','grid','storage','input','game','main'];
+const parts=['version','utils','data','tackle','icons','motion','species','water','weather-art','lake','fish','landing','sound','state','travel','art','rules','fight','ui','shops','keepers','views','console','menus','actions','grid','storage','input','game','main'];
 const shell=read('shell.html'),style=read('style.css'),menus=read('menus.css');
 let sources=parts.map(p=>({p,src:read(p+'.js')}));
 // 构建标识：所有源码内容的短哈希（改动任意源码即变），与构建日期一起写进 version.js 供控制台显示。

@@ -14,12 +14,13 @@ function toast(text,ms=1850){
  el.hidden=false;toastTimer=setTimeout(()=>el.hidden=true,ms)
 }
 function buzz(n){try{if(navigator.vibrate)navigator.vibrate(n)}catch{}}
+function skyIcon(){return ({晴:'sun',阴天:'cloud',小雨:'rain',暴雨:'storm',小雪:'snow',大风:'wind'})[State.E.weather]||'sun'}
 function showClimate(){
- let sym=State.E.weather==='晴'?'sun':State.E.weather==='多云'?'cloud':State.E.season==='冬'?'snow':'rain';
+ let sym=skyIcon();
  const part=DayNight.phase();
  const moon=part==='夜晚'&&sym==='sun';
  const sky=moon?'<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M18 17A11 11 0 0 1 7 2a10.5 10.5 0 1 0 14 14z"/></svg>':icon(sym);
- $('climate').innerHTML=sky+'<span>'+State.E.season+' · '+part+'</span>';
+ $('climate').innerHTML=sky+'<span>'+State.E.season+' · '+part+' · '+State.E.weather+'</span>';
  $('location').setAttribute('aria-label',State.E.site+' · '+State.E.season+'季 · '+State.E.weather+' · '+part+'（中国时间 '+DayNight.clock()+'）· '+State.E.depth+' 米，切换地图');
 }
 function showCue(key,value,label){
@@ -270,7 +271,7 @@ function drawFrame(now){
  // 收竿待机或抛竿等鱼、且手/线轮/方向键都没在操作时才算空置，交给音频层慢放纯音乐。
  // 竹竿没有假口，等鱼全程处于 waiting，只有真口（approach/submerged）才中断闲置音乐。
  const ph=current(),musicIdle=(ph==='ready'||ph==='waiting')&&!finger&&!reelFinger&&!heldKeys.size;
- audio.update(T,State.E.rain,musicIdle,State.E.shoal||0,State.E.odd||0);
+ audio.update(T,State.E.rain,musicIdle,State.E.shoal||0,State.E.odd||0,State.E,ph==='approach'||ph==='submerged'||ph==='bite'||ph==='hook');
  // 白天/黑夜按中国时间实时走：跨过时段边界时刷新左上角的气候标签。
  if(T-lastClimate>2){lastClimate=T;if(!$('hud').hidden&&!page)showClimate()}
  if(!page||bookPreview||refreshBack||now-mainTimer>=160){
