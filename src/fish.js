@@ -1296,14 +1296,15 @@
   }
   window.drawTrophy=function(ctx,id,cx,cy,length,t=0,body=1,width=length/(.62+.30*(isFinite(body)?body:1)),flop=0){
     const p=(models[id]||models[0]).p,def=shapeAt(body);
+    const squid=species[id].kind==="colossal";
     const speed=def.tempo,tt=t*(1+.9*flop),thrash=sin(tt*19)*flop;
     const burst=pow(.5+.5*cos(2.72*tt*speed+.57),7);
     const leap=sin(tt*24*speed)*burst,form=pose(id,tt,body,leap);
     const {px,py}=form,z=length/500;
-    const belly=x=>py(x,interp(p,x,2));
+    const belly=x=>squid?46:py(x,interp(p,x,2));
     // 掌托只用鱼种和体型计算，鱼尾摆动与挣扎不再带动双手。
     const wrist=-.042,unit=width/402;
-    for(const x of def.grip){
+    for(const x of (squid?[250-Math.min(85,153*width/length),250+Math.min(85,153*width/length)]:def.grip)){
       const side=x<250?1:-1,dx=(px(x)-250)*z,dy=belly(x)*z;
       const tilt=Math.atan2(belly(x+18)-belly(x-18),px(x+18)-px(x-18));
       cradle(ctx,side,cx+dx*cos(wrist)-dy*sin(wrist),
