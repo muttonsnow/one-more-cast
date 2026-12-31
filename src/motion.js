@@ -92,24 +92,6 @@ function fightLayout(s,h){
   return { kind:'drift', side:-s.dir, urgency:0 };
  }
  // 记录水面接触点。横向走漂只算到提竿那一帧，不能用重置后的阶段计时重播。
- // 竿型决定握点至竿尖的长度。骨架关键点只控制方向与弯曲，不能随屏幕高度伸长。
- function rodScale(w){return .89*w/390}
- function rodLength(w,h,length){
-  const sx=w/390;
-  return (length-20)*Math.min(sx,h/760+.04*sx)+20*sx
- }
- function projectRod(w,h,length,bx,by,cx,cy,tx,ty,free){
-  // 由托架转向水面时展开横向挥动，再按二次曲线的弧长整体归一。
-  const spread=1+.58*free;
-  const x=(tx-bx)*spread,y=ty-by,u=(cx-bx)*spread,v=cy-by;
-  let arc=0;
-  for(let i=0;i<4;i++){
-   const t=(i+.5)*.25;
-   arc+=.5*Math.hypot(u+(x-2*u)*t,v+(y-2*v)*t)
-  }
-  const k=rodLength(w,h,length)/Math.max(1,arc);
-  return {tx:bx+x*k,ty:by+y*k,cx:bx+u*k,cy:by+v*k}
- }
  function waterRow(s){
   return .49+(s.windY||0)+clamp((s.initial-s.distance)*.011,-.072,.082)
  }
@@ -147,7 +129,7 @@ function fightLayout(s,h){
   const smooth=v=>{v=clamp(v);return v*v*(3-2*v)};
   const f=smooth(u),at=j=>lerp(a[j],b[j],f)+u*(1-u)*d*((1-u)*tangent[i][j]-u*tangent[i+1][j]);
   const settle=smooth((k-.71)/.29),forward=smooth((k-.54)/.31),arc=clamp((k-.59)/.41);
-  const z=rodScale(w),bx=w*at(1),by=h*at(2);
+  const z=w/396,bx=w*at(1),by=h*at(2);
   const tx=w*(at(3)+.29*s.aim*forward)+settle*(shift+w*.016*Math.sin(t*1.2));
   const ty=h*at(4)+2*Math.sin(t*2)*settle;
   const cx=lerp((bx+tx)*.5+w*at(5),bx+(tx-bx)*.38,settle);
@@ -157,8 +139,8 @@ function fightLayout(s,h){
   const fx=w*(at(7)+(k>.59?travel*(.28*(s.target??s.aim)+(s.windDrift||0)):0));
   const fy=h*(at(8)+(s.windY||0)*smooth(arc))+2*Math.sin(t*2.6)*settle;
   return {bx,by,cx,cy,tx,ty,fx,fy,z,hand:1,left:smooth((k-.32)/.41),clip:0,
-   drop:1-smooth((k-.89)/.11),zoom:lerp(z,w/396*depth,smooth(arc)),fly:Math.sin(Math.PI*arc)**2,
+   drop:1-smooth((k-.89)/.11),zoom:z*lerp(.95,depth,settle),fly:Math.sin(Math.PI*arc)**2,
    tilt:at(9)+settle*(.065*Math.sin(t*2.8)+.18*wind)}
  }
- return { rodScale,rodLength,projectRod,waterRow,floatScale,castPose,castTime,castSound,lineContact, dipBeats, floatDip, fightLayout, guideTrend, lakeRow, lakeScale };
+ return { waterRow,floatScale,castPose,castTime,castSound,lineContact, dipBeats, floatDip, fightLayout, guideTrend, lakeRow, lakeScale };
 })();

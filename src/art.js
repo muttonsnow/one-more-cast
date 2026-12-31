@@ -526,24 +526,12 @@ function lowerTrim(skin,r){
 function drawPole(w,h,z,tx,ty,load,side,pose,s,hand,gear=gearNow()){
  const fight=s.phase==='fight',tight=clamp(load+.18*Math.abs(s.power||0));
  const bamboo=!gear.reel,skin=poleLooks[bamboo?'bamboo':gear.key],tipR=bamboo?1.45:1.17;
- let bx=pose?.bx??w*.50,by=(pose?.by??h*.858)-hand*42*z;
+ const bx=pose?.bx??w*.50,by=(pose?.by??h*.858)-hand*42*z;
  // Bow the middle away from the pull, keeping the grip anchored.
  const bend=load*(.34+.66*load)+(fight&&s.rushing?.14*s.heavy:0);
  const heat=load>=.81?'#ff5434':load>=.66?'#ffc259':'';
- let cx=pose?pose.cx:side?clamp((bx+tx)*.5-side*w*.34*bend,.07*w,.93*w):bx+(tx-bx)*.38;
- let cy=pose?pose.cy:side?(by+ty)*.5-h*.171*bend:h*.60;
- if(w>0){
-  const p=Motion.projectRod(w,h,skin.length,bx,by,cx,cy,tx,ty,1-(pose?.clip||0));
-  // 右摆时让握点向左让位，竿梢信号避开右下方的收线盘。
-  const shift=Math.min(.10*w,.64*Math.max(0,p.tx-.56*w))*(1-(pose?.clip||0));
-  bx-=shift;p.cx-=shift;p.tx-=shift;
-  if(pose?.clip!=null){
-   // 出线前钩漂随真实竿尖走。出线后平滑释放偏移，保持入水点不动。
-   const carry=1-ease(((pose.released??0)-.47)/.46);
-   pose.fx+=(p.tx-tx)*carry;pose.fy+=(p.ty-ty)*carry
-  }
-  tx=p.tx;ty=p.ty;cx=p.cx;cy=p.cy
- }
+ const cx=pose?pose.cx:side?clamp((bx+tx)*.5-side*w*.34*bend,.07*w,.93*w):bx+(tx-bx)*.38;
+ const cy=pose?pose.cy:side?(by+ty)*.5-h*.171*bend:h*.60;
  const angle=Math.atan2(cx-bx,by-cy);
  const point=k=>{
   let f=1-k,dx=(cx-bx)*f+(tx-cx)*k,dy=(cy-by)*f+(ty-cy)*k;
@@ -659,7 +647,7 @@ function airRig(r,p,gear,scale=r.z){
  const hx=eye+dx*k,hy=-40-dy*k;
  const px=eye+(fl.round?5:3.3),py=hy-26;
  const rot=clip*angle+free*p.tilt;
- const body=p.zoom;
+ const body=lerp(p.zoom,.84*z,clip);
  const x=lerp(p.fx,bx+(px*co-py*si)*z,clip);
  const y=lerp(p.fy,by+(px*si+py*co)*z,clip);
  // 钩先入水。无漂竹竿的线端沿轨迹收敛到水面接触点。
@@ -915,16 +903,16 @@ const ease=u=>{u=clamp(u);return u*u*(3-2*u)};
 // 左舷托架 → 右手斜持 → 甩竿。几何坐标、两手和钓线共用同一进度。
 function pickUp(w,h,t,gear,stage,hand){
  const sx=w/390,sy=Math.min(h/760,sx),skin=poleLooks[gear.key||'bamboo'];
- const z=Motion.rodScale(w);
+ const z=lerp(.89,1.09,stage)*sx;
  const bob=heave(t)*sy;
  const rot=lerp(-.355,-.445+.013*Math.cos(t*1.18),stage);
- const length=Motion.rodLength(w,h,skin.length);
+ const length=(lerp(skin.length,skin.length+63,stage)-20)*Math.min(sx,sy+.04*sx)+20*sx;
  const bx=lerp(122,217,stage)*sx;
  const root=h+ bob-lerp(51,78,stage)*sy-24*sy*Math.sin(stage*Math.PI);
  const tx=bx+Math.sin(rot)*length,ty=root-Math.cos(rot)*length;
  const tilt=.034*Math.sin(t*1.76);
  return {bx,by:root+hand*42*z,cx:(bx+tx)*.5,cy:(root+ty)*.5,tx,ty,z,hand,left:0,
-  clip:1-ease((stage-.08)/.85),tilt,zoom:z,fly:0,drop:1,released:0,
+  clip:1-ease((stage-.08)/.85),tilt,zoom:.88*z,fly:0,drop:1,
   fx:tx-(5+53*Math.sin(tilt))*z,fy:ty+53*z}
 }
 function mixPose(p,q,u){
@@ -937,7 +925,7 @@ function rodSway(scale,key,wind,t){
 function castingPose(w,h,s,t,k,gear,row=Motion.waterRow(s)){
  const wind=(State.E.windX||0)*(s.sail||1);
  const depth=Motion.floatScale(row);
- return {...Motion.castPose(w,h,s,t,k,wind,rodSway(w/396,gear.key||'bamboo',wind,t),depth),released:k}
+ return Motion.castPose(w,h,s,t,k,wind,rodSway(w/396,gear.key||'bamboo',wind,t),depth);
 }
 // 手还在提竿时就带动竿梢，手腕不在托架和后摆之间停顿。
 function dryPose(w,h,t,s,gear,k,stow){
@@ -1174,9 +1162,9 @@ function rod(w,h,s,t,hit){
  // 水面上的浮标先于竿绘制：与竿身/手重叠时由近景的竿挡住，不再压在竿前面。
  if(bamboo)oval(fx,fy,3.2*z,.8*z,'#effff0cc');
  else if(floatShown)bobber(fx,floatY,waterline,z,t,tilt,tip);
- const head=drawPole(w,h,Motion.rodScale(w),tx,ty,tension,fight?s.bendSide:0,pose,s,1);
+ const head=drawPole(w,h,scale,tx,ty,tension,fight?s.bendSide:0,pose,s,1);
  // 从低处出线时接漂身水线，抬竿后过渡到漂尖，避免主线盖住漂尾。
- const tie=tip*z*clamp((floatY-head.tipY)/(30*Motion.rodScale(w)));
+ const tie=tip*z*clamp((floatY-head.tipY)/(30*scale));
  const endX=fx+tie*Math.sin(tilt);
  const endY=bamboo?fy:Math.min(waterline,floatY-tie*Math.cos(tilt));
  c.beginPath();c.moveTo(head.tipX,head.tipY);

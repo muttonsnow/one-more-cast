@@ -18,18 +18,8 @@ for(const [w,h] of [[390,844],[365,568],[430,932]]){
    assert.ok(p.fx>0&&p.fx<w&&p.fy>0&&p.fy<h);
    assert.ok(Math.hypot(p.tx-prev.tx,p.ty-prev.ty)<h*.065);
    assert.ok(Math.hypot(p.fx-prev.fx,p.fy-prev.fy)<h*.065);
-   near(p.z,motion.rodScale(w));
+   near(p.z,w/396);
    assert.ok(p.zoom<=prev.zoom+1e-8&&p.zoom>0);
-   for(const length of [151,167,188]){
-    const by=p.by-42*p.z;
-    const r=motion.projectRod(w,h,length,p.bx,by,p.cx,p.cy,p.tx,p.ty,1);
-    let arc=0;
-    for(let n=0;n<24;n++){
-     const u=(n+.5)/24;
-     arc+=Math.hypot((r.cx-p.bx)*(1-u)+(r.tx-r.cx)*u,(r.cy-by)*(1-u)+(r.ty-r.cy)*u)/12
-    }
-    assert.ok(Math.abs(arc-motion.rodLength(w,h,length))<1)
-   }
    prev=p
   }
   const t=3+motion.castTime,water=motion.lineContact(s,t);
