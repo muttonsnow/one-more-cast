@@ -224,6 +224,8 @@ function chooseFish(b,minimum=hookFloor()){
  const odd=rodNow().reel?Feeding.activity(State.E).odd:0;
  let ids=fishPool(),weights=ids.map(id=>{
  let f=species[id],scale=[1,.59,.108,.013][f.rarity];
+ // 巨物（giantScale）单独按稀有档计权：传说权重 0.013 下 8 种巨物每种只有 0.1%–0.4% 的来鱼占比，几乎见不到。
+ if(f.giantScale)scale=Math.max(scale,.108);
  if(minimum)scale*=weightRoll(f,b,minimum).chance;
  // 夜晚：常见鱼口变少、少见/稀有/传说鱼权重上升；清晨黄昏整体略好口。
  const mood=(f.rarity>0?1+.38*dark:1-.22*dark)*(1+.14*twilight);
