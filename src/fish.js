@@ -1250,7 +1250,7 @@
        (path[k+1]+v*path[k+3])*(1-w)+(path[k+5]+v*path[k+7])*w]
     }
   }
-  // 固定托鱼手势：手指藏在鱼腹后，掌心和袖口共用静止的锚点。
+  // 固定托鱼手势，掌心和袖口共用静止的锚点。
   function cradle(ctx,side,x,y,unit,slope){
     const roll=side*.035;
     ctx.save();ctx.translate(x,y);ctx.scale(side*unit,unit);
@@ -1267,8 +1267,35 @@
     pg('#2c696c',-36,108,5,127,25,256,-53,192);
     pg('#143745',-27,35,29,29,31,49,-12,68,8,46);
     ctx.restore();
-    // 手指弯在鱼身后，仅绘制托住鱼腹的指根、虎口、拇指和掌缘。
-    const mx=-43,my=28,ix=-49,iy=7,tipX=-42,tipY=-11,webX=-35,webY=14;
+    ctx.save();ctx.transform(1,slope*.52,0,1,0,0);
+    // 四指分别绘制，指根、两道关节和指腹沿掌弓逐渐收拢。
+    // 鱼身在整只手之后绘制，细鱼和鳍间露出的部分也有完整轮廓。
+    function finger(x0,y0,r,x1,y1,x2,y2,xt,yt){
+      const a=r*.96,b=r*.83,d=r*.74;
+      ctx.beginPath();
+      ctx.moveTo(x0-r,y0+3);
+      ctx.lineTo(x1-a,y1+2);ctx.lineTo(x2-b,y2);
+      ctx.lineTo(xt-d,yt+2);
+      ctx.bezierCurveTo(xt-d,yt-d,xt+d-1,yt-d,xt+d,yt+1);
+      ctx.lineTo(x2+b,y2+2);ctx.lineTo(x1+a,y1+2);
+      ctx.lineTo(x0+r,y0+3);
+      ctx.lineJoin='round';ctx.lineWidth=3.4;ctx.strokeStyle=rim;
+      ctx.stroke();ctx.fillStyle=warm;ctx.fill();
+      pg(skin,x0-r+1,y0+2,x1-a+1,y1,x2-b+1,y2,xt-d+1,yt+2,
+         xt+d-1,yt+1,x2+b-2,y2,x1+a-3,y1+3,x0+r-3,y0+2);
+      pg(sun,x0-r+1,y0+1,x1-a+1,y1+1,x1+a-3,y1+4,x0+r-4,y0-1,x0,y0+4);
+      pg('#ffc17f',x1-a+1,y1,x2-b+1,y2+1,x2+b-3,y2+2,x1+a-4,y1-2);
+      pg(lit,x1-a+1,y1+3,x1-1,y1+4,x0-r+2,y0);
+      pg(sun,xt-d+1,yt+2,xt-2,yt-d*.55,xt+3,yt-d*.44,xt+d-1,yt+1,
+         x2+b-3,y2,x2-b+1,y2-1);
+      pg('#bd6039',x1-a+1,y1,x1+1,y1+2,x1+a-2,y1,x1+2,y1+3);
+      pg(warm,x2-b+1,y2-1,x2+b-2,y2+1,x2,y2+2);
+    }
+    finger(26,1,7.8, 29,-14, 28,-24, 25,-31);
+    finger(10,-5,9, 12,-25, 10,-38, 6,-46);
+    finger(-8,-8,9.5, -8,-30, -11,-44, -15,-53);
+    finger(-26,-6,9, -29,-26, -32,-38, -34,-46);
+    const mx=-43,my=28,ix=-51,iy=1,tipX=-49,tipY=-24,webX=-35,webY=11;
     ctx.beginPath();
     ctx.moveTo(-34,-8);ctx.lineTo(-34,6);ctx.quadraticCurveTo(-35,webY,webX,webY);
     ctx.quadraticCurveTo(mx+5,my-5,ix+8,iy-1);
@@ -1318,7 +1345,7 @@
     pg(lit,tipX-5,tipY+4,tipX,tipY,tipX+4,tipY+1,tipX+5,tipY+5,tipX-2,tipY+4,tipX-5,tipY+10);
     pg('#bc6037',ix-6,iy+4,ix,iy+1,ix+6,iy+2,ix,iy+2.5);
     pg('#cd7444',mx-6,my+4,mx-2,my-1,mx+3,my-3,mx,my-1);
-    pg('#ad5734',-33,-6,-20,-7,-8,-10,10,-7,31,0,14,4+9*slope,-4,6,-20,3-8*slope);
+    ctx.restore();
     ctx.save();ctx.translate(-16,64);ctx.rotate(.36+roll);
     pg('#0d2934',-30,0,-25,-6,23,-6,29,-1,32,28,24,34,-25,34,-32,29);
     pg('#22575a',-29,1,23,-3,26,26,-22,30,-30,26);
@@ -1373,7 +1400,7 @@
       const dx=sx-cx,u=250+dx/z;
       const h=snow?46:king?59:spider?39:squid?max(46,belly(u)):belly(u);
       const tilt=snow||king||spider||squid?0:Math.atan2(belly(u+18)-belly(u-18),36);
-      cradle(ctx,side,sx,cy+dx*sin(wrist)+h*z-unit*10,unit,
+      cradle(ctx,side,sx,cy+dx*sin(wrist)+h*z+unit*21,unit,
         side*max(-.42,min(.42,tilt+wrist)));
     }
     const angle=wrist+sin(t*2.45)*.016+leap*.033+thrash*.055;
