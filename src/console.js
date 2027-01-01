@@ -1,5 +1,5 @@
 // 纯文字控制台：用下拉选项和填空改属性，不写 JSON，避免类型写错。
-// 金币、时段、季节、目标鱼、传送是点了立即生效；其余属性统一点「保存修改」一次性校验后写入。
+// 鱼币、时段、季节、目标鱼、传送是点了立即生效；其余属性统一点「保存修改」一次性校验后写入。
 function hudBalance(n){
  if(n>=1e8)return +(n/1e8).toFixed(2)+'亿';
  if(n>=1e6)return +(n/1e4).toFixed(1)+'万';
@@ -33,7 +33,7 @@ function consoleView(){
  return '<div class="rawDesk" id="rawDesk">'+
   '<div class="ver" id="appVersion">'+versionText()+'</div>'+
   '<div class="msg" id="consoleMsg" role="status"></div>'+
-  '<div class="ln"><span class="k">金币</span><input id="coinAmount" type="number" inputmode="numeric" min="0" max="999999999" step="1" aria-label="金币"><button class="rawBtn" id="coinSet" type="button">设置</button><span class="note">0–999999999 的整数</span></div>'+
+  '<div class="ln"><span class="k">鱼币</span><input id="coinAmount" type="number" inputmode="numeric" min="0" max="999999999" step="1" aria-label="鱼币"><button class="rawBtn" id="coinSet" type="button">设置</button><span class="note">0–999999999 的整数</span></div>'+
   '<div class="ln"><span class="k">时段</span><input id="hourInput" type="text" inputmode="decimal" placeholder="跟随真实时间" aria-label="时段"><button class="rawBtn" id="hourSet" type="button">设置</button><span class="note">0–24 可小数，留空跟随真实时间（现在 '+DayNight.clock()+' '+DayNight.phase()+'）</span></div>'+
   '<div class="ln"><span class="k">季节</span><select id="seasonSel" aria-label="季节">'+seasonSel+'</select><span class="note">立即影响鱼口、天气与湖景</span></div>'+
   '<div class="ln"><span class="k">天气</span><select id="weatherSel" aria-label="天气">'+weatherOpts+'</select><span class="k">风向</span><select id="directionSel" aria-label="风向">'+directionOpts+'</select><label class="chk"><input type="checkbox" id="flashChk"'+(settings.flash?' checked':'')+'><span>远闪</span></label><span class="note">即时生效，换图保留，刷新重置</span></div>'+
@@ -63,11 +63,11 @@ function bindConsole(){
   if(!Number.isSafeInteger(n)||n<min||n>max)throw Error(label+'需在 '+min+'–'+max+' 之间');
   return n
  };
- // 金币：直接设为绝对值
+ // 鱼币：直接设为绝对值
  byId('coinSet').onclick=()=>{
   try{
-   const n=intOf(byId('coinAmount'),'金币',0,999999999);
-   State.P.coins=n;State.save();sync();byId('coinAmount').value=n;say('金币 → '+n,true)
+   const n=intOf(byId('coinAmount'),'鱼币',0,999999999);
+   State.P.coins=n;State.save();sync();byId('coinAmount').value=n;say('鱼币 → '+n,true)
   }catch(e){say(e.message)}
  };
  // 时段：写昼夜覆盖值，留空恢复真实时间
@@ -109,7 +109,7 @@ function bindConsole(){
  byId('saveAll').onclick=()=>{
   try{
    const next=JSON.parse(JSON.stringify(State.P));
-   next.coins=intOf(byId('coinAmount'),'金币',0,999999999);
+   next.coins=intOf(byId('coinAmount'),'鱼币',0,999999999);
    next.total=intOf(byId('totalNum'),'总鱼获',0,999999999);
    const key=byId('rodSel').value;
    if(key!=='bamboo'&&!hasRod(key))throw Error('钓竿选项无效');

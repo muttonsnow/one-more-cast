@@ -102,13 +102,18 @@ function keeperLine(shop,advance=false){
   const item=sp.name+'（'+f.kg+'kg）';
   const here=FishTrade.quote(f,r),dest=FishTrade.orders.findIndex(row=>row.includes(sp.name))-1;
   const best=FishTrade.quote(f,dest);
-  if(best>here)return item+'，'+(dest<0?'旧日湖':waters[dest].site)+(sp.reward?'放流奖':'出')+best+'币。';
-  return item+'，我这儿'+(sp.reward?'放流奖':'给')+here+'币。'
+  if(best>here)return item+'，'+(dest<0?'旧日湖':waters[dest].site)+(sp.reward?'放流奖':'出')+best+'鱼币。';
+  return item+'，我这儿'+(sp.reward?'放流奖':'给')+here+'鱼币。'
  }
  const pool=fishPool(),local=species[pool[Math.floor(turn/3)%pool.length]];
+ const wanted=pool.map(i=>species[i]).filter(f=>trophyBaits[f.name]);
+ if(wanted.length&&turn%3===2){
+  const sp=wanted[Math.floor(turn/3)%wanted.length],bait=trophyBaits[sp.name];
+  return sp.name+'想钓巨物，得挂'+baitNames[bait]+'。'+cutSourceHint(bait)+'，在渔网里就能做。'
+ }
  const tips=[
- '同种鱼，中型算1.2倍，大型算1.8倍。',
- '巨物给三倍，快摸到同种上限就给五倍。',
+ '普通鱼中型算1.2倍，大型算1.8倍。',
+ '巨物卖三倍，放流奖励算四倍。',
  '漂轻轻一抖先别提，等水花起来。',
  '线绷红了，逆时针松点，别跟鱼硬拽。',
  '鱼回头了，顺时针摇轮，趁机收线。',

@@ -304,7 +304,7 @@ function advanceFish(dt){
     S.notice=S.given>S.runFeed?'猛冲时顺箭头稳住竿尖':'猛冲时逆时针放线';S.noticeUntil=S.age+1.05
    }else if(S.dashSolved){
     S.heldRuns++;
-    S.stamina=Math.max(1,8*(S.requiredRuns-S.heldRuns),S.stamina-(6-4*S.heavy)*.6);
+    S.stamina=Math.max(Math.min(1,S.stamina),S.stamina-(6-4*S.heavy)*.6);
    }
    stage('return')
   }
@@ -336,7 +336,8 @@ function followFish(dt){
  if(S.rested>=.95){
   let options=fx.fishPool().filter(i=>PREDATOR_STYLES.includes(species[i].style??i)&&species[i].max>S.fish.kg+1.2);
   if(options.length){
-   let prize=fx.makeFish(options[Math.floor(Math.random()*options.length)],S.fish.kg+1.2);
+   let prize=fx.makeFish(options[Math.floor(Math.random()*options.length)],S.fish.kg+1.2,S.castingBait);
+   if(!prize){S.follow=0;return true}
    fx.clearControls();setFish(prize);fx.audio('strike');
    S.notice='大鱼抢钩！';S.noticeUntil=S.age+.9
   }
@@ -393,7 +394,7 @@ function pullFish(dt){
  let slope=force+pull*(20*leverage+13*size)*gear-feed*(rush?74:56)*(G.cup?.smooth||1);
  if(slope>0)slope/=G.line?.buffer||1;
  if(!rush){
-  slope+=(29-S.tension)*.51+(held?-3:4)+Math.sin(S.age*3+S.drift)*4;
+  slope+=((held?36:29)-S.tension)*.51+(held?0:4)+Math.sin(S.age*3+S.drift)*4;
  }else slope+=held?-6-3*S.heavy:8*S.heavy;
  if(slope>0&&S.tension<75)slope+=3*(State.E?.gust||0)*(S.sail||1)*clamp((75-S.tension)/15);
  if(gasp)slope+=34*gasp; // 最后挣扎：短暂把张力顶高一下
@@ -447,20 +448,22 @@ function pullFish(dt){
   S.given+=dt*feed;
   // Let a player brace and give line in either order within the same run.
   if(held&&S.tension>=15&&S.tension<=82)S.braceTime+=dt;
-  if(!S.dashSolved&&S.given>S.runFeed&&S.braceTime>=.28*S.heavy&&S.tension>=15&&S.tension<=82){
+  const tracked=Math.min(S.controlled,S.paceAge)>=Math.min(.55,S.runLength*.65)&&held;
+  if(!S.dashSolved&&(tracked||S.given>S.runFeed&&S.braceTime>=.28*S.heavy&&S.tension>=15&&S.tension<=82)){
    S.dashSolved=true;S.pulse=1;fx.buzz(16)
   }
  }
- let work=0;
+ // 绿标在框内持续耗力，摇轮和控竿额外加速。
+ let work=held?(sweet?5.8:3.4):0;
  if(held&&sweet){
   let drive=rush?feed*.83:pull;
-  work=(drive*(relief?20:16.4)+S.rodWork*3.6)*clamp(.65+S.controlled*.94,.65,1);
+  work+=(drive*(relief?20:16.4)+S.rodWork*3.6)*clamp(.65+S.controlled*.94,.65,1);
   // Once the fish turns, catch its new direction and wind under load.
   if(relief&&S.dashSolved&&S.heavy>0&&!S.countered&&S.aim*S.dir<0){
    S.turnWork+=dt*pull;
    if(S.turnWork>=.13&&S.controlled>=.16){
     S.countered=true;S.counterFlash=1;S.pulse=1;
-    S.stamina=Math.max(1,(S.requiredRuns-S.heldRuns)*8,S.stamina-5*S.heavy*.6);
+    S.stamina=Math.max(Math.min(1,S.stamina),S.stamina-5*S.heavy*.6);
     S.distance-=.85*S.heavy;
     fx.audio('tick');fx.buzz([16,26,22])
    }
@@ -469,9 +472,8 @@ function pullFish(dt){
   S.rodWork=Math.max(0,S.rodWork-dt*1.2)
  }
  // 松手或线太松时不再回复鱼体力：整场遛鱼体力只减不增，停顿不会倒退力竭进度。
- // Only larger catches require countering a run. A tiny fish can be
- // landed with one steady wind before the first burst.
- const floor=Math.max(0,(S.requiredRuns-S.heldRuns)*8,rush?3:0);
+ // 猛冲结束后才可力竭，不强制手动放线。
+ const floor=rush?Math.min(3,S.stamina):0;
  if(work>0&&S.stamina>floor){
   S.stamina=Math.max(floor,S.stamina-dt*work*.45*S.pole.work/(size*S.endurance));
   S.spark=.8

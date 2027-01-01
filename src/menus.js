@@ -83,7 +83,13 @@ function openPage(kind,arg){
  overlay.dataset.view=kind;panel.setAttribute('aria-label',title);
  const tabs=['bag','shop','book'].includes(kind);
  const prevKey=panel.dataset.view;panel.dataset.view=kind;
- const heading=tabs?stationTabs(kind):'<h2>'+title+'</h2>';
+ const viaMap=kind==='map'||(kind==='book'&&panel.dataset.source==='map'&&(prev==='map'||prev==='book'));
+ panel.dataset.source=viaMap?'map':'';
+ const heading=viaMap?
+  '<nav class="pageTabs atlasTabs" aria-label="航图与图鉴">'+
+  [['map','pin','航图'],['book','book','图鉴']].map(([target,symbol,text])=>
+   `<button class="${target===kind?'on':''}" data-act="${target}" aria-pressed="${target===kind}">${icon(symbol)}${text}</button>`).join('')+'</nav>':
+  tabs?stationTabs(kind):'<h2>'+title+'</h2>';
  const backBtn=back?button(back,icon('back'),'back','',false,'返回'):'';
  const exitBtn=kind==='offer'?'':button('close',icon('x'),'x','',false,'关闭');
  const head=modal?shoreMark()+'<div class="bar">'+backBtn+heading+exitBtn+'</div>':

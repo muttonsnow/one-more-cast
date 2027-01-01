@@ -1,5 +1,5 @@
 // actions.js — 菜单按钮动作的分发（act）与业务操作：购买、装备、出售、放生与传送。
-// 只在这里修改金币、背包与库存；视图在 views.js，路由在 menus.js。
+// 只在这里修改鱼币、背包与库存；视图在 views.js，路由在 menus.js。
 function act(a,v){
  if(page==='flight')return;
  let i=Number(v);
@@ -25,6 +25,18 @@ function act(a,v){
  toast(v==='bamboo'?icon('bamboo')+' 换上了姜太公之杆':icon('rod')+' 换上了手竿');return}
 
  case 'keep':return keep();
+ case 'holdAgain':{
+  if(page!=='basket'||!State.P.basket[i]||State.P.basket[i].trial)return;
+  if(current()!=='ready')return toast('先收竿');
+  closePage();Rules.inspectCatch(i);return
+ }
+ case 'cutCatch':{
+  if(page!=='basket')return;
+  const cut=cutRecipe(State.P.basket[i]);if(!cut)return;
+  State.P.basket.splice(i,1);State.P.stock[cut.bait]+=cut.count;
+  State.save();sync();openPage('basket');
+  toast(baitIcon(cut.bait)+baitNames[cut.bait]+' × '+cut.count+' 已放入背包');return
+ }
  case 'returnTrial':if(page==='basket'&&State.P.basket[i]?.trial){State.P.basket.splice(i,1);State.save();openPage('basket')}return;
  case 'releaseFish':return Rules.releaseFish();
  case 'zone':{

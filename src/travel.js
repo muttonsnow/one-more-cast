@@ -15,7 +15,7 @@ const Travel = (() => {
   if(!site||!routes[site])return null;
   return {site,fare:routes[site]}
  }
- // 预览、确认和扣款共用报价。返程提醒只计算落地余额，不预扣或锁定金币。
+ // 预览、确认和扣款共用报价。返程提醒只计算落地余额，不预扣或锁定鱼币。
  function quote(from,to,coins){
   const origin=airport(from),dest=airport(to);
   if(!origin||!dest||!Number.isSafeInteger(coins)||coins<0)return null;

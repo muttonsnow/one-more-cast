@@ -398,6 +398,21 @@ function startFight(engine, state, fish) {
   assert.equal(engine.checkLine(DT), false);
   assert.ok(log.some(x => x.includes('脱钩了')));
 }
+// Holding the green marker drains stamina even without winding.
+{
+  function stamina(aligned,power,start=100){
+    const {engine,state}=setup();
+    startFight(engine,state,{id:2,kg:6});
+    const s=state.S;
+    Object.assign(s,{aimCenter:-.5,aim:aligned?-.5:1,stamina:start,power,command:power});
+    for(let i=0;i<30&&s.stamina;i++)engine.pullFish(DT);
+    return s.stamina
+  }
+  assert.equal(stamina(false,0),100);
+  const steady=stamina(true,0);
+  assert(steady<100&&stamina(true,.6)<steady);
+  assert.equal(stamina(true,0,.01),0);
+}
 // letting the fish run without touching the rod ends in a lost fish
 {
   const { engine, state, log } = setup();

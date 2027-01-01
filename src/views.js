@@ -68,7 +68,7 @@ function smallFish(id,tier,kg){
 function sizeGuide(id){
  const f=species[id],tiers=sizeTiers(id);
  return `<div class="size-guide${State.P.records[id]?'':' unseen'}" style="--sizes:${tiers.length}">${tiers.map(({tier,low,high})=>
- `<button data-act="study" data-v="${id*bodyLabels.length+tier}" aria-label="全屏预览${bodyLabels[tier]}${f.name}">${smallFish(id,tier)}<b>${bodyLabels[tier]} ×${gradeFactors[tier]}</b><small>${low.toFixed(2)}–${high.toFixed(2)}</small><svg class="inspect" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="8" cy="8" r="5.5"/><path d="M12 12l5 5M8 6v4m-2-2h4"/></svg></button>`).join('')}</div>`
+ `<button data-act="study" data-v="${id*bodyLabels.length+tier}" aria-label="全屏预览${bodyLabels[tier]}${f.name}">${smallFish(id,tier)}<b>${bodyLabels[tier]} ×${FishTrade.factor(id,tier)}</b><small>${low.toFixed(2)}–${high.toFixed(2)}</small><svg class="inspect" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="8" cy="8" r="5.5"/><path d="M12 12l5 5M8 6v4m-2-2h4"/></svg></button>`).join('')}</div>`
 }
 function paintPreview(cv){
  const id=Number(cv.dataset.fish),tier=Number(cv.dataset.tier??1);
@@ -137,10 +137,10 @@ function boardingPass(trip){
  const cost=line(fareLabel,fare);
  let note='',label='确认购票';
  if(short){
-  note='还差 '+fareNumber(short)+' 金币，先在当地卖鱼。'+(reserve?'<br>另留 '+fareNumber(reserve)+' 金币买回程票。':'');
-  label='金币不足'
+  note='还差 '+fareNumber(short)+' 鱼币，先在当地卖鱼。'+(reserve?'<br>另留 '+fareNumber(reserve)+' 鱼币买回程票。':'');
+  label='鱼币不足'
  }else if(reserve){
-  note='记得留 '+fareNumber(reserve)+' 金币买回程票。';
+  note='记得留 '+fareNumber(reserve)+' 鱼币买回程票。';
   if(missing){
    note+='<br>还差 '+fareNumber(missing)+'，赚够才能回家。';
    label='仍要出发'
@@ -171,7 +171,7 @@ function waterPicker(current,book,warp=false){
   const mark=book&&i===current?'<em>'+icon('check')+'</em>':'';
   const sub=tally;
   const label=(warp&&!here?'免费传送到':'')+site+'，'+name+(here?'，当前地图':'')+
-    (trip?'，机票 '+trip.fare+' 币':'')+(book?'，已收集 '+count+' 种':'');
+    (trip?'，机票 '+trip.fare+' 鱼币':'')+(book?'，已收集 '+count+' 种':'');
   return `<button class="inlet${home?' homePort':''}" data-act="${act}" data-v="${i}" aria-pressed="${i===current}" aria-label="${label}">
    <canvas width="${home?640:240}" height="${home?248:164}" data-chart="${i}" aria-hidden="true"></canvas>
    ${location}${mark}${price}<span>${site}${sub}</span></button>`
@@ -213,10 +213,11 @@ function bookContent(region){
   const best=State.P.bestCm[i],measure=f.no===63?'翼展':'最长';
   const medal='<small class="fieldBest"><span aria-label="最重 '+record.toFixed(2)+' 千克">'+icon('trophy')+record.toFixed(2)+' kg</span><span>'+measure+' '+(best?formatFishCm(best):'—')+'</span></small>';
   const where=pool.includes(i)?'<i aria-label="当前水域可见">'+icon('pin')+'</i>':'';
-  const stats='<div class="fieldLine"><span>'+baitIcon(f.bait)+baitNames[f.bait]+'</span><span>'+icon('hook')+f.chance+'%</span><span>'+cash(FishTrade.rate(i,region))+(f.reward?'/条':'/kg')+'</span></div>';
+  const required=trophyBaits[f.name];
+  const stats='<div class="fieldLine"><span>'+baitIcon(f.bait)+baitNames[f.bait]+'</span><span>'+icon('hook')+f.chance+'%</span><span>'+cash(FishTrade.rate(i,region))+(f.reward?' 基准':'/kg')+'</span></div>';
   return '<details class="species-row"><summary>'+smallFish(i)+title+where+medal+icon('down')+'</summary>'+
     '<section><div class="fieldSeason">'+icon('clock')+time+'</div>'+
-    (f.note?'<p>'+f.note+'</p>':'')+stats+sizeGuide(i)+'</section></details>'
+    (f.note?'<p>'+f.note+'</p>':'')+stats+(required?'<p>钓巨物需挂'+baitNames[required]+'，用'+cutSourceHint(required)+'制作。</p>':'')+sizeGuide(i)+'</section></details>'
  }).join('');
  return '<div class="fieldBook">'+waterPicker(region,true)+stats+rows+'</div>'
 }
@@ -282,12 +283,14 @@ function gameGuide(){
  ['bamboo','姜太公之杆','愿者上钩'],
  ['bobber','手竿看漂','轻响是试探。听见咕咚声或看见水花就点水面，抢提或错过都要重新抛竿。'],
  ['hook','提竿','指针进入绿区时轻点，越靠中心越稳。手竿遇到 5 公斤以上的鱼要命中两次，错过三次鱼会跑。','空格'],
- ['leftRight','控竿','跟着竿尖的箭头左右拖，亮绿时稳住。鱼有脾气：跃水洗鳃的（鲈、鳟、鲟）跃水时把竿尖稳在带里；打桩的（鲤、青鱼、石斑）撑住慢慢磨；暴冲的（草鱼、鲢鳙、金枪）放线等它冲完；横走死沉的（鳐、蟹、章鱼）靠耐性耗。顶部轨道可在设置里关闭；鱼的体力条可在控制台「开关」里显示或隐藏。','← →'],
+ ['leftRight','控竿','跟着竿尖的箭头左右拖，亮绿持续耗力，顺势摇轮更快。鱼有脾气：跃水洗鳃的（鲈、鳟、鲟）跃水时把竿尖稳在带里；打桩的（鲤、青鱼、石斑）撑住慢慢磨；暴冲的（草鱼、鲢鳙、金枪）放线等它冲完；横走死沉的（鳐、蟹、章鱼）靠耐性耗。顶部轨道可在设置里关闭；鱼的体力条可在控制台「开关」里显示或隐藏。','← →'],
  ['reel','收放线','沿线轮顺时针收线，逆时针放线。鱼蓄力时先停，猛冲时放线。鱼体力见底会往回游并偶尔挣扎；力竭后转轮蓄惯性、松手继续收线，越远收得越快，倒转可刹车。','D / A'],
  ['gear','装配','点背包里的手竿换配件。断线或断钩只损失对应配件。点摩擦片调卸力。'],
  ['pin','出行','跨区需买单程票，返程同价。外区之间经旧日湖中转。记得留足回程票钱。'],
  ['rod','守竿','10 公斤以上的大鱼可能趁你松手把竿拖走。散件会退回背包，丢失的竿可到商店补买。'],
- ['fish','鱼获','小型鱼放生后，大型及以上的机会逐次增加，最多提高 30%。手持满一分钟会逃跑。每入网三条鱼可选强化。']
+ ['cutfish','鲜切饵','鱼块用白条鱼、麦穗鱼、沙丁鱼或毛鳞鱼切制。虾肉用小龙虾、罗氏沼虾或皮皮虾剥制。限 250 克以内，巨物和近纪录留存。制饵会消耗原料，到背包挂饵。'],
+ ['fish','体型','鱼名下亮起的菱形从一到五，依次代表小型、中型、大型、巨物、近纪录。'],
+ ['fish','鱼获','从渔网拿起也有脱手风险。小型鱼放生后，大型及以上的机会逐次增加，最多提高 30%。手持满一分钟会逃跑。每入网三条鱼可选强化。']
  ];
  return '<div class="logbook">'+rows.map(([s,title,tip,key])=>'<details><summary>'+icon(s)+title+(key?'<kbd>'+key+'</kbd>':'')+icon('down')+'</summary><p>'+tip+'</p></details>').join('')+
  '<details><summary>'+icon('sound')+'声音署名'+icon('down')+'</summary><p>配乐 Meditation Impromptu 01/02 · Kevin MacLeod（CC BY 3.0）<br>湖畔水声 Slap Alert（CC0）</p></details></div>'+
@@ -324,15 +327,15 @@ function wareArt(i){
  return pic('<circle cx="40" cy="43" r="21" fill="none" stroke="#0c1923" stroke-width="18"/><circle cx="40" cy="39" r="22" fill="none" stroke="#95adad" stroke-width="16"/><circle cx="40" cy="39" r="21" fill="none" stroke="#546777" stroke-width="11" stroke-dasharray="20 2"/><circle cx="40" cy="39" r="14" fill="none" stroke="#f7b85f" stroke-width="3"/>')
 }
 const shopNotes=['等候 −10% · 偏好 +15%','等候 −15% · 偏好 +18%','等候 −40% · 偏好 +25%',null,null,null,null,'提竿 +0.18 秒','绿区 +12%','断线阈值 +10%','热衰减 −30%'];
-const tradeOff={2:'被查没收钓具和活饵，罚 55 币',7:'咬钩率 −1%',8:'咬钩率 −2%',9:'收线速度 −4%',10:'出线 −8% · 最高偏紧'};
+const tradeOff={2:'被查没收钓具和活饵，罚 55 鱼币',7:'咬钩率 −1%',8:'咬钩率 −2%',9:'收线速度 −4%',10:'出线 −8% · 最高偏紧'};
 // 商店钓竿和背包配件共用五格读数。
 function barsHTML(metrics){
  return `<div class="rigBars">${metrics.map(b=>`<span class="rigStat${b.d>0?' up':b.d<0?' down':''}" role="img" aria-label="${b.k} ${b.n} 格，共 5 格"><i>${b.k}</i><b>${[0,1,2,3,4].map(i=>`<s${i<b.n?' class="on"':''}></s>`).join('')}</b></span>`).join('')}</div>`
 }
 function buyButton(id,name,price,owned=false,detail=''){
  const short=State.P.coins<price;
- const label=owned?icon('check')+'已拥有':short?'金币不足'+cash(price):'购买 '+cash(price);
- const title=owned?'已拥有'+name:(short?'金币不足，':'购买')+name+'，'+price+' 币'+detail;
+ const label=owned?icon('check')+'已拥有':short?'鱼币不足'+cash(price):'购买 '+cash(price);
+ const title=owned?'已拥有'+name:(short?'鱼币不足，':'购买')+name+'，'+price+' 鱼币'+detail;
  return button('buy',label,short&&!owned?'btn short':'btn',id,owned||short,title)
 }
 function marketTrade(shop,id){
@@ -372,7 +375,7 @@ function rackNav({tabs,group}){
 function counterStock(i,selected){
  const [name,,price,kind,key]=shopGoods[i],owned=bought(kind,key);
  const item=kind==='bait'?`<span class="baitProp" style="--col:${(key-1)%3};--row:${key>3?1:0}"></span>`:goodsArt(i);
- return `<button class="stock" data-act="inspect" data-v="${i}" aria-pressed="${i===selected}" aria-label="${name}，${owned?'已拥有':price+' 币'}"><i>${item}</i><small>${owned?icon('check'):cash(price)}</small></button>`
+ return `<button class="stock" data-act="inspect" data-v="${i}" aria-pressed="${i===selected}" aria-label="${name}，${owned?'已拥有':price+' 鱼币'}"><i>${item}</i><small>${owned?icon('check'):cash(price)}</small></button>`
 }
 function showcase(ids,id){
  const pos=ids.indexOf(id),rod=shopGoods[id][3]==='rod';
@@ -392,7 +395,7 @@ function counterGoods(id,view){
 }
 function marketView(id){
  const shop=localShop(),view=counterSelection(id);
- const pack=`<button class="shopPack" data-act="inspect" data-v="${localSku()}" aria-label="本店独售，${shop.special.name}，${shop.special.price} 币" aria-pressed="${id===localSku()}" ${view.group?'hidden':''}>${packIcon(shop)}<span>独售</span></button>`;
+ const pack=`<button class="shopPack" data-act="inspect" data-v="${localSku()}" aria-label="本店独售，${shop.special.name}，${shop.special.price} 鱼币" aria-pressed="${id===localSku()}" ${view.group?'hidden':''}>${packIcon(shop)}<span>独售</span></button>`;
  return '<div class="counterHead">'+shopSign(shop)+pack+'</div>'+rackNav(view)+
   '<div class="market">'+counterGoods(id,view)+'</div><div class="trade" aria-live="polite">'+marketTrade(shop,id)+'</div>'
 }

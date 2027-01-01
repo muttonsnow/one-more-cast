@@ -4,7 +4,7 @@
 // 一次来鱼只生成一个个体。等鱼、接触和吞钩共用这条鱼，只有离开或错过后才换鱼。
 const Feeding=(()=>{
  const waits=[[.10,1,3],[.35,3,6],[.70,6,10],[.90,10,15],[.98,15,25],[1,25,35]];
- const delayScale=[1,.90,.85,.60,.80,.90,1.15],preference=[10,15,18,25];
+ const delayScale=[1,.90,.85,.60,.80,.90,1.15,.9,.85],preference=[10,15,18,25];
  const caps=[95,92,85,75];
  const temper={
   eager:  {gap:[.60,1.28],duration:.36,styles:['jitter','nibble','nibble'],bites:['hei','dun','dun','song']},
@@ -210,10 +210,17 @@ function weightRoll(f,bait,minimum){
  }
  const warp=(r,a,b)=>r<a?r*b/a:b+(r-a)*(1-b)/(1-a);
  // 游戏中的体重按 0.01 kg 四舍五入，保留上限恰好等于起钓重量的鱼。
+ const required=trophyBaits[f.name];
+ // 同时裁掉钩门以下及缺少专饵的巨物区间，保留剩余重量分布。
+ const cap=targetId()===null&&required&&bait!==required?
+  (Math.ceil((Math.round(f.max*100)-Math.round(f.min*100))*.75)+Math.round(f.min*100)-1)/100:f.max;
+ let high=cap>=f.max?1:Math.max(0,(cap+.004999-f.min)/(f.max-f.min))**(1/curve);
  let low=minimum<=f.min?0:minimum>f.max?1:((minimum-.004999-f.min)/(f.max-f.min))**(1/curve);
- for(let i=steps.length-1;i>=0;i--)low=warp(low,steps[i][1],steps[i][0]);
- return {chance:1-low,draw(){
-  let r=low+(1-low)*Math.random();
+ for(let i=steps.length-1;i>=0;i--){
+  low=warp(low,steps[i][1],steps[i][0]);high=warp(high,steps[i][1],steps[i][0])
+ }
+ return {cap,chance:Math.max(0,high-low),draw(){
+  let r=low+(high-low)*Math.random();
   for(const [a,b] of steps)r=warp(r,a,b);
   return f.min+(f.max-f.min)*r**curve
  }}
@@ -227,7 +234,8 @@ function chooseFish(b,minimum=hookFloor()){
  let f=species[id],scale=[1,.59,.108,.013][f.rarity];
  // 巨物（giantScale）单独按稀有档计权：传说权重 0.013 下 8 种巨物每种只有 0.1%–0.4% 的来鱼占比，几乎见不到。
  if(f.giantScale)scale=Math.max(scale,.108);
- if(minimum)scale*=weightRoll(f,b,minimum).chance;
+ if(minimum||trophyBaits[f.name])scale*=weightRoll(f,b,minimum).chance;
+ if(trophyBaits[f.name]===b)scale*=2;
  // 夜晚：常见鱼口变少、少见/稀有/传说鱼权重上升；清晨黄昏整体略好口。
  const mood=(f.rarity>0?1+.38*dark:1-.22*dark)*(1+.14*twilight);
  const active=waters[State.E.region]?activityWeight(f,State.E,DayNight.hour()):1;
@@ -246,6 +254,7 @@ function makeFish(id,min=0,bait=0,minimum=hookFloor()){
  const f=species[id];
  if(!f||f.max<minimum)return null;
  const roll=weightRoll(f,bait,minimum);
+ if(roll.cap<Math.max(min,minimum))return null;
  let v=roll.draw();
  // 按图鉴同种鱼的分档加权。保留钩门下限，近纪录档不额外放大。
  const storm=State.E.storm||0;
@@ -272,6 +281,9 @@ function cast(){
   fx.toast(icon('hook')+(target===null?'这里的鱼吞不下':'指定鱼吞不下')+'，换小钩',2200);return
  }
  if(State.P.bait&&State.P.stock[State.P.bait]<=0)State.P.bait=0;
+ if(target===null&&!fishPool().some(id=>weightRoll(species[id],State.P.bait,minimum).chance>0)){
+  fx.toast('换小钩或挂鲜切饵');return
+ }
  fx.hideToast();didCast=true;State.S.castingBait=State.P.bait;if(State.P.bait)State.P.stock[State.P.bait]--;if(State.P.bait)State.save();
  const rod=rodNow();
  const kit=gearNow(),e=State.E;
@@ -372,15 +384,41 @@ function releaseLine(msg){
 // 随机脱手只抽一次：抽中的鱼照常提到手里、显示完整渔获面板，在手里待满 HAND_SLIP_HOLD 秒才挣脱
 // （最后 1.5 秒高亮入网按钮并甩水声）；这期间点「放入渔网」仍可保住，没点才会变成 escaped。
 // 没抽中的鱼提满 60 秒才会挣脱。
-function presentFish(){
+// 手持鱼获是唯一的待结算副本。保留前台经过的时间，重载不重抽逃跑。
+function saveHand(){
+ const s=State.S;
+ if(current()!=='landed'||!s.fish||s.slip)return;
+ State.P.inHand={fish:s.fish,age:s.age,escapeAt:s.escapeAt,targeted:!!s.targeted,netIndex:s.netIndex};
+ State.save()
+}
+function resumeHand(){
+ const h=State.P.inHand;
+ if(!h)return;
+ if(!species[h.fish?.id]||!(h.fish.kg>0)||!Number.isFinite(h.escapeAt)){
+  delete State.P.inHand;State.save();return
+ }
+ Object.assign(State.S,{fish:h.fish,targeted:h.targeted,netIndex:h.netIndex});
+ presentFish(h)
+}
+function inspectCatch(i){
+ if(current()!=='ready'||!State.P.basket[i]||State.P.basket[i].trial)return;
+ resetState();
+ State.S.fish=State.P.basket.splice(i,1)[0];
+ State.S.netIndex=i;
+ presentFish()
+}
+function presentFish(saved){
  const f=State.S.fish;
- const flee=!State.S.targeted&&Math.random()<.001;
+ const flee=saved?saved.escapeAt<60:!State.S.targeted&&Math.random()<.001;
  State.S.distance=0;
  State.S.slip=false;
- State.S.escapeAt=flee?handSlipAt(f.kg):60;
+ State.S.escapeAt=saved?saved.escapeAt:flee?handSlipAt(f.kg):60;
  State.S.struggleAt=State.S.escapeAt-1.5;
  State.S.struggled=false;
- phase('landed');fx.audio('land');fx.buzz(f.kg>=20?[30,80,42,160,48]:[34,48,60]);
+ phase('landed');
+ if(saved)State.S.age=Math.min(saved.age||0,State.S.escapeAt);
+ else{fx.audio('land');fx.buzz(f.kg>=20?[30,80,42,160,48]:[34,48,60])}
+ saveHand();
  const high=State.P.records[f.id],low=State.P.lightestKg[f.id];
  let record='';
  if(high!=null){
@@ -422,6 +460,8 @@ function recordCatch(f){
 function releaseFish(){
  const s=State.S,p=State.P,f=s.fish;
  if(current()!=='landed'||s.slip||!f)return;
+ delete p.inHand;
+ if(s.netIndex!=null){releaseLine();fx.audio('splash');fx.toast('已放生');return}
  const small=!s.targeted&&!f.trial&&FishTrade.gradeOf(f)===0;
  if(small)p.smallReleased=Math.min(15,(p.smallReleased||0)+1);
  if(s.targeted&&State.targetFish===f.id)State.targetFish=null;
@@ -430,7 +470,12 @@ function releaseFish(){
 }
 function keep(){
  if(current()!=='landed'||State.S.slip)return;
- const f=State.S.fish;recordCatch(f);State.P.basket.unshift(f);State.E.caught++;
+ delete State.P.inHand;
+ const f=State.S.fish;
+ if(State.S.netIndex!=null){
+  State.P.basket.splice(State.S.netIndex,0,f);releaseLine();fx.openPage('basket');return
+ }
+ recordCatch(f);State.P.basket.unshift(f);State.E.caught++;
  if(State.S.targeted&&State.targetFish===f.id)State.targetFish=null;
  const got=rareDrop(f);
  releaseLine();
@@ -472,7 +517,7 @@ function tick(dt){
    State.S.struggled=true;fx.audio('flop');fx.buzz([18,24,20])
   }
   if(State.S.age>=State.S.escapeAt){
-   State.S.slip=true;phase('escaped');fx.audio('splash');fx.showEscape()
+   delete State.P.inHand;State.save();State.S.slip=true;phase('escaped');fx.audio('splash');fx.showEscape()
   }
   return
  }
@@ -506,6 +551,6 @@ function tick(dt){
  case 'submerged':case 'bite':fx.fight().missBite();break;
  }
 }
-return {resetState,enter,phase,weather,fishPool,chooseFish,makeFish,cast,waitFish,approach,takeFloat,liftRod,releaseLine,land,landDirect,keep,releaseFish,encounter,tick,biteDelay,bambooRate,
+return {saveHand,resumeHand,inspectCatch,resetState,enter,phase,weather,fishPool,chooseFish,makeFish,cast,waitFish,approach,takeFloat,liftRod,releaseLine,land,landDirect,keep,releaseFish,encounter,tick,biteDelay,bambooRate,
  get didCast(){return didCast}};
 }

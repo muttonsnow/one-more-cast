@@ -91,12 +91,33 @@ const models={
   rated('黑曜鳞',910,'碳织片 · 3–5 档','积热 −72% · 自动出线 −24%',{...parts.padC,levels:[2,3,4],heat:.28,slip:.76,fade:.018,look:{color:'#4a98a9',snd:1.28,pattern:'weave'}})
  ]
 };
+// 首批跨水域饵料。普通体型仍可用旧饵，指定鱼的巨物和近纪录需要鲜切饵。
+const cutSources={
+ 7:['白条鱼','麦穗鱼','沙丁鱼','毛鳞鱼'],
+ 8:['小龙虾','罗氏沼虾','皮皮虾']
+};
+const trophyBaits={
+ '大王酸浆鱿':7,'大白鲨':7,'大西洋蓝鳍金枪鱼':7,'巨骨舌鱼':7,
+ '巨型石斑鱼':8,'南极犬牙鱼':8,'鳜鱼':8,'大口黑鲈':8
+};
+function cutSourceHint(bait){
+ const src=cutSources[bait].map(name=>species.find(s=>s.name===name)).find(s=>s.seasons.includes(State.E.season));
+ return (waters[src.zone]?.site||'旧日湖')+'的'+src.name
+}
+function cutRecipe(f){
+ // 仅允许白名单中的小鱼、虾，保留巨物与近纪录个体。
+ if(!f||f.trial||!species[f.id]||!(f.kg>0&&f.kg<=.25)||FishTrade.gradeOf(f)>=3)return null;
+ const key=Object.keys(cutSources).find(k=>cutSources[k].includes(species[f.id].name));
+ return key?{bait:+key,count:2+FishTrade.gradeOf(f)}:null
+}
 const specials={
  4:{name:'麦雪',cost:28,spec:'麦蛋白饵',note:'等候 −20% · 偏好 +21%',likes:[0],bonus:21,large:0,rare:0},
  5:{name:'醉谷',cost:25,spec:'发酵谷物 · 草食、杂食',note:'等候 −10% · 偏好 +25% · 大鱼 +5% · 稀有 +3%',likes:[0,1],bonus:25,large:.05,rare:.03},
- 6:{name:'血潮',cost:120,spec:'深海腥饵 · 肉食、掠食',note:'等候 +15% · 偏好 +30% · 大鱼 +25% · 稀有 +12%',likes:[2,3],bonus:30,large:.25,rare:.12}
+ 6:{name:'血潮',cost:120,spec:'深海腥饵 · 肉食、掠食',note:'等候 +15% · 偏好 +30% · 大鱼 +25% · 稀有 +12%',likes:[2,3],bonus:30,large:.25,rare:.12},
+ 7:{name:'鱼块',spec:'原料 · 白条鱼、麦穗鱼等',note:'钓掠食鱼',likes:[3],bonus:28,large:.22,rare:.12},
+ 8:{name:'虾肉',spec:'原料 · 小龙虾、罗氏沼虾等',note:'钓鲈鱼、石斑',likes:[2],bonus:25,large:.18,rare:.09}
 };
-const likesBait=(fish,id)=>specials[id]?specials[id].likes.includes(fish.bait):fish.bait===id;
+const likesBait=(fish,id)=>trophyBaits[fish.name]===id||(specials[id]?specials[id].likes.includes(fish.bait):fish.bait===id);
 const isHandItem=k=>Object.hasOwn(rodModels,k);
 const lastHandKey=()=>State.P.handKey;
 const equippedKey=()=>rodNow().reel?lastHandKey():'bamboo';

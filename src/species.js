@@ -32,7 +32,7 @@ function bodyShape(f){return bodyLoad(f)*2}
 function bodyLength(f){return .62+.60*bodyLoad(f)}
 // 某鱼种在某一档实际能抽到的重量区间（kg）；达不到该档时返回 null。
 function sizeTierRange(id,tier){
- const sp=species[id];
+ const sp=window.species[id];
  if(!sp||!Number.isInteger(tier)||tier<0||tier>=bodyLabels.length)return null;
  // 存档以 0.01 kg 为步长，下一档的起点不重复计入。
  const lo=Math.round(sp.min*100),hi=Math.round(sp.max*100);
@@ -613,7 +613,7 @@ const FishTrade=(()=>{
  '格陵兰鲨':-1800
  };
  for(const sp of window.species){
-  const value=bases[sp.name]??sp.trade;
+  const value=sp.kind==='colossal'?-6000:bases[sp.name]??sp.trade;
   if(!value)throw Error('缺少鱼价 '+sp.name);
   sp.legacyRate=sp.price;sp.reward=value<0;sp.price=Math.abs(value)
  }
@@ -642,7 +642,8 @@ const FishTrade=(()=>{
  const favorite=(id,region=State.E.region)=>preference.get(window.species[id]?.name)===region;
  const extra=40;
  // 体价按鱼种自身范围分档。用整数毫克比较边界，不改变画面、格子、遛鱼用的绝对体重。
- const ranks=bodyLabels,factors=gradeFactors;
+ const ranks=bodyLabels,rewards=[.5,1,2,4,8];
+ const factor=(id,tier)=>(window.species[id].reward?rewards:gradeFactors)[tier];
  function gradeOf(f){
   const sp=window.species[f.id],mg=x=>Math.round(x*1e6);
   const span=mg(sp.max)-mg(sp.min),weight=(mg(f.kg)-mg(sp.min))*100;
@@ -651,7 +652,7 @@ const FishTrade=(()=>{
  }
  function label(f){
   const i=gradeOf(f);
-  return ranks[i]+(i?' ×'+factors[i]:'')
+  return ranks[i]+' ×'+factor(f.id,i)
  }
  function rate(id,region=State.E.region){
   const sp=window.species[id],i=bids[region+1]?region+1:0;
@@ -667,8 +668,12 @@ const FishTrade=(()=>{
   // 旧存档没有加成字段，仅在售价明确匹配旧加成且与普通价不同的情况下恢复。
   const old=sp.legacyRate*f.kg;
   const bonus=f.premium??(f.price===Math.round(old*1.3)&&f.price!==Math.max(1,Math.round(old)));
-  return Math.max(1,Math.round(rate(f.id,region)*(sp.reward?1:f.kg)*(sp.reward?1:factors[gradeOf(f)])*(bonus?1.3:1)))
+  const tier=gradeOf(f);
+  // 特殊奖励按体型定基准，档内从九折平滑增至一成溢价。
+  const range=sp.reward?sizeTierRange(f.id,tier):null;
+  const units=!sp.reward?f.kg:!range||range[0]===range[1]?1:.9+.2*Math.min(1,Math.max(0,(f.kg-range[0])/(range[1]-range[0])));
+  return Math.max(1,Math.round(rate(f.id,region)*units*factor(f.id,tier)*(bonus?1.3:1)))
  }
  function total(list,region=State.E.region){return list.reduce((n,f)=>n+quote(f,region),0)}
- return {quote,rate,total,gradeOf,label,favorite,orders,extra}
+ return {factor,quote,rate,total,gradeOf,label,favorite,orders,extra}
 })();

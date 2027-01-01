@@ -99,7 +99,7 @@ function mountStorage(fish){
  const loadout=fish?icon('fish')+basket.length+' / '+NET_CAPACITY:icon('pack')+board.items.length+' 件';
  const resting=fish?
    (basket.length?`<span class="caseWeight">${icon('weight')}${weight.toFixed(2)} kg</span>
-    ${sellable.length?`<button class="popAct hot" data-act="sellAll" aria-label="${sellLabel}，共 ${total} 币">${sellLabel} ${cash(total)}</button>`:'<span>试钓鱼可放生</span>'}`:''):
+    ${sellable.length?`<button class="popAct hot" data-act="sellAll" aria-label="${sellLabel}，共 ${total} 鱼币">${sellLabel} ${cash(total)}</button>`:'<span>试钓鱼可放生</span>'}`:''):
    '';
  host.innerHTML=`<div class="caseTools">
     <span>${loadout}</span>
@@ -186,11 +186,14 @@ function mountStorage(fish){
  function popHTML(a){
   if(fish){
    const f=basket[a.i],sp=species[f.id],offer=FishTrade.quote(f),verb=sp.reward?'放流':'出售';
+   const cut=cutRecipe(f);
+   const handle=f.trial?'':button('holdAgain','拿起','popAct',a.i,false,'拿起鱼获，可能溜走');
+   const process=cut?button('cutCatch',(cut.bait===7?'切':'剥')+baitNames[cut.bait]+' ×'+cut.count,'popAct',a.i):'';
    const detail=a.w*a.h===1?'<canvas class="smallCatch" width="210" height="114" aria-hidden="true"></canvas>':'';
    const bonus=f.trial?' · 试钓':FishTrade.favorite(f.id)?' · +'+FishTrade.extra+'%':'';
    return `${detail}<div class="pop-head"><strong>${sp.name}</strong>${grade(sp.rarity)}</div>
     <small class="pop-meta">${FishTrade.label(f)} · ${f.kg.toFixed(2)} kg · ${sp.no===63?'翼展 ':''}${formatFishCm(fishCm(f))}${bonus}</small>
-    <div class="pop-acts">${rotBtn(a)}${f.trial?button('returnTrial','放生','popAct',a.i):`<button class="popAct hot" data-act="sell" data-v="${a.i}" aria-label="${verb}${a.name}，${offer} 币">${verb} ${cash(offer)}</button>`}</div>`
+    <div class="pop-acts">${rotBtn(a)}${handle}${process}${f.trial?button('returnTrial','放生','popAct',a.i):`<button class="popAct hot" data-act="sell" data-v="${a.i}" aria-label="${verb}${a.name}，${offer} 鱼币">${verb} ${cash(offer)}</button>`}</div>`
   }
   if(a.type==='tool')return a.key==='bamboo'?bambooHTML(a):rigHTML(a);
   if(a.type.startsWith('part')&&parts[a.key])return partCard(parts[a.key],'spare',parts[a.key].slot);
@@ -202,7 +205,7 @@ function mountStorage(fish){
    const info=specials[id];
    const usage=info?info.spec+' · '+info.note:['常备饵 · 偏好 +10%',...shopNotes.slice(0,3)][id];
    const equip=on?`<button class="popAct worn" disabled>${icon('check')}已挂</button>`:button('equip',icon('hook')+'换饵','popAct hot',id,id&&!State.P.stock[id],'换成'+a.name);
-   return prefix+`<small class="pop-meta" title="${fans.join('、')}">${usage}<br>${id===3?'<b>巡查风险</b> ':''}${active?'本地 · '+active:'本地无偏好鱼种'}</small>
+   return prefix+`<small class="pop-meta" title="${fans.join('、')}">${usage}<br>${id===3?'<b>巡查风险</b> ':''}${active?'本地可钓 · '+active:'本地无偏好鱼种'}</small>
     <div class="pop-acts">${rotBtn(a)}${equip}</div>`
   }
   return prefix

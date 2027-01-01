@@ -49,7 +49,7 @@ function sync(){
  const balance=hudBalance(State.P.coins);
  $('top').classList.toggle('longBalance',String(balance).length>=5);
  $('coins').innerHTML=icon('coin')+balance;
- $('coins').setAttribute('aria-label',localShop().name+'，余额 '+State.P.coins);
+ $('coins').setAttribute('aria-label',localShop().name+'，余额 '+State.P.coins+' 鱼币');
  $('packBtn').innerHTML=icon('pack');
  $('settings').innerHTML=icon('cog');
  // 渔网上方不再显示数量数字；数量只保留在屏幕阅读器的 aria-label 里。
@@ -202,13 +202,14 @@ function showLanded(f,record,flee){
  const sp=species[f.id],price=FishTrade.quote(f);
  $('landed').removeAttribute('data-struggle');
  const title=`<div class="title"><div class="stars" role="img" aria-label="${rarity[sp.rarity]}">${icon('star').repeat(sp.rarity+1)}</div>
- <h1>${sp.name}${recordCrown(record)}</h1></div>`;
+ <h1>${sp.name}${recordCrown(record)}</h1>
+ <div class="catchRank" role="img" aria-label="${bodyLabel(f)}">${bodyLabels.map((_,i)=>'<i class="'+(i<=FishTrade.gradeOf(f)?'on':'')+'"></i>').join('')}</div></div>`;
  // 随机脱手的鱼也先正常显示数值与放生/入网按钮：落到手里有 4 秒反应窗口，最后 1.5 秒按钮闪动提示，没点才会溜走。
  $('landed').innerHTML=title+`<div class="stats">
  <div class="values">
  <span aria-label="重量 ${f.kg} 千克">${f.kg.toFixed(2)} <small>kg</small></span>
- <span aria-label="${sp.reward?'放流奖励':'本地售价'} ${price} 币">${cash(price)}</span></div>
- <div class="catchActions"><button class="letGo" data-act="releaseFish">${icon('waves')}放生</button><button class="primary hot" data-act="keep" aria-label="放入渔网">${icon('basket')}放入渔网</button></div></div>`
+ <span aria-label="${sp.reward?'放流奖励':'本地售价'} ${price} 鱼币">${cash(price)}</span></div>
+ <div class="catchActions"><button class="letGo" data-act="releaseFish">${icon('waves')}放生</button><button class="primary hot" data-act="keep" aria-label="放入渔网">${icon('basket')}${State.S.netIndex!=null?'放回渔网':'放入渔网'}</button></div></div>`
 }
 function showEscape(){
  $('landed').removeAttribute('data-struggle');

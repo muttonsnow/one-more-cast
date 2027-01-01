@@ -14,7 +14,7 @@ const icons={
  snow:'<path d="M12 2v20M3 7l18 10M3 17 21 7M8 4l4 3 4-3m-8 16 4-3 4 3M3 11l4-2-1-4m12 14-1-4 4-2M6 19l1-4-4-2M18 5l-1 4 4 2"/>',
  cog:'<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
  help:'<path d="M7.7 8a4.3 4.3 0 118 2.2c-1 1.95-3.7 1.85-3.7 4.8"/><circle cx="12" cy="19" r=".6" fill="currentColor"/>',
- coin:'<circle cx="12" cy="12" r="10.6" fill="#ffca5b" stroke="#ffeaa8" stroke-width="1.4"/><circle cx="12" cy="12" r="7.5" stroke="#c47a21" stroke-width="1.3"/><path fill="#b57322" stroke="none" d="M8.5 8.5h7v7h-7z"/>',
+ coin:'<circle cx="12" cy="12" r="11" fill="#ec9f31" stroke="#ffea99" stroke-width="1.4"/><circle cx="12" cy="12" r="9" fill="#ffcd55" stroke="#c77b21" stroke-width=".9"/><path fill="#ab561b" stroke="none" d="M8 10Q13 3 19.7 12Q15 20 8 14L4.7 16 5.6 12 4.7 8Z"/><circle cx="15.6" cy="11" r="1.3" fill="#fff6bb" stroke="none"/><path d="M12 10q-2 2 0 4M6 6l3-1" stroke="#fff2a0" stroke-width="1.2"/>',
  bait:'<path d="M5 19C2 16 3 9 7 9s3 6 6 6 1-8 4-10 6 2 3 5M6 4l3 1m-5 0-2 2"/><circle cx="5" cy="18" r="1"/>',
  cast:'<path d="M15 4v11a6 6 0 11-12 0v-4l4 4"/><circle cx="15" cy="4" r="2.1"/><path d="m19 9 2 2m-2 3 2 2"/>',
  basket:'<ellipse cx="12" cy="6.5" rx="10" ry="3.5"/><path d="M2 7l3 11q7 5 14 0l3-11M4 10l10 10m-3-10 8 8m1-8L10 20m3-10-8 8"/>',
@@ -71,7 +71,12 @@ Object.assign(icons,{
    feather:'<path d="M20 4C11 4 5 10 4 19l5-2C18 16 20 11 20 4ZM4 19 14 9M9 15l1 3m3-6 3 1"/>',
    cork:'<rect x="4" y="7" width="16" height="10" rx="3"/><path d="M4 12h16M8 7v10m8-10v10M7 4q2-2 5 0t5 0"/>'
 });
-function baitIcon(i){if(i===4)return sampleIcon(5);
+Object.assign(icons,{
+ cutfish:'<path fill="#b94135" stroke="#ffe2ad" stroke-width="1" d="M2 12l11-9 9 5v7l-11 7-9-4z"/><path fill="#ff8761" stroke="#ffdeb1" stroke-width="1" d="M2 12l11-9 9 5-11 8zM6 9l9 5M10 6l9 5"/><path stroke="#325458" d="M3 17l8 4 10-6"/>',
+ prawn:'<path d="M20 15C23 1 5 0 4 11Q3 21 16 19L11 16Q6 10 14 10Z" fill="#ffb490" stroke="#ffe4bf" stroke-width="1.4"/><path stroke="#c95a3c" stroke-width="1.5" d="M6 6l4 4m3-6-1 5m-8 4 5-1m7-1 4-2"/><path fill="#f47952" stroke="none" d="M15 18l6-4-1 4 2 3-6-1z"/>'
+});
+function baitIcon(i){if(i===7||i===8)return icon(i===7?'cutfish':'prawn');
+ if(i===4)return sampleIcon(5);
  if(i===5||i===6)return sampleIcon(5).replaceAll('#ecdfbc',i===5?'#b8c878':'#d17e65').replaceAll('#b34d32',i===5?'#62723d':'#661c30').replaceAll('#dba857',i===5?'#ffa533':'#b53433').replaceAll('#fde4a2',i===5?'#ffe097':'#ed805a');
  return icon(['wheat','corn','shrimp','worm'][i])}
 function badge(symbol,label){return `<span role="img" aria-label="${label}">${icon(symbol)}</span>`}

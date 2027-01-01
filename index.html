@@ -45,6 +45,10 @@ button:active{transform:scale(.965);filter:brightness(.91)}button:disabled{opaci
 #qClock{position:absolute;top:-2.8cqh;left:50%;width:31cqw;height:3px;transform:translateX(-50%) scaleX(var(--left,1));background:#ffde86;box-shadow:0 1px 4px #05263080}
 
 
+.catchRank{display:flex;align-items:center;gap:4px;color:#ffda86;height:15px}
+.catchRank i{width:7px;height:7px;transform:rotate(45deg);border:1px solid #f7dba2ad;background:#0e303e80}
+.catchRank i.on{background:currentColor;box-shadow:0 0 5px #ffbd4477}
+.catchRank i:nth-child(3){width:10px;height:10px;margin:0 2px}
 #deck{position:absolute;inset:auto 0 0;height:17.5%;display:flex;align-items:center;justify-content:space-between;padding:0 2.5% max(0px,calc(var(--foot) - 12px))}
 #top #packBtn{width:44px;margin-left:-7px;justify-self:start}
 #top #packBtn svg{width:26px;height:26px;stroke-width:1.65}
@@ -1130,6 +1134,9 @@ button.choice.perk{clip-path:var(--cut);background:linear-gradient(100deg,#29605
 #panel .fieldBook .size-guide,.study-bottom{grid-template-columns:repeat(3,minmax(0,1fr))}
 #panel .fieldBook .size-guide small,.study-bottom .study-size small{white-space:normal;overflow-wrap:anywhere;font-size:clamp(10px,2.85cqw,13px)}
 @media(max-height:620px){.study-bottom{bottom:var(--foot);gap:3px}.study-bottom .study-size{padding:5px 0}}
+
+#panel .atlasTabs button{width:auto;min-width:15cqw;font-size:clamp(15px,4.5cqw,21px)}
+#panel .atlasTabs button.on{color:var(--gold)}
 </style>
 </head>
 <body>
@@ -1238,7 +1245,7 @@ button.choice.perk{clip-path:var(--cut);background:linear-gradient(100deg,#29605
 </main>
 <script>// version
 // 当前版本：语义版本号在这里手改；构建标识（源码短哈希）与构建日期由 build.cjs 构建时写入。
-const APP_VERSION = { no: '1.0.0', build: '721ec7d', date:'2027-01-01' };
+const APP_VERSION = { no: '1.0.0', build: '9e1ccf8', date:'2027-01-01' };
 // 控制台顶部显示的一行版本信息
 function versionText() {
   return '版本 ' + APP_VERSION.no + ' · 构建 ' + APP_VERSION.build + ' · ' + APP_VERSION.date;
@@ -1298,7 +1305,7 @@ const DayNight = (() => {
 // data.js — 静态玩法数据：稀有度、鱼饵名、钓点、强化词条、卸力档位与钓竿四部件。只读。
 // 围网只限制总条数。每页仍按鱼的体重和体型占格。
 const NET_CAPACITY = 96;
-const rarity = ['常见', '少见', '稀有', '传说'], baitNames = ['麦香饵', '玉米饵', '鲜虾饵', '活饵','麦雪','醉谷','血潮'];
+const rarity = ['常见', '少见', '稀有', '传说'], baitNames = ['麦香饵', '玉米饵', '鲜虾饵', '活饵','麦雪','醉谷','血潮','鱼块','虾肉'];
 // 真口漂相（四种）：weight 为出现权重；window 为读口窗口倍率（顿口短、黑漂最长）；
 // dip 为浮漂下沉量（负数=送漂上浮，1=整支没入）；drift 为走漂时的横向漂移。
 const biteKinds = {
@@ -2821,12 +2828,33 @@ const models={
   rated('黑曜鳞',910,'碳织片 · 3–5 档','积热 −72% · 自动出线 −24%',{...parts.padC,levels:[2,3,4],heat:.28,slip:.76,fade:.018,look:{color:'#4a98a9',snd:1.28,pattern:'weave'}})
  ]
 };
+// 首批跨水域饵料。普通体型仍可用旧饵，指定鱼的巨物和近纪录需要鲜切饵。
+const cutSources={
+ 7:['白条鱼','麦穗鱼','沙丁鱼','毛鳞鱼'],
+ 8:['小龙虾','罗氏沼虾','皮皮虾']
+};
+const trophyBaits={
+ '大王酸浆鱿':7,'大白鲨':7,'大西洋蓝鳍金枪鱼':7,'巨骨舌鱼':7,
+ '巨型石斑鱼':8,'南极犬牙鱼':8,'鳜鱼':8,'大口黑鲈':8
+};
+function cutSourceHint(bait){
+ const src=cutSources[bait].map(name=>species.find(s=>s.name===name)).find(s=>s.seasons.includes(State.E.season));
+ return (waters[src.zone]?.site||'旧日湖')+'的'+src.name
+}
+function cutRecipe(f){
+ // 仅允许白名单中的小鱼、虾，保留巨物与近纪录个体。
+ if(!f||f.trial||!species[f.id]||!(f.kg>0&&f.kg<=.25)||FishTrade.gradeOf(f)>=3)return null;
+ const key=Object.keys(cutSources).find(k=>cutSources[k].includes(species[f.id].name));
+ return key?{bait:+key,count:2+FishTrade.gradeOf(f)}:null
+}
 const specials={
  4:{name:'麦雪',cost:28,spec:'麦蛋白饵',note:'等候 −20% · 偏好 +21%',likes:[0],bonus:21,large:0,rare:0},
  5:{name:'醉谷',cost:25,spec:'发酵谷物 · 草食、杂食',note:'等候 −10% · 偏好 +25% · 大鱼 +5% · 稀有 +3%',likes:[0,1],bonus:25,large:.05,rare:.03},
- 6:{name:'血潮',cost:120,spec:'深海腥饵 · 肉食、掠食',note:'等候 +15% · 偏好 +30% · 大鱼 +25% · 稀有 +12%',likes:[2,3],bonus:30,large:.25,rare:.12}
+ 6:{name:'血潮',cost:120,spec:'深海腥饵 · 肉食、掠食',note:'等候 +15% · 偏好 +30% · 大鱼 +25% · 稀有 +12%',likes:[2,3],bonus:30,large:.25,rare:.12},
+ 7:{name:'鱼块',spec:'原料 · 白条鱼、麦穗鱼等',note:'钓掠食鱼',likes:[3],bonus:28,large:.22,rare:.12},
+ 8:{name:'虾肉',spec:'原料 · 小龙虾、罗氏沼虾等',note:'钓鲈鱼、石斑',likes:[2],bonus:25,large:.18,rare:.09}
 };
-const likesBait=(fish,id)=>specials[id]?specials[id].likes.includes(fish.bait):fish.bait===id;
+const likesBait=(fish,id)=>trophyBaits[fish.name]===id||(specials[id]?specials[id].likes.includes(fish.bait):fish.bait===id);
 const isHandItem=k=>Object.hasOwn(rodModels,k);
 const lastHandKey=()=>State.P.handKey;
 const equippedKey=()=>rodNow().reel?lastHandKey():'bamboo';
@@ -3134,7 +3162,7 @@ const icons={
  snow:'<path d="M12 2v20M3 7l18 10M3 17 21 7M8 4l4 3 4-3m-8 16 4-3 4 3M3 11l4-2-1-4m12 14-1-4 4-2M6 19l1-4-4-2M18 5l-1 4 4 2"/>',
  cog:'<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
  help:'<path d="M7.7 8a4.3 4.3 0 118 2.2c-1 1.95-3.7 1.85-3.7 4.8"/><circle cx="12" cy="19" r=".6" fill="currentColor"/>',
- coin:'<circle cx="12" cy="12" r="10.6" fill="#ffca5b" stroke="#ffeaa8" stroke-width="1.4"/><circle cx="12" cy="12" r="7.5" stroke="#c47a21" stroke-width="1.3"/><path fill="#b57322" stroke="none" d="M8.5 8.5h7v7h-7z"/>',
+ coin:'<circle cx="12" cy="12" r="11" fill="#ec9f31" stroke="#ffea99" stroke-width="1.4"/><circle cx="12" cy="12" r="9" fill="#ffcd55" stroke="#c77b21" stroke-width=".9"/><path fill="#ab561b" stroke="none" d="M8 10Q13 3 19.7 12Q15 20 8 14L4.7 16 5.6 12 4.7 8Z"/><circle cx="15.6" cy="11" r="1.3" fill="#fff6bb" stroke="none"/><path d="M12 10q-2 2 0 4M6 6l3-1" stroke="#fff2a0" stroke-width="1.2"/>',
  bait:'<path d="M5 19C2 16 3 9 7 9s3 6 6 6 1-8 4-10 6 2 3 5M6 4l3 1m-5 0-2 2"/><circle cx="5" cy="18" r="1"/>',
  cast:'<path d="M15 4v11a6 6 0 11-12 0v-4l4 4"/><circle cx="15" cy="4" r="2.1"/><path d="m19 9 2 2m-2 3 2 2"/>',
  basket:'<ellipse cx="12" cy="6.5" rx="10" ry="3.5"/><path d="M2 7l3 11q7 5 14 0l3-11M4 10l10 10m-3-10 8 8m1-8L10 20m3-10-8 8"/>',
@@ -3191,7 +3219,12 @@ Object.assign(icons,{
    feather:'<path d="M20 4C11 4 5 10 4 19l5-2C18 16 20 11 20 4ZM4 19 14 9M9 15l1 3m3-6 3 1"/>',
    cork:'<rect x="4" y="7" width="16" height="10" rx="3"/><path d="M4 12h16M8 7v10m8-10v10M7 4q2-2 5 0t5 0"/>'
 });
-function baitIcon(i){if(i===4)return sampleIcon(5);
+Object.assign(icons,{
+ cutfish:'<path fill="#b94135" stroke="#ffe2ad" stroke-width="1" d="M2 12l11-9 9 5v7l-11 7-9-4z"/><path fill="#ff8761" stroke="#ffdeb1" stroke-width="1" d="M2 12l11-9 9 5-11 8zM6 9l9 5M10 6l9 5"/><path stroke="#325458" d="M3 17l8 4 10-6"/>',
+ prawn:'<path d="M20 15C23 1 5 0 4 11Q3 21 16 19L11 16Q6 10 14 10Z" fill="#ffb490" stroke="#ffe4bf" stroke-width="1.4"/><path stroke="#c95a3c" stroke-width="1.5" d="M6 6l4 4m3-6-1 5m-8 4 5-1m7-1 4-2"/><path fill="#f47952" stroke="none" d="M15 18l6-4-1 4 2 3-6-1z"/>'
+});
+function baitIcon(i){if(i===7||i===8)return icon(i===7?'cutfish':'prawn');
+ if(i===4)return sampleIcon(5);
  if(i===5||i===6)return sampleIcon(5).replaceAll('#ecdfbc',i===5?'#b8c878':'#d17e65').replaceAll('#b34d32',i===5?'#62723d':'#661c30').replaceAll('#dba857',i===5?'#ffa533':'#b53433').replaceAll('#fde4a2',i===5?'#ffe097':'#ed805a');
  return icon(['wheat','corn','shrimp','worm'][i])}
 function badge(symbol,label){return `<span role="img" aria-label="${label}">${icon(symbol)}</span>`}
@@ -3381,7 +3414,7 @@ function bodyShape(f){return bodyLoad(f)*2}
 function bodyLength(f){return .62+.60*bodyLoad(f)}
 // 某鱼种在某一档实际能抽到的重量区间（kg）；达不到该档时返回 null。
 function sizeTierRange(id,tier){
- const sp=species[id];
+ const sp=window.species[id];
  if(!sp||!Number.isInteger(tier)||tier<0||tier>=bodyLabels.length)return null;
  // 存档以 0.01 kg 为步长，下一档的起点不重复计入。
  const lo=Math.round(sp.min*100),hi=Math.round(sp.max*100);
@@ -3962,7 +3995,7 @@ const FishTrade=(()=>{
  '格陵兰鲨':-1800
  };
  for(const sp of window.species){
-  const value=bases[sp.name]??sp.trade;
+  const value=sp.kind==='colossal'?-6000:bases[sp.name]??sp.trade;
   if(!value)throw Error('缺少鱼价 '+sp.name);
   sp.legacyRate=sp.price;sp.reward=value<0;sp.price=Math.abs(value)
  }
@@ -3991,7 +4024,8 @@ const FishTrade=(()=>{
  const favorite=(id,region=State.E.region)=>preference.get(window.species[id]?.name)===region;
  const extra=40;
  // 体价按鱼种自身范围分档。用整数毫克比较边界，不改变画面、格子、遛鱼用的绝对体重。
- const ranks=bodyLabels,factors=gradeFactors;
+ const ranks=bodyLabels,rewards=[.5,1,2,4,8];
+ const factor=(id,tier)=>(window.species[id].reward?rewards:gradeFactors)[tier];
  function gradeOf(f){
   const sp=window.species[f.id],mg=x=>Math.round(x*1e6);
   const span=mg(sp.max)-mg(sp.min),weight=(mg(f.kg)-mg(sp.min))*100;
@@ -4000,7 +4034,7 @@ const FishTrade=(()=>{
  }
  function label(f){
   const i=gradeOf(f);
-  return ranks[i]+(i?' ×'+factors[i]:'')
+  return ranks[i]+' ×'+factor(f.id,i)
  }
  function rate(id,region=State.E.region){
   const sp=window.species[id],i=bids[region+1]?region+1:0;
@@ -4016,10 +4050,14 @@ const FishTrade=(()=>{
   // 旧存档没有加成字段，仅在售价明确匹配旧加成且与普通价不同的情况下恢复。
   const old=sp.legacyRate*f.kg;
   const bonus=f.premium??(f.price===Math.round(old*1.3)&&f.price!==Math.max(1,Math.round(old)));
-  return Math.max(1,Math.round(rate(f.id,region)*(sp.reward?1:f.kg)*(sp.reward?1:factors[gradeOf(f)])*(bonus?1.3:1)))
+  const tier=gradeOf(f);
+  // 特殊奖励按体型定基准，档内从九折平滑增至一成溢价。
+  const range=sp.reward?sizeTierRange(f.id,tier):null;
+  const units=!sp.reward?f.kg:!range||range[0]===range[1]?1:.9+.2*Math.min(1,Math.max(0,(f.kg-range[0])/(range[1]-range[0])));
+  return Math.max(1,Math.round(rate(f.id,region)*units*factor(f.id,tier)*(bonus?1.3:1)))
  }
  function total(list,region=State.E.region){return list.reduce((n,f)=>n+quote(f,region),0)}
- return {quote,rate,total,gradeOf,label,favorite,orders,extra}
+ return {factor,quote,rate,total,gradeOf,label,favorite,orders,extra}
 })();
 
 ;
@@ -7119,7 +7157,7 @@ return {
 const State = (() => {
  // rod 存当前拿着的钓竿 id（默认姜太公之杆）；gear 存手竿四个槽位装着的部件 id（空串=基础件兜底）；parts 是背包里备用的部件 id 列表。
  const blank = () => ({
-  carry:{bag:'moss',basket:'reed'}, coins: 100, region: -1, stock: [0, 4, 2, 1, 0, 0, 0], bait: 0,
+  carry:{bag:'moss',basket:'reed'}, coins: 100, region: -1, stock: [0, 4, 2, 1, 0, 0, 0, 0, 0], bait: 0,
   bag: { '麦粉': 3, '玉米粉': 2, '虾粉': 1, '秘制香料': 0, '韧线纤维': 0, '润滑油': 0, '鱼骨': 0, '羽毛': 0, '软木': 0 },
   drag: 2, rigs:{rod:profile()}, handKey:"rod", unlocks:{}, rod: "hand", gear: { float: '', hook: '', spool: '', pad: '' }, parts: [],
   smallReleased:0, basket: [], records: {}, lightestKg: {}, bestCm: {}, total: 0, muted: false, showStamina: true, showEnergy: true, gridV: 2, qteSpeed: 1
@@ -7205,7 +7243,7 @@ const Travel = (() => {
   if(!site||!routes[site])return null;
   return {site,fare:routes[site]}
  }
- // 预览、确认和扣款共用报价。返程提醒只计算落地余额，不预扣或锁定金币。
+ // 预览、确认和扣款共用报价。返程提醒只计算落地余额，不预扣或锁定鱼币。
  function quote(from,to,coins){
   const origin=airport(from),dest=airport(to);
   if(!origin||!dest||!Number.isSafeInteger(coins)||coins<0)return null;
@@ -8450,7 +8488,7 @@ return {paint,reset,storedRod,shopRod,displayRod,displayReel};
 // 一次来鱼只生成一个个体。等鱼、接触和吞钩共用这条鱼，只有离开或错过后才换鱼。
 const Feeding=(()=>{
  const waits=[[.10,1,3],[.35,3,6],[.70,6,10],[.90,10,15],[.98,15,25],[1,25,35]];
- const delayScale=[1,.90,.85,.60,.80,.90,1.15],preference=[10,15,18,25];
+ const delayScale=[1,.90,.85,.60,.80,.90,1.15,.9,.85],preference=[10,15,18,25];
  const caps=[95,92,85,75];
  const temper={
   eager:  {gap:[.60,1.28],duration:.36,styles:['jitter','nibble','nibble'],bites:['hei','dun','dun','song']},
@@ -8656,10 +8694,17 @@ function weightRoll(f,bait,minimum){
  }
  const warp=(r,a,b)=>r<a?r*b/a:b+(r-a)*(1-b)/(1-a);
  // 游戏中的体重按 0.01 kg 四舍五入，保留上限恰好等于起钓重量的鱼。
+ const required=trophyBaits[f.name];
+ // 同时裁掉钩门以下及缺少专饵的巨物区间，保留剩余重量分布。
+ const cap=targetId()===null&&required&&bait!==required?
+  (Math.ceil((Math.round(f.max*100)-Math.round(f.min*100))*.75)+Math.round(f.min*100)-1)/100:f.max;
+ let high=cap>=f.max?1:Math.max(0,(cap+.004999-f.min)/(f.max-f.min))**(1/curve);
  let low=minimum<=f.min?0:minimum>f.max?1:((minimum-.004999-f.min)/(f.max-f.min))**(1/curve);
- for(let i=steps.length-1;i>=0;i--)low=warp(low,steps[i][1],steps[i][0]);
- return {chance:1-low,draw(){
-  let r=low+(1-low)*Math.random();
+ for(let i=steps.length-1;i>=0;i--){
+  low=warp(low,steps[i][1],steps[i][0]);high=warp(high,steps[i][1],steps[i][0])
+ }
+ return {cap,chance:Math.max(0,high-low),draw(){
+  let r=low+(high-low)*Math.random();
   for(const [a,b] of steps)r=warp(r,a,b);
   return f.min+(f.max-f.min)*r**curve
  }}
@@ -8673,7 +8718,8 @@ function chooseFish(b,minimum=hookFloor()){
  let f=species[id],scale=[1,.59,.108,.013][f.rarity];
  // 巨物（giantScale）单独按稀有档计权：传说权重 0.013 下 8 种巨物每种只有 0.1%–0.4% 的来鱼占比，几乎见不到。
  if(f.giantScale)scale=Math.max(scale,.108);
- if(minimum)scale*=weightRoll(f,b,minimum).chance;
+ if(minimum||trophyBaits[f.name])scale*=weightRoll(f,b,minimum).chance;
+ if(trophyBaits[f.name]===b)scale*=2;
  // 夜晚：常见鱼口变少、少见/稀有/传说鱼权重上升；清晨黄昏整体略好口。
  const mood=(f.rarity>0?1+.38*dark:1-.22*dark)*(1+.14*twilight);
  const active=waters[State.E.region]?activityWeight(f,State.E,DayNight.hour()):1;
@@ -8692,6 +8738,7 @@ function makeFish(id,min=0,bait=0,minimum=hookFloor()){
  const f=species[id];
  if(!f||f.max<minimum)return null;
  const roll=weightRoll(f,bait,minimum);
+ if(roll.cap<Math.max(min,minimum))return null;
  let v=roll.draw();
  // 按图鉴同种鱼的分档加权。保留钩门下限，近纪录档不额外放大。
  const storm=State.E.storm||0;
@@ -8718,6 +8765,9 @@ function cast(){
   fx.toast(icon('hook')+(target===null?'这里的鱼吞不下':'指定鱼吞不下')+'，换小钩',2200);return
  }
  if(State.P.bait&&State.P.stock[State.P.bait]<=0)State.P.bait=0;
+ if(target===null&&!fishPool().some(id=>weightRoll(species[id],State.P.bait,minimum).chance>0)){
+  fx.toast('换小钩或挂鲜切饵');return
+ }
  fx.hideToast();didCast=true;State.S.castingBait=State.P.bait;if(State.P.bait)State.P.stock[State.P.bait]--;if(State.P.bait)State.save();
  const rod=rodNow();
  const kit=gearNow(),e=State.E;
@@ -8818,15 +8868,41 @@ function releaseLine(msg){
 // 随机脱手只抽一次：抽中的鱼照常提到手里、显示完整渔获面板，在手里待满 HAND_SLIP_HOLD 秒才挣脱
 // （最后 1.5 秒高亮入网按钮并甩水声）；这期间点「放入渔网」仍可保住，没点才会变成 escaped。
 // 没抽中的鱼提满 60 秒才会挣脱。
-function presentFish(){
+// 手持鱼获是唯一的待结算副本。保留前台经过的时间，重载不重抽逃跑。
+function saveHand(){
+ const s=State.S;
+ if(current()!=='landed'||!s.fish||s.slip)return;
+ State.P.inHand={fish:s.fish,age:s.age,escapeAt:s.escapeAt,targeted:!!s.targeted,netIndex:s.netIndex};
+ State.save()
+}
+function resumeHand(){
+ const h=State.P.inHand;
+ if(!h)return;
+ if(!species[h.fish?.id]||!(h.fish.kg>0)||!Number.isFinite(h.escapeAt)){
+  delete State.P.inHand;State.save();return
+ }
+ Object.assign(State.S,{fish:h.fish,targeted:h.targeted,netIndex:h.netIndex});
+ presentFish(h)
+}
+function inspectCatch(i){
+ if(current()!=='ready'||!State.P.basket[i]||State.P.basket[i].trial)return;
+ resetState();
+ State.S.fish=State.P.basket.splice(i,1)[0];
+ State.S.netIndex=i;
+ presentFish()
+}
+function presentFish(saved){
  const f=State.S.fish;
- const flee=!State.S.targeted&&Math.random()<.001;
+ const flee=saved?saved.escapeAt<60:!State.S.targeted&&Math.random()<.001;
  State.S.distance=0;
  State.S.slip=false;
- State.S.escapeAt=flee?handSlipAt(f.kg):60;
+ State.S.escapeAt=saved?saved.escapeAt:flee?handSlipAt(f.kg):60;
  State.S.struggleAt=State.S.escapeAt-1.5;
  State.S.struggled=false;
- phase('landed');fx.audio('land');fx.buzz(f.kg>=20?[30,80,42,160,48]:[34,48,60]);
+ phase('landed');
+ if(saved)State.S.age=Math.min(saved.age||0,State.S.escapeAt);
+ else{fx.audio('land');fx.buzz(f.kg>=20?[30,80,42,160,48]:[34,48,60])}
+ saveHand();
  const high=State.P.records[f.id],low=State.P.lightestKg[f.id];
  let record='';
  if(high!=null){
@@ -8868,6 +8944,8 @@ function recordCatch(f){
 function releaseFish(){
  const s=State.S,p=State.P,f=s.fish;
  if(current()!=='landed'||s.slip||!f)return;
+ delete p.inHand;
+ if(s.netIndex!=null){releaseLine();fx.audio('splash');fx.toast('已放生');return}
  const small=!s.targeted&&!f.trial&&FishTrade.gradeOf(f)===0;
  if(small)p.smallReleased=Math.min(15,(p.smallReleased||0)+1);
  if(s.targeted&&State.targetFish===f.id)State.targetFish=null;
@@ -8876,7 +8954,12 @@ function releaseFish(){
 }
 function keep(){
  if(current()!=='landed'||State.S.slip)return;
- const f=State.S.fish;recordCatch(f);State.P.basket.unshift(f);State.E.caught++;
+ delete State.P.inHand;
+ const f=State.S.fish;
+ if(State.S.netIndex!=null){
+  State.P.basket.splice(State.S.netIndex,0,f);releaseLine();fx.openPage('basket');return
+ }
+ recordCatch(f);State.P.basket.unshift(f);State.E.caught++;
  if(State.S.targeted&&State.targetFish===f.id)State.targetFish=null;
  const got=rareDrop(f);
  releaseLine();
@@ -8918,7 +9001,7 @@ function tick(dt){
    State.S.struggled=true;fx.audio('flop');fx.buzz([18,24,20])
   }
   if(State.S.age>=State.S.escapeAt){
-   State.S.slip=true;phase('escaped');fx.audio('splash');fx.showEscape()
+   delete State.P.inHand;State.save();State.S.slip=true;phase('escaped');fx.audio('splash');fx.showEscape()
   }
   return
  }
@@ -8952,7 +9035,7 @@ function tick(dt){
  case 'submerged':case 'bite':fx.fight().missBite();break;
  }
 }
-return {resetState,enter,phase,weather,fishPool,chooseFish,makeFish,cast,waitFish,approach,takeFloat,liftRod,releaseLine,land,landDirect,keep,releaseFish,encounter,tick,biteDelay,bambooRate,
+return {saveHand,resumeHand,inspectCatch,resetState,enter,phase,weather,fishPool,chooseFish,makeFish,cast,waitFish,approach,takeFloat,liftRod,releaseLine,land,landDirect,keep,releaseFish,encounter,tick,biteDelay,bambooRate,
  get didCast(){return didCast}};
 }
 
@@ -9264,7 +9347,7 @@ function advanceFish(dt){
     S.notice=S.given>S.runFeed?'猛冲时顺箭头稳住竿尖':'猛冲时逆时针放线';S.noticeUntil=S.age+1.05
    }else if(S.dashSolved){
     S.heldRuns++;
-    S.stamina=Math.max(1,8*(S.requiredRuns-S.heldRuns),S.stamina-(6-4*S.heavy)*.6);
+    S.stamina=Math.max(Math.min(1,S.stamina),S.stamina-(6-4*S.heavy)*.6);
    }
    stage('return')
   }
@@ -9296,7 +9379,8 @@ function followFish(dt){
  if(S.rested>=.95){
   let options=fx.fishPool().filter(i=>PREDATOR_STYLES.includes(species[i].style??i)&&species[i].max>S.fish.kg+1.2);
   if(options.length){
-   let prize=fx.makeFish(options[Math.floor(Math.random()*options.length)],S.fish.kg+1.2);
+   let prize=fx.makeFish(options[Math.floor(Math.random()*options.length)],S.fish.kg+1.2,S.castingBait);
+   if(!prize){S.follow=0;return true}
    fx.clearControls();setFish(prize);fx.audio('strike');
    S.notice='大鱼抢钩！';S.noticeUntil=S.age+.9
   }
@@ -9353,7 +9437,7 @@ function pullFish(dt){
  let slope=force+pull*(20*leverage+13*size)*gear-feed*(rush?74:56)*(G.cup?.smooth||1);
  if(slope>0)slope/=G.line?.buffer||1;
  if(!rush){
-  slope+=(29-S.tension)*.51+(held?-3:4)+Math.sin(S.age*3+S.drift)*4;
+  slope+=((held?36:29)-S.tension)*.51+(held?0:4)+Math.sin(S.age*3+S.drift)*4;
  }else slope+=held?-6-3*S.heavy:8*S.heavy;
  if(slope>0&&S.tension<75)slope+=3*(State.E?.gust||0)*(S.sail||1)*clamp((75-S.tension)/15);
  if(gasp)slope+=34*gasp; // 最后挣扎：短暂把张力顶高一下
@@ -9407,20 +9491,22 @@ function pullFish(dt){
   S.given+=dt*feed;
   // Let a player brace and give line in either order within the same run.
   if(held&&S.tension>=15&&S.tension<=82)S.braceTime+=dt;
-  if(!S.dashSolved&&S.given>S.runFeed&&S.braceTime>=.28*S.heavy&&S.tension>=15&&S.tension<=82){
+  const tracked=Math.min(S.controlled,S.paceAge)>=Math.min(.55,S.runLength*.65)&&held;
+  if(!S.dashSolved&&(tracked||S.given>S.runFeed&&S.braceTime>=.28*S.heavy&&S.tension>=15&&S.tension<=82)){
    S.dashSolved=true;S.pulse=1;fx.buzz(16)
   }
  }
- let work=0;
+ // 绿标在框内持续耗力，摇轮和控竿额外加速。
+ let work=held?(sweet?5.8:3.4):0;
  if(held&&sweet){
   let drive=rush?feed*.83:pull;
-  work=(drive*(relief?20:16.4)+S.rodWork*3.6)*clamp(.65+S.controlled*.94,.65,1);
+  work+=(drive*(relief?20:16.4)+S.rodWork*3.6)*clamp(.65+S.controlled*.94,.65,1);
   // Once the fish turns, catch its new direction and wind under load.
   if(relief&&S.dashSolved&&S.heavy>0&&!S.countered&&S.aim*S.dir<0){
    S.turnWork+=dt*pull;
    if(S.turnWork>=.13&&S.controlled>=.16){
     S.countered=true;S.counterFlash=1;S.pulse=1;
-    S.stamina=Math.max(1,(S.requiredRuns-S.heldRuns)*8,S.stamina-5*S.heavy*.6);
+    S.stamina=Math.max(Math.min(1,S.stamina),S.stamina-5*S.heavy*.6);
     S.distance-=.85*S.heavy;
     fx.audio('tick');fx.buzz([16,26,22])
    }
@@ -9429,9 +9515,8 @@ function pullFish(dt){
   S.rodWork=Math.max(0,S.rodWork-dt*1.2)
  }
  // 松手或线太松时不再回复鱼体力：整场遛鱼体力只减不增，停顿不会倒退力竭进度。
- // Only larger catches require countering a run. A tiny fish can be
- // landed with one steady wind before the first burst.
- const floor=Math.max(0,(S.requiredRuns-S.heldRuns)*8,rush?3:0);
+ // 猛冲结束后才可力竭，不强制手动放线。
+ const floor=rush?Math.min(3,S.stamina):0;
  if(work>0&&S.stamina>floor){
   S.stamina=Math.max(floor,S.stamina-dt*work*.45*S.pole.work/(size*S.endurance));
   S.spark=.8
@@ -9594,7 +9679,7 @@ function sync(){
  const balance=hudBalance(State.P.coins);
  $('top').classList.toggle('longBalance',String(balance).length>=5);
  $('coins').innerHTML=icon('coin')+balance;
- $('coins').setAttribute('aria-label',localShop().name+'，余额 '+State.P.coins);
+ $('coins').setAttribute('aria-label',localShop().name+'，余额 '+State.P.coins+' 鱼币');
  $('packBtn').innerHTML=icon('pack');
  $('settings').innerHTML=icon('cog');
  // 渔网上方不再显示数量数字；数量只保留在屏幕阅读器的 aria-label 里。
@@ -9747,13 +9832,14 @@ function showLanded(f,record,flee){
  const sp=species[f.id],price=FishTrade.quote(f);
  $('landed').removeAttribute('data-struggle');
  const title=`<div class="title"><div class="stars" role="img" aria-label="${rarity[sp.rarity]}">${icon('star').repeat(sp.rarity+1)}</div>
- <h1>${sp.name}${recordCrown(record)}</h1></div>`;
+ <h1>${sp.name}${recordCrown(record)}</h1>
+ <div class="catchRank" role="img" aria-label="${bodyLabel(f)}">${bodyLabels.map((_,i)=>'<i class="'+(i<=FishTrade.gradeOf(f)?'on':'')+'"></i>').join('')}</div></div>`;
  // 随机脱手的鱼也先正常显示数值与放生/入网按钮：落到手里有 4 秒反应窗口，最后 1.5 秒按钮闪动提示，没点才会溜走。
  $('landed').innerHTML=title+`<div class="stats">
  <div class="values">
  <span aria-label="重量 ${f.kg} 千克">${f.kg.toFixed(2)} <small>kg</small></span>
- <span aria-label="${sp.reward?'放流奖励':'本地售价'} ${price} 币">${cash(price)}</span></div>
- <div class="catchActions"><button class="letGo" data-act="releaseFish">${icon('waves')}放生</button><button class="primary hot" data-act="keep" aria-label="放入渔网">${icon('basket')}放入渔网</button></div></div>`
+ <span aria-label="${sp.reward?'放流奖励':'本地售价'} ${price} 鱼币">${cash(price)}</span></div>
+ <div class="catchActions"><button class="letGo" data-act="releaseFish">${icon('waves')}放生</button><button class="primary hot" data-act="keep" aria-label="放入渔网">${icon('basket')}${State.S.netIndex!=null?'放回渔网':'放入渔网'}</button></div></div>`
 }
 function showEscape(){
  $('landed').removeAttribute('data-struggle');
@@ -10012,13 +10098,18 @@ function keeperLine(shop,advance=false){
   const item=sp.name+'（'+f.kg+'kg）';
   const here=FishTrade.quote(f,r),dest=FishTrade.orders.findIndex(row=>row.includes(sp.name))-1;
   const best=FishTrade.quote(f,dest);
-  if(best>here)return item+'，'+(dest<0?'旧日湖':waters[dest].site)+(sp.reward?'放流奖':'出')+best+'币。';
-  return item+'，我这儿'+(sp.reward?'放流奖':'给')+here+'币。'
+  if(best>here)return item+'，'+(dest<0?'旧日湖':waters[dest].site)+(sp.reward?'放流奖':'出')+best+'鱼币。';
+  return item+'，我这儿'+(sp.reward?'放流奖':'给')+here+'鱼币。'
  }
  const pool=fishPool(),local=species[pool[Math.floor(turn/3)%pool.length]];
+ const wanted=pool.map(i=>species[i]).filter(f=>trophyBaits[f.name]);
+ if(wanted.length&&turn%3===2){
+  const sp=wanted[Math.floor(turn/3)%wanted.length],bait=trophyBaits[sp.name];
+  return sp.name+'想钓巨物，得挂'+baitNames[bait]+'。'+cutSourceHint(bait)+'，在渔网里就能做。'
+ }
  const tips=[
- '同种鱼，中型算1.2倍，大型算1.8倍。',
- '巨物给三倍，快摸到同种上限就给五倍。',
+ '普通鱼中型算1.2倍，大型算1.8倍。',
+ '巨物卖三倍，放流奖励算四倍。',
  '漂轻轻一抖先别提，等水花起来。',
  '线绷红了，逆时针松点，别跟鱼硬拽。',
  '鱼回头了，顺时针摇轮，趁机收线。',
@@ -10125,7 +10216,7 @@ function smallFish(id,tier,kg){
 function sizeGuide(id){
  const f=species[id],tiers=sizeTiers(id);
  return `<div class="size-guide${State.P.records[id]?'':' unseen'}" style="--sizes:${tiers.length}">${tiers.map(({tier,low,high})=>
- `<button data-act="study" data-v="${id*bodyLabels.length+tier}" aria-label="全屏预览${bodyLabels[tier]}${f.name}">${smallFish(id,tier)}<b>${bodyLabels[tier]} ×${gradeFactors[tier]}</b><small>${low.toFixed(2)}–${high.toFixed(2)}</small><svg class="inspect" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="8" cy="8" r="5.5"/><path d="M12 12l5 5M8 6v4m-2-2h4"/></svg></button>`).join('')}</div>`
+ `<button data-act="study" data-v="${id*bodyLabels.length+tier}" aria-label="全屏预览${bodyLabels[tier]}${f.name}">${smallFish(id,tier)}<b>${bodyLabels[tier]} ×${FishTrade.factor(id,tier)}</b><small>${low.toFixed(2)}–${high.toFixed(2)}</small><svg class="inspect" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="8" cy="8" r="5.5"/><path d="M12 12l5 5M8 6v4m-2-2h4"/></svg></button>`).join('')}</div>`
 }
 function paintPreview(cv){
  const id=Number(cv.dataset.fish),tier=Number(cv.dataset.tier??1);
@@ -10194,10 +10285,10 @@ function boardingPass(trip){
  const cost=line(fareLabel,fare);
  let note='',label='确认购票';
  if(short){
-  note='还差 '+fareNumber(short)+' 金币，先在当地卖鱼。'+(reserve?'<br>另留 '+fareNumber(reserve)+' 金币买回程票。':'');
-  label='金币不足'
+  note='还差 '+fareNumber(short)+' 鱼币，先在当地卖鱼。'+(reserve?'<br>另留 '+fareNumber(reserve)+' 鱼币买回程票。':'');
+  label='鱼币不足'
  }else if(reserve){
-  note='记得留 '+fareNumber(reserve)+' 金币买回程票。';
+  note='记得留 '+fareNumber(reserve)+' 鱼币买回程票。';
   if(missing){
    note+='<br>还差 '+fareNumber(missing)+'，赚够才能回家。';
    label='仍要出发'
@@ -10228,7 +10319,7 @@ function waterPicker(current,book,warp=false){
   const mark=book&&i===current?'<em>'+icon('check')+'</em>':'';
   const sub=tally;
   const label=(warp&&!here?'免费传送到':'')+site+'，'+name+(here?'，当前地图':'')+
-    (trip?'，机票 '+trip.fare+' 币':'')+(book?'，已收集 '+count+' 种':'');
+    (trip?'，机票 '+trip.fare+' 鱼币':'')+(book?'，已收集 '+count+' 种':'');
   return `<button class="inlet${home?' homePort':''}" data-act="${act}" data-v="${i}" aria-pressed="${i===current}" aria-label="${label}">
    <canvas width="${home?640:240}" height="${home?248:164}" data-chart="${i}" aria-hidden="true"></canvas>
    ${location}${mark}${price}<span>${site}${sub}</span></button>`
@@ -10270,10 +10361,11 @@ function bookContent(region){
   const best=State.P.bestCm[i],measure=f.no===63?'翼展':'最长';
   const medal='<small class="fieldBest"><span aria-label="最重 '+record.toFixed(2)+' 千克">'+icon('trophy')+record.toFixed(2)+' kg</span><span>'+measure+' '+(best?formatFishCm(best):'—')+'</span></small>';
   const where=pool.includes(i)?'<i aria-label="当前水域可见">'+icon('pin')+'</i>':'';
-  const stats='<div class="fieldLine"><span>'+baitIcon(f.bait)+baitNames[f.bait]+'</span><span>'+icon('hook')+f.chance+'%</span><span>'+cash(FishTrade.rate(i,region))+(f.reward?'/条':'/kg')+'</span></div>';
+  const required=trophyBaits[f.name];
+  const stats='<div class="fieldLine"><span>'+baitIcon(f.bait)+baitNames[f.bait]+'</span><span>'+icon('hook')+f.chance+'%</span><span>'+cash(FishTrade.rate(i,region))+(f.reward?' 基准':'/kg')+'</span></div>';
   return '<details class="species-row"><summary>'+smallFish(i)+title+where+medal+icon('down')+'</summary>'+
     '<section><div class="fieldSeason">'+icon('clock')+time+'</div>'+
-    (f.note?'<p>'+f.note+'</p>':'')+stats+sizeGuide(i)+'</section></details>'
+    (f.note?'<p>'+f.note+'</p>':'')+stats+(required?'<p>钓巨物需挂'+baitNames[required]+'，用'+cutSourceHint(required)+'制作。</p>':'')+sizeGuide(i)+'</section></details>'
  }).join('');
  return '<div class="fieldBook">'+waterPicker(region,true)+stats+rows+'</div>'
 }
@@ -10339,12 +10431,14 @@ function gameGuide(){
  ['bamboo','姜太公之杆','愿者上钩'],
  ['bobber','手竿看漂','轻响是试探。听见咕咚声或看见水花就点水面，抢提或错过都要重新抛竿。'],
  ['hook','提竿','指针进入绿区时轻点，越靠中心越稳。手竿遇到 5 公斤以上的鱼要命中两次，错过三次鱼会跑。','空格'],
- ['leftRight','控竿','跟着竿尖的箭头左右拖，亮绿时稳住。鱼有脾气：跃水洗鳃的（鲈、鳟、鲟）跃水时把竿尖稳在带里；打桩的（鲤、青鱼、石斑）撑住慢慢磨；暴冲的（草鱼、鲢鳙、金枪）放线等它冲完；横走死沉的（鳐、蟹、章鱼）靠耐性耗。顶部轨道可在设置里关闭；鱼的体力条可在控制台「开关」里显示或隐藏。','← →'],
+ ['leftRight','控竿','跟着竿尖的箭头左右拖，亮绿持续耗力，顺势摇轮更快。鱼有脾气：跃水洗鳃的（鲈、鳟、鲟）跃水时把竿尖稳在带里；打桩的（鲤、青鱼、石斑）撑住慢慢磨；暴冲的（草鱼、鲢鳙、金枪）放线等它冲完；横走死沉的（鳐、蟹、章鱼）靠耐性耗。顶部轨道可在设置里关闭；鱼的体力条可在控制台「开关」里显示或隐藏。','← →'],
  ['reel','收放线','沿线轮顺时针收线，逆时针放线。鱼蓄力时先停，猛冲时放线。鱼体力见底会往回游并偶尔挣扎；力竭后转轮蓄惯性、松手继续收线，越远收得越快，倒转可刹车。','D / A'],
  ['gear','装配','点背包里的手竿换配件。断线或断钩只损失对应配件。点摩擦片调卸力。'],
  ['pin','出行','跨区需买单程票，返程同价。外区之间经旧日湖中转。记得留足回程票钱。'],
  ['rod','守竿','10 公斤以上的大鱼可能趁你松手把竿拖走。散件会退回背包，丢失的竿可到商店补买。'],
- ['fish','鱼获','小型鱼放生后，大型及以上的机会逐次增加，最多提高 30%。手持满一分钟会逃跑。每入网三条鱼可选强化。']
+ ['cutfish','鲜切饵','鱼块用白条鱼、麦穗鱼、沙丁鱼或毛鳞鱼切制。虾肉用小龙虾、罗氏沼虾或皮皮虾剥制。限 250 克以内，巨物和近纪录留存。制饵会消耗原料，到背包挂饵。'],
+ ['fish','体型','鱼名下亮起的菱形从一到五，依次代表小型、中型、大型、巨物、近纪录。'],
+ ['fish','鱼获','从渔网拿起也有脱手风险。小型鱼放生后，大型及以上的机会逐次增加，最多提高 30%。手持满一分钟会逃跑。每入网三条鱼可选强化。']
  ];
  return '<div class="logbook">'+rows.map(([s,title,tip,key])=>'<details><summary>'+icon(s)+title+(key?'<kbd>'+key+'</kbd>':'')+icon('down')+'</summary><p>'+tip+'</p></details>').join('')+
  '<details><summary>'+icon('sound')+'声音署名'+icon('down')+'</summary><p>配乐 Meditation Impromptu 01/02 · Kevin MacLeod（CC BY 3.0）<br>湖畔水声 Slap Alert（CC0）</p></details></div>'+
@@ -10381,15 +10475,15 @@ function wareArt(i){
  return pic('<circle cx="40" cy="43" r="21" fill="none" stroke="#0c1923" stroke-width="18"/><circle cx="40" cy="39" r="22" fill="none" stroke="#95adad" stroke-width="16"/><circle cx="40" cy="39" r="21" fill="none" stroke="#546777" stroke-width="11" stroke-dasharray="20 2"/><circle cx="40" cy="39" r="14" fill="none" stroke="#f7b85f" stroke-width="3"/>')
 }
 const shopNotes=['等候 −10% · 偏好 +15%','等候 −15% · 偏好 +18%','等候 −40% · 偏好 +25%',null,null,null,null,'提竿 +0.18 秒','绿区 +12%','断线阈值 +10%','热衰减 −30%'];
-const tradeOff={2:'被查没收钓具和活饵，罚 55 币',7:'咬钩率 −1%',8:'咬钩率 −2%',9:'收线速度 −4%',10:'出线 −8% · 最高偏紧'};
+const tradeOff={2:'被查没收钓具和活饵，罚 55 鱼币',7:'咬钩率 −1%',8:'咬钩率 −2%',9:'收线速度 −4%',10:'出线 −8% · 最高偏紧'};
 // 商店钓竿和背包配件共用五格读数。
 function barsHTML(metrics){
  return `<div class="rigBars">${metrics.map(b=>`<span class="rigStat${b.d>0?' up':b.d<0?' down':''}" role="img" aria-label="${b.k} ${b.n} 格，共 5 格"><i>${b.k}</i><b>${[0,1,2,3,4].map(i=>`<s${i<b.n?' class="on"':''}></s>`).join('')}</b></span>`).join('')}</div>`
 }
 function buyButton(id,name,price,owned=false,detail=''){
  const short=State.P.coins<price;
- const label=owned?icon('check')+'已拥有':short?'金币不足'+cash(price):'购买 '+cash(price);
- const title=owned?'已拥有'+name:(short?'金币不足，':'购买')+name+'，'+price+' 币'+detail;
+ const label=owned?icon('check')+'已拥有':short?'鱼币不足'+cash(price):'购买 '+cash(price);
+ const title=owned?'已拥有'+name:(short?'鱼币不足，':'购买')+name+'，'+price+' 鱼币'+detail;
  return button('buy',label,short&&!owned?'btn short':'btn',id,owned||short,title)
 }
 function marketTrade(shop,id){
@@ -10429,7 +10523,7 @@ function rackNav({tabs,group}){
 function counterStock(i,selected){
  const [name,,price,kind,key]=shopGoods[i],owned=bought(kind,key);
  const item=kind==='bait'?`<span class="baitProp" style="--col:${(key-1)%3};--row:${key>3?1:0}"></span>`:goodsArt(i);
- return `<button class="stock" data-act="inspect" data-v="${i}" aria-pressed="${i===selected}" aria-label="${name}，${owned?'已拥有':price+' 币'}"><i>${item}</i><small>${owned?icon('check'):cash(price)}</small></button>`
+ return `<button class="stock" data-act="inspect" data-v="${i}" aria-pressed="${i===selected}" aria-label="${name}，${owned?'已拥有':price+' 鱼币'}"><i>${item}</i><small>${owned?icon('check'):cash(price)}</small></button>`
 }
 function showcase(ids,id){
  const pos=ids.indexOf(id),rod=shopGoods[id][3]==='rod';
@@ -10449,7 +10543,7 @@ function counterGoods(id,view){
 }
 function marketView(id){
  const shop=localShop(),view=counterSelection(id);
- const pack=`<button class="shopPack" data-act="inspect" data-v="${localSku()}" aria-label="本店独售，${shop.special.name}，${shop.special.price} 币" aria-pressed="${id===localSku()}" ${view.group?'hidden':''}>${packIcon(shop)}<span>独售</span></button>`;
+ const pack=`<button class="shopPack" data-act="inspect" data-v="${localSku()}" aria-label="本店独售，${shop.special.name}，${shop.special.price} 鱼币" aria-pressed="${id===localSku()}" ${view.group?'hidden':''}>${packIcon(shop)}<span>独售</span></button>`;
  return '<div class="counterHead">'+shopSign(shop)+pack+'</div>'+rackNav(view)+
   '<div class="market">'+counterGoods(id,view)+'</div><div class="trade" aria-live="polite">'+marketTrade(shop,id)+'</div>'
 }
@@ -10457,7 +10551,7 @@ function marketView(id){
 ;
 // console
 // 纯文字控制台：用下拉选项和填空改属性，不写 JSON，避免类型写错。
-// 金币、时段、季节、目标鱼、传送是点了立即生效；其余属性统一点「保存修改」一次性校验后写入。
+// 鱼币、时段、季节、目标鱼、传送是点了立即生效；其余属性统一点「保存修改」一次性校验后写入。
 function hudBalance(n){
  if(n>=1e8)return +(n/1e8).toFixed(2)+'亿';
  if(n>=1e6)return +(n/1e4).toFixed(1)+'万';
@@ -10491,7 +10585,7 @@ function consoleView(){
  return '<div class="rawDesk" id="rawDesk">'+
   '<div class="ver" id="appVersion">'+versionText()+'</div>'+
   '<div class="msg" id="consoleMsg" role="status"></div>'+
-  '<div class="ln"><span class="k">金币</span><input id="coinAmount" type="number" inputmode="numeric" min="0" max="999999999" step="1" aria-label="金币"><button class="rawBtn" id="coinSet" type="button">设置</button><span class="note">0–999999999 的整数</span></div>'+
+  '<div class="ln"><span class="k">鱼币</span><input id="coinAmount" type="number" inputmode="numeric" min="0" max="999999999" step="1" aria-label="鱼币"><button class="rawBtn" id="coinSet" type="button">设置</button><span class="note">0–999999999 的整数</span></div>'+
   '<div class="ln"><span class="k">时段</span><input id="hourInput" type="text" inputmode="decimal" placeholder="跟随真实时间" aria-label="时段"><button class="rawBtn" id="hourSet" type="button">设置</button><span class="note">0–24 可小数，留空跟随真实时间（现在 '+DayNight.clock()+' '+DayNight.phase()+'）</span></div>'+
   '<div class="ln"><span class="k">季节</span><select id="seasonSel" aria-label="季节">'+seasonSel+'</select><span class="note">立即影响鱼口、天气与湖景</span></div>'+
   '<div class="ln"><span class="k">天气</span><select id="weatherSel" aria-label="天气">'+weatherOpts+'</select><span class="k">风向</span><select id="directionSel" aria-label="风向">'+directionOpts+'</select><label class="chk"><input type="checkbox" id="flashChk"'+(settings.flash?' checked':'')+'><span>远闪</span></label><span class="note">即时生效，换图保留，刷新重置</span></div>'+
@@ -10521,11 +10615,11 @@ function bindConsole(){
   if(!Number.isSafeInteger(n)||n<min||n>max)throw Error(label+'需在 '+min+'–'+max+' 之间');
   return n
  };
- // 金币：直接设为绝对值
+ // 鱼币：直接设为绝对值
  byId('coinSet').onclick=()=>{
   try{
-   const n=intOf(byId('coinAmount'),'金币',0,999999999);
-   State.P.coins=n;State.save();sync();byId('coinAmount').value=n;say('金币 → '+n,true)
+   const n=intOf(byId('coinAmount'),'鱼币',0,999999999);
+   State.P.coins=n;State.save();sync();byId('coinAmount').value=n;say('鱼币 → '+n,true)
   }catch(e){say(e.message)}
  };
  // 时段：写昼夜覆盖值，留空恢复真实时间
@@ -10567,7 +10661,7 @@ function bindConsole(){
  byId('saveAll').onclick=()=>{
   try{
    const next=JSON.parse(JSON.stringify(State.P));
-   next.coins=intOf(byId('coinAmount'),'金币',0,999999999);
+   next.coins=intOf(byId('coinAmount'),'鱼币',0,999999999);
    next.total=intOf(byId('totalNum'),'总鱼获',0,999999999);
    const key=byId('rodSel').value;
    if(key!=='bamboo'&&!hasRod(key))throw Error('钓竿选项无效');
@@ -10708,7 +10802,13 @@ function openPage(kind,arg){
  overlay.dataset.view=kind;panel.setAttribute('aria-label',title);
  const tabs=['bag','shop','book'].includes(kind);
  const prevKey=panel.dataset.view;panel.dataset.view=kind;
- const heading=tabs?stationTabs(kind):'<h2>'+title+'</h2>';
+ const viaMap=kind==='map'||(kind==='book'&&panel.dataset.source==='map'&&(prev==='map'||prev==='book'));
+ panel.dataset.source=viaMap?'map':'';
+ const heading=viaMap?
+  '<nav class="pageTabs atlasTabs" aria-label="航图与图鉴">'+
+  [['map','pin','航图'],['book','book','图鉴']].map(([target,symbol,text])=>
+   `<button class="${target===kind?'on':''}" data-act="${target}" aria-pressed="${target===kind}">${icon(symbol)}${text}</button>`).join('')+'</nav>':
+  tabs?stationTabs(kind):'<h2>'+title+'</h2>';
  const backBtn=back?button(back,icon('back'),'back','',false,'返回'):'';
  const exitBtn=kind==='offer'?'':button('close',icon('x'),'x','',false,'关闭');
  const head=modal?shoreMark()+'<div class="bar">'+backBtn+heading+exitBtn+'</div>':
@@ -10830,7 +10930,7 @@ function bindBaitRow(row){
 ;
 // actions
 // actions.js — 菜单按钮动作的分发（act）与业务操作：购买、装备、出售、放生与传送。
-// 只在这里修改金币、背包与库存；视图在 views.js，路由在 menus.js。
+// 只在这里修改鱼币、背包与库存；视图在 views.js，路由在 menus.js。
 function act(a,v){
  if(page==='flight')return;
  let i=Number(v);
@@ -10856,6 +10956,18 @@ function act(a,v){
  toast(v==='bamboo'?icon('bamboo')+' 换上了姜太公之杆':icon('rod')+' 换上了手竿');return}
 
  case 'keep':return keep();
+ case 'holdAgain':{
+  if(page!=='basket'||!State.P.basket[i]||State.P.basket[i].trial)return;
+  if(current()!=='ready')return toast('先收竿');
+  closePage();Rules.inspectCatch(i);return
+ }
+ case 'cutCatch':{
+  if(page!=='basket')return;
+  const cut=cutRecipe(State.P.basket[i]);if(!cut)return;
+  State.P.basket.splice(i,1);State.P.stock[cut.bait]+=cut.count;
+  State.save();sync();openPage('basket');
+  toast(baitIcon(cut.bait)+baitNames[cut.bait]+' × '+cut.count+' 已放入背包');return
+ }
  case 'returnTrial':if(page==='basket'&&State.P.basket[i]?.trial){State.P.basket.splice(i,1);State.save();openPage('basket')}return;
  case 'releaseFish':return Rules.releaseFish();
  case 'zone':{
@@ -11118,7 +11230,7 @@ function mountStorage(fish){
  const loadout=fish?icon('fish')+basket.length+' / '+NET_CAPACITY:icon('pack')+board.items.length+' 件';
  const resting=fish?
    (basket.length?`<span class="caseWeight">${icon('weight')}${weight.toFixed(2)} kg</span>
-    ${sellable.length?`<button class="popAct hot" data-act="sellAll" aria-label="${sellLabel}，共 ${total} 币">${sellLabel} ${cash(total)}</button>`:'<span>试钓鱼可放生</span>'}`:''):
+    ${sellable.length?`<button class="popAct hot" data-act="sellAll" aria-label="${sellLabel}，共 ${total} 鱼币">${sellLabel} ${cash(total)}</button>`:'<span>试钓鱼可放生</span>'}`:''):
    '';
  host.innerHTML=`<div class="caseTools">
     <span>${loadout}</span>
@@ -11205,11 +11317,14 @@ function mountStorage(fish){
  function popHTML(a){
   if(fish){
    const f=basket[a.i],sp=species[f.id],offer=FishTrade.quote(f),verb=sp.reward?'放流':'出售';
+   const cut=cutRecipe(f);
+   const handle=f.trial?'':button('holdAgain','拿起','popAct',a.i,false,'拿起鱼获，可能溜走');
+   const process=cut?button('cutCatch',(cut.bait===7?'切':'剥')+baitNames[cut.bait]+' ×'+cut.count,'popAct',a.i):'';
    const detail=a.w*a.h===1?'<canvas class="smallCatch" width="210" height="114" aria-hidden="true"></canvas>':'';
    const bonus=f.trial?' · 试钓':FishTrade.favorite(f.id)?' · +'+FishTrade.extra+'%':'';
    return `${detail}<div class="pop-head"><strong>${sp.name}</strong>${grade(sp.rarity)}</div>
     <small class="pop-meta">${FishTrade.label(f)} · ${f.kg.toFixed(2)} kg · ${sp.no===63?'翼展 ':''}${formatFishCm(fishCm(f))}${bonus}</small>
-    <div class="pop-acts">${rotBtn(a)}${f.trial?button('returnTrial','放生','popAct',a.i):`<button class="popAct hot" data-act="sell" data-v="${a.i}" aria-label="${verb}${a.name}，${offer} 币">${verb} ${cash(offer)}</button>`}</div>`
+    <div class="pop-acts">${rotBtn(a)}${handle}${process}${f.trial?button('returnTrial','放生','popAct',a.i):`<button class="popAct hot" data-act="sell" data-v="${a.i}" aria-label="${verb}${a.name}，${offer} 鱼币">${verb} ${cash(offer)}</button>`}</div>`
   }
   if(a.type==='tool')return a.key==='bamboo'?bambooHTML(a):rigHTML(a);
   if(a.type.startsWith('part')&&parts[a.key])return partCard(parts[a.key],'spare',parts[a.key].slot);
@@ -11221,7 +11336,7 @@ function mountStorage(fish){
    const info=specials[id];
    const usage=info?info.spec+' · '+info.note:['常备饵 · 偏好 +10%',...shopNotes.slice(0,3)][id];
    const equip=on?`<button class="popAct worn" disabled>${icon('check')}已挂</button>`:button('equip',icon('hook')+'换饵','popAct hot',id,id&&!State.P.stock[id],'换成'+a.name);
-   return prefix+`<small class="pop-meta" title="${fans.join('、')}">${usage}<br>${id===3?'<b>巡查风险</b> ':''}${active?'本地 · '+active:'本地无偏好鱼种'}</small>
+   return prefix+`<small class="pop-meta" title="${fans.join('、')}">${usage}<br>${id===3?'<b>巡查风险</b> ':''}${active?'本地可钓 · '+active:'本地无偏好鱼种'}</small>
     <div class="pop-acts">${rotBtn(a)}${equip}</div>`
   }
   return prefix
@@ -11843,11 +11958,12 @@ function missBite(reason){return Fight.missBite(reason)}
 ;
 // main
 // main.js — 启动入口：窗口级生命周期事件、首屏布局与第一帧。加载顺序上必须排在最后。
-document.addEventListener('visibilitychange',()=>{clearControls();lastFrame=-1;if(document.hidden)audio.sleep();else{resumeScene();audio.init()}});
+document.addEventListener('visibilitychange',()=>{clearControls();lastFrame=-1;if(document.hidden){Rules.saveHand();audio.sleep()}else{resumeScene();audio.init()}});
 window.addEventListener('pageshow',e=>{if(e.persisted){clearControls();resumeScene()}});
 window.addEventListener('resize',()=>{clearControls();sizeScene()});
 document.addEventListener('contextmenu',e=>e.preventDefault());
 if(!Travel.airport(State.P.region))State.P.region=-1;
-sizeScene();enter(0,undefined,State.P.region);requestAnimationFrame(drawFrame);
+window.addEventListener('pagehide',Rules.saveHand);
+sizeScene();enter(0,undefined,State.P.region);Rules.resumeHand();requestAnimationFrame(drawFrame);
 </script>
 </body></html>
