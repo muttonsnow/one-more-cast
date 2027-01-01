@@ -1378,6 +1378,9 @@
     profile={id,body,edge};
     return edge;
   }
+  // 托在躯干底部，避免触须、螯尖或垂下的腕足把掌心推离身体。
+  const shellRest={crab:79,swimmer:64,blueCrab:60,american:48,riverGiant:54,
+    spiny:48,crayfish:42,yabby:45,octopus:68,prawn:37,mantis:38};
   window.drawTrophy=function(ctx,id,cx,cy,length,t=0,body=1,width=length/(.62+.30*(isFinite(body)?body:1)),flop=0){
     const p=(models[id]||models[0]).p,def=shapeAt(body);
     const snow=species[id].kind==='snowCrab',king=species[id].kind==='kingCrab',spider=species[id].kind==='spiderCrab',squid=species[id].kind==="colossal";
@@ -1386,7 +1389,8 @@
     const leap=sin(tt*24*speed)*burst,form=pose(id,tt,body,leap);
     const {px,py}=form,z=length/500;
     const wrist=-.042,unit=width/402;
-    const edge=trophyEdge(id,body);
+    const rest=shellRest[species[id].kind];
+    const edge=rest?null:trophyEdge(id,body);
     function belly(x){
       // 取掌心覆盖范围内的中位高度，忽略细长的鳍尖。
       const i=Math.round(x/2),r=Math.max(2,Math.round(8*unit/z));
@@ -1398,8 +1402,8 @@
       const side=x<250?1:-1;
       const sx=max(width*(side>0?.17:.61),min(width*(side>0?.39:.83),cx+(px(x)-250)*z));
       const dx=sx-cx,u=250+dx/z;
-      const h=snow?46:king?59:spider?39:squid?max(46,belly(u)):belly(u);
-      const tilt=snow||king||spider||squid?0:Math.atan2(belly(u+18)-belly(u-18),36);
+      const h=rest??(snow?46:king?59:spider?39:squid?max(46,belly(u)):belly(u));
+      const tilt=rest||snow||king||spider||squid?0:Math.atan2(belly(u+18)-belly(u-18),36);
       cradle(ctx,side,sx,cy+dx*sin(wrist)+h*z+unit*21,unit,
         side*max(-.42,min(.42,tilt+wrist)));
     }
