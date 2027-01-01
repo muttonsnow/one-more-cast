@@ -1329,6 +1329,28 @@
     ctx.restore();
     ctx.restore();
   }
+  // 只在鱼种或体型改变时采样静态轮廓，避免手掌跟着鱼摆动。
+  let probe,profile;
+  function trophyEdge(id,body){
+    if(profile?.id===id&&profile.body===body)return profile.edge;
+    if(!probe){
+      const canvas=document.createElement('canvas');
+      canvas.width=250;canvas.height=300;
+      probe=canvas.getContext('2d',{willReadFrequently:true});
+    }
+    const rest=pose(id,0,body,0),no=species[id].no;
+    if(no===23||no===37||no===76)rest.spine=curvedTail(no===76,rest.wave,no===37?10:0);
+    probe.clearRect(0,0,250,300);
+    probe.save();probe.translate(0,150);probe.scale(.5,.5);
+    fish(probe,id,500,0,false,0,rest);
+    probe.restore();
+    const pixels=probe.getImageData(0,0,250,300).data,edge=new Float32Array(250).fill(NaN);
+    for(let i=0;i<250;i++){
+      for(let j=299;j>=0;j--)if(pixels[(j*250+i)*4+3]>128){edge[i]=(j-149)*2;break}
+    }
+    profile={id,body,edge};
+    return edge;
+  }
   window.drawTrophy=function(ctx,id,cx,cy,length,t=0,body=1,width=length/(.62+.30*(isFinite(body)?body:1)),flop=0){
     const p=(models[id]||models[0]).p,def=shapeAt(body);
     const snow=species[id].kind==='snowCrab',king=species[id].kind==='kingCrab',spider=species[id].kind==='spiderCrab',squid=species[id].kind==="colossal";
@@ -1336,14 +1358,22 @@
     const burst=pow(.5+.5*cos(2.72*tt*speed+.57),7);
     const leap=sin(tt*24*speed)*burst,form=pose(id,tt,body,leap);
     const {px,py}=form,z=length/500;
-    const belly=x=>snow?46:king?59:spider?39:squid?46:py(x,interp(p,x,2));
-    // 掌托只用鱼种和体型计算，鱼尾摆动与挣扎不再带动双手。
     const wrist=-.042,unit=width/402;
-    for(const x of (snow?[194,306]:king?[186,314]:spider?[204,296]:squid?[250-Math.min(85,153*width/length),250+Math.min(85,153*width/length)]:def.grip)){
-      const side=x<250?1:-1,dx=(px(x)-250)*z,dy=belly(x)*z;
-      const tilt=Math.atan2(belly(x+18)-belly(x-18),px(x+18)-px(x-18));
-      cradle(ctx,side,cx+dx*cos(wrist)-dy*sin(wrist),
-        cy+dx*sin(wrist)+dy*cos(wrist)-unit*10,unit,
+    const edge=trophyEdge(id,body);
+    function belly(x){
+      // 取掌心覆盖范围内的中位高度，忽略细长的鳍尖。
+      const i=Math.round(x/2),r=Math.max(2,Math.round(8*unit/z));
+      const samples=edge.slice(max(0,i-r),min(250,i+r+1)).filter(Number.isFinite).sort();
+      return samples.length?samples[samples.length>>1]:py(x,interp(p,x,2));
+    }
+    const grips=snow?[194,306]:king?[186,314]:spider?[204,296]:squid?[165,335]:def.grip;
+    for(const x of grips){
+      const side=x<250?1:-1;
+      const sx=max(width*(side>0?.17:.61),min(width*(side>0?.39:.83),cx+(px(x)-250)*z));
+      const dx=sx-cx,u=250+dx/z;
+      const h=snow?46:king?59:spider?39:squid?max(46,belly(u)):belly(u);
+      const tilt=snow||king||spider||squid?0:Math.atan2(belly(u+18)-belly(u-18),36);
+      cradle(ctx,side,sx,cy+dx*sin(wrist)+h*z-unit*10,unit,
         side*max(-.42,min(.42,tilt+wrist)));
     }
     const angle=wrist+sin(t*2.45)*.016+leap*.033+thrash*.055;
