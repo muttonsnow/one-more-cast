@@ -170,7 +170,7 @@ game.addEventListener('click',e=>{
  if(e.target===$('overlay')||e.target===$('study'))return closePage();
  let btn=e.target.closest('[data-act]');if(!btn||btn.disabled)return;
  let a=btn.dataset.act;
- if(!page&&['fight','bite','hook','approach','submerged'].includes(current())&&a!=='drag')return;
+ if(!page&&['fight','bite','hook','approach','submerged'].includes(current())&&a!=='drag'&&a!=='skipLesson')return;
  if(a!=='drag')clearControls();
  audio.init();audio.play('tap');act(a,btn.dataset.v)
 });

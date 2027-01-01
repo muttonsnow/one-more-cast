@@ -35,11 +35,13 @@ function sync(){
  let p=current(),ready=p==='ready',catching=p==='landed'||p==='escaped',fight=p==='fight';
  const rod=rodNow(),reel=rod.reel;
  $('hud').hidden=catching;$('landed').hidden=!catching;$('hud').dataset.phase=p;$('hud').dataset.rod=rod.key;
+ LakeLesson.update();
  if(!catching)$('landed').removeAttribute('data-struggle');
  // 只有带线轮的手竿才显示线轮与摩擦片；姜太公之杆（竹竿）没有线轮，整局都不出现这两样 UI。
- wheel.hidden=!reel||!(fight||p==='waiting'||p==='approach'||p==='submerged');
- $('hudDrag').hidden=!reel||ready;
- $('hudBait').hidden=ready;
+ const fishing=p==='waiting'||p==='approach'||p==='submerged';
+ wheel.hidden=!reel||(!fight&&(!fishing||!!State.S.lesson));
+ $('hudDrag').hidden=!reel||ready||!!State.S.lesson;
+ $('hudBait').hidden=ready||!!State.S.lesson;
  // QTE 只属于提竿判定阶段：竹竿命中后直接从 bite 上岸（landed/escaped 会提前 return），这里必须先收起圆环。
  $('qte').hidden=p!=='bite';
  if(!fight){wheel.dataset.heat='';$('hudDrag').dataset.heat=''}
@@ -69,7 +71,7 @@ function sync(){
  $('advice').hidden=!fight;
  $('conditions').hidden=!ready;
  if(p==='bite')qteHUD();
- if(ready&&!State.P.total&&!Rules.didCast)showCue('intro','轻点抛竿','轻点水面抛竿');
+ if(ready&&!State.S.lesson&&!State.P.total&&!Rules.didCast)showCue('intro','轻点抛竿','轻点水面抛竿');
  else showCue('','','');
  if(fight)battleHUD();
  const tags=[];
@@ -149,7 +151,7 @@ function updateMeter(id,v){
 function battleHUD(){
  const S=State.S,tired=S.stamina===0,band=braceBand(S),held=Math.abs(S.aim-S.aimCenter)<=band,danger=S.tension>=84||S.tension<=15;
  const box=$('control'),pressure=$('pressure'),advice=$('advice'),energyRow=$('energyRow');
- const hudOn=State.P.showStamina!==false,energyOn=State.P.showEnergy!==false;
+ const hudOn=!!S.lesson||State.P.showStamina!==false,energyOn=!!S.lesson||State.P.showEnergy!==false;
  wheel.hidden=!rodNow().reel||S.finished;
  spoolHUD();
  // 关闭「显示顶部控竿轨道」时隐藏轨道（鱼线变色仍在），靠竿尖金色箭头与蓄力前摇判断。
@@ -183,7 +185,7 @@ function battleHUD(){
  const tone=heat>=.62||S.maxDistance-S.distance<3?'amber':'';
  if(advice.dataset.tone!==tone)advice.dataset.tone=tone;
  if(advice.textContent!==msg)advice.textContent=msg;
- advice.hidden=!msg
+ advice.hidden=!!S.lesson||!msg
 }
 // 上岸面板由规则层传入结果（record = 'max'/'min' 体重纪录；flee = 千分之一的随机脱手鱼），这里只负责排版。
 // 挣扎时高亮入网操作，不在鱼获信息旁插入文字。
@@ -209,7 +211,11 @@ function showLanded(f,record,flee){
  <div class="values">
  <span aria-label="重量 ${f.kg} 千克">${f.kg.toFixed(2)} <small>kg</small></span>
  <span aria-label="${sp.reward?'放流奖励':'本地售价'} ${price} 鱼币">${cash(price)}</span></div>
- <div class="catchActions"><button class="letGo" data-act="releaseFish">${icon('waves')}放生</button><button class="primary hot" data-act="keep" aria-label="放入渔网">${icon('basket')}${State.S.netIndex!=null?'放回渔网':'放入渔网'}</button></div></div>`
+ <div class="catchActions"><button class="letGo" data-act="releaseFish">${icon('waves')}放生</button><button class="primary hot" data-act="keep" aria-label="放入渔网">${icon('basket')}${State.S.netIndex!=null?'放回渔网':'放入渔网'}</button></div></div>`;
+ if(State.S.lesson?.practice){
+  $('landed').querySelector('.values').lastElementChild.remove();
+  $('landed').querySelector('.catchActions').innerHTML=button('releaseFish',icon('waves')+'放生并结束练习','primary')
+ }
 }
 function showEscape(){
  $('landed').removeAttribute('data-struggle');
@@ -274,6 +280,7 @@ function drawFrame(now){
  const dt=lastFrame<0?0:Math.min(maxStep,gap*.001);lastFrame=now;T+=dt;
  if(!page)advanceKeys(dt);
  tick(dt);idleReel(dt);
+ if(State.S.lesson)LakeLesson.update();
  // 收竿待机或抛竿等鱼、且手/线轮/方向键都没在操作时才算空置，交给音频层慢放纯音乐。
  // 竹竿没有假口，等鱼全程处于 waiting，只有真口（approach/submerged）才中断闲置音乐。
  const ph=current(),musicIdle=(ph==='ready'||ph==='waiting')&&!finger&&!reelFinger&&!heldKeys.size;

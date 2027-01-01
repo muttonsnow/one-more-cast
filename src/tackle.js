@@ -120,7 +120,7 @@ const specials={
 const likesBait=(fish,id)=>trophyBaits[fish.name]===id||(specials[id]?specials[id].likes.includes(fish.bait):fish.bait===id);
 const isHandItem=k=>Object.hasOwn(rodModels,k);
 const lastHandKey=()=>State.P.handKey;
-const equippedKey=()=>rodNow().reel?lastHandKey():'bamboo';
+const equippedKey=()=>State.S?.loanGear?'rod':rodNow().reel?lastHandKey():'bamboo';
 const hasRod=k=>isHandItem(k)&&!!State.P.rigs[k];
 const rodGear=k=>k===lastHandKey()?State.P.gear:State.P.rigs[k].gear;
 const choice=(slot,k=lastHandKey())=>State.P.rigs[k]?.fit[slot]||0;
@@ -129,7 +129,7 @@ function rodMask(k){
  for(const s of rodSlots)if(choice(s,k))n|=1<<slotIcon[s];
  return n
 }
-function currentMask(){return rodNow().reel?rodMask(lastHandKey()):null}
+function currentMask(){return State.S?.loanGear?0:rodNow().reel?rodMask(lastHandKey()):null}
 const demoOn=i=>!!(currentMask()&(1<<i));
 function profile(){return {fit:{},gear:{},drag:2}}
 function readRigs(out,p){
@@ -221,8 +221,8 @@ function lineSpec(slot,item,key=lastHandKey(),showPair=false){
  const pair=showPair?'配'+(slot==='line'?spool:line).name+' · ':'';
  return pair+line.mm.toFixed(2)+' mm · 容线 '+lineCapacity(spool,line)+' m'
 }
-function fittedGear(g,key=lastHandKey()){
- const f=State.P.rigs[key].fit,rod=rodModels[key];
+function fittedGear(g,key=lastHandKey(),f=State.P.rigs[key].fit){
+ const rod=rodModels[key];
  const reel=models.reel[f.reel||0],line=models.line[f.line||0],cup=models.spool[f.spool],s=cup?parts.spool0:g.spool;
  g.key=key;g.rod=rod;g.reel=reel;g.line=line;g.cup=cup;
  if(f.hook)g.hook=models.hook[f.hook];
@@ -247,7 +247,7 @@ function washerArt(carbon,look=gearNow().pad.look){
  '<circle r="14" fill="'+look.color+'" stroke="#f3d5a3"/><circle r="10" stroke="#342318" stroke-dasharray="1 2" stroke-width="4" opacity=".42" fill="none"/><circle r="6" stroke="#fee3ae" fill="#14242a"/>'
 }
 function demoWheel(){
- const high=demoOn(1),shallow=demoOn(2)&&gearNow().spool.metres<parts.spool0.metres,carbon=rodNow().reel&&choice('pad')===1;
+ const high=demoOn(1),shallow=demoOn(2)&&gearNow().spool.metres<parts.spool0.metres,carbon=!State.S?.loanGear&&rodNow().reel&&choice('pad')===1;
  const gear=gearNow(),rim=gear.reel?.color||'#d9a557',body=gear.reel?.drag===18?'#422d44':high?'#253444':'#17484d',trim=gear.cup?.color||rim;
  const key=[rim,trim,carbon,gear.pad.look.color,gear.spool.look.line].join('/');
  if(wheel.dataset.sample===key)return;

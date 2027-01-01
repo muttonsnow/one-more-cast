@@ -96,6 +96,10 @@ function bindConsole(){
   let id=species.findIndex(f=>f.name===raw);
   if(id<0&&/^\d+$/.test(raw)&&species[Number(raw)])id=Number(raw);
   if(id<0)return say('找不到鱼种：'+raw+'（可填名称或编号）');
+  if(State.S.lesson){
+   delete State.S.lesson;
+   if(State.P.lakeLesson==='new'){State.P.lakeLesson='skip';State.save()}
+  }
   State.targetFish=id;sync();say('目标鱼 → '+species[id].name+'（'+id+'）',true)
  };
  // 传送：走游戏内同一条换图路径

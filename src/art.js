@@ -225,7 +225,7 @@ function hookEnd(gear,scale){
    c.strokeStyle=layer.color;c.lineWidth=layer.width;c.stroke(shape)
   }else{c.fillStyle=layer.color;c.fill(shape)}
  }
- if(gear.reel&&State.P.bait>=4){
+ if(gear.reel&&!State.S.lesson&&State.P.bait>=4){
   const [x,y]=form.bait;
   c.translate(x,y);c.scale(2.45,2.45);
   poly(State.P.bait===6?'#631435':'#a86431',-4,1,-2,-4,3,-5,6,-1,3,3,-2,4);
@@ -1063,7 +1063,7 @@ function rod(w,h,s,t,hit){
  const stow=s.stow?clamp(((cast?s.stow.start:0)+age)/.42):1;
  let pose=null;
  if(ready||cast){
-  const gear=gearNow();
+  const gear=s.lesson?.gear||gearNow();
   pose=dryPose(w,h,t,s,gear,k,stow);
   if(k<.35)stillWater(w,h,t,stow*(1-ease(k/.35)));
   const r=drawPole(w,h,pose.z,pose.tx,pose.ty,0,0,pose,s,pose.hand,gear);

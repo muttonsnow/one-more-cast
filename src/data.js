@@ -96,7 +96,7 @@ const rods = {
  hand: { key: 'hand', name: '手竿', reel: true, rig: true, bite: null }
 };
 const rodDefault = 'bamboo';
-function rodNow() { return rods[State.P.rod] || rods[rodDefault] }
+function rodNow() { return State.S?.loanGear ? rods.hand : rods[State.P.rod] || rods[rodDefault] }
 // —— 部件查询：全部在调用时读 State.P，空槽或无效存档一律回退到对应基础件 ——
 const slotMeta = key => partSlots.find(s => s.key === key);
 function basePart(slot) { return parts[slot + '0'] }
@@ -108,6 +108,7 @@ function gearPart(slot,gear=State.P.gear) {
 function handGear(gear=State.P.gear) { return { float: gearPart('float',gear), hook: gearPart('hook',gear), spool: gearPart('spool',gear), pad: gearPart('pad',gear) } }
 // 当前生效的四件：竹竿不能装配件，一律用基础件兜底；手竿才吃装配加成。
 function gearNow() {
+ if(State.S?.loanGear)return State.S.loanGear;
  if (!rodNow().rig) return { float: basePart('float'), hook: basePart('hook'), spool: basePart('spool'), pad: basePart('pad') };
  return fittedGear(handGear())
 }
@@ -119,7 +120,7 @@ function ownsPart(id) {
 // 可传入指定四件套（装配台里编辑手竿时传 handGear()，不受当前拿着的竹竿影响）。
 function dragLevelsFor(G) { return (G || gearNow()).pad.levels }
 function dragIndex(G) {
- const L = dragLevelsFor(G), i = Math.round(State.P.drag ?? dragDefault);
+ const L = dragLevelsFor(G), i = State.S?.loanGear?2:Math.round(State.P.drag ?? dragDefault);
  return L.includes(i) ? i : L.reduce((a, b) => Math.abs(b - i) < Math.abs(a - i) ? b : a, L[0])
 }
 function nextDragIndex() { const L = dragLevelsFor(), i = dragIndex(); return L[(L.indexOf(i) + 1) % L.length] }

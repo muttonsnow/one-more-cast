@@ -4,6 +4,10 @@ function act(a,v){
  if(page==='flight')return;
  let i=Number(v);
  switch(a){
+ case 'lesson':
+  if(!['map','settings'].includes(page)||State.E.region!==-1||current()!=='ready')return;
+  closePage();return LakeLesson.start();
+ case 'skipLesson':return LakeLesson.skip();
 
  case 'study':return previewBody(i);
  case 'unstudy':return endPreview();
@@ -41,6 +45,7 @@ function act(a,v){
  case 'releaseFish':return Rules.releaseFish();
  case 'zone':{
   if(page!=='map')return;
+  if(i===-1&&State.E.region===-1&&State.S?.lesson){closePage();return LakeLesson.skip()}
   const trip=Travel.quote(State.E.region,i,State.P.coins);
   if(!trip)return;
   return trip.flight?openPage('ticket',trip):closePage()}
@@ -102,6 +107,7 @@ function act(a,v){
 }
 
 function moveToRegion(region){
+ if(State.S?.lesson&&State.P.lakeLesson==='new')State.P.lakeLesson='skip';
  State.P.region=region;State.save();closePage();enter(0,undefined,region)
 }
 // 先把目的地和新余额一次写入存档。即使转场时刷新，也不会重扣或免费回家。

@@ -389,3 +389,39 @@ button.choice.perk{clip-path:var(--cut);background:linear-gradient(100deg,#29605
 #landed .letGo svg{width:1.4em;height:1.4em}
 #hud:not([data-phase=ready]):not([data-phase=waiting]):not([data-phase=approach]):not([data-phase=fight]) .wheelTools{display:none}
 #hud[data-phase=waiting] #tip.watch{top:55%}
+
+/* 旧日湖第一竿。提示和手势标记不接收点击，水面始终能直接操作。 */
+#hud[data-lesson] :is(#rigHint,#conditions,.wheelTools),#hud[data-lesson]:not([data-phase=ready]) :is(#top,#deck){display:none}
+#lessonCoach{position:absolute;inset:0;z-index:3;pointer-events:none;--rail:calc(var(--safe) + 1.2cqh);color:#fffae6;text-shadow:0 1px 3px #001621,0 2px 8px #002633}
+#hud[data-phase=ready] #lessonCoach{--rail:calc(var(--safe) + 2cqh + 46px)}
+#lessonCoach:before{content:"";position:absolute;inset:0 0 auto;height:calc(var(--rail) + 80px);background:linear-gradient(#051f3390,transparent)}
+.lessonHead,#lessonCoach button{position:absolute;top:var(--rail);min-height:44px;display:flex;align-items:center;font-size:clamp(12px,3.4cqw,15px);font-weight:600;letter-spacing:.08em}
+.lessonHead{left:5.6%;gap:12px}
+#lessonDots{display:flex;align-items:center;gap:6px}
+#lessonDots i{width:6px;height:6px;transform:rotate(45deg);border:1px solid #f8efd9bc;background:#15314177}
+#lessonDots .done{background:#efe0be;border-color:#efe0be}
+#lessonDots .now{width:8px;height:8px;background:#ffcc6b;box-shadow:0 0 6px #ffbc5380;border-color:#ffe2a2}
+#lessonCoach button{right:2%;gap:3px;min-width:68px;color:#fff6dd;text-shadow:inherit}
+#lessonCoach button svg{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2.2}
+#lessonLine{position:absolute;left:0;width:100%;top:23%;min-height:54px;display:flex;justify-content:center;align-items:center;gap:.55em;font-size:clamp(14px,4.1cqw,20px);font-weight:650;letter-spacing:.045em;text-align:center;background:linear-gradient(90deg,transparent,#03232eb8 28%,#03232eb8 72%,transparent);mask-image:linear-gradient(transparent,#000 24%,#000 76%,transparent)}
+#lessonLine svg{color:#ffda85;filter:drop-shadow(0 1px 2px #031a29);width:1.36em;height:1.36em}
+#lessonCoach[data-cue=left] #lessonLine svg{transform:scaleX(-1)}
+#hud[data-lesson] #energyRow{text-shadow:0 1px 2px #061626,0 0 5px #041a2a}
+#hud[data-lesson] #pressure{background:radial-gradient(ellipse,#06223266 14%,transparent 73%);box-shadow:none}
+#hud[data-lesson] #fightHUD{z-index:4}
+#hud[data-phase=ready] #lessonLine{top:38%}
+#hud[data-phase=fight] #lessonLine{top:max(19.5%,calc(var(--safe) + 112px))}
+#hud[data-phase=submerged] #lessonLine{color:#ffe19b;font-size:clamp(17px,5cqw,22px)}
+#lessonMark{position:absolute;left:0;top:0;display:none}
+#hud:is([data-phase=waiting],[data-phase=approach],[data-phase=submerged],[data-phase=ready]) #lessonMark{display:block}
+#hud[data-phase=ready] #lessonMark{left:50%;top:51%;transform:none!important}
+#lessonMark:after{content:"";position:absolute;width:48px;height:48px;top:-6px;border:1.5px solid #ffedb0;box-shadow:0 0 4px #09213066;border-radius:50%;transform:translate(-50%,-50%);animation:lessonPulse 1.65s ease-out infinite}
+#hud[data-phase=ready] #lessonMark:before{content:"";position:absolute;width:10px;height:10px;left:-5px;top:-11px;border-radius:50%;background:#fff7d0;box-shadow:0 0 5px #17343b}
+#hud[data-phase=submerged] #lessonMark:after{animation-duration:.75s;border-width:2px}
+#wheel[data-lesson=haul] .feed,#wheel[data-lesson=feed] .haul{opacity:.22}
+#wheel[data-lesson=haul] .haul,#wheel[data-lesson=feed] .feed{opacity:1;color:#ffe08f;filter:drop-shadow(0 0 4px #ffbe5277)}
+#wheel[data-lesson=haul]:after,#wheel[data-lesson=feed]:after{content:"";position:absolute;inset:1%;border-radius:50%;border:2px solid transparent;border-top-color:#ffdf88;box-shadow:0 0 12px #ffbd5933;animation:lessonTurn 1.7s linear infinite;pointer-events:none}
+#wheel[data-lesson=feed]:after{animation-direction:reverse;border-top-color:#94ffde}
+@keyframes lessonPulse{0%{opacity:.85;transform:translate(-50%,-50%) scale(.72)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.36)}}
+@keyframes lessonTurn{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#lessonMark:after,#wheel[data-lesson]:after{animation:none!important}}

@@ -169,8 +169,8 @@ function waterPicker(current,book,warp=false){
   const home=!book&&i===-1;
   const location=here?'<i>'+icon('pin')+(book?'':'当前')+'</i>':'';
   const mark=book&&i===current?'<em>'+icon('check')+'</em>':'';
-  const sub=tally;
-  const label=(warp&&!here?'免费传送到':'')+site+'，'+name+(here?'，当前地图':'')+
+  const sub=home&&!warp?'<small>'+(here?'自由垂钓':'新手教程 · 自由垂钓')+'</small>':tally;
+  const label=(warp&&!here?'免费传送到':'')+site+'，'+name+(here?'，当前地图':'')+(home&&here&&!warp?'，自由垂钓':'')+
     (trip?'，机票 '+trip.fare+' 鱼币':'')+(book?'，已收集 '+count+' 种':'');
   return `<button class="inlet${home?' homePort':''}" data-act="${act}" data-v="${i}" aria-pressed="${i===current}" aria-label="${label}">
    <canvas width="${home?640:240}" height="${home?248:164}" data-chart="${i}" aria-hidden="true"></canvas>
@@ -188,7 +188,9 @@ function waterPicker(current,book,warp=false){
    '<section class="chartCoast"><h3>'+icon('rewind')+'故乡</h3>'+old+'</section></div></details>'+
    button('browse',icon('down'),'chartPrev',prev,false,'上个水域')+button('browse',icon('down'),'chartNext',next,false,'下个水域')+'</div>'
  }
- return '<div class="chartMap"><div class="chartList">'+old+groups+'</div>'+
+ const home=!warp&&State.E.region===-1?'<div class="lessonPort">'+old+
+  button('lesson',icon('rod')+(State.S.lesson?'继续教程':State.P.lakeLesson==='done'?'重练教程':'新手教程')+icon('arrow'),'lessonEntry')+'</div>':old;
+ return '<div class="chartMap"><div class="chartList">'+home+groups+'</div>'+
   (State.E.perks.length?'<div class="chartReset">'+icon('spark')+' 换图重置强化</div>':'')+'</div>'
 }
 
@@ -265,6 +267,7 @@ function pageView(kind,arg,state){
  html=toggleSetting('stamina','控竿轨道','leftRight',State.P.showStamina!==false,'显示顶部控竿轨道')+
  toggleSetting('sound','声音',audio.on?'sound':'mute',audio.on,'声音')+
  button('help',icon('book')+'玩法手册'+icon('arrow'),'option','',false,'查看玩法说明')+
+ (State.E.region===-1&&current()==='ready'?button('lesson',icon('rod')+(State.S.lesson?'继续教程':'新手教程')+icon('arrow'),'option'):'')+
  button('console',icon('terminal')+'控制台'+icon('arrow'),'option','',current()!=='ready',current()==='ready'?'控制台':'收竿后使用控制台')+
  button('close','继续钓鱼','wide');break;
  case 'help':

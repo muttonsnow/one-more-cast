@@ -4,7 +4,7 @@
 const State = (() => {
  // rod 存当前拿着的钓竿 id（默认姜太公之杆）；gear 存手竿四个槽位装着的部件 id（空串=基础件兜底）；parts 是背包里备用的部件 id 列表。
  const blank = () => ({
-  carry:{bag:'moss',basket:'reed'}, coins: 100, region: -1, stock: [0, 4, 2, 1, 0, 0, 0, 0, 0], bait: 0,
+  carry:{bag:'moss',basket:'reed'}, coins: 100, region: -1, lakeLesson:'new', stock: [0, 4, 2, 1, 0, 0, 0, 0, 0], bait: 0,
   bag: { '麦粉': 3, '玉米粉': 2, '虾粉': 1, '秘制香料': 0, '韧线纤维': 0, '润滑油': 0, '鱼骨': 0, '羽毛': 0, '软木': 0 },
   drag: 2, rigs:{rod:profile()}, handKey:"rod", unlocks:{}, rod: "hand", gear: { float: '', hook: '', spool: '', pad: '' }, parts: [],
   smallReleased:0, basket: [], records: {}, lightestKg: {}, bestCm: {}, total: 0, muted: false, showStamina: true, showEnergy: true, gridV: 2, qteSpeed: 1
@@ -14,6 +14,8 @@ const State = (() => {
   const p = JSON.parse(localStorage.getItem('lake-v3') ?? localStorage.getItem('lake-rig-prototype-v1'));
   if (p && Array.isArray(p.basket) && p.bag && p.stock) {
    const merged = { ...store.P, ...p, bag: { ...store.P.bag }, gear: { ...store.P.gear }, parts: [] };
+   // 旧存档不强制教学，仍可从旧日湖航图主动开始。
+   merged.lakeLesson=['new','skip','done'].includes(p.lakeLesson)?p.lakeLesson:'skip';
    merged.smallReleased=Number.isInteger(p.smallReleased)?Math.max(0,Math.min(15,p.smallReleased)):0;
    // 只恢复现有材料与对应槽位的配件，避免旧存档里的重复物品挤满网格。
    for (const key of Object.keys(merged.bag)) {

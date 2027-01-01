@@ -28,8 +28,10 @@ const Landing=(()=>{
    if(wing||squid||spider||king||snow)center=.5;
    else if(n===57||n===37||ribbon)center=.972-scale*.5;
    else if(coil)center=.07+scale*.137;
-   else if(n===47)center=.42;
-   else if([16,59,72].includes(n))center=.9-scale*.34;
+   else if(n===47)center=.60;
+   else if(n===16)center=.56;
+   else if(species[f.id].name==='巨型淡水魟')center=.5-scale*.25;
+   else if([59,72].includes(n))center=.9-scale*.34;
    else center=Math.max(.025+scale*.137,.956-scale*.416);
    center=clamp(center,lo,hi)
   }

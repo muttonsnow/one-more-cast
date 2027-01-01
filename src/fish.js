@@ -1060,6 +1060,12 @@
   }
   function fish(ctx,id,length,t,shadow,leap,form){
     if(species[id]?.kind)return extraFish(ctx,id,length,t,shadow);
+    if(id>=8&&window.Fishing203?.profileHeight?.(species[id].name)){
+      ctx.save();ctx.translate(250,0);
+      const drawn=window.Fishing203.drawProfile(ctx,species[id].name,500,shadow,t);
+      ctx.restore();
+      if(drawn)return;
+    }
     if(id>=8)return wildFish(ctx,id,length,t,shadow,form);
     const {p,c,h}=models[id]||models[0];
     const [back,dark,mid,light,bone,fin,sun,iris]=c;
@@ -1223,6 +1229,8 @@
   // 限制静态图标高度，保留长鳍、尾鞭和上下缘。上岸展示仍按体重放大。
   window.fishIconLength=function(id,w,h,desired){
     const sp=species[id];
+    const height=window.Fishing203?.profileHeight?.(sp.name);
+    if(height)return min(desired,w*.976,h*390/height);
     // 素材包画布 400×320：宽度受高度限制为 h×400/320，与老公式同一量纲（长度 500 对应 400 绘图单位）。
     if(sp.kind)return min(desired,w*.976,h*488/400);
     const no=sp.no;
@@ -1381,6 +1389,9 @@
   // 托在躯干底部，避免触须、螯尖或垂下的腕足把掌心推离身体。
   const shellRest={crab:79,swimmer:64,blueCrab:60,american:48,riverGiant:54,
     spiny:48,crayfish:42,yabby:45,octopus:68,prawn:37,mantis:38};
+  // 长吻、长尾物种的握点取自躯干。下垂的胸鳍可以遮住手掌。
+  const torsoGrip={淡水锯鳐:[139,264],匙吻鲟:[149,278],巨型淡水魟:[347,432]};
+  const torsoDepth={虎鲨:42,尖吻鲭鲨:38,豹纹鲨:31,淡水锯鳐:30,匙吻鲟:34};
   window.drawTrophy=function(ctx,id,cx,cy,length,t=0,body=1,width=length/(.62+.30*(isFinite(body)?body:1)),flop=0){
     const p=(models[id]||models[0]).p,def=shapeAt(body);
     const snow=species[id].kind==='snowCrab',king=species[id].kind==='kingCrab',spider=species[id].kind==='spiderCrab',squid=species[id].kind==="colossal";
@@ -1397,13 +1408,15 @@
       const samples=edge.slice(max(0,i-r),min(250,i+r+1)).filter(Number.isFinite).sort();
       return samples.length?samples[samples.length>>1]:py(x,interp(p,x,2));
     }
-    const grips=snow?[194,306]:king?[186,314]:spider?[204,296]:squid?[165,335]:def.grip;
+    const cap=torsoDepth[species[id].name];
+    const grips=torsoGrip[species[id].name]??(snow?[194,306]:king?[186,314]:spider?[204,296]:squid?[165,335]:def.grip);
+    const leftLimit=species[id].name==="巨型淡水魟"?.47:.39;
     for(const x of grips){
-      const side=x<250?1:-1;
-      const sx=max(width*(side>0?.17:.61),min(width*(side>0?.39:.83),cx+(px(x)-250)*z));
+      const side=x===grips[0]?1:-1;
+      const sx=max(width*(side>0?.17:.61),min(width*(side>0?leftLimit:.83),cx+(px(x)-250)*z));
       const dx=sx-cx,u=250+dx/z;
-      const h=rest??(snow?46:king?59:spider?39:squid?max(46,belly(u)):belly(u));
-      const tilt=rest||snow||king||spider||squid?0:Math.atan2(belly(u+18)-belly(u-18),36);
+      const h=rest??(snow?46:king?59:spider?39:squid?max(46,belly(u)):min(cap??Infinity,belly(u)));
+      const tilt=cap||rest||snow||king||spider||squid?0:Math.atan2(belly(u+18)-belly(u-18),36);
       cradle(ctx,side,sx,cy+dx*sin(wrist)+h*z+unit*21,unit,
         side*max(-.42,min(.42,tilt+wrist)));
     }

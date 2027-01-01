@@ -421,6 +421,12 @@
 .homePort i,.homePort .flightCost{position:static;font-size:13px}
 .homePort .flightCost{padding:5px 9px;color:#ffe7ad}
 .homePort .flightCost.low{color:#ffb199}
+.lessonPort{position:relative}
+#panel .lessonPort .homePort i{display:none}
+#panel .lessonEntry{position:absolute;right:4%;top:50%;transform:translateY(-50%);min-height:44px;padding:0 12px;gap:.45em;font-size:clamp(13px,3.7cqw,17px);letter-spacing:.06em;color:#16373a;background:linear-gradient(112deg,#f2c57f,#ffe5ac 64%,#edc27e);clip-path:var(--cut)}
+#panel .lessonEntry:active{filter:brightness(.87)}
+#panel .lessonEntry svg:last-child{width:1em}
+#landed .values>span:only-child:before{display:none}
 #panel[data-view=map] .bar{margin-bottom:10px}
 #panel[data-view=console] .bar{height:clamp(44px,6.6cqh,55px);margin-bottom:10px}
 /* 纯文字控制台：只有标签、输入框与文字按钮，不做卡片和装饰。 */

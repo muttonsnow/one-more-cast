@@ -273,8 +273,16 @@ function makeFish(id,min=0,bait=0,minimum=hookFloor()){
 }
 function cast(){
  if(fx.inPage()||current()!=='ready')return;
- if(State.P.basket.length>=NET_CAPACITY){
+ const s=State.S,lesson=s.lesson;
+ if(!lesson?.practice&&State.P.basket.length>=NET_CAPACITY){
   fx.openPage('basket');fx.toast(icon('basket')+State.P.basket.length+' / '+NET_CAPACITY+' '+icon('warn'));return
+ }
+ if(lesson){
+  // 借用基础手竿，不动玩家的装备、存饵、控制台目标和等鱼保底。
+  s.loanGear=lesson.gear;
+  s.castingBait=0;s.target=s.aim;s.fx=.5+s.aim*.28;s.initial=s.distance=7;
+  if(s.stow)s.stow.start=s.age;
+  didCast=true;fx.hideToast();fx.audio('pickup');phase('casting',Motion.castTime);return
  }
  const minimum=hookFloor(),target=targetId();
  if(minimum&&!(target===null?fishPool():[target]).some(id=>species[id].max>=minimum)){
@@ -303,7 +311,9 @@ function waitFish(){
  s.resurface=Motion.floatDip(s);
  s.returnX=missed&&s.visit?(s.liftPoint||Motion.lineContact(s,fx.now())).x-(.46+s.target*.28+(s.windDrift||0)):0;
  s.fish=null;s.visit=null;s.willBite=false;s.hookFish=false;s.liftPoint=null;
- if(targetId()!==null){
+ if(s.lesson){
+  phase('waiting',1.6)
+ }else if(targetId()!==null){
   phase('waiting',.35)
  }else if(rod.bite!=null){
   if(missed||!(s.biteAt>0)){s.biteWait=0;s.biteAt=sampleBiteAt(rod)}
@@ -323,6 +333,12 @@ function waitFish(){
 }
 function approach(){
  const s=State.S,rod=rodNow(),b=s.castingBait;
+ if(s.lesson){
+  // 沿用 Motion.dipBeats 的两次试探，最后固定黑漂，便于分辨真口。
+  const fish=s.fish={id:0,kg:.45,premium:false};
+  fish.cm=rollFishCm(fish);fish.price=FishTrade.quote(fish);
+  s.willBite=true;s.biteKind='hei';phase('approach',3.2);return
+ }
  s.targeted=targetId()!==null;
  if(s.targeted||rod.bite!=null){
   if(!s.targeted&&s.biteWait<s.biteAt){waitFish();return}
@@ -360,7 +376,7 @@ function takeFloat(){
  const base=Math.max(.4,(State.P.total>=3?1.07-.36*load:1.4)+float.window+(float.nightBonus||0)*DayNight.night());
  const windowTime=(rodNow().bite!=null?BAMBOO_WINDOW:Math.max(BITE_WINDOW_MIN,base*kind.window))+(has(5)?1.2:0);
  State.S.sinceBite=0;State.S.refusals=0;
- phase('submerged',windowTime);
+ phase('submerged',State.S.lesson?4:windowTime);
  fx.hideToast();fx.audio('gulp');fx.buzz(24);
 }
 // 真口伴随水花（submerged）时才能提竿，等鱼或试探阶段点水面只收竿。
@@ -373,13 +389,16 @@ function liftRod(){
  fx.fight().beginBite();
 }
 function releaseLine(msg){
- if(rodNow().reel&&targetId()===null&&['waiting','approach'].includes(current())){
+ const lesson=State.S.lesson,previous=current();
+ if(!lesson&&rodNow().reel&&targetId()===null&&['waiting','approach'].includes(current())){
   State.E.waitCredit=Math.min(23,State.S.sinceBite*.55)
  }
  const stow=['waiting','approach','submerged','bite','hook'].includes(current())?
   {target:State.S.target,drift:State.S.windDrift||0,depth:Motion.waterRow(State.S)}:null;
  resetState(State.S.aim);State.S.stow=stow;
- if(State.P.bait&&!State.P.stock[State.P.bait])State.P.bait=0;State.save();fx.sync();if(msg)fx.toast(msg)
+ if(lesson&&!lesson.exit)State.S.lesson={practice:lesson.practice,gear:lesson.gear,retry:previous};
+ if(!lesson&&State.P.bait&&!State.P.stock[State.P.bait])State.P.bait=0;
+ State.save();fx.sync();if(msg)fx.toast(msg)
 }
 // 随机脱手只抽一次：抽中的鱼照常提到手里、显示完整渔获面板，在手里待满 HAND_SLIP_HOLD 秒才挣脱
 // （最后 1.5 秒高亮入网按钮并甩水声）；这期间点「放入渔网」仍可保住，没点才会变成 escaped。
@@ -389,6 +408,7 @@ function saveHand(){
  const s=State.S;
  if(current()!=='landed'||!s.fish||s.slip)return;
  State.P.inHand={fish:s.fish,age:s.age,escapeAt:s.escapeAt,targeted:!!s.targeted,netIndex:s.netIndex};
+ if(s.lesson)State.P.inHand.lesson=s.lesson.practice?'practice':'first';
  State.save()
 }
 function resumeHand(){
@@ -398,6 +418,7 @@ function resumeHand(){
   delete State.P.inHand;State.save();return
  }
  Object.assign(State.S,{fish:h.fish,targeted:h.targeted,netIndex:h.netIndex});
+ if(h.lesson&&State.E.region===-1&&h.netIndex==null)State.S.lesson={practice:h.lesson==='practice'||State.P.lakeLesson==='done'};
  presentFish(h)
 }
 function inspectCatch(i){
@@ -409,11 +430,11 @@ function inspectCatch(i){
 }
 function presentFish(saved){
  const f=State.S.fish;
- const flee=saved?saved.escapeAt<60:!State.S.targeted&&Math.random()<.001;
+ const flee=saved?saved.escapeAt<60:!State.S.lesson&&!State.S.targeted&&Math.random()<.001;
  State.S.distance=0;
  State.S.slip=false;
  State.S.escapeAt=saved?saved.escapeAt:flee?handSlipAt(f.kg):60;
- State.S.struggleAt=State.S.escapeAt-1.5;
+ State.S.struggleAt=State.S.lesson?Infinity:State.S.escapeAt-1.5;
  State.S.struggled=false;
  phase('landed');
  if(saved)State.S.age=Math.min(saved.age||0,State.S.escapeAt);
@@ -457,20 +478,32 @@ function recordCatch(f){
  p.bestCm[f.id]=Math.max(p.bestCm[f.id]||0,fishCm(f));
  p.total++
 }
+// 只有首条教学鱼能进入正常结算。结束标记与鱼获在 releaseLine 一起存盘。
+function finishLesson(){
+ const lesson=State.S.lesson;
+ if(!lesson)return false;
+ lesson.exit=true;State.P.lakeLesson='done';
+ if(!lesson.practice)return false;
+ releaseLine();fx.audio('splash');fx.toast('练习结束 · 已放生');return true
+}
 function releaseFish(){
  const s=State.S,p=State.P,f=s.fish;
  if(current()!=='landed'||s.slip||!f)return;
  delete p.inHand;
+ const taught=!!s.lesson;
+ if(finishLesson())return;
  if(s.netIndex!=null){releaseLine();fx.audio('splash');fx.toast('已放生');return}
  const small=!s.targeted&&!f.trial&&FishTrade.gradeOf(f)===0;
  if(small)p.smallReleased=Math.min(15,(p.smallReleased||0)+1);
  if(s.targeted&&State.targetFish===f.id)State.targetFish=null;
  recordCatch(f);releaseLine();fx.audio('splash');
- fx.toast(icon('waves')+(small?'放生 · 大鱼机会 +'+p.smallReleased*2+'%':'已放生'),1500)
+ fx.toast(icon('waves')+(taught?'教程完成 · 已放生':small?'放生 · 大鱼机会 +'+p.smallReleased*2+'%':'已放生'),1500)
 }
 function keep(){
  if(current()!=='landed'||State.S.slip)return;
  delete State.P.inHand;
+ const taught=!!State.S.lesson;
+ if(finishLesson())return;
  const f=State.S.fish;
  if(State.S.netIndex!=null){
   State.P.basket.splice(State.S.netIndex,0,f);releaseLine();fx.openPage('basket');return
@@ -481,6 +514,7 @@ function keep(){
  releaseLine();
  const offer=State.E.caught%3===0&&State.E.perks.length<traits.length;
  if(offer)fx.offerTraits();
+ else if(taught)fx.toast(icon('basket')+' 教程完成 · 点渔网可卖鱼',2600);
  if(got)fx.toast(icon('gear')+' 新配件 '+got.name,1900);
 }
 function encounter(){
@@ -513,6 +547,7 @@ function tick(dt){
  State.S.crankGrip=clamp((State.S.crankGrip||0)+dt*(fx.now()<State.S.crankUntil?8:-5));
  if(current()==='casting'&&State.S.age>=Motion.castSound&&State.S.age-dt<Motion.castSound)fx.audio('cast');
  if(current()==='landed'){
+  if(State.S.lesson)return;
   if(!State.S.struggled&&State.S.age>=State.S.struggleAt){
    State.S.struggled=true;fx.audio('flop');fx.buzz([18,24,20])
   }

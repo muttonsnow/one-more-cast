@@ -5,4 +5,6 @@ window.addEventListener('resize',()=>{clearControls();sizeScene()});
 document.addEventListener('contextmenu',e=>e.preventDefault());
 if(!Travel.airport(State.P.region))State.P.region=-1;
 window.addEventListener('pagehide',Rules.saveHand);
-sizeScene();enter(0,undefined,State.P.region);Rules.resumeHand();requestAnimationFrame(drawFrame);
+sizeScene();enter(0,undefined,State.P.region);Rules.resumeHand();
+if(State.P.lakeLesson==='new')LakeLesson.start();
+requestAnimationFrame(drawFrame);

@@ -1440,3 +1440,69 @@ function version(seed) {
 
 module.exports = { controls, play, menus, miss, sites, boot, gauge, resume, qte, bigfish, settings, energy, trend, drag, rig, ripple, tapfull, rod, bamboo, shops, slip, version };
 
+// 从真正的空存档首屏出发，不手动写入阶段、鱼获、体力或命中结果。
+module.exports.lesson = async function lesson() {
+  const s = State.S;
+  const dt = 1 / 60;
+  const coachShown = () => !!$('lessonCoach')?.getClientRects().length;
+  const snapshot = () => ({
+    phase: current(), active: !!s.lesson, status: State.P.lakeLesson,
+    total: State.P.total, net: State.P.basket.length, best: State.P.records[0],
+    released: State.P.smallReleased, coins: State.P.coins
+  });
+  const initial = { home: State.E.region === -1, active: !!s.lesson, coach: coachShown() };
+  function click(selector) {
+    const el = document.querySelector(selector);
+    if (!el || el.disabled || !el.getClientRects().length) throw Error('Unavailable control: ' + selector);
+    el.click();
+  }
+  function replay() {
+    click('#location');
+    click('#panel [data-act="lesson"]');
+    if (page || !s.lesson || current() !== 'ready') throw Error('Map did not start the lesson');
+  }
+  function until(label, ok, seconds, drive) {
+    for (let i = 0; i < seconds * 60; i++) {
+      if (ok()) return;
+      if (drive) drive();
+      T += dt;
+      tick(dt);
+    }
+    throw Error('Timed out at ' + label + ' in ' + current() + ', stamina ' + s.stamina);
+  }
+  function fishOnce() {
+    lakeTap();
+    until('float', () => current() === 'submerged', 16);
+    lakeTap();
+    until('green zone', () => current() === 'bite' && Fight.inZone(), 10);
+    lakeTap();
+    until('fight', () => current() === 'fight', 4);
+    const reel = rodNow().reel;
+    until('landing', () => current() === 'landed', 90, () => {
+      moveRod(s.aimCenter);
+      pushLine(s.stamina === 0 ? 1 : s.tension > 75 ? -.5 : 0);
+    });
+    return { reel, fish: species[s.fish.id].name, kg: s.fish.kg };
+  }
+  const first = fishOnce();
+  keep();
+  const kept = snapshot();
+  const saved = JSON.parse(localStorage.getItem('lake-v3')).lakeLesson;
+
+  // 用无渔轮的竹竿和有限的活饵重练，借用的渔具不应影响实际装备。
+  State.P.rod = 'bamboo';
+  State.P.bait = 3;
+  State.save();
+  sync();
+  const gear = () => JSON.stringify([State.P.rod, State.P.rigs, State.P.gear, State.P.bait, State.P.stock, State.P.drag]);
+  const before = gear();
+  replay();
+  const practice = fishOnce();
+  Rules.releaseFish();
+  const released = snapshot();
+  replay();
+  click('[data-act="skipLesson"]');
+  return { initial, first, kept, saved, practice, released, skipped: snapshot(),
+    restored: gear() === before && !rodNow().reel };
+};
+

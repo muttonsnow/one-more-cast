@@ -37,10 +37,12 @@ function beginBite(){
  q.half=clamp(((starter?.095:.082)-.012*load+(gearNow().hook.qte||0)*.55)*(gearNow().hook.zone||1)/Math.sqrt(q.count),.045,.16);
  // 控制台可调 QTE 转速倍率（State.P.qteSpeed，1 = 原速），在开始咬钩时一并读入。
  q.speed=1.35/((starter?1.62:1.48)-.16*load)*(State.P.qteSpeed||1);
+ if(S.lesson){q.half=.14;q.speed=.43}
  fx.hideToast();
  newPass(q);
+ if(S.lesson)q.zones=[.55];
  const qteWindow=rod.reel?[2,3,4][bodyTier(S.fish)]+(starter?.55:0):(starter?4.3:3.45)-.32*load;
- fx.phase('bite',qteWindow);
+ fx.phase('bite',S.lesson?8:qteWindow);
  fx.buzz([32,45,48]);fx.audio('cast')
 }
 // 每次进入新一轮（或补竿）时把绿区随机摆到环上：数量不变，均匀分布并留一点抖动，互不重叠。
@@ -199,7 +201,14 @@ function setFish(f,bonus=0){
  S.coast=0;S.gasp=0;S.gaspAt=0;S.wearyNote=false;
  S.leap=0;S.leapAt=Infinity;S.leapDone=true;S.dig=0;
  // 总长只取决于装备，水中的线已经算在 distance 里。
- S.maxDistance=gear.spool.capacity
+ S.maxDistance=gear.spool.capacity;
+ if(S.lesson){
+  // 先让新手在两边各稳住一次。鱼仍在水中游，未跟上时不主动换边。
+  S.lesson.turns=0;S.dir=S.facing=S.bendSide=1;
+  S.band=.36;S.aimGoal=.56;S.aimCenter=-.56;
+  S.tempo=.64;S.runGap=6;S.turnAt=S.nextRun=Infinity;
+  S.chased=true
+ }
 }
 function strike(power=0){
  if(fx.inPage()||(current()!=='bite'&&current()!=='hook'))return;
@@ -273,6 +282,11 @@ function stage(mode){
 }
 function advanceFish(dt){
  S.paceAge+=dt;
+ if(S.lesson&&S.lesson.turns<2&&S.controlled>=.75&&S.aimCenter*S.dir<-.4){
+  S.controlled=0;S.lesson.turns++;
+  if(S.lesson.turns===1)S.dir=-1;
+  else{S.nextRun=S.age+1.8;S.turnAt=S.age+3}
+ }
  // D 大鱼回游：体力低于 20% 后除了原有的猛冲/回游循环，还会持续主动往岸边游（见 pullFish），
  // 并隔一会儿“最后挣扎”一下（短暂拉高张力并往外顶一点）。
  const weary=S.stamina>0&&S.stamina<WEARY;
@@ -346,6 +360,10 @@ function followFish(dt){
  return true
 }
 function checkLine(dt){
+ if(S.lesson){
+  // 练习竿保留张力与松紧反馈，但给第一次控竿留出纠错时间。
+  S.tension=clamp(S.tension,12,90);S.distance=Math.min(12,S.distance);return true
+ }
  S.tension=clamp(S.tension,0,100);
  const high=S.tension>=97,low=S.tension<9;
  // The rod flexes at peak load. Actively paying out line relieves it immediately.
@@ -420,6 +438,7 @@ function pullFish(dt){
   // 发热还随档位上限放大（绷得越紧摩擦越热），所以过热时「松一档」或换耐热硬片都管用。
   S.distance+=Math.min(over,4)*DRAG_SLIP*pd.slip*(G.cup?.smooth||1);
   S.padHeat=clamp((S.padHeat||0)+Math.max(0,over)/240*pd.heat*(dragLevels[dragIndex()].cap/62),0,1);
+  if(S.lesson)S.padHeat=0;
   if(S.padHeat>=1){loseFish('摩擦片过热 · 换耐热硬片或松一档');return}
  }else{
   S.padHeat=Math.max(0,(S.padHeat||0)-dt*.2);
@@ -473,7 +492,8 @@ function pullFish(dt){
  }
  // 松手或线太松时不再回复鱼体力：整场遛鱼体力只减不增，停顿不会倒退力竭进度。
  // 猛冲结束后才可力竭，不强制手动放线。
- const floor=rush?Math.min(3,S.stamina):0;
+ const floor=S.lesson&&S.lesson.turns<2?Math.min(35,S.stamina):rush?Math.min(3,S.stamina):0;
+ if(S.lesson&&S.lesson.turns>=2)work*=1.6;
  if(work>0&&S.stamina>floor){
   S.stamina=Math.max(floor,S.stamina-dt*work*.45*S.pole.work/(size*S.endurance));
   S.spark=.8
@@ -522,7 +542,7 @@ function tickFight(dt){
  // 深线杯不能让放着不管的鱼无限等候。只在搏鱼时计时，控竿、摇轮或调卸力均重置。
  if(S.stamina>0&&!S.finished&&!S.swept){
   S.untended=fx.handsOff()&&Math.abs(S.command)<.05?(S.untended||0)+dt:0;
-  if(S.untended>=60-1e-8){loseFish('脱钩了 · 太久没控竿');return}
+  if(!S.lesson&&S.untended>=60-1e-8){loseFish('脱钩了 · 太久没控竿');return}
   // 拖竿每次遭遇只判一次。
   if(!S.dragChecked&&!S.targeted&&S.fish.kg>=10&&S.untended>=3){
    S.dragChecked=true;
@@ -570,7 +590,7 @@ function tickFight(dt){
   const boost=S.distance>30?6:S.distance>10?4:S.distance>3?2:1;
   const drive=Math.max(S.power,S.coast);
   const rate=(7.5-2.6*S.load)*(has(4)?1.25:1)*G.spool.speed*boost;
-  S.distance=clamp(S.distance-dt*drive*rate,.6,S.maxDistance);
+  S.distance=clamp(S.distance-dt*drive*rate,.6,S.lesson?12:S.maxDistance);
   if(S.distance<=.6&&(S.command>0||S.coast>.05))beginLift();
  }else if(!followFish(dt)){
   advanceFish(dt);pullFish(dt);
