@@ -73,20 +73,29 @@
 <div id="wheel" role="group" aria-label="线轮，顺时针收线，逆时针放线" hidden>
  <svg viewBox="0 0 160 160" aria-hidden="true">
   <defs>
-   <linearGradient id="brass" x2=".35" y2="1">
-    <stop stop-color="#fff4bd"/><stop offset=".46" stop-color="#f8c56d"/><stop offset="1" stop-color="#b67132"/>
+   <linearGradient id="brass" x1=".13" y1=".08" x2=".87" y2=".92">
+    <stop stop-color="#fff5c4"/><stop offset=".22" stop-color="#efb15b"/><stop offset=".46" stop-color="#8e512b"/>
+    <stop offset=".57" stop-color="#d8893c"/><stop offset=".8" stop-color="#ffdb85"/><stop offset="1" stop-color="#b46c34"/>
    </linearGradient>
-   <linearGradient id="spool" x2=".32" y2="1">
-    <stop stop-color="#59968c"/><stop offset="1" stop-color="#1d4b51"/>
+   <linearGradient id="reelBevel" x1=".25" y1="0" x2=".75" y2="1">
+    <stop stop-color="#fffada" stop-opacity=".86"/><stop offset=".23" stop-color="#ffe7b7" stop-opacity=".14"/>
+    <stop offset=".41" stop-color="#162c36" stop-opacity=".33"/><stop offset=".43" stop-color="#0d1d2d" stop-opacity=".52"/>
+    <stop offset=".62" stop-color="#fff5ca" stop-opacity=".24"/><stop offset=".86" stop-color="#1e3440" stop-opacity=".18"/>
+    <stop offset="1" stop-color="#0c1b2c" stop-opacity=".68"/>
+   </linearGradient>
+   <linearGradient id="knobShell" x1="0" y1=".35" x2="1" y2=".35">
+    <stop stop-color="#203843"/><stop offset=".18" stop-color="#4b6670"/><stop offset=".27" stop-color="#71888d"/>
+    <stop offset=".37" stop-color="#3c5462"/><stop offset=".68" stop-color="#233c49"/><stop offset="1" stop-color="#0d2030"/>
    </linearGradient>
    <radialGradient id="grip" cx=".32" cy=".25" r=".85">
     <stop stop-color="#fff2bb"/><stop offset=".46" stop-color="#ffa947"/><stop offset="1" stop-color="#b85921"/>
    </radialGradient>
-   <g id="port"><circle cx="80" cy="49" r="8.8" fill="#092e35" stroke="#89b6a5" stroke-width="1.1"/><path d="M72 49a8 8 0 0 1 16 0" stroke="#0b242e" fill="none" stroke-width="2"/></g>
+   <g id="port"><circle cx="80" cy="49" r="8.8" fill="#0b222f" stroke="#739392" stroke-width="1.1"/><path d="M72 49a8 8 0 0 1 16 0" stroke="#071923" fill="none" stroke-width="2.6"/></g>
   </defs>
-  <circle cx="80" cy="80" r="55" fill="#081f29" stroke="#7ab2a6" stroke-width="1.3"/>
-  <circle id="caseRim" cx="80" cy="80" r="51.5" fill="url(#brass)"/>
-  <circle id="caseFace" cx="80" cy="80" r="46.5" fill="url(#spool)" stroke="#633d1f" stroke-width="1.8"/>
+  <circle cx="80" cy="81.5" r="55.5" fill="#0d2732" stroke="#132c33" stroke-width="1.4"/>
+  <circle id="caseRim" cx="80" cy="80" r="54" fill="url(#brass)"/>
+  <circle cx="80" cy="80" r="54" fill="url(#reelBevel)" stroke="#ecf6db" stroke-opacity=".66" stroke-width=".85"/>
+  <circle id="caseFace" cx="80" cy="80" r="50.6" fill="#17484d" stroke="#12222d" stroke-width="1.8"/>
   <g id="rotor">
    <use href="#port"/><use href="#port" transform="rotate(45 80 80)"/><use href="#port" transform="rotate(90 80 80)"/>
    <use href="#port" transform="rotate(135 80 80)"/><use href="#port" transform="rotate(180 80 80)"/>
@@ -94,12 +103,13 @@
    <g id="wound" aria-hidden="true">
     <circle id="woundBack" cx="80" cy="80" r="32.25" fill="none" stroke="#4a3115" stroke-width="26.2"/>
     <circle id="woundLine" cx="80" cy="80" r="32.25" fill="none" stroke="#ffe9ae" stroke-width="24.5"/>
-    <g id="woundCoils" fill="none" stroke="#8a6a34" stroke-width=".85" opacity=".62">
+    <g id="woundCoils" fill="none" stroke="#8a6a34" stroke-width="1" opacity=".55">
      <circle cx="80" cy="80" r="24"/><circle cx="80" cy="80" r="27"/><circle cx="80" cy="80" r="30"/><circle cx="80" cy="80" r="33"/><circle cx="80" cy="80" r="36"/>
     </g>
-    <circle id="woundEdge" cx="80" cy="80" r="43.8" fill="none" stroke="#fffbe6" stroke-width="1.3" opacity=".9"/>
+    <circle cx="80" cy="80" r="33" fill="none" stroke="url(#reelBevel)" stroke-width="25" opacity=".65"/>
+    <circle id="woundEdge" cx="80" cy="80" r="43.8" fill="none" stroke="#fffbe6" stroke-width="1.25" opacity=".88"/>
    </g>
-   <g id="trimKit"></g><circle id="padWasher" cx="110" cy="104" r="17" stroke="#261a0d" stroke-width="2"/><g id="driveKit"></g>
+   <g id="trimKit"></g><circle id="padWasher" cx="110" cy="104" r="16.5" stroke="#152d34" stroke-width="2.7"/><g id="driveKit"></g>
   </g>
   <g class="wheel-cue feed"><path d="M71 15A66 66 0 0 0 15 91m-9-10 9 11 8-13"/><text x="39" y="136">放</text></g>
   <g class="wheel-cue haul"><path d="M89 15A66 66 0 0 1 145 91m9-10-9 11-8-13"/><text x="121" y="136">收</text></g>

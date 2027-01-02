@@ -195,8 +195,13 @@ function targetId(){
 }
 // 钩门决定能不能吞钩，钩条强度仅在遛鱼时参与判定。竹竿没有可换钩。
 function hookFloor(){return rodNow().reel?gearNow().hook.minKg||0:0}
+// 其他竿的推荐重量只影响手感。飞鱼竿按显示精度限制在 0.99 kg。
+function catchLimit(){
+ const rod=gearNow().rod;
+ return rod?.smallOnly?rod.max:Infinity
+}
 // 原体重分布及其逆函数。只从能吞钩的部分抽样，避免把轻鱼直接抬到门槛重量。
-function weightRoll(f,bait,minimum){
+function weightRoll(f,bait,minimum,limit=catchLimit()){
  const curve=has(7)?1.5:3,boost=specials[bait]?.large||0;
  const care=targetId()===null?Math.min(15,State.P.smallReleased||0)*.02:0;
  const steps=[];
@@ -212,8 +217,9 @@ function weightRoll(f,bait,minimum){
  // 游戏中的体重按 0.01 kg 四舍五入，保留上限恰好等于起钓重量的鱼。
  const required=trophyBaits[f.name];
  // 同时裁掉钩门以下及缺少专饵的巨物区间，保留剩余重量分布。
- const cap=targetId()===null&&required&&bait!==required?
+ const baitCap=targetId()===null&&required&&bait!==required?
   (Math.ceil((Math.round(f.max*100)-Math.round(f.min*100))*.75)+Math.round(f.min*100)-1)/100:f.max;
+ const cap=Math.min(limit,baitCap);
  let high=cap>=f.max?1:Math.max(0,(cap+.004999-f.min)/(f.max-f.min))**(1/curve);
  let low=minimum<=f.min?0:minimum>f.max?1:((minimum-.004999-f.min)/(f.max-f.min))**(1/curve);
  for(let i=steps.length-1;i>=0;i--){
@@ -226,15 +232,17 @@ function weightRoll(f,bait,minimum){
  }}
 }
 function chooseFish(b,minimum=hookFloor()){
- const target=targetId();
- if(target!==null)return species[target].max>=minimum?target:null;
+ const target=targetId(),limit=catchLimit();
+ if(minimum>limit)return null;
+ if(target!==null)return species[target].max>=minimum&&species[target].min<=limit?target:null;
  const {dark,twilight}=nightMood();
  const odd=rodNow().reel?Feeding.activity(State.E).odd:0;
  let ids=fishPool(),weights=ids.map(id=>{
  let f=species[id],scale=[1,.59,.108,.013][f.rarity];
  // 巨物（giantScale）单独按稀有档计权：传说权重 0.013 下 8 种巨物每种只有 0.1%–0.4% 的来鱼占比，几乎见不到。
  if(f.giantScale)scale=Math.max(scale,.108);
- if(minimum||trophyBaits[f.name])scale*=weightRoll(f,b,minimum).chance;
+ if(f.min>limit)return 0;
+ if(minimum||f.max>limit||trophyBaits[f.name])scale*=weightRoll(f,b,minimum,limit).chance;
  if(trophyBaits[f.name]===b)scale*=2;
  // 夜晚：常见鱼口变少、少见/稀有/传说鱼权重上升；清晨黄昏整体略好口。
  const mood=(f.rarity>0?1+.38*dark:1-.22*dark)*(1+.14*twilight);
@@ -254,7 +262,7 @@ function makeFish(id,min=0,bait=0,minimum=hookFloor()){
  const f=species[id];
  if(!f||f.max<minimum)return null;
  const roll=weightRoll(f,bait,minimum);
- if(roll.cap<Math.max(min,minimum))return null;
+ if(roll.cap<Math.max(f.min,min,minimum))return null;
  let v=roll.draw();
  // 按图鉴同种鱼的分档加权。保留钩门下限，近纪录档不额外放大。
  const storm=State.E.storm||0;
@@ -284,13 +292,15 @@ function cast(){
   if(s.stow)s.stow.start=s.age;
   didCast=true;fx.hideToast();fx.audio('pickup');phase('casting',Motion.castTime);return
  }
- const minimum=hookFloor(),target=targetId();
+ const minimum=hookFloor(),target=targetId(),limit=catchLimit();
+ if(minimum>limit){fx.toast(icon('hook')+' 飞鱼竿只能钓小鱼，换小钩',2200);return}
+ if(target!==null&&species[target].min>limit){fx.toast('指定鱼太重，换一根竿',2200);return}
  if(minimum&&!(target===null?fishPool():[target]).some(id=>species[id].max>=minimum)){
   fx.toast(icon('hook')+(target===null?'这里的鱼吞不下':'指定鱼吞不下')+'，换小钩',2200);return
  }
  if(State.P.bait&&State.P.stock[State.P.bait]<=0)State.P.bait=0;
- if(target===null&&!fishPool().some(id=>weightRoll(species[id],State.P.bait,minimum).chance>0)){
-  fx.toast('换小钩或挂鲜切饵');return
+ if(target===null&&!fishPool().some(id=>weightRoll(species[id],State.P.bait,minimum,limit).chance>0)){
+  fx.toast(Number.isFinite(limit)?'这里没有合适的小鱼，换一根竿':'换小钩或挂鲜切饵');return
  }
  fx.hideToast();didCast=true;State.S.castingBait=State.P.bait;if(State.P.bait)State.P.stock[State.P.bait]--;if(State.P.bait)State.save();
  const rod=rodNow();
@@ -452,7 +462,7 @@ function land(){
  if(current()!=='fight'||State.S.stamina!==0||!State.S.finished||State.S.finishTime<.66)return;
  presentFish();
 }
-// 姜太公之杆：环形 QTE 命中并完成双手提竿动画后直接把鱼提上岸（不经过遛鱼/线轮）。
+// 姜太公之杆和飞鱼竿走同一套提竿动画和上岸结算。
 function landDirect(){
  if((current()!=='bite'&&current()!=='hook')||!State.S.fish)return;
  State.S.q=null;

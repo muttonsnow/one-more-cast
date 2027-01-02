@@ -742,10 +742,11 @@ function drag(seed) {
   State.save(); sync();
   const saved = () => { try { return JSON.parse(localStorage.getItem('lake-v3')).drag; } catch (e) { return null; } };
   const out = {};
-  // 钓鱼界面底部正中常驻的是「摩擦片图标」按钮（不是文字胶囊）；顶部仍只有金币/地图名/设置
+  // 静置时隐藏，抛竿后在摇轮附近调节卸力。
   const dragBtn = document.getElementById('hudDrag');
   out.hud = {
     pill: !!dragBtn,
+    hiddenAtRest: dragBtn.hidden,
     inDeck: !!(dragBtn && dragBtn.closest('#deck')),
     deckAct: !!(dragBtn && dragBtn.dataset.act === 'drag'),
     text: dragBtn ? dragBtn.textContent.trim() : '',
@@ -755,12 +756,13 @@ function drag(seed) {
   const readHud = () => ({
     label: dragBtn.getAttribute('aria-label'),
     pips: [...dragBtn.querySelectorAll('.padPips i')].map(i => i.classList.contains('on') ? 1 : 0).join(''),
-    fill: (dragBtn.querySelector('svg circle:nth-of-type(2)') || { getAttribute: () => '' }).getAttribute('fill'),
+    fill: dragBtn.querySelector('svg .washerFace')?.getAttribute('fill'),
     svg: !!dragBtn.querySelector('svg'),
     drag: cur().P.drag,
     saved: saved(),
     heat: dragBtn.dataset.heat || '',
   });
+  cur().S.phase='waiting'; sync();
   // 基础摩擦片覆盖 偏松/适中/偏紧：默认适中 → 点一下偏紧 → 再点回偏松 → 再点回适中
   out.padHud0 = readHud();
   dragBtn.click(); out.padHud1 = readHud();
@@ -781,7 +783,7 @@ function drag(seed) {
   };
   out.hudStyle = { ready: styleAt('ready'), waiting: styleAt('waiting'), fight: styleAt('fight'), bite: styleAt('bite'), submerged: styleAt('submerged') };
   const pop = () => document.getElementById('trayPop');
-  const slot = key => pop().querySelector('.rigSlot[data-v="' + key + '"]');
+  const slot = key => pop().querySelector('[data-op="slot"][data-v="' + key + '"]');
   const range = () => {
     const box = pop().querySelector('.rigRange');
     return {
@@ -800,7 +802,7 @@ function drag(seed) {
     if (b && !b.disabled) b.click();
     return disabled;
   };
-  openPage('bag');
+  releaseLine();openPage('bag');
   const pieces = () => [...document.querySelectorAll('#gridTray .piece')];
   const byName = n => pieces().find(el => (el.getAttribute('aria-label') || '').startsWith(n));
   // 1) 未选手竿时点备用摩擦片：档位条只是静态展示，没有可点的调档按钮
@@ -808,7 +810,16 @@ function drag(seed) {
   out.spare = { hidden: pop().hidden, rig: pop().classList.contains('rig'), buttons: pop().querySelectorAll('.rigRange [data-op="dragset"]').length, range: range() };
   pieces().find(el => el.classList.contains('pad')).click();
   // 2) 点手竿 → 点基础片槽位：档位条变成可点的五档，基础片只亮 偏松/适中/偏紧
-  byName('手竿').click();
+  byName(rodModels.rod.name).click();
+  const compact = () => pop().querySelectorAll('[data-op="slot"]').length===6 && !pop().querySelector('.fitStats');
+  out.compact = compact();
+  slot('hook').click();
+  const note = pop().querySelector('#fitNote');
+  out.noteHidden = note.hidden;
+  pop().querySelector('.fitName').click();
+  out.noteShown = !note.hidden && !!note.textContent;
+  slot('hook').click();
+  out.refolded = compact();
   slot('pad').click();
   out.base0 = range();
   out.baseOff = step(0);  // 松 不在基础片覆盖范围：按钮禁用，点了不变
@@ -816,13 +827,17 @@ function drag(seed) {
   out.baseTo3 = step(3); out.base3 = range();
   out.baseTo1 = step(1); out.base1 = range();
   // 3) 装碳纤硬片：档位条移到 适中/偏紧/紧（松/偏松禁用），点 紧 切到 86%，点 偏松 无效
-  byName('碳纤硬片').click(); slot('pad').click();
+  byName(parts.padC.name).click();
+  out.oneTap = cur().P.gear.pad==='padC' && !byName(parts.padC.name)
+    && !pop().querySelector('.fitActions [data-op="install"]');
   out.hard0 = range();
   out.hardOff = step(1); out.hard0b = range();
   out.hardTo4 = step(4); out.hard4 = range();
   out.hardTo2 = step(2); out.hard2 = range();
   // 4) 换装软薄摩擦片：档位条多出 松，点 松 切到 42%
-  byName('软薄摩擦片').click(); slot('pad').click();
+  byName(parts.padA.name).click();
+  out.swapped = cur().P.gear.pad==='padA' && !!byName(parts.padC.name)
+    && !byName(parts.padA.name) && cur().P.parts.filter(id=>id==='padC').length===1;
   out.soft0 = range();
   out.softTo0 = step(0); out.soft = range();
   // 5) 竹竿（姜太公之杆）没有线轮与摩擦片：两样 UI 都隐藏，点卸力动作也不生效
@@ -1291,18 +1306,22 @@ function bamboo() {
     const approachPhase = S.phase, realBite = S.willBite;
     const reachedSub = stepUntil(() => S.phase === 'submerged');
     const sub = { reached: reachedSub, phase: S.phase, limit: +S.limit.toFixed(3) };
-    // 不提竿直到超时：真实 Fight.missBite 会调 waitFish()，重采样下一次 biteAt（用 roll=.25 ≈ 998.13s）
+    // 错过真口收回竿，必须手动重抛，才会重新采样等待时间。
     Math.random = () => .25;
-    const returnedToWait = stepUntil(() => S.phase === 'waiting');
-    const afterMiss = { returned: returnedToWait, phase: S.phase, biteWait: +S.biteWait.toFixed(2), biteAt: +S.biteAt.toFixed(2), toast: $('toast').textContent };
+    const returned = stepUntil(() => S.phase === 'ready', 60);
+    const afterMiss = { returned, phase: S.phase, silent: $('toast').hidden };
+    cast();stepUntil(() => S.phase === 'waiting',60);
+    afterMiss.biteAt=+S.biteAt.toFixed(2);
     for (let i = 0; i < 120; i++) tick(.5);
     const after60s = { phase: S.phase, biteWait: +S.biteWait.toFixed(2), willBite: !!S.willBite };
-    // 走一次提竿到 bite QTE 然后超时不点：同样应回 waiting 并重新等待，而不是继续咬
-    S.phase = 'submerged'; S.age = 0; S.limit = 2.4;
+    // 第二次真口提竿，让圆环判定超时。收竿后验证重新抛竿。
+    S.biteAt = S.biteWait + .5;
+    stepUntil(() => S.phase === 'submerged',120);
     liftRod();
     const reachedBite = stepUntil(() => S.phase === 'bite');
-    const returnedFromQte = stepUntil(() => S.phase === 'waiting');
-    const afterQteMiss = { reached: reachedBite, returned: returnedFromQte, phase: S.phase, biteWait: +S.biteWait.toFixed(2), biteAt: +S.biteAt.toFixed(2) };
+    const returnedFromQte = stepUntil(() => S.phase === 'ready',300);
+    const afterQteMiss = { reached: reachedBite, returned: returnedFromQte, phase: S.phase, biteWait: S.biteWait };
+    cast();afterQteMiss.biteAt=+S.biteAt.toFixed(2);
     releaseLine(); P.rod = 'bamboo'; State.save(); sync();
     // 顺手验证渔网上方不显示数量角标（aria-label 无障碍读数仍保留）
     P.basket = [{ id: 1, kg: 2, price: 20 }, { id: 2, kg: 1.5, price: 12 }]; sync();
@@ -1439,6 +1458,32 @@ function version(seed) {
 }
 
 module.exports = { controls, play, menus, miss, sites, boot, gauge, resume, qte, bigfish, settings, energy, trend, drag, rig, ripple, tapfull, rod, bamboo, shops, slip, version };
+
+module.exports.atlas = function atlas(){
+  const cells=()=>[...document.querySelectorAll('.fieldGrid [data-specimen]')];
+  const index=()=>cells().map(n=>[+n.dataset.specimen,Number(n.querySelector('.fishNumber').textContent)]);
+  const start=[State.E.region,State.P.coins],known=species.findIndex(f=>f.no===4);
+  State.P.records[known]=species[known].min;
+  openPage('map');document.querySelector('.atlasTabs [data-act=book]').click();
+  const list=index(),numbers=new Map(list);
+  const sequence=list.every(([id,no],i)=>no===i+1&&(species[id].no??no)===no);
+  const locked=cells()[0];
+  locked.click();
+  const clue=!!document.querySelector('.fieldEntry .clue')&&!document.querySelector('.size-guide')&&!locked.textContent.includes(species[0].name);
+  cells()[3].click();
+  const name=document.querySelector('.entryTitle strong').textContent;
+  document.querySelector('.size-guide button').click();
+  const study=bookPreview?.fish.id===known;
+  endPreview();
+  const maps=[-1,...waters.keys()].map(region=>{
+    document.querySelector('.fieldHead .inlet[data-v="'+region+'"]').click();
+    const rows=index(),ids=chartIds(region);
+    return rows.length===ids.length && new Set(rows.map(([i])=>i)).size===ids.length &&
+      rows.every(([id,n],j)=>ids.includes(id)&&numbers.get(id)===n&&(!j||n>rows[j-1][1]));
+  });
+  document.querySelector('.allWaters').click();
+  return {count:numbers.size,sequence,clue,name,study,maps,unchanged:start[0]===State.E.region&&start[1]===State.P.coins,back:index().length};
+};
 
 // 从真正的空存档首屏出发，不手动写入阶段、鱼获、体力或命中结果。
 module.exports.lesson = async function lesson() {

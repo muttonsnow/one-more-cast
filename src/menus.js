@@ -92,8 +92,9 @@ function openPage(kind,arg){
   tabs?stationTabs(kind):'<h2>'+title+'</h2>';
  const backBtn=back?button(back,icon('back'),'back','',false,'返回'):'';
  const exitBtn=kind==='offer'?'':button('close',icon('x'),'x','',false,'关闭');
+ const total=kind==='book'?'<span class="bookTotal" aria-label="累计钓获 '+State.P.total+' 条">'+icon('basket')+State.P.total+'</span>':'';
  const head=modal?shoreMark()+'<div class="bar">'+backBtn+heading+exitBtn+'</div>':
-  '<div class="bar">'+backBtn+heading+'<span class="space"></span>'+(coins?cash(kind==='shop'?shopBalance():fareNumber(State.P.coins)):'')+exitBtn+'</div>';
+  '<div class="bar">'+backBtn+heading+'<span class="space"></span>'+(coins?cash(kind==='shop'?shopBalance():fareNumber(State.P.coins)):total)+exitBtn+'</div>';
  // 在图鉴里切换水域时复用缩略图。
  const previous=new Map();
  if(prev===kind&&kind==='book')panel.querySelectorAll('.chartList[data-painted] canvas[data-chart]').forEach(cv=>previous.set(cv.dataset.chart,cv));
@@ -102,11 +103,62 @@ function openPage(kind,arg){
  if(prevKey!==kind||prev!==kind)panel.animate?.([{opacity:.3,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:175,easing:'ease-out'});
  panel.querySelectorAll('[data-fish]').forEach(paintPreview);
  if(kind==='map'||kind==='book'||kind==='ticket')paintCharts(panel,previous);
+ if(kind==='book')bindFieldBook($('menuBody'),Number.isInteger(arg)?arg:null);
  if(kind==='shop')bindCounter();
  if(kind==='console')bindConsole();
  if(kind==='basket'||kind==='bag')mountStorage(kind==='basket');
  if(kind==='bait')bindBaitRow(panel.querySelector('.baitChoices'));
- $('menuBody').scrollTop=prev===kind?old:0
+ $('menuBody').scrollTop=prev===kind&&kind!=='book'?old:0
+}
+
+// 一个连续图鉴。只保留视口前后各几行的画布，展开时再画这一种的体态。
+function bindFieldBook(body,region){
+ const grid=body.querySelector('.fieldGrid'),head=body.querySelector('.fieldHead');
+ const filter=head.querySelector('details'),cells=Array.from(grid.children);
+ const entry=document.createElement('section');
+ entry.className='fieldEntry';
+ let selected=null,scroll=0;
+ function stamp(cell,visible){
+  const box=cell.firstElementChild,cv=box.firstElementChild;
+  if(!visible&&cv){cv.width=0;cv.remove()}
+  if(!visible||cv)return;
+  const canvas=document.createElement('canvas');
+  canvas.width=172;canvas.height=96;canvas.dataset.fish=cell.dataset.specimen;
+  box.append(canvas);paintPreview(canvas)
+ }
+ if(typeof IntersectionObserver==='function'){
+  const observer=new IntersectionObserver(changes=>{
+   for(const change of changes)stamp(change.target,change.isIntersecting)
+  },{root:body,rootMargin:'180px 0px'});
+  for(const cell of cells)observer.observe(cell);
+  releaseMenu=()=>observer.disconnect()
+ }else for(const cell of cells)stamp(cell,true);
+ filter.addEventListener('toggle',()=>{
+  if(filter.open)scroll=body.scrollTop;
+  grid.hidden=filter.open;
+  body.scrollTop=filter.open?0:scroll
+ });
+ function dismiss(){
+  if(selected)selected.setAttribute('aria-expanded','false');
+  entry.remove();selected=null
+ }
+ grid.onclick=e=>{
+  const cell=e.target.closest('[data-specimen]');
+  if(e.target.closest('.closeEntry')||(cell&&cell===selected)){dismiss();return}
+  if(!cell)return;
+  const before=cell.getBoundingClientRect().top;
+  dismiss();
+  selected=cell;cell.setAttribute('aria-expanded','true');
+  const columns=Number(getComputedStyle(grid).getPropertyValue('--columns'));
+  const last=(Math.floor(cells.indexOf(cell)/columns)+1)*columns-1;
+  entry.innerHTML=bookEntry(+cell.dataset.specimen,region);
+  cells[Math.min(last,cells.length-1)].after(entry);
+  entry.querySelectorAll('canvas').forEach(paintPreview);
+  // 换行查看时保持点中的格子稳定，并给下方详情留出空间。
+  const rect=cell.getBoundingClientRect(),top=head.getBoundingClientRect().bottom;
+  const min=entry.getBoundingClientRect().bottom-body.getBoundingClientRect().bottom+6;
+  body.scrollTop+=Math.min(rect.top-top,Math.max(rect.top-before,min))
+ }
 }
 
 // 只换柜台货物，店主的动作、对话和场景不重置。

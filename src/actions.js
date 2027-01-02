@@ -49,7 +49,7 @@ function act(a,v){
   const trip=Travel.quote(State.E.region,i,State.P.coins);
   if(!trip)return;
   return trip.flight?openPage('ticket',trip):closePage()}
- case 'browse':openPage('book',i);$('menuBody').scrollTop=0;return;
+ case 'browse':return openPage('book',v==='all'?null:i);
  case 'itinerary':if(page==='ticket')openPage('map');return;
  case 'board':{
   if(page!=='ticket'||pageArg.from!==State.E.region)return;

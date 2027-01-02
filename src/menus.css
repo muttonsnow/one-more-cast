@@ -322,38 +322,61 @@
 .inlet[aria-pressed=true]:after{content:"";box-shadow:inset 0 0 0 2px #ffdc93,inset 0 0 12px #ffe5905c}
 .inlet[aria-pressed=true] span{color:#ffdf97}
 .chartReset{display:flex;align-items:center;justify-content:center;gap:6px;color:var(--chartMuted);font-size:12px;margin:6px 0 0}
-.fieldHead{position:relative}
-.fieldHead summary{display:block;position:relative;cursor:pointer;list-style:none}
+/* 总图鉴和水域图鉴共用一组编号和网格。 */
+#overlay:not(.compact) #panel[data-view=book]{height:calc(100% - var(--safe) - var(--foot) - 4cqh)}
+#panel .bookTotal{display:flex;gap:4px;align-items:center;color:var(--mist);font-size:13px}
+#panel .bookTotal svg{color:var(--gold)}
+#panel[data-view=book] .bar{margin-bottom:0}
+#panel[data-view=book] #menuBody{overflow-anchor:none;flex:1;scroll-padding-top:52px}
+.fieldHead{--left:36%;--side:clamp(34px,9.7cqw,45px);position:sticky;top:0;z-index:2;background:#0c3039;color:var(--mist);font:700 clamp(14px,4cqw,18px) var(--song);box-shadow:0 1px 0 #c3e5d225}
+.fieldHead:has(details[open]){position:relative;background:none}
+.fieldHead summary,.fieldHead>button{display:flex;align-items:center;justify-content:center;gap:5px;height:46px;white-space:nowrap;cursor:pointer}
+.fieldHead>button{position:absolute;top:0}
+.fieldHead>button.allWaters{left:0;width:var(--left)}
+.fieldHead .allWaters:after{content:"";position:absolute;right:0;width:1px;height:17px;background:#c5dbca46}
+.fieldHead .allWaters[aria-pressed=true],.fieldHead details[open] summary,.fieldHead .chartPrev+details summary{color:var(--gold)}
+.fieldHead small{font:500 clamp(11px,3.1cqw,13px) system-ui;font-variant-numeric:tabular-nums;letter-spacing:0}
+.fieldHead summary{margin:0 var(--side) 0 calc(var(--left) + var(--side));list-style:none}
 .fieldHead summary::-webkit-details-marker{display:none}
-.fieldHead .chartView{min-height:87px;justify-content:center;align-items:center;aspect-ratio:3.9}
-.fieldHead .chartView>div{text-align:center;padding:0 0 8px;text-shadow:0 1px 9px #03171d}
-.fieldHead .chartView:before{background:linear-gradient(95deg,#0719225a,#081b24aa,#0719225a)}
-.fieldHead .chartView strong{font-size:21px;letter-spacing:.14em}
-.fieldHead .chartView small{font-size:11px}
-.fieldHead summary>svg{position:absolute;bottom:3px;left:calc(50% - 8px);width:16px;color:var(--gold)}
-.fieldHead details[open] summary>svg{transform:rotate(180deg)}
-.fieldHead .chartList{padding-top:10px}
-#panel .fieldHead>button{width:46px;height:70px;position:absolute;top:clamp(0px,calc(11.5cqw - 35px),100px);color:var(--ivory);filter:drop-shadow(0 1px 3px #061c23)}
-.fieldHead>button svg{width:21px;height:21px;stroke-width:2}
-.chartPrev{left:0}.chartNext{right:0}
+.fieldHead summary svg{height:15px;width:15px}
+.fieldHead summary svg:last-child{color:var(--gold)}
+.fieldHead details[open] summary>svg:last-child{transform:rotate(180deg)}
+.fieldHead .chartList{padding:0 0 10px}
+.fieldHead .chartPrev,.fieldHead .chartNext{width:var(--side);color:var(--gold)}
+.fieldHead .chartPrev{left:var(--left)}.fieldHead .chartNext{right:0}
 .chartPrev svg{transform:rotate(90deg)}.chartNext svg{transform:rotate(-90deg)}
-.fieldStats,.fieldLine,.fieldSeason,.fieldMats{display:flex;align-items:center;justify-content:space-between;gap:5px;color:var(--chartMuted);font-size:13px;line-height:1.5;flex-wrap:wrap}
-.fieldStats{padding:13px 2px 12px;border-bottom:1px solid var(--hair)}
-.fieldStats span,.fieldLine>span,.fieldSeason span,.fieldMats span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
-.fieldStats span svg,.fieldLine svg,.fieldMats>svg,.fieldSeason>svg{color:var(--gold)}
-#panel .fieldBook .species-row summary{padding:4px 2px;min-height:67px;gap:7px;color:var(--ivory)}
-#panel .fieldBook .species-row[open] summary{color:var(--gold)}
-#panel .fieldBook .species-row summary canvas[data-fish]{width:27%;max-width:120px;height:auto;filter:drop-shadow(0 3px 2px #031721a6)}
-.fieldUnknown{display:flex;align-items:center;min-height:67px;gap:10px;color:#91a9a7;letter-spacing:.2em}
-#panel .fieldUnknown canvas[data-fish]{width:27%;max-width:120px;height:auto;filter:drop-shadow(0 1px 1px #7ca09a66)}
-.fieldBook .species-row summary>span{flex:1;display:grid;justify-items:start;gap:5px}
-.fieldBook .species-row summary i{color:var(--mist);font-size:12px}
-.fieldBook .species-row summary small{display:flex;gap:3px;align-items:center;font-size:12px;color:#edd29a}
-.fieldBook .species-row summary .fieldBest{flex-direction:column;align-items:flex-end;white-space:nowrap;font-variant-numeric:tabular-nums}
-.fieldBest span{display:flex;align-items:center;gap:3px}
-.fieldBest span:last-child{color:var(--mist)}
-.fieldBook .species-row section{padding:6px 4px 12px;background:linear-gradient(180deg,transparent,#52838019,transparent)}
-.fieldBook .species-row p{margin:4px 0 7px;color:var(--chartMuted);font-size:13px}
+.fieldHead .origin{grid-template-columns:1fr}
+.fieldHead .origin h3{display:none}
+.fieldHead .origin canvas{object-position:center 60%}
+.fieldHead .origin .inlet{margin-top:6px}
+.fieldGrid{--columns:4;display:grid;grid-template-columns:repeat(var(--columns),minmax(0,1fr));gap:1px 3px;padding-block:5px 16px}
+.fieldGrid .specimen{display:flex;position:relative;flex-direction:column;align-items:center;justify-content:flex-start;min-width:0;padding:5px 0;gap:2px;min-height:clamp(72px,21cqw,107px);background:linear-gradient(180deg,#47858415,#6ea99f08);color:#a5c4bc;box-shadow:inset 0 -1px #b9e5d21a}
+.fieldGrid .caught{color:#f8d793;background:linear-gradient(0deg,#c9a35715,transparent 80%)}
+.fishStamp{display:grid;width:96%;aspect-ratio:172/96;place-items:center}
+#panel .fishStamp canvas[data-fish]{width:100%;height:auto;max-width:none;filter:drop-shadow(0 2px 1px #021115c0)}
+#panel .fieldUnknown canvas[data-fish]{filter:drop-shadow(0 1px 0 #71beaf50)}
+.specimen .fishNumber{position:absolute;top:4px;left:5px;font:550 clamp(10px,2.9cqw,13px)/1.1 system-ui;letter-spacing:.07em;font-variant-numeric:tabular-nums}
+.specimen .fishStamp{margin-top:9px}
+.specimen b{display:block;max-width:100%;font:600 clamp(11px,3.1cqw,14px)/1.12 var(--song);text-wrap:balance;color:var(--ivory)}
+.fieldGrid .fieldUnknown{background:radial-gradient(ellipse at 50% 55%,#83bdb71e,transparent 81%),#4785840e}
+.fieldGrid .specimen[aria-expanded=true]{color:var(--gold);background:linear-gradient(#f5c6740b,#f5c67435);box-shadow:inset 0 -2px var(--gold)}
+.specimen[aria-expanded=true]:after{content:'';position:absolute;bottom:-3px;left:calc(50% - 3px);width:6px;height:6px;background:var(--gold);transform:rotate(45deg)}
+.fieldEntry{grid-column:1/-1;padding:3px 9px 10px;background:linear-gradient(180deg,#25606577,#13404777);color:var(--ivory)}
+.fieldEntry .entryTitle,.fieldEntry .clue,.fieldEntry .fieldLine,.fieldEntry .fieldSeason{display:flex;align-items:center;gap:6px}
+.fieldEntry .entryTitle{font:700 17px var(--song)}
+.fieldEntry .closeEntry{margin-left:auto;align-self:flex-start;display:grid;place-items:center;width:38px;height:38px;flex:none;color:var(--mist)}
+.fieldEntry .clue{padding-top:4px;color:var(--gold)}
+.fieldEntry p{margin:6px 0;color:#bfd6cf;line-height:1.55;font-size:13px}
+.fieldEntry .clue p{color:var(--ivory);font-size:14px}
+.fieldEntry .fieldLine,.fieldEntry .fieldSeason{font-size:12px;line-height:1.55;flex-wrap:wrap;color:var(--chartMuted)}
+.fieldEntry .fieldLine{justify-content:space-between}
+.fieldEntry .fieldLine span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.fieldEntry .fieldLine svg,.fieldEntry .fieldSeason svg{color:var(--gold)}
+.fieldEntry .record{color:var(--gold);padding:0 0 6px}
+@media(max-width:355px){
+ .fieldHead summary{gap:3px}
+ .fieldHead .chartPrev+details summary>svg:first-child{display:none}
+}
 .fieldSeason{justify-content:flex-start;color:#e4ce9e}
 .fieldSeason span{margin-left:auto;color:var(--mist)}
 .fieldLine{padding:6px 0}
@@ -366,7 +389,6 @@
 #panel .fieldBook .size-guide .inspect{color:var(--mist)}
 @media(max-width:360px){
 
- #panel .fieldBook .species-row summary{font-size:13px;gap:5px}
  #panel .fieldBook .size-guide small{font-size:10px}
 }
 
@@ -548,6 +570,7 @@
 @keyframes showItem{from{opacity:.35;transform:translateY(-4px)}}
 #panel[data-view=shop] .trade{position:relative;bottom:auto;flex:0 0 21%;min-height:112px;margin:0;padding:7px 5%;gap:6px;background:radial-gradient(ellipse at 60% 12%,#123237,#081f24 72%);border-top:3px double #bf98654f}
 .trade>div{flex:1;min-width:0}
+.trade .polePerk{display:inline-block;vertical-align:middle;margin-left:.7em;color:#ffd88e;font:600 clamp(11px,3.15cqw,15px)/1.2 system-ui;white-space:nowrap}
 .trade .signature{color:var(--gold);margin:0 0 5px;font-size:12px}
 .signature svg{width:1.05em;height:1.05em;vertical-align:-.13em}
 .packList{display:flex;align-items:center;gap:2px 8px;flex-wrap:wrap}
@@ -633,18 +656,26 @@
 #trayPop .shortHead{display:flex;align-items:center;gap:8px;height:40px}
 #trayPop .shortHead strong{font:700 18px var(--song);letter-spacing:.04em}
 #trayPop .shortHead strong small{display:block;white-space:nowrap;font:400 11px/1.3 system-ui;letter-spacing:0;color:var(--mist)}
+#trayPop .shortHead strong .hookConflict{color:#ffac87}
 #trayPop .shortHead .popAct{min-height:34px;font-size:13px}
 #trayPop .shortHead #turnSlot{font-size:0;gap:0;margin-left:auto;width:35px}
 #trayPop .shortHead .popAct.hot{margin-left:1px;padding-inline:16px}
 #trayPop .shortHead .all{font-size:12px;color:var(--gold);padding:0 4px;min-height:36px}
 #trayPop .strip{display:grid;grid-template-columns:repeat(6,1fr);position:relative;gap:2px;padding-block:2px}
-#trayPop .strip button{position:relative;display:flex;gap:6px;align-items:center;justify-content:center;height:42px;background:linear-gradient(0deg,#79cdb918,transparent);color:var(--mist);font-size:12px;white-space:nowrap}
+#trayPop .strip button{position:relative;display:flex;flex-direction:column;gap:1px;align-items:center;justify-content:center;height:48px;background:linear-gradient(0deg,#79cdb918,transparent);color:var(--mist);white-space:nowrap}
+#trayPop .strip small{font:500 11px/1.15 system-ui}
 #trayPop .strip button svg{width:26px;height:26px;filter:drop-shadow(0 2px 1px #031514)}
 #trayPop .strip .lit{background:linear-gradient(0deg,#f1ba5444,#c0994d0d);box-shadow:inset 0 -2px var(--gold);color:var(--gold)}
 #trayPop .strip .lit:after{content:'';position:absolute;bottom:-3px;left:calc(50% - 3px);width:6px;height:6px;background:var(--gold);transform:rotate(45deg)}
 #trayPop .chosen{display:flex;align-items:center;gap:8px;height:36px;font-size:12px;color:var(--mist)}
 #trayPop .chosen b{font-size:14px;color:var(--ivory)}
-#trayPop .chosen .swap{margin-left:auto;display:flex;gap:5px;color:var(--gold);font-size:13px;align-items:center}
+#trayPop .chosen .swap{display:flex;gap:5px;color:var(--gold);font-size:13px;align-items:center}
+#trayPop .fitActions{margin-left:auto;display:flex;align-items:center;gap:6px}
+#trayPop .fitName{min-width:0;height:36px;display:flex;gap:4px;align-items:center;text-align:left}
+#trayPop .fitName svg{width:15px;height:15px;flex:none;color:var(--mist)}
+#trayPop .fitHint{white-space:nowrap;color:var(--foam)}
+#trayPop .chosen [aria-expanded=true] svg{transform:rotate(180deg)}
+#trayPop .chosen .fitActions button{justify-content:center;min-width:40px}
 #trayPop .swap svg{width:14px;height:14px}
 #trayPop .rigBars{margin:0 2px 3px;gap:6px 23px}
 #trayPop .rigStat i{color:#b2ccc4}
@@ -661,7 +692,13 @@
 #trayPop .chosen .rigUnload{padding-inline:2px}
 #trayPop .chosen b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #trayPop .fitStats{padding-top:1px}
-#trayPop .fitStats .rigCard{padding-top:7px}
+#trayPop .fitStats .rigBars{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:clamp(7px,3cqw,14px);margin:1px 0 3px}
+#trayPop .fitStats .rigStat{gap:4px}
+#trayPop .fitStats .rigStat i{font-size:clamp(11px,3.1cqw,12px);letter-spacing:0}
+#trayPop .fitStats .rigStat b{gap:2px}
+#trayPop .fitStats .rigStat s{height:5px}
+#trayPop .fitStats .rigRange{margin-top:5px}
+#trayPop .fitStats [hidden]{display:none}
 #trayPop .rigStat{gap:8px}
 #trayPop .rigStat b{gap:3px}
 #trayPop .rigBars:has(.rigStat:only-child){grid-template-columns:1fr}
@@ -731,12 +768,11 @@
 
 #trayPop .partUse{margin:7px 0 0;color:var(--mist);font-size:13px;line-height:1.52;text-align:left;letter-spacing:.02em;white-space:normal}
 #trayPop .rigCard .partUse{grid-column:1/-1}
-#trayPop .kitPick{display:flex;gap:3px;margin:0 0 7px}
-#trayPop .kitPick button{flex:1;display:grid;place-items:center;min-height:38px;background:#77adac0c}
+#trayPop .kitPick{display:flex;gap:3px;margin:0 0 7px;overflow-x:auto;overscroll-behavior:contain;touch-action:pan-x}
+#trayPop .kitPick button{flex:1 0 40px;display:grid;place-items:center;min-height:40px;background:#77adac0c}
 #trayPop .kitPick svg{height:29px;width:29px}
 #trayPop .kitPick button[aria-pressed=true]{box-shadow:inset 0 -2px var(--gold);background:linear-gradient(0deg,#f9c35930,transparent)}
 
-#panel .fieldUnknown span{font-size:clamp(12px,3.4cqw,15px);line-height:1.6;letter-spacing:.025em;color:#afc9bf;text-wrap:pretty}
 
 #panel .fieldBook .size-guide,.study-bottom{grid-template-columns:repeat(3,minmax(0,1fr))}
 #panel .fieldBook .size-guide small,.study-bottom .study-size small{white-space:normal;overflow-wrap:anywhere;font-size:clamp(10px,2.85cqw,13px)}

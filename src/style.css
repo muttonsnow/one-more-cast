@@ -27,7 +27,9 @@ button:active{transform:scale(.965);filter:brightness(.91)}button:disabled{opaci
 #conditions button{font-size:12.5px;padding:4px 2px;line-height:1.2;gap:4px;color:#dfe9e0;letter-spacing:.06em;font-weight:600}
 #conditions svg{color:#d8b878;opacity:.9}.pips{display:inline-flex;gap:3px;align-items:center;margin-right:2px}
 .pips i{width:5px;height:5px;background:#ebfff34d;border-radius:50%}.pips i.on{background:#d8b878}
-#conditions:not(:empty):before{content:"";position:absolute;inset:-70% -30%;z-index:-1;background:radial-gradient(ellipse,#03141ba6,transparent 72%)}
+#conditions [data-act=traits]{text-shadow:none;color:#fff3c7}
+#conditions [data-act=traits] svg{filter:none;color:#ffce70;opacity:1}
+#conditions [data-act=traits] svg:first-child{width:22px;height:22px}
 #tip{position:absolute;top:57%;left:50%;transform:translate(-50%,-50%);padding:8px 14px;display:flex;align-items:center;gap:4px;font-weight:650;white-space:nowrap}
 @keyframes tap{50%{transform:scale(.84) translateY(1.5px)}}
 

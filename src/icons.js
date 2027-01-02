@@ -22,6 +22,7 @@ const icons={
  book:'<path d="M12 6q-5-4-10-2v15q5-2 10 2 5-4 10-2V4q-5-2-10 2v15"/>',
  bowl:'<path d="M2 11h20q-2 9-10 9T2 11zM13 10l7-8M5 7h4M7 5v4"/>',
  gear:'<path d="M4 19L17 6l4-1-1 4L7 22zM5 4l3 3m-6 4h4M12 2v4"/>',
+ shoal:'<g stroke="none"><path fill="currentColor" fill-rule="evenodd" d="M1 6.8 6.7 10Q9 7.5 12 7l-1.6-2.8 5.7 2.5Q20.4 7.1 23 11.7 19.1 17.3 13.7 17l-4 2.3.6-3.1-3.8-2.3L1 17.4l1.4-5.3zM19.2 10.6a1.3 1.3 0 1 0-2.6 0 1.3 1.3 0 1 0 2.6 0"/><path fill="#fff6d9" d="M6.5 13.9 14 12l2 3.5L22 13q-6.1 7.4-15.5.9"/></g>',
  fish:'<path d="M6 12Q14 1 22 12 14 23 6 12zM6 12 2 8v8z"/><circle cx="17" cy="11" r=".7"/>'
 };
 const icon=(n)=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${icons[n]}</svg>`;

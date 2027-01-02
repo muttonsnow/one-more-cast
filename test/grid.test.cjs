@@ -7,7 +7,7 @@ const path = require('node:path');
 const assert = require('node:assert/strict');
 
 const src = path.join(__dirname, '..', 'src');
-const sandbox = { console };
+const sandbox = { console, NET_CAPACITY: 96 };
 vm.createContext(sandbox);
 vm.runInContext(fs.readFileSync(path.join(src, 'grid.js'), 'utf8'), sandbox, { filename: 'grid.js' });
 const { createBoard } = sandbox;
@@ -93,14 +93,14 @@ function assertValid(board) {
   assert.deepEqual([items[2].x, items[2].y], [4, 3]);
   assert.ok(items[3].x !== undefined);
   // invalid saved positions fall back to packing
-  const bad = { rod: [-1, 0, 0, 0], hook: [9, 9, 0, 0], b1: ['a', 0, 0, 0], b2: [1, 1, 1, 0] };
+  const bad = { rod: [-1, 0, 0, 0], hook: [9, 9, 0, 0], b1: ['a', 0, 0, 0], b2: [1, 1, 999, 0] };
   const items2 = [mk('rod', 3, 1, bad), mk('hook', 1, 1, bad), mk('b1', 2, 1, bad), mk('b2', 1, 1, bad)];
   const b2 = createBoard({ cols: 6, rows: 4, items: items2, fish: false });
   assertValid(b2);
   assert.deepEqual([items2[0].x, items2[0].y, items2[0].z], [0, 0, 0], 'negative coord is ignored');
   assert.deepEqual([items2[1].x, items2[1].y], [5, 0], 'out-of-bounds hook is repacked');
   assert.equal(items2[2].z, 0, 'non-integer slot is repacked');
-  assert.equal(items2[3].z, 0, 'second page is invalid for a bag');
+  assert.equal(items2[3].z, 0, 'invalid bag page is repacked');
   // legacy 3-value fish slots use another coordinate system: drop them and repack
   const fish = {}, fish2 = {};
   const fItems = [mk('slot', 2, 1, fish), mk('slot', 3, 2, fish2)];
@@ -156,13 +156,18 @@ function assertValid(board) {
   assert.equal(board.fits(b, 0, 0, 1), true, 'other pages do not collide');
 }
 
-// --- 7. bag overflow is reported instead of opening a second page ------------------------
+// --- 7. Whole items move to a second page in bags and nets -------------------------------
 {
   // a 4x2 and a 2x2 piece fill a 6x2 bag; the third piece has nowhere to go
   const items = [mk('a', 4, 2), mk('b', 2, 2), mk('c', 2, 1)];
   const board = createBoard({ cols: 6, rows: 2, items, fish: false });
-  assert.equal(board.overflow, true, 'a bag that cannot fit one page asks for a packed rebuild');
-  assert.equal(items[2].z, undefined, 'the piece that did not fit stays unplaced');
+  assertValid(board);
+  assert.equal(board.overflow, false);
+  assert.equal(board.count, 2);
+  assert.equal(items[2].z, 1, 'the extra item gets a second page');
+  const restored=items.map(a=>mk(a.key,a.w,a.h,a.owner));
+  assertValid(createBoard({cols:6,rows:2,items:restored}));
+  assert.equal(restored[2].z,1,'second bag page survives reload');
   assert.equal(items[0].z, 0);
   assert.equal(items[1].z, 0);
   // the same tray as a fish basket simply opens a second page
@@ -171,7 +176,7 @@ function assertValid(board) {
   assert.equal(fishBoard.count, 2);
   assertValid(fishBoard);
   // packing still fails cleanly when the tray is genuinely too small
-  const stillFull = createBoard({ cols: 6, rows: 2, items: [mk('a', 4, 2), mk('b', 2, 2), mk('d', 1, 1)], fish: false, pack: true });
+  const stillFull = createBoard({ cols: 6, rows: 2, items: [mk('a', 4, 2), mk('b', 2, 2), mk('d', 3, 3)], fish: false, pack: true });
   assert.equal(stillFull.overflow, true);
 }
 

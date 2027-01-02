@@ -79,7 +79,7 @@ function sync(){
  if(ready&&State.targetFish!=null)tags.push(tag('console','目标鱼种，点击更换',icon('hook')+species[State.targetFish].name));
  if(b===3)tags.push(tag('bag','活饵有巡查风险',icon('shield')));
  if(State.E.caught||State.E.perks.length)tags.push(tag('traits','鱼汛 '+State.E.caught%3+'/3，强化 '+State.E.perks.length,
-   icon('fish')+`<span class="pips">${[0,1,2].map(i=>`<i class="${i<State.E.caught%3?'on':''}"></i>`).join('')}</span>`+(State.E.perks.length?icon('spark')+State.E.perks.length:'')));
+   icon('shoal')+`<span class="pips">${[0,1,2].map(i=>`<i class="${i<State.E.caught%3?'on':''}"></i>`).join('')}</span>`+(State.E.perks.length?icon('spark')+State.E.perks.length:'')));
  $('conditions').innerHTML=tags.join('');
 }
 // 线轮缠线厚度直接表示余线：内径 20，满线厚 24.5，线越放越薄，余量 <3 米时转红。
@@ -178,8 +178,9 @@ function battleHUD(){
  // Only exceptional events interrupt the water view. Normal cues live on the rod.
  let msg='';
  if(S.follow)msg='大鱼抢钩 · 松手 1 秒';
+ else if(tired&&S.poleSkill==='spring'&&(S.command<-.05||S.power<-.05))msg='暂停收线';
  else if(S.age<S.noticeUntil&&S.notice)msg=S.notice;
- else if(tired&&(S.coast||0)>.05)msg='惯性收线中';
+ else if(tired&&(S.coast||0)>.05)msg=S.poleSkill==='spring'?'发条收线中':'惯性收线中';
  else if(S.stamina>0&&S.maxDistance-S.distance<3)msg='余线不足 · 收线';
  else if(S.stamina>0&&heat>=.62)msg='摩擦片发烫';
  const tone=heat>=.62||S.maxDistance-S.distance<3?'amber':'';

@@ -128,6 +128,7 @@ function nextDragIndex() { const L = dragLevelsFor(), i = dragIndex(); return L[
 function gearSound() { const G = gearNow(); return { reel: G.spool.look.snd || 1, click: G.pad.look.snd || 1 } }
 // 抛竿前的一句话提醒：竹竿给一句愿者上钩的说明；手竿只在搭配里出现明显冲突或取舍时给一句，均衡搭配保持安静。
 function rigHintFor(G) {
+ if(G.rod?.smallOnly)return G.hook.minKg>G.rod.max?'飞鱼竿需换小钩':'只钓不足 1 kg 的鱼 · 刺中即上岸';
  const mm = (G.line||models.line[0]).mm;
  const hard = G.pad.levels.includes(4), loose = G.pad.levels.includes(0);
  const lightLine = mm < .20, heavyLine = mm >= .28, lightHook = G.hook.rating <= 3, heavyHook = G.hook.rating >= 12;

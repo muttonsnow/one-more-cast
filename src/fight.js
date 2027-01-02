@@ -25,7 +25,9 @@ function beginBite(){
  // 正常流程由 liftRod 在 submerged 直接调用；同时兼容旧的 hook 动画结束入口。
  if(p!=='submerged'&&!(p==='hook'&&S.age>=S.limit))return;
  fx.clearControls();
- const starter=rodNow().reel?State.P.total<3:!State.P.total,load=fishLoad(S.fish),rod=rodNow();
+ const rod=rodNow(),gear=gearNow(),starter=rod.reel?State.P.total<3:!State.P.total,load=fishLoad(S.fish);
+ // 点头翁仍要看准漂相，真口提竿后由竿尖自动刺鱼，起手力度取中值。
+ if(gear.rod?.skill==='nod'){S.q=null;startLift(.5);return}
  const need=rod.reel&&bodyTier(S.fish)===2?2:1;
  const q=S.q={
   hits:0,need,damage:0,miss:0,timer:0,count:zoneCount(S.fish),zones:[],half:0,turn:0,speed:1,feedback:'',
@@ -34,7 +36,7 @@ function beginBite(){
  // 钩位配件加宽绿区（中号韧钩约 +12%）；指针角速度仍按鱼重。竹竿不吃配件加成。
  // 绿区越多每个区段越窄（按 √数量 摊薄），总绿区随体重略增但不至于大鱼闭眼点都中。
  // 下限 .045：60fps 下大型鱼绿区至少停留约 5 帧（含螺纹钢钩等高惩罚钩），不再出现不足 70ms 的窗口。
- q.half=clamp(((starter?.095:.082)-.012*load+(gearNow().hook.qte||0)*.55)*(gearNow().hook.zone||1)/Math.sqrt(q.count),.045,.16);
+ q.half=clamp(((starter?.095:.082)-.012*load+(gear.hook.qte||0)*.55)*(gear.hook.zone||1)/Math.sqrt(q.count),.045,.16);
  // 控制台可调 QTE 转速倍率（State.P.qteSpeed，1 = 原速），在开始咬钩时一并读入。
  q.speed=1.35/((starter?1.62:1.48)-.16*load)*(State.P.qteSpeed||1);
  if(S.lesson){q.half=.14;q.speed=.43}
@@ -133,8 +135,8 @@ function startLift(p){
 }
 function finishLift(){
  if(fx.inPage()||current()!=='hook'||!S.hookFish||S.age<S.limit)return;
- // 竹竿没有线轮：双手提竿后直接把鱼提上岸；手竿则刺鱼进遛鱼（线轮转盘）。
- if(!rodNow().reel){fx.landDirect();return}
+ const rod=gearNow().rod;
+ if(!rodNow().reel||rod?.skill==='kite'&&S.fish.kg<=rod.max){fx.landDirect();return}
  strike(S.liftPower??(S.q&&S.q.kickPower)??0)
 }
 
@@ -169,6 +171,7 @@ function setFish(f,bonus=0){
  const tier=bodyTier(f),style=species[f.id].style??f.id,profile=behavior[style]??behavior[0],load=fishLoad(f);
  const gear=gearNow();
  S.pole=poleResponse(gear.rod||rodModels.rod,f.kg,profile[2]);
+ S.poleSkill=gear.rod?.skill;
  S.giant=clamp(Math.log10(Math.max(1,f.kg/18)));
  // 小鱼沿用原有节奏。4～18 kg 逐步加力，巨物继续按对数增长。
  S.runDrive=clamp((f.kg-4)/14)+2.25*S.giant;
@@ -319,6 +322,12 @@ function advanceFish(dt){
    }else if(S.dashSolved){
     S.heldRuns++;
     S.stamina=Math.max(Math.min(1,S.stamina),S.stamina-(6-4*S.heavy)*.6);
+    if(S.poleSkill==='surf'){
+     S.stamina=Math.max(Math.min(S.stamina,1),S.stamina-8);
+     S.distance=Math.max(.85,S.distance-2);
+     S.counterFlash=1;S.notice='借潮反拉';S.noticeUntil=S.age+1;
+     fx.audio('tick');fx.buzz([12,32,12])
+    }
    }
    stage('return')
   }
@@ -503,7 +512,7 @@ function pullFish(dt){
   // 力竭瞬间不改写张力：随后在 tickFight 里让张力平缓回落到安全区间，不再突然掉一大截。
   S.danger=0;S.slack=0;
   S.rushing=false;fx.audio('bite');fx.buzz([26,34,32]);
-  S.notice='力竭！转轮后松手靠惯性收线';S.noticeUntil=S.age+2
+  S.notice=S.poleSkill==='spring'?'发条收线中':'力竭！转轮后松手靠惯性收线';S.noticeUntil=S.age+2
  }
  S.distance=Math.max(Math.min(S.initial,.85+.026*S.stamina),S.distance)
 }
@@ -584,6 +593,10 @@ function tickFight(dt){
    const tau=(.58+.44*reelQ)*(1-.40*S.load);
    coast*=Math.exp(-dt/tau);
    if(coast<.03)coast=0;
+  }
+  // 发条与手摇共用惯性和收线速度，反转制动，松手后重新接管。
+  if(S.poleSkill==='spring'){
+   coast=S.command<-.05||S.power<-.05?0:Math.max(coast,.66)
   }
   S.coast=coast;
   // A 力竭后加速收线：离船越远收得越快，靠近后逐步恢复正常速度（30m+ ×6、10m+ ×4、3m+ ×2、3m 内 ×1）。

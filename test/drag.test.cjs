@@ -1,6 +1,6 @@
 'use strict';
-// 卸力调档的浏览器回归：钓鱼界面不再有独立卸力按钮，档位只在装配台的摩擦片卡上点选
-// （基础片 偏松/适中/偏紧，碳纤硬片 适中/偏紧/紧，软薄片 松/偏松/适中），点档立即存档。
+// 抛竿后点摩擦片切档，背包装配台也能点选档位，点档立即存档。
+// 基础片 偏松/适中/偏紧，龙鳞片 适中/偏紧/紧，软饼片 松/偏松/适中。
 const { execFileSync } = require('node:child_process');
 const path = require('node:path');
 const assert = require('node:assert/strict');
@@ -15,12 +15,12 @@ const names = x => x.items.map(i => i.name);
 const on = x => x.items.filter(i => i.on).map(i => i.name);
 const cur = x => x.items.filter(i => i.cur).map(i => i.name);
 
-// 1) The HUD drag control is back as a friction-pad icon button (no text pill) in the deck; top bar keeps shop, map, settings.
+// 1) The HUD drag control is a friction-pad icon button in the deck.
 assert.equal(r.hud.pill, true, 'friction-pad button sits on the lake HUD');
 assert.equal(r.hud.inDeck, true, 'button lives in the bottom deck');
 assert.equal(r.hud.deckAct, true, 'button triggers the drag action');
 assert.equal(r.hud.text, '', 'button is an icon only, no text pill');
-assert.deepEqual(r.hud.topActs, ['shop', 'map', 'settings'], 'top bar: coins, centred map name, settings only');
+assert.deepEqual(r.hud.topActs, ['bag','map','shop','settings']);
 
 // 1b) Tapping the pad icon cycles through the levels the installed pad covers and saves at once.
 assert.equal(r.padHud0.svg, true, 'button draws the pad as an icon');
@@ -42,7 +42,7 @@ assert.ok(r.audio.includes('tick:1'), 'pad tap uses the pad ratchet pitch: ' + r
 assert.equal(r.heatWarm, 'warm', 'warming pad turns the icon border warm: ' + r.heatWarm);
 assert.equal(r.heatHot, 'hot', 'overheating pad turns the icon border hot: ' + r.heatHot);
 assert.equal(r.heatCool, '', 'cool pad clears the heat mark: ' + r.heatCool);
-assert.ok(r.hudStyle.ready.startsWith('auto|1|50%'), 'ready: tappable round icon: ' + r.hudStyle.ready);
+assert.equal(r.hud.hiddenAtRest,true,'ready: drag hidden until casting');
 assert.ok(r.hudStyle.waiting.startsWith('auto|1|50%'), 'waiting: tappable: ' + r.hudStyle.waiting);
 assert.ok(r.hudStyle.fight.startsWith('auto|1|50%'), 'fight: tappable while playing a fish: ' + r.hudStyle.fight);
 assert.ok(r.hudStyle.submerged.startsWith('auto|1|50%'), 'submerged: tappable while waiting for the hook: ' + r.hudStyle.submerged);
@@ -58,6 +58,10 @@ assert.deepEqual(cur(r.spare.range), [], 'spare strip has no current marker');
 
 // 3) Base pad card in the workbench: five buttons, only 偏松/适中/偏紧 enabled, current 适中.
 const b0 = r.base0;
+assert.ok(r.compact && r.refolded, 'rod starts with six slots and folds on tapping the current slot');
+assert.ok(r.noteHidden && r.noteShown, 'component name reveals the hidden usage note');
+assert.ok(r.oneTap,'tapping a spare installs it immediately on the selected rod');
+assert.ok(r.swapped,'the previous part returns to the bag exactly once');
 assert.equal(b0.live, true, 'installed/base pad card strip is interactive');
 assert.deepEqual(names(b0), ['松', '偏松', '适中', '偏紧', '紧'], 'all five levels are shown');
 assert.deepEqual(on(b0), ['偏松', '适中', '偏紧'], 'base pad covers 偏松/适中/偏紧');
